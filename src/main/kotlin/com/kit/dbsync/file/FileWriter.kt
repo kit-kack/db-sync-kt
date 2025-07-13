@@ -4,11 +4,9 @@ package com.kit.dbsync.file
 import com.kit.dbsync.config.ConfigFlyweight
 import com.kit.dbsync.config.Env
 import com.kit.dbsync.gen.SqlResult
+import com.kit.dbsync.log.log
 import com.kit.dbsync.model.viewTable
 import com.kit.dbsync.utils.asBoolean
-import com.kit.kitool.console.color.Colorful
-import com.kit.kitool.console.core.PresetFont
-import java.awt.Color
 import java.io.BufferedWriter
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -121,20 +119,11 @@ class FileWriter(
             writer.append(": ").append(tableRef.tableComment)
         }
         writer.appendLine()
-        val prefix = Colorful.of().append('[')
-            .fontColor(Color.RED).append(configFlyweight.profile).resetStyle()
-            .append("]>>> ")
-            .endWithStr()
         sqlList.forEach {
-            Colorful.of().append(prefix)
-                .font(PresetFont.BOLD).fontColor(Color.GREEN).append(tableName).resetStyle()
-                .append(" : ").append(it.sqlType.remark)
-                .endWithPrintln()
+            this.configFlyweight.log("-- $tableName : ${it.sqlType.remark}")
 
             for (sql in it.sql.split("\n")) {
-                Colorful.of().append(prefix)
-                    .fontColor(Color(60, 144, 82)).append(sql).resetStyle()
-                    .endWithPrintln()
+                this.configFlyweight.log(sql, sql = true)
             }
             writer.appendLine(it.sql)
         }

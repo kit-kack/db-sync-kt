@@ -5,7 +5,6 @@ import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.LookupKey
 import com.kit.dbsync.config.Magics
 import com.kit.dbsync.config.SqlTemplate
-import com.kit.dbsync.log.log
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import java.sql.Connection
 import java.sql.SQLException
@@ -39,7 +38,7 @@ fun SqlTemplate.viewTable(env: Env, tableName: String): Table?{
         // 补充主键
         if(table.primaryKeys.isEmpty()){
             // 从配置中获取主键
-            val property = this.configFlyweight.dataTableList[tableName] ?: return null
+            val property = this.configFlyweight.dataTableList[tableName]
             if(property is String){
                 table.primaryKeys.addAll(property.split(","))
             } else if(property == Magics.ALL){
@@ -50,7 +49,6 @@ fun SqlTemplate.viewTable(env: Env, tableName: String): Table?{
         }
         // 缓存表结构
         tableMap[tableName] = table
-        log("解析表结构 [[$tableName]] 成功",env, resolveSchema = true)
         return table
     }
 }

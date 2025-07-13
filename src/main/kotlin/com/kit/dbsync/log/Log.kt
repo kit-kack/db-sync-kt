@@ -16,11 +16,13 @@ fun currentThreadName(): String {
     return threadName
 }
 
-fun ConfigFlyweight.log(message: String,env: Env? = null,colorful: Boolean = false,resolveSchema: Boolean = false,exception: Exception? = null) {
+fun ConfigFlyweight.log(message: String,env: Env? = null,sql: Boolean = false,resolveSchema: Boolean = false,exception: Exception? = null) {
+    val bgColor = if("light" == this.genConfig["console-theme"]) Color(227, 247, 231)  else Color(43, 45, 48)
     val base = Colorful.of()
+        .bgColor(bgColor)
         .append('[').fontColor(Color.RED).append(this.profile).resetStyle()
-    base.append("](${currentThreadName()})>>> ")
-    if(colorful){
+    base.bgColor(bgColor).append("](${currentThreadName()})>>> ")
+    if(sql){
         base.fontColor(Color(60,144,82))
     }
     val prefix = base.endWithStr()
@@ -35,9 +37,11 @@ fun ConfigFlyweight.log(message: String,env: Env? = null,colorful: Boolean = fal
             str += " " + exception.message
         }
         colorful
+            .bgColor(bgColor)
             .append(str)
+            .appendNewLineSlot()
             .resetStyle()
-            .endWithPrintln()
+            .endWithPrint()
     }
 }
 

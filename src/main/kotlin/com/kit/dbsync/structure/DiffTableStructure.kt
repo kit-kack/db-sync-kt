@@ -6,7 +6,6 @@ import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
-import com.kit.dbsync.log.log
 import com.kit.dbsync.model.TableColumn
 import com.kit.dbsync.model.viewTable
 
@@ -15,7 +14,6 @@ import com.kit.dbsync.model.viewTable
  * 对比表结构差异生成ddl语句
  */
 internal fun SqlTemplate.diffTableStructure(tableName: String): List<SqlResult> {
-    log("开始对比表结构差异 $tableName")
     val devTable = requireNotNull(this.viewTable(Env.DEV,tableName)){
         "开发库不存在${tableName}表，无法进行后续操作!"
     }

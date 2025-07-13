@@ -8,19 +8,16 @@ import com.kit.dbsync.gen.SqlGenerator
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
 import com.kit.dbsync.gen.getColumnValue
-import com.kit.dbsync.log.log
 import com.kit.dbsync.model.Row
 import com.kit.dbsync.model.Table
 import com.kit.dbsync.model.viewTable
 import org.springframework.util.Assert
-import kotlin.collections.forEach
 
 /**
  * 全表数据覆盖
  */
 internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
     val result = mutableListOf<SqlResult>()
-    log("开始全表数据覆盖 $tableName")
     // 1.先进行表结构差异处理
 //    result.addAll(this.diffTableStructure(tableName))
     // 2.进行全表数据覆盖
@@ -45,7 +42,6 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     // 0.先获取测试环境表,当不存在进行全表数据覆盖
     this.viewTable(Env.TEST,tableName) ?: return this.fullDataOverride(tableName)
     val result = mutableListOf<SqlResult>()
-    log("开始对比表数据差异 $tableName")
     // 生成sql工具
     val sqlGenerator = this.configFlyweight.sqlGeneratorFactory.build(devTable)
     // 查询开发、测试环境所有数据

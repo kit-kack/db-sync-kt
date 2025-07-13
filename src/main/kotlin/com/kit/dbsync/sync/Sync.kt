@@ -5,9 +5,11 @@ import com.kit.dbsync.config.Magics
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.data.diffDataOverride
 import com.kit.dbsync.data.fullDataOverride
+import com.kit.dbsync.log.log
 import com.kit.dbsync.structure.diffTableStructure
 import com.kit.dbsync.utils.asBoolean
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 同步配置文件中的表结构和数据
@@ -19,8 +21,14 @@ fun SqlTemplate.syncStructureAndData(){
     val isFullTableDataSync = "full" == this.configFlyweight.genConfig["table-data-sync"]
     val isOnlyUpdateDiffValue = "diff" == this.configFlyweight.genConfig["update-statement"]
 
+    val totalDataCount = configFlyweight.dataTableList.size
+    val totalStructureCount = configFlyweight.structTableList.size
+    val residueDataCount = AtomicInteger(0)
+    val residueStructureCount =  AtomicInteger(0)
+
     this.sync({tableName ->
         fileWriter.write(tableName, diffTableStructure(tableName))
+        log("比较表结构完成(${residueStructureCount.incrementAndGet()}/${totalStructureCount})：${tableName}")
     },{ (tableName, property) ->
         val finalFullTableDataSync = when (property) {
             Magics.FULL -> true
@@ -34,6 +42,7 @@ fun SqlTemplate.syncStructureAndData(){
             this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
         }
         fileWriter.write(tableName, sqlResults)
+        log("比较表数据完成(${residueDataCount.incrementAndGet()}/${totalDataCount})：${tableName}")
     })
 
     fileWriter.close()
