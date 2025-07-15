@@ -20,10 +20,10 @@ internal val SQL_DIR = Path(System.getProperty("user.dir"),"sql")
 internal const val LATEST_SUFFIX =  "●latest●.sql"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
-    get() = this.config["sql-file-split"].asBoolean() == true
+    get() = this.genConfig["sql-file-split"].asBoolean() == true
 
 private val ConfigFlyweight.retainOldFileCount: Int
-    get() = this.config["retain-old-file-count"]?.toString()?.toInt()?: 3
+    get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
 
 class FileWriter(
     val configFlyweight: ConfigFlyweight){

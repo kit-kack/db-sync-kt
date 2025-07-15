@@ -77,11 +77,13 @@ internal fun SqlGenerator.getColumnValue(row: Row,columnName: String): String{
 /**
  * 生成多个column=value,...拼接的字符串
  */
-internal fun SqlGenerator.computeColumnJoin(row: Row,columnList: Collection<String>, joiner : String, isOnlyIncludeExist: Boolean = false): String {
+internal fun SqlGenerator.computeColumnJoin(row: Row,columnList: Collection<String>, joiner : String, isOnlyIncludeExist: Boolean = false,ignoredColumnName: Boolean = false): String {
     val sb = StringJoiner(joiner)
     columnList.forEach {
         if(!isOnlyIncludeExist || row.containsKey(it) ){
-            sb.add("$it = ${this.getColumnValue(row,it)}")
+            this.getColumnValue(row,it).apply {
+                sb.add(if(ignoredColumnName) this else "$it = $this")
+            }
         }
     }
     return sb.toString()

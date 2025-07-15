@@ -37,13 +37,13 @@ class PostgreSqlDialect : Dialect{
                 $$"comment on table ${tableName} is '${tableComment}';",
         SqlType.MODIFY_COLUMN to
                 $$"""
-                    alter table ${tableName} alter column ${columnName} type ${columnType};
-                    comment on column ${tableName}.${columnName} is '${columnComment}';
-                """.trimMargin(),
+                     alter table ${tableName} alter column ${columnName} type ${columnType};
+                     comment on column ${tableName}.${columnName} is '${columnComment}';
+                """.trimIndent(),
         SqlType.ADD_COLUMN to
                 $$"""
                     alter table ${tableName} add column ${columnName} ${columnType};
                     comment on column ${tableName}.${columnName} is '${columnComment}';
-                """.trimMargin()
+                """.trimIndent()
     )
 }

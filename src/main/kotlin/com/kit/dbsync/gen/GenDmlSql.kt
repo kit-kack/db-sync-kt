@@ -51,11 +51,11 @@ private fun SqlGenerator.genBatchUpdateSql(table: Table, rowList: List<Row>, isO
  */
 private fun SqlGenerator.genBatchDeleteSql(table: Table, rowList: List<Row>): String{
     val primaryKeys = table.primaryKeys
-    val prefix = "delete ${table.tableName} where"
+    val prefix = "delete from ${table.tableName} where"
     // 如果只有一个主键，优化为 in (...)
     if(primaryKeys.size == 1){
         val primaryKey = primaryKeys.first()
-        return "$prefix $primaryKey in ( ${rowList.joinToString(", ") { getColumnValue(it,primaryKey) }} )"
+        return "$prefix $primaryKey in ( ${rowList.joinToString(", ") { getColumnValue(it,primaryKey) }} );"
     }
 
     return rowList.joinToString("\n") {
@@ -70,10 +70,10 @@ private fun SqlGenerator.genBatchDeleteSql(table: Table, rowList: List<Row>): St
  */
 private fun SqlGenerator.genBatchInsertSql(table: Table, rowList: List<Row>, firstGenerateDeleteSt: Boolean = true): String{
     val allColumnNames = table.getAllColumnNames()
-    val prefix = "insert into ${table.tableName} values (${ allColumnNames.joinToString(",") }) values( "
+    val prefix = "insert into ${table.tableName}(${ allColumnNames.joinToString(",") })  values( "
 
     return rowList.joinToString("\n"){
-        "$prefix ${computeColumnJoin(it,allColumnNames,",")} );"
+        "$prefix ${computeColumnJoin(it,allColumnNames,",", ignoredColumnName = true)} );"
     }.let {
         if(firstGenerateDeleteSt) genBatchDeleteSql(table,rowList) + "\n" + it else it
     }
