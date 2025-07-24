@@ -50,11 +50,11 @@ private val helper = PropertyPlaceholderHelper($$"${", "}")
 private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): SqlResult {
     val properties = Properties()
     properties["tableName"] = if(schema.isNullOrBlank() )  table.tableName else "${schema}.${table.tableName}"
-    properties["tableComment"] = table.tableComment
+    properties["tableComment"] = table.tableComment ?: ""
     if(params != null && params is TableColumn){
         properties["columnName"] = params.columnName
         properties["columnType"] = params.humanReadableColumnType
-        properties["columnComment"] = params.remarks
+        properties["columnComment"] = params.remarks ?: ""
     }
     val sql = requireNotNull(dialect.sqlGenerateTemplates[sqlType]){
         "Dialect实现类中请配置[${sqlType.sqlKey}]模板"
