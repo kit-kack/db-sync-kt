@@ -16,8 +16,7 @@ import kotlin.io.path.Path
 import kotlin.io.path.exists
 
 
-internal val SQL_DIR = Path(System.getProperty("user.dir"),"sql")
-internal const val LATEST_SUFFIX =  "●latest●.sql"
+internal const val LATEST_SUFFIX =  "●latest●"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
     get() = this.genConfig["sql-file-split"].asBoolean() == true
@@ -31,6 +30,10 @@ class FileWriter(
      * 文件输出流池
      */
     private val fileOutputStreamPool = ConcurrentHashMap<String, BufferedWriter>()
+    /**
+     * 存放sql文件的目录
+     */
+    private val sqlDir = Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
 
 
     /**
@@ -38,36 +41,33 @@ class FileWriter(
      */
     fun resetLatest(){
         // 判断目录是否存在,不存在不需要筛选latest标识
-        if(!SQL_DIR.exists()) return
+        if(!sqlDir.exists()) return
         // 查看目录
-        val dir = SQL_DIR.toFile()
+        val dir = sqlDir.toFile()
         val list = dir.list() ?: return
         // 获取所有阶段的文件并进行分组
         val allStageFiles = list.asSequence()
             .filterNotNull()
-            .filter { it.startsWith(configFlyweight.profile+'-') }
             .sortedWith(Comparator { a, b ->
                if(a.endsWith(LATEST_SUFFIX)){
                    if(b.endsWith(LATEST_SUFFIX)) a.compareTo(b) else -1
                } else if(b.endsWith(LATEST_SUFFIX)) -1 else a.compareTo(b)
            })
             .groupBy {
-                val offset = (configFlyweight.profile + '-').length
-                val next = it.indexOf('-',offset)
-                it.substring(offset,next)
+                it.substring(it.lastIndexOf('-'))
             }
         // 开始处理每个阶段的文件： 删除或移除LATEST标志
         allStageFiles.values.forEach {
             var count = 0
             it.forEach { filename ->
-                val path = Path(SQL_DIR.toString(),filename)
+                val path = Path(sqlDir.toString(),filename)
                 if(count >= configFlyweight.retainOldFileCount){
                     Files.deleteIfExists(path)
-                }else if(filename.endsWith(LATEST_SUFFIX)){
+                }else if(filename.contains(LATEST_SUFFIX)){
                     // 移除LATEST标志
                     Files.move(
                         path,
-                        Path(SQL_DIR.toString(),filename.replace(LATEST_SUFFIX,   "${System.currentTimeMillis()}.sql"))
+                        Path(sqlDir.toString(),filename.replace(LATEST_SUFFIX,   "${System.currentTimeMillis()}"))
                     )
                 }
                 count++
@@ -101,7 +101,7 @@ class FileWriter(
      */
     private fun obtainWriterAndOutputSql(scene: String, tableName: String,sqlList: List<SqlResult>){
         val writer = fileOutputStreamPool.computeIfAbsent(scene){
-            createBufferedWriter(configFlyweight.profile,scene)
+            createBufferedWriter(scene)
         }
         synchronized(writer) {
             // 并发控制
@@ -138,22 +138,21 @@ class FileWriter(
             it.close()
         }
     }
-}
 
-
-
-/**
- * 创建文件输出流
- */
-private fun createBufferedWriter(profile: String, scene: String): BufferedWriter {
-    // 先看目录是否存在
-    if(!SQL_DIR.exists()){
-        Files.createDirectories(SQL_DIR)
+    /**
+     * 创建文件输出流
+     */
+    private fun createBufferedWriter(scene: String): BufferedWriter {
+        // 先看目录是否存在
+        if(!sqlDir.exists()){
+            Files.createDirectories(sqlDir)
+        }
+        val now = LocalDateTime.now()
+        val filename = "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${LATEST_SUFFIX}-${scene}.sql"
+        val fileLine = "-- 创建于 ${now.format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
+        val writer = Files.newOutputStream(Path(sqlDir.toString(),filename)).bufferedWriter()
+        writer.append(fileLine)
+        return writer
     }
-    val now = LocalDateTime.now()
-    val filename = "${profile}-${scene}-${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${LATEST_SUFFIX}"
-    val fileLine = "-- 创建于 ${now.format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
-    val writer = Files.newOutputStream(Path(SQL_DIR.toString(),filename)).bufferedWriter()
-    writer.append(fileLine)
-    return writer
 }
+
