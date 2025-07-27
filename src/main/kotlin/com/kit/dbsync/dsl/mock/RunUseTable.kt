@@ -1,0 +1,50 @@
+// Created by kitkack on 2025/7/27.
+package com.kit.dbsync.dsl.mock
+
+import com.kit.dbsync.config.Env
+import com.kit.dbsync.config.SqlTemplate
+import com.kit.dbsync.gen.SqlType
+import com.kit.dbsync.model.viewTable
+import java.util.*
+
+class RunUseTable {
+    internal val runStack = mutableListOf<MockTable>()
+    internal val data = mutableListOf<MockTable>()
+
+    fun useTable(tableName: String): MockTable {
+        return MockTable(tableName, runUseTable = this)
+    }
+
+    fun uuid(): String {
+        return UUID.randomUUID().toString().replace("-","")
+    }
+}
+
+class TableOperate(private val run: RunUseTable) {
+
+    fun outputSql(sqlTemplate: SqlTemplate,env: Env){
+        if(this.run.data.isEmpty()){
+            return
+        }
+        // 进行分组
+        val group = this.run.data.groupBy {
+            it.tableName
+        }
+        println()
+        group.forEach {
+            val tableDataList = it.value.map { table->
+                table.columns
+            }
+            val table = sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
+            val generator = sqlTemplate.configFlyweight.sqlGeneratorFactory.build(table)
+            println(generator.genSql(SqlType.BATCH_INSERT,tableDataList).sql)
+        }
+        println()
+    }
+}
+
+fun runUseTable(block: RunUseTable.() -> Unit): TableOperate {
+    val run = RunUseTable()
+    run.block()
+    return TableOperate(run)
+}
