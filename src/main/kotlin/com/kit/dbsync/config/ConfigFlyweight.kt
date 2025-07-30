@@ -70,12 +70,12 @@ class ConfigFlyweight(
         try {
             command.execute(sqlTemplate)
             log("执行成功，提交")
-            transactionManager.execute(statusHolder){
+            transactionManager.executeAll(statusHolder){
                 this.commit(it)
             }
         } catch (e: Exception) {
             log("执行失败，回滚", exception = e)
-            transactionManager.execute(statusHolder){
+            transactionManager.executeAll(statusHolder){
                 this.rollback(it)
             }
             throw RuntimeException(e)

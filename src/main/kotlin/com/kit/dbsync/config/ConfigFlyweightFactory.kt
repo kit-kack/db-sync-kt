@@ -34,7 +34,7 @@ fun createConfigFlyweight(profile: String): ConfigFlyweight{
  * 读取配置文件
  */
 private fun readSyncYml(profile: String): Map<String, Any> {
-    val filename = if(profile.isBlank()) "sync.yml" else "sync-$profile.yml"
+    val filename = if(profile.isBlank() || profile == "default") "sync.yml" else "sync-$profile.yml"
     try{
         return Yaml().load(Thread.currentThread().contextClassLoader.getResourceAsStream(filename))
     }catch (e: Exception){

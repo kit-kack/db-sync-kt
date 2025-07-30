@@ -40,21 +40,23 @@ class SceneHolder<P,T> {
 
 
 
-    inline  fun <R> execute(block: T.() -> R): R {
-        return if(isCommon){
-            this.common!!.block()
-        }else{
-            this.dev!!.block()
-            this.test!!.block()
-        }
-    }
-
-    fun <N> execute(sceneHolder: SceneHolder<*,N>,block: T.(t: N) -> Unit) {
+    fun <N> executeAll(sceneHolder: SceneHolder<*,N>,block: T.(t: N) -> Unit) {
         if(isCommon){
             block(this.common!!,sceneHolder.common!!)
         }else{
             block(this.test!!,sceneHolder.test!!)
             block(this.dev!!,sceneHolder.dev!!)
+        }
+    }
+
+    inline  fun <R> executeWith(env: Env,block: T.() -> R): R {
+        return if(isCommon){
+            this.common!!.block()
+        }else{
+            when(env){
+                Env.DEV -> this.dev!!.block()
+                Env.TEST -> this.test!!.block()
+            }
         }
     }
 }

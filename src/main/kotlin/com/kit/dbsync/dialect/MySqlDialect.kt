@@ -31,8 +31,8 @@ class MySqlDialect : Dialect {
         SqlType.MODIFY_TABLE_COMMENT to
                 $$"alter table ${tableName} comment '${tableComment}';",
         SqlType.MODIFY_COLUMN to
-                $$"alter table ${tableName} modify ${columnName} ${columnType} comment ${columnComment};",
+                $$"alter table ${tableName} modify ${columnName} ${columnType} comment '${columnComment}';",
         SqlType.ADD_COLUMN to
-                $$"alter table ${tableName} add ${columnName} ${columnType} comment ${columnComment};"
+                $$"alter table ${tableName} add ${columnName} ${columnType} comment '${columnComment}';"
     )
 }

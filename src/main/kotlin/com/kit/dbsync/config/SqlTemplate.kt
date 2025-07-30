@@ -16,7 +16,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      */
     fun executeSql(env: Env, @Language("sql") sql: String) {
         configFlyweight.jdbcTemplate
-            .execute {
+            .executeWith(env) {
                 this.execute(resolveSchema(env,sql))
             }
     }
@@ -27,7 +27,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     @Suppress("unchecked_cast")
     fun querySql(env: Env, @Language("sql")  sql: String): List<Row> {
         return configFlyweight.jdbcTemplate
-            .execute{
+            .executeWith(env){
                 this.queryForList(resolveSchema(env,sql))
             }
     }

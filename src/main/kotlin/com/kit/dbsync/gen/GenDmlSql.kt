@@ -11,6 +11,7 @@ import com.kit.dbsync.model.Table
 internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,table: Table,params: Any): SqlResult?{
     return when(sqlType){
         SqlType.BATCH_INSERT -> genBatchInsertSql(table,params as List<Row>)
+        SqlType.BATCH_INSERT_WITHOUT_DELETE -> genBatchInsertSql(table,params as List<Row>,false)
         SqlType.BATCH_DELETE -> genBatchDeleteSql(table,params as List<Row>)
         SqlType.BATCH_UPDATE_ALL -> genBatchUpdateSql(table,params as List<Row>,false)
         SqlType.BATCH_UPDATE_DIFF -> genBatchUpdateSql(table,params as List<Row>,true)
@@ -70,7 +71,7 @@ private fun SqlGenerator.genBatchDeleteSql(table: Table, rowList: List<Row>): St
  */
 private fun SqlGenerator.genBatchInsertSql(table: Table, rowList: List<Row>, firstGenerateDeleteSt: Boolean = true): String{
     val allColumnNames = table.getAllColumnNames()
-    val prefix = "insert into ${table.tableName}(${ allColumnNames.joinToString(",") })  values( "
+    val prefix = "insert into ${table.tableName}(${ allColumnNames.joinToString(",") })  values("
 
     return rowList.joinToString("\n"){
         "$prefix ${computeColumnJoin(it,allColumnNames,",", ignoredColumnName = true)} );"

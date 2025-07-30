@@ -11,7 +11,7 @@ fun interface RunSqlCommand {
 
 object DbKits {
 
-    fun execute(profile: String, command: RunSqlCommand) {
+    fun execute(profile: String = "default", command: RunSqlCommand) {
         createConfigFlyweight(profile).execute(command)
     }
 }

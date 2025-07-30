@@ -27,7 +27,7 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
     result.add(sqlGenerator.genSql(SqlType.TRUNCATE))
     // 2-2.插入所有数据
     result.add(sqlGenerator.genSql(
-        SqlType.BATCH_INSERT,
+        SqlType.BATCH_INSERT_WITHOUT_DELETE,
         this.queryTableData(Env.DEV,tableName)
     ))
     return result

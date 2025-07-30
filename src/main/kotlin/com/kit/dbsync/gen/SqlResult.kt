@@ -29,6 +29,7 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
 
     companion object {
         val BATCH_INSERT = SqlType<LookupKey<List<Row>>>("batchInsert","批量插入表数据", StatementType.DML)
+        val BATCH_INSERT_WITHOUT_DELETE = SqlType<LookupKey<List<Row>>>("batchInsertWithoutDelete","批量插入表数据", StatementType.DML)
         // 更新表数据
         val BATCH_UPDATE_ALL = SqlType<LookupKey<List<Row>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
         val BATCH_UPDATE_DIFF = SqlType<LookupKey<List<Row>>>("batchUpdateDiff","批量更新表数据(差异)", StatementType.DML)
