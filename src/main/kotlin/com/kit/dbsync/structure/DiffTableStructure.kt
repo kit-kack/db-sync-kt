@@ -6,6 +6,7 @@ import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
+import com.kit.dbsync.gen.getSqlGenerator
 import com.kit.dbsync.model.TableColumn
 
 
@@ -23,7 +24,7 @@ internal fun SqlTemplate.diffTableStructure(tableName: String): List<SqlResult> 
         }
     }!!
     val result = mutableListOf<SqlResult>()
-    val sqlGenerator = this.configFlyweight.sqlGeneratorFactory.build(devTable)
+    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 1.对比表注释
     if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
         result.add(SqlResult(SqlType.MODIFY_TABLE_COMMENT,devTable.tableComment))

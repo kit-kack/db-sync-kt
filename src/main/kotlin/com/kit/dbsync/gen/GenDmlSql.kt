@@ -8,13 +8,13 @@ import com.kit.dbsync.model.Table
  * 如果可以生成dml语句，返回生成的sql语句，否则返回null
  */
 @Suppress("unchecked_cast")
-internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,table: Table,params: Any): SqlResult?{
+internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,params: Any): SqlResult?{
     return when(sqlType){
-        SqlType.BATCH_INSERT -> genBatchInsertSql(table,params as List<Row>)
-        SqlType.BATCH_INSERT_WITHOUT_DELETE -> genBatchInsertSql(table,params as List<Row>,false)
-        SqlType.BATCH_DELETE -> genBatchDeleteSql(table,params as List<Row>)
-        SqlType.BATCH_UPDATE_ALL -> genBatchUpdateSql(table,params as List<Row>,false)
-        SqlType.BATCH_UPDATE_DIFF -> genBatchUpdateSql(table,params as List<Row>,true)
+        SqlType.BATCH_INSERT -> genBatchInsertSql(params as List<Row>)
+        SqlType.BATCH_INSERT_WITHOUT_DELETE -> genBatchInsertSql(params as List<Row>,false)
+        SqlType.BATCH_DELETE -> genBatchDeleteSql(params as List<Row>)
+        SqlType.BATCH_UPDATE_ALL -> genBatchUpdateSql(params as List<Row>,false)
+        SqlType.BATCH_UPDATE_DIFF -> genBatchUpdateSql(params as List<Row>,true)
         else -> null
     }?.let{
         SqlResult(sqlType, it)
@@ -36,12 +36,12 @@ private fun Table.getAllColumnNames(): MutableSet<String> {
  * 生成批量更新语句
  * @param isOnlyUpdateDiffColumn 是否只更新差异列
  */
-private fun SqlGenerator.genBatchUpdateSql(table: Table, rowList: List<Row>, isOnlyUpdateDiffColumn: Boolean): String {
+private fun SqlGenerator.genBatchUpdateSql(rowList: List<Row>, isOnlyUpdateDiffColumn: Boolean): String {
     val updateSetColumnNames = table.getAllColumnNames().also {
         it.removeAll(table.primaryKeys)
     }
     return rowList.joinToString("\n"){
-        "update ${table.tableName} set " +
+        "update ${this.transformedTableName} set " +
         computeColumnJoin(it,updateSetColumnNames," , ",isOnlyUpdateDiffColumn) +
         " where ${computeColumnJoin(it,table.primaryKeys," and ")};"
     }
@@ -50,13 +50,13 @@ private fun SqlGenerator.genBatchUpdateSql(table: Table, rowList: List<Row>, isO
 /**
  * 生成批量删除语句
  */
-private fun SqlGenerator.genBatchDeleteSql(table: Table, rowList: List<Row>): String{
+private fun SqlGenerator.genBatchDeleteSql(rowList: List<Row>): String{
     val primaryKeys = table.primaryKeys
-    val prefix = "delete from ${table.tableName} where"
+    val prefix = "delete from ${this.transformedTableName} where"
     // 如果只有一个主键，优化为 in (...)
     if(primaryKeys.size == 1){
         val primaryKey = primaryKeys.first()
-        return "$prefix $primaryKey in ( ${rowList.joinToString(", ") { getColumnValue(it,primaryKey) }} );"
+        return "$prefix ${transformIfIsKeyword(primaryKey)} in ( ${rowList.joinToString(", ") { getColumnValue(it,primaryKey) }} );"
     }
 
     return rowList.joinToString("\n") {
@@ -69,14 +69,20 @@ private fun SqlGenerator.genBatchDeleteSql(table: Table, rowList: List<Row>): St
  * 生成批量插入语句
  * @param firstGenerateDeleteSt 是否在前面生成删除语句
  */
-private fun SqlGenerator.genBatchInsertSql(table: Table, rowList: List<Row>, firstGenerateDeleteSt: Boolean = true): String{
+private fun SqlGenerator.genBatchInsertSql(rowList: List<Row>, firstGenerateDeleteSt: Boolean = true): String{
     val allColumnNames = table.getAllColumnNames()
-    val prefix = "insert into ${table.tableName}(${ allColumnNames.joinToString(",") })  values("
+    val prefix = "insert into ${this.transformedTableName}(${
+        allColumnNames.joinToString(",") {
+            transformIfIsKeyword(
+                it
+            )
+        }
+    })  values("
 
     return rowList.joinToString("\n"){
         "$prefix ${computeColumnJoin(it,allColumnNames,",", ignoredColumnName = true)} );"
     }.let {
-        if(firstGenerateDeleteSt) genBatchDeleteSql(table,rowList) + "\n" + it else it
+        if(firstGenerateDeleteSt) genBatchDeleteSql(rowList) + "\n" + it else it
     }
 }
 

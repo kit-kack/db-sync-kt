@@ -1,16 +1,19 @@
 package com.kit.dbsync.config
 
+import com.kit.dbsync.dialect.Dialect
 import com.kit.dbsync.model.Table
 import com.kit.dbsync.model.TableColumn
 import com.kit.dbsync.model.TableColumnRowMapper
 import com.kit.dbsync.model.TablePrimaryKeyRowMapper
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
+import org.springframework.util.Assert
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.collections.addAll
 import kotlin.collections.set
+import kotlin.reflect.full.createInstance
+import kotlin.reflect.full.isSubclassOf
 import kotlin.use
 
 /**
@@ -27,17 +30,20 @@ class DatasourceHolder(
     val schema: String?,
     val jdbcUrl: String,
     val dialect: String,
+    val env: Env,
+    val configFlyweight: ConfigFlyweight
 ){
 
-    private val tableCache = ConcurrentHashMap<String, Table>()
+
 
     /**
-     * SQL关键字Set
+     * Dialect实例
      */
-    internal val sqlKeywordSet:Set<String>  by lazy {
-        resolveSqlKeywords()
+    internal val dialectInstance: Dialect by lazy {
+        loadDialect(this.dialect)
     }
 
+    private val tableCache = ConcurrentHashMap<String, Table>()
     fun resolveTable(tableName: String): Table?{
         if (this.tableCache.containsKey(tableName)) {
             return this.tableCache[tableName]
@@ -46,19 +52,18 @@ class DatasourceHolder(
         this.datasource.connection.use {
             // 解析表
             val table = resolveTable(it, this.schema,tableName) ?: return null
-
-//            // 补充主键
-//            if(table.primaryKeys.isEmpty()){
-//                // 从配置中获取主键
-//                val property = this.configFlyweight.dataTableList[tableName]
-//                if(property is String){
-//                    table.primaryKeys.addAll(property.split(","))
-//                } else if(property == Magics.ALL){
-//                    table.columnList.forEach { col ->
-//                        table.primaryKeys.add(col.columnName)
-//                    }
-//                }
-//            }
+            // 补充主键
+            if(table.primaryKeys.isEmpty()){
+                // 从配置中获取主键
+                val property = this.configFlyweight.dataTableList[tableName]
+                if(property is String){
+                    table.primaryKeys.addAll(property.split(","))
+                } else if(property == Magics.ALL){
+                    table.columnList.forEach { col ->
+                        table.primaryKeys.add(col.columnName)
+                    }
+                }
+            }
             // 缓存表结构
             this.tableCache[tableName] = table
             return table
@@ -122,14 +127,37 @@ class DatasourceHolder(
         }
     }
 
+
+    /**
+     * SQL关键字Set
+     */
+    internal val sqlKeywordSet:Set<String>  by lazy {
+        resolveSqlKeywords()
+    }
     /**
      * 获取SQL关键字
      */
     private fun resolveSqlKeywords(): Set<String> {
         return this.datasource.connection.use {
-            val sqlKeywordSet = it.metaData.sqlKeywords.split(",")
-            setOf(*sqlKeywordSet.toTypedArray())
+            val sqlKeywords = it.metaData.sqlKeywords.split(",")
+
+            sqlKeywords.mapTo(mutableSetOf()){ keyword ->
+                keyword.lowercase()
+            }
         }
     }
 }
 
+
+/**
+ * 加载Dialect实例
+ */
+private fun loadDialect(path: String): Dialect{
+    try{
+        val clazz = Class.forName(path).kotlin
+        Assert.isTrue(clazz.isSubclassOf(Dialect::class),"$path 必须为Dialect的实现类")
+        return clazz.createInstance() as Dialect
+    }catch (e: Exception){
+        throw RuntimeException("加载Dialect失败",e)
+    }
+}

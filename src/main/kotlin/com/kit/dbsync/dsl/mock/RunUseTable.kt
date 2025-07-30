@@ -4,6 +4,7 @@ package com.kit.dbsync.dsl.mock
 import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.gen.SqlType
+import com.kit.dbsync.gen.getSqlGenerator
 import java.util.*
 
 @Suppress("UNUSED")
@@ -36,7 +37,7 @@ class TableOperate(private val run: RunUseTable) {
                 table.columns
             }
             val table = sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
-            val generator = sqlTemplate.configFlyweight.sqlGeneratorFactory.build(table)
+            val generator = sqlTemplate.configFlyweight.getSqlGenerator(table)
             println(generator.genSql(SqlType.BATCH_INSERT,tableDataList).sql)
         }
         println()

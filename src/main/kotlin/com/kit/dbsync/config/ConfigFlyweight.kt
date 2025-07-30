@@ -11,8 +11,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionStatus
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.util.concurrent.ConcurrentHashMap
-
+import java.util.Properties
 
 /**
  * 配置共享类
@@ -22,30 +21,23 @@ import java.util.concurrent.ConcurrentHashMap
 @Suppress("unchecked_cast")
 class ConfigFlyweight(
     val profile: String,
-    val devDatasourceHolder: DatasourceHolder,
-    val testDatasourceHolder: DatasourceHolder,
-    val config: Map<String, Any>
+    val config: Map<String, Any>,
+    dataSourceConfig: Map<String, Any>
 ){
-    // internal map
-    private val internalHolder: MutableMap<LookupKey<*>,Any> = ConcurrentHashMap()
-    operator fun <T> get(key: LookupKey<T>): T {
-        return internalHolder.computeIfAbsent(key){
-            key.producer(this) as Any
-        } as T
-    }
-
 
     val dataTableList = convertToMagicMap("data")
     val structTableList = convertToMagicMap("structure")
-    val genConfig = config[GEN_CONFIG_KEY] as Map<String, Any>
+    val genConfig = config["generate"] as Map<String, Any>
     val ignoreDiffColumns = readDiffIgnoreColumns()
 
     // utils
-    val sqlGeneratorFactory = createSqlGenerateFactoryInstance()
     val sqlTemplate = SqlTemplate(this)
     val fileWriter = FileWriter(this)
 
 
+    // datasourceHolder
+    val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
+    val testDatasourceHolder = configureDatasource( dataSourceConfig,Env.TEST)
 
 
     // jdbc
@@ -92,7 +84,7 @@ internal val ConfigFlyweight.isJdbcUrlSame: Boolean
 internal const val GEN_DIFF_IGNORE_COLUMNS_KEY = "diff-ignore-columns"
 
 @Suppress("UNCHECKED_CAST")
-internal fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
+private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
     val list: List<String>? = this.genConfig[GEN_DIFF_IGNORE_COLUMNS_KEY]?.let {
         when(it){
             is String -> it.split(",").toList()
@@ -105,4 +97,39 @@ internal fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
         ?.map { StringUtils.toSmallCamelCase(it) }
         ?.toSet()
         ?: emptySet()
+}
+
+
+
+@Suppress("UNCHECKED_CAST")
+private fun ConfigFlyweight.configureDatasource(datasource: Map<String,Any>, env: Env): DatasourceHolder {
+    val base = datasource["base"] as? Map<String,Any> ?: mapOf()
+    val target = datasource[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
+
+    val datasource = DriverDataSource(
+        readDataSourceProperties("jdbcUrl",true,target,base),
+        readDataSourceProperties("driverClassName",true,target,base),
+        Properties(),
+        readDataSourceProperties("username",true,target,base),
+        readDataSourceProperties("password",true,target,base),
+    )
+
+    return DatasourceHolder(
+        datasource,
+        readDataSourceProperties("schema",false,target,base),
+        readDataSourceProperties("jdbcUrl",true,target,base)!!,
+        readDataSourceProperties("dialect",true,target,base)!!,
+        env,
+        this
+    )
+
+}
+
+
+private fun readDataSourceProperties(key: String,required: Boolean,target: Map<String,Any>, base: Map<String,Any>): String? {
+    val result = target[key] as? String ?: base[key] as? String
+    assert(!required || org.springframework.util.StringUtils.hasText(result)){
+        "dataSource配置文件中缺少$key"
+    }
+    return result
 }

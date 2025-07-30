@@ -8,6 +8,7 @@ import com.kit.dbsync.gen.SqlGenerator
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
 import com.kit.dbsync.gen.getColumnValue
+import com.kit.dbsync.gen.getSqlGenerator
 import com.kit.dbsync.model.Row
 import com.kit.dbsync.model.Table
 import org.springframework.util.Assert
@@ -21,7 +22,7 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
 //    result.addAll(this.diffTableStructure(tableName))
     // 2.进行全表数据覆盖
     val devTable = requireNotNull(this.viewTable(Env.DEV,tableName))
-    val sqlGenerator = this.configFlyweight.sqlGeneratorFactory.build(devTable)
+    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 2-1.先清空表数据
     result.add(sqlGenerator.genSql(SqlType.TRUNCATE))
     // 2-2.插入所有数据
@@ -42,7 +43,7 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     this.viewTable(Env.TEST,tableName) ?: return this.fullDataOverride(tableName)
     val result = mutableListOf<SqlResult>()
     // 生成sql工具
-    val sqlGenerator = this.configFlyweight.sqlGeneratorFactory.build(devTable)
+    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 查询开发、测试环境所有数据
     val devRowMap = this.queryRowMapByPrimaryKey(Env.DEV,devTable,sqlGenerator)
     val testRowMap = this.queryRowMapByPrimaryKey(Env.TEST,devTable,sqlGenerator)
