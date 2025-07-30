@@ -5,7 +5,6 @@ import com.kit.dbsync.config.ConfigFlyweight
 import com.kit.dbsync.config.Env
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.log.log
-import com.kit.dbsync.model.viewTable
 import com.kit.dbsync.utils.asBoolean
 import java.io.BufferedWriter
 import java.nio.file.Files

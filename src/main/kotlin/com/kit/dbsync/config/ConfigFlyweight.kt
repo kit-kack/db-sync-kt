@@ -84,12 +84,7 @@ class ConfigFlyweight(
 
 }
 
-class DatasourceHolder(
-    val datasource: DriverDataSource,
-    val schema: String?,
-    val jdbcUrl: String,
-    val dialect: String,
-)
+
 internal val ConfigFlyweight.isJdbcUrlSame: Boolean
     get() = devDatasourceHolder.jdbcUrl == testDatasourceHolder.jdbcUrl
 

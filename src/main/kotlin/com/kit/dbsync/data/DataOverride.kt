@@ -10,7 +10,6 @@ import com.kit.dbsync.gen.SqlType
 import com.kit.dbsync.gen.getColumnValue
 import com.kit.dbsync.model.Row
 import com.kit.dbsync.model.Table
-import com.kit.dbsync.model.viewTable
 import org.springframework.util.Assert
 
 /**

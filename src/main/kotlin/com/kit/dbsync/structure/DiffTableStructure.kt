@@ -7,7 +7,6 @@ import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
 import com.kit.dbsync.model.TableColumn
-import com.kit.dbsync.model.viewTable
 
 
 /**

@@ -4,9 +4,9 @@ package com.kit.dbsync.dsl.mock
 import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.gen.SqlType
-import com.kit.dbsync.model.viewTable
 import java.util.*
 
+@Suppress("UNUSED")
 class RunUseTable {
     internal val runStack = mutableListOf<MockTable>()
     internal val data = mutableListOf<MockTable>()

@@ -1,0 +1,135 @@
+package com.kit.dbsync.config
+
+import com.kit.dbsync.model.Table
+import com.kit.dbsync.model.TableColumn
+import com.kit.dbsync.model.TableColumnRowMapper
+import com.kit.dbsync.model.TablePrimaryKeyRowMapper
+import com.zaxxer.hikari.util.DriverDataSource
+import org.springframework.jdbc.core.RowMapperResultSetExtractor
+import java.sql.Connection
+import java.sql.SQLException
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.collections.addAll
+import kotlin.collections.set
+import kotlin.use
+
+/**
+ * 解析表字段
+ */
+private val COLUMN_ROW_EXTRACTOR = RowMapperResultSetExtractor(TableColumnRowMapper())
+/**
+ * 解析表主键
+ */
+private val PRIMARY_KEY_ROW_EXTRACTOR = RowMapperResultSetExtractor(TablePrimaryKeyRowMapper())
+
+class DatasourceHolder(
+    val datasource: DriverDataSource,
+    val schema: String?,
+    val jdbcUrl: String,
+    val dialect: String,
+){
+
+    private val tableCache = ConcurrentHashMap<String, Table>()
+
+    /**
+     * SQL关键字Set
+     */
+    internal val sqlKeywordSet:Set<String>  by lazy {
+        resolveSqlKeywords()
+    }
+
+    fun resolveTable(tableName: String): Table?{
+        if (this.tableCache.containsKey(tableName)) {
+            return this.tableCache[tableName]
+        }
+        // 创建connection
+        this.datasource.connection.use {
+            // 解析表
+            val table = resolveTable(it, this.schema,tableName) ?: return null
+
+//            // 补充主键
+//            if(table.primaryKeys.isEmpty()){
+//                // 从配置中获取主键
+//                val property = this.configFlyweight.dataTableList[tableName]
+//                if(property is String){
+//                    table.primaryKeys.addAll(property.split(","))
+//                } else if(property == Magics.ALL){
+//                    table.columnList.forEach { col ->
+//                        table.primaryKeys.add(col.columnName)
+//                    }
+//                }
+//            }
+            // 缓存表结构
+            this.tableCache[tableName] = table
+            return table
+        }
+    }
+
+    /**
+     * 解析表
+     */
+    private fun resolveTable(connection: Connection, schemaName: String?, tableName: String?): Table? {
+        try {
+            connection.metaData.getTables(connection.catalog, schemaName, tableName, arrayOf("TABLE"))
+                .use { tables ->
+                    if (tables != null && tables.next()) {
+                        val remarks = tables.getString("REMARKS")
+                        return Table(
+                            tableName!!,
+                            remarks,
+                            resolveTableColumnList(connection, schemaName, tableName),
+                            resolvePrimaryKey(connection, schemaName, tableName)
+                        )
+                    }
+                    return null
+                }
+        } catch (e: SQLException) {
+            throw RuntimeException(e)
+        }
+    }
+
+
+    /**
+     * 解析表字段
+     */
+    @Throws(SQLException::class)
+    private fun resolveTableColumnList(
+        connection: Connection,
+        schemaName: String?,
+        tableName: String?
+    ): MutableList<TableColumn> {
+        try {
+            connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
+                return COLUMN_ROW_EXTRACTOR.extractData(tables)
+            }
+        } catch (e: SQLException) {
+            throw RuntimeException(e)
+        }
+    }
+
+
+    /**
+     * 解析主键
+     */
+    @Throws(SQLException::class)
+    private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String?): MutableSet<String> {
+        try {
+            connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
+                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables).toMutableSet()
+            }
+        } catch (e: SQLException) {
+            throw RuntimeException(e)
+        }
+    }
+
+    /**
+     * 获取SQL关键字
+     */
+    private fun resolveSqlKeywords(): Set<String> {
+        return this.datasource.connection.use {
+            val sqlKeywordSet = it.metaData.sqlKeywords.split(",")
+            setOf(*sqlKeywordSet.toTypedArray())
+        }
+    }
+}
+

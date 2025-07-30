@@ -5,6 +5,7 @@ package com.kit.dbsync.config
 
 
 import com.kit.dbsync.model.Row
+import com.kit.dbsync.model.Table
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
@@ -40,6 +41,14 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     }
 
 
+    /**
+     * 查看表结构
+     */
+    fun viewTable(env: Env, tableName: String): Table?{
+        // 获取数据源
+        val holder = if(env === Env.DEV) this.configFlyweight.devDatasourceHolder else this.configFlyweight.testDatasourceHolder
+        return holder.resolveTable(tableName)
+    }
 }
 
 
