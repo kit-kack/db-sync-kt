@@ -69,7 +69,7 @@ class SqlGenerator(
 private val helper = PropertyPlaceholderHelper($$"${", "}")
 private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): SqlResult {
     val properties = Properties()
-    properties["tableName"] = if(this.isIncludeSchema) transformedTableName  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformedTableName}"
+    properties["tableName"] = if(!this.isIncludeSchema) transformedTableName  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformedTableName}"
     properties["tableComment"] = table.tableComment ?: ""
     if(params != null && params is TableColumn){
         properties["columnName"] = transformIfIsKeyword(params.columnName)
