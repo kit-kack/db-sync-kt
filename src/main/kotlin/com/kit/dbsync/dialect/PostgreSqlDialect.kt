@@ -8,7 +8,7 @@ class PostgreSqlDialect : Dialect{
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String): String {
+    override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {
         val isNeedEPrefix = value.contains("[\r\n]".toRegex())
         val str = value.replace(
             "[\r\n'\\\\]".toRegex()

@@ -5,10 +5,20 @@ import com.kit.dbsync.gen.SqlType
 
 @Suppress("unused")
 class MySqlDialect : Dialect {
+    private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
     /**
      * 处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String): String {
+    override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {
+        if(MAYBE_BOOL_TYPE_PREFIX.any { columnType.startsWith(it) }){
+            // 判断是否为true或 false
+            if(value === "true"){
+                return "1"
+            }else if(value === "false"){
+                return "0"
+            }
+        }
+
         val str = value.replace(
             "[\r\n'\\\\]".toRegex()
         ) {

@@ -143,6 +143,8 @@ class DatasourceHolder(
 
             sqlKeywords.mapTo(mutableSetOf()){ keyword ->
                 keyword.lowercase()
+            }.apply {
+                add("describe")
             }
         }
     }

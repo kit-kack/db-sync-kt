@@ -17,10 +17,17 @@ class TableColumn(val columnName: String, val humanReadableColumnType: String, v
  * @param columnList 字段列表
  * @param primaryKeys 主键列表
  */
-class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>)
+class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
+    val columnTypeLookupMap : Map<String, String> by lazy {
+        this.columnList.associate {
+            it.columnName to it.humanReadableColumnType
+        }
+    }
+}
 
 /**
  * 一行数据(对应一个实体)
  */
-typealias Row = Map<String,Any?>
 
+class Row(val _tableRef: Table) : HashMap<String, Any?>() {
+}

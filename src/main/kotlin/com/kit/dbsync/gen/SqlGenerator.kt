@@ -90,8 +90,9 @@ internal fun SqlGenerator.getColumnValue(row: Row,columnName: String): String{
     if(value is Number){
         return value.toString()
     }
+    val columnType = row._tableRef.columnTypeLookupMap[columnName]!!
     // 单引号转义
-    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString())
+    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType)
 }
 
 /**

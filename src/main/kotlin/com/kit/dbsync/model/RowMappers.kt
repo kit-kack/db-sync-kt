@@ -33,8 +33,8 @@ internal class TableColumnRowMapper : RowMapper<TableColumn> {
             "numeric", "decimal" -> "decimal($columnSize,$decimalDigits)"
             "date" -> "date"
             "timestamp" -> "timestamp($decimalDigits)"
-            "char", "varchar", "bpchar", "varchar2", "char2", "bpchar2", "nchar", "nvarchar", "nchar2", "nvarchar2" -> "$typeName($columnSize)"
-            else -> typeName
+            "char", "varchar", "bpchar", "varchar2", "char2", "bpchar2", "nchar", "nvarchar", "nchar2", "nvarchar2","bit" -> "$lowerTypeName($columnSize)"
+            else -> lowerTypeName
         }
     }
 }

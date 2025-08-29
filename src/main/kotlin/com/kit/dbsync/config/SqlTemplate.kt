@@ -26,7 +26,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      * 查询sql,其中表名需要以[[...]]包裹
      */
     @Suppress("unchecked_cast")
-    fun querySql(env: Env, @Language("sql")  sql: String): List<Row> {
+    fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
         return configFlyweight.jdbcTemplate
             .executeWith(env){
                 this.queryForList(resolveSchema(env,sql))
@@ -37,7 +37,13 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      * 查询表数据
      */
     fun queryTableData(env: Env, tableName: String): List<Row>  {
-        return querySql(env, "select * from [[$tableName]]")
+        val list = querySql(env, "select * from [[$tableName]]");
+        val table = this.viewTable(Env.DEV, tableName)!!
+        return list.map {
+            Row(table).apply {
+                putAll(it)
+            }
+        }
     }
 
 

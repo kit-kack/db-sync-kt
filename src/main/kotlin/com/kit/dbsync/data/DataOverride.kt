@@ -21,7 +21,9 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
     // 1.先进行表结构差异处理
 //    result.addAll(this.diffTableStructure(tableName))
     // 2.进行全表数据覆盖
-    val devTable = requireNotNull(this.viewTable(Env.DEV,tableName))
+    val devTable = requireNotNull(this.viewTable(Env.DEV,tableName)){
+        "开发库不存在${tableName}表，无法进行后续操作!"
+    }
     val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 2-1.先清空表数据
     result.add(sqlGenerator.genSql(SqlType.TRUNCATE))
@@ -96,7 +98,7 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
 private fun ConfigFlyweight.diffRow(devRow: Row, testRow: Row,devTable: Table): Row?{
-    val row = mutableMapOf<String,Any?>()
+    val row = Row(devTable)
     devRow.forEach { (column,devValue) ->
         val testValue = testRow.getValue(column)
         if(devValue != testValue){

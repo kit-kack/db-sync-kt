@@ -8,7 +8,7 @@ interface Dialect {
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    fun translateEscapeCharsWhenStorage(value: String): String
+    fun translateEscapeCharsWhenStorage(value: String, columnType: String): String
 
 
     /**
