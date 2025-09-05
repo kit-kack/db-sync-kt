@@ -11,9 +11,9 @@ private fun fromMagic(maybeMagic: String?): Magics? {
     if(maybeMagic.isNullOrBlank()){
         return null
     }
-    if(maybeMagic.startsWith('<') || maybeMagic.startsWith('>')){
+    if(maybeMagic.startsWith('<') && maybeMagic.endsWith('>')){
         return try{
-            Magics.valueOf(maybeMagic.substring( 0, maybeMagic.length - 1))
+            Magics.valueOf(maybeMagic.substring( 1, maybeMagic.length - 1).uppercase())
         } catch (_: Exception){
             null
         }
