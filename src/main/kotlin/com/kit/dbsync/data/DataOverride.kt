@@ -11,6 +11,7 @@ import com.kit.dbsync.gen.getColumnValue
 import com.kit.dbsync.gen.getSqlGenerator
 import com.kit.dbsync.model.Row
 import com.kit.dbsync.model.Table
+import com.kit.dbsync.utils.ifNotEmpty
 import org.springframework.util.Assert
 
 /**
@@ -21,9 +22,7 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
     // 1.先进行表结构差异处理
 //    result.addAll(this.diffTableStructure(tableName))
     // 2.进行全表数据覆盖
-    val devTable = requireNotNull(this.viewTable(Env.DEV,tableName)){
-        "开发库不存在${tableName}表，无法进行后续操作!"
-    }
+    val devTable = this.viewDevTable(tableName)
     val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 2-1.先清空表数据
     result.add(sqlGenerator.genSql(SqlType.TRUNCATE))
@@ -40,7 +39,7 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
  * @param isOnlyUpdateDiffValue 是否只更新差异值
  */
 internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffValue: Boolean): List<SqlResult>{
-    val devTable = requireNotNull(this.viewTable(Env.DEV,tableName))
+    val devTable = this.viewDevTable(tableName)
     // 0.先获取测试环境表,当不存在进行全表数据覆盖
     this.viewTable(Env.TEST,tableName) ?: return this.fullDataOverride(tableName)
     val result = mutableListOf<SqlResult>()
@@ -50,7 +49,7 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     val devRowMap = this.queryRowMapByPrimaryKey(Env.DEV,devTable,sqlGenerator)
     val testRowMap = this.queryRowMapByPrimaryKey(Env.TEST,devTable,sqlGenerator)
 
-    val toInsertList = mutableListOf<Row>()
+    val toInsertMap = mutableMapOf<String, Row>()
     val toUpdateList = mutableListOf<Row>()
 
     // 开始diff
@@ -58,7 +57,7 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
         val testRow = testRowMap.remove(lookupKey)
         if(testRow == null){
             // 测试环境没有这条数据，需要插入
-            toInsertList.add(devRow)
+            toInsertMap[lookupKey] = devRow
         }else{
             // 需要对两条数据进行对比
             if(isOnlyUpdateDiffValue){
@@ -66,9 +65,9 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
                     toUpdateList.add(it)
                 }
             }else{
-                // 直接比较row(Map)
+                // TODO:直接比较row(Map)
                 if(devRow != testRow){
-                    toInsertList.add(devRow)
+                    toInsertMap[lookupKey] = devRow
                 }
             }
         }
@@ -78,21 +77,32 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     val toDeleteList = ArrayList(testRowMap.values)
 
 
-    toInsertList.ifNotEmpty {
-        result.add(sqlGenerator.genSql(SqlType.BATCH_INSERT,it))
+    // 处理分组数据
+    val groupDeleteSqlResult = handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,sqlGenerator)
+
+    // 1.delete
+    groupDeleteSqlResult.ifNotEmpty {
+        result.addAll(it)
     }
+    toDeleteList.ifNotEmpty {
+        result.add(sqlGenerator.genSql(SqlType.BATCH_DELETE,it))
+    }
+
+    // 2.update
     toUpdateList.ifNotEmpty {
         result.add(sqlGenerator.genSql(
             if(isOnlyUpdateDiffValue) SqlType.BATCH_UPDATE_DIFF else SqlType.BATCH_UPDATE_ALL,
             it
         ))
     }
-    toDeleteList.ifNotEmpty {
-        result.add(sqlGenerator.genSql(SqlType.BATCH_DELETE,it))
+    // 3.insert
+    toInsertMap.values.ifNotEmpty {
+        result.add(sqlGenerator.genSql(SqlType.BATCH_INSERT,it))
     }
 
     return result
 }
+
 
 /**
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
@@ -135,13 +145,4 @@ private fun SqlTemplate.queryRowMapByPrimaryKey(env: Env,table: Table,sqlGenerat
             sqlGenerator.getColumnValue(row,it)
         }
     }.toMutableMap()
-}
-
-/**
- * 如果列表不为空，则执行函数
- */
-private inline fun List<Row>.ifNotEmpty(func: (list: List<Row>) -> Unit){
-    if(this.isNotEmpty()){
-        func(this)
-    }
 }

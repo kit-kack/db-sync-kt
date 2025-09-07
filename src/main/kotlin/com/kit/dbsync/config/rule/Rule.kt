@@ -2,6 +2,7 @@ package com.kit.dbsync.config.rule
 
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.dbsync.utils.requireNotBlank
+import java.util.UUID
 import kotlin.reflect.KClass
 
 abstract class RuleHelper<T: Rule>(private val clazz: KClass<T>){
@@ -30,7 +31,9 @@ abstract class RuleHelper<T: Rule>(private val clazz: KClass<T>){
 
 }
 
-abstract class Rule(val tableName: String)
+abstract class Rule(val tableName: String){
+    val ruleId = UUID.randomUUID().toString()
+}
 
 annotation class RuleName(val names: Array<String>)
 

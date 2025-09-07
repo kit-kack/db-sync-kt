@@ -19,6 +19,11 @@ enum class GenerateMode{
 }
 /**
  * 在对比表数据时，指定特定的表可全量生成(FULL)，或者增量生成(DIFF)
+ * ```yml
+ * rules:
+ *   - gen: <FULL> #全量生成
+ *   - gen: <DIFF> #增量生成
+ * ```
  */
 @RuleName(["gen","generate"])
 class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {

@@ -28,13 +28,15 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
 
 
     companion object {
-        val BATCH_INSERT = SqlType<LookupKey<List<Row>>>("batchInsert","批量插入表数据", StatementType.DML)
-        val BATCH_INSERT_WITHOUT_DELETE = SqlType<LookupKey<List<Row>>>("batchInsertWithoutDelete","批量插入表数据", StatementType.DML)
+        val BATCH_INSERT = SqlType<LookupKey<Collection<Row>>>("batchInsert","批量插入表数据", StatementType.DML)
+        val BATCH_INSERT_WITHOUT_DELETE = SqlType<LookupKey<Collection<Row>>>("batchInsertWithoutDelete","批量插入表数据", StatementType.DML)
         // 更新表数据
-        val BATCH_UPDATE_ALL = SqlType<LookupKey<List<Row>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
-        val BATCH_UPDATE_DIFF = SqlType<LookupKey<List<Row>>>("batchUpdateDiff","批量更新表数据(差异)", StatementType.DML)
+        val BATCH_UPDATE_ALL = SqlType<LookupKey<Collection<Row>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+        val BATCH_UPDATE_DIFF = SqlType<LookupKey<Collection<Row>>>("batchUpdateDiff","批量更新表数据(差异)", StatementType.DML)
         // 删除表数据
-        val BATCH_DELETE = SqlType<LookupKey<List<Row>>>("batchDelete", "批量删除表数据", StatementType.DML)
+        val BATCH_DELETE = SqlType<LookupKey<Collection<Row>>>("batchDelete", "批量删除表数据", StatementType.DML)
+        // 删除表数据（分组）
+        val BATCH_DELETE_GROUP = SqlType<LookupKey<Collection<Row>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
         // 清空表数据
         val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
         // 修改表名

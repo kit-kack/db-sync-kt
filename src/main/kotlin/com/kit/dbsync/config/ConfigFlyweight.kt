@@ -11,7 +11,6 @@ import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
-import org.springframework.transaction.TransactionStatus
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import java.util.Properties
 
@@ -57,7 +56,7 @@ class ConfigFlyweight(
     fun execute(command: RunSqlCommand){
 
         // 提供外层事务包裹
-        val statusHolder = SceneHolder<PlatformTransactionManager, TransactionStatus>(isJdbcUrlSame,transactionManager){
+        val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
             it.getTransaction(DefaultTransactionDefinition())
         }
 
@@ -104,9 +103,9 @@ private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
 
 
 @Suppress("UNCHECKED_CAST")
-private fun ConfigFlyweight.configureDatasource(datasource: Map<String,Any>, env: Env): DatasourceHolder {
-    val base = datasource["base"] as? Map<String,Any> ?: mapOf()
-    val target = datasource[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
+private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any>, env: Env): DatasourceHolder {
+    val base = datasourceConfig["base"] as? Map<String,Any> ?: mapOf()
+    val target = datasourceConfig[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
 
     val datasource = DriverDataSource(
         readDataSourceProperties("jdbcUrl",true,target,base),
@@ -141,7 +140,6 @@ const val RULE_CONFIG_KEY = "rules"
 /**
  * 解析yml中的表配置
  */
-@Suppress("UNCHECKED_CAST")
 internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
     val tables = config[tableProperty] as List<*>?
     if(tables.isNullOrEmpty()){

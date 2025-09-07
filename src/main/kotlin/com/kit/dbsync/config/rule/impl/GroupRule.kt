@@ -7,6 +7,10 @@ import com.kit.dbsync.config.rule.RuleName
 
 /**
  * 增量生成时，指定[columns]分组下的数据如果有一条数据发生变动，则该[columns]分组下的所有数据进行全量覆盖
+ * ```yml
+ * rules:
+ *   - group: id,name #指定id 和 name 分组
+ * ```
  */
 @RuleName(["group","groupBy"])
 class GroupRule(tableName: String, val columns: List<String>): Rule(tableName) {

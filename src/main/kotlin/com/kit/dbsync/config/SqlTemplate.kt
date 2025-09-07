@@ -36,7 +36,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      * 查询表数据
      */
     fun queryTableData(env: Env, tableName: String): List<Row>  {
-        val list = querySql(env, "select * from [[$tableName]]");
+        val list = querySql(env, "select * from [[$tableName]]")
         val table = this.viewTable(Env.DEV, tableName)!!
         return list.map {
             Row(table).apply {

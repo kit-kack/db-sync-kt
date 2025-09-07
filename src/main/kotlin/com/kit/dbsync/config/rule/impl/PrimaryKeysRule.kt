@@ -8,7 +8,15 @@ import com.kit.dbsync.config.rule.RuleName
 
 const val ALL_MAGIC_VALUE = "<ALL>"
 
-
+/**
+ * 在进行增量数据差异对比，需要根据注解来进行对比，而一些场景下一些配置表并未配置显式主键，这里需要我们手动来指定主键
+ * ```yml
+ * rules:
+ *   - keys: id,name #指定id 和 name 作为联合主键
+ *   - keys: <ALL> #指定所有字段作为联合主键
+ *
+ * ```
+ */
 @RuleName(["keys","primaryKeys"])
 class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolean = false) : Rule(tableName) {
 

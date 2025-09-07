@@ -3,13 +3,7 @@ package com.kit.dbsync.config
 
 
 
-class LookupKey<P>(internal val key: String,internal val producer: ConfigFlyweight.()-> P){
-    override fun equals(other: Any?): Boolean {
-        return other is LookupKey<*> && this === other
-    }
-
-    override fun hashCode() = key.hashCode()
-}
+interface LookupKey<P>
 
 
 

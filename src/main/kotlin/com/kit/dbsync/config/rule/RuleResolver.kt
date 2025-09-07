@@ -1,6 +1,5 @@
 package com.kit.dbsync.config.rule
 
-import com.kit.dbsync.config.ConfigFlyweight
 import com.kit.dbsync.config.SqlTemplate
 import com.kit.kitool.common.StringUtils
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
@@ -41,7 +40,7 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
             })
             // 优先取rule存储的表名
             globalTableRules
-                .computeIfAbsent(rule.tableName.lowercase()) { mutableListOf<Rule>()  }
+                .computeIfAbsent(rule.tableName.lowercase()) { mutableListOf()  }
                 .add(rule)
         }
     }
@@ -53,6 +52,16 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
     @Suppress("UNCHECKED_CAST")
     fun <R: Rule> getFirstMatchRule(tableName: String, ruleClass: KClass<R>): R?{
         return globalTableRules[tableName.lowercase()]?.firstOrNull { ruleClass.isInstance(it) } as R?
+    }
+
+    /**
+     * 获取所有符合的规则
+     */
+    fun getAllMatchRule(tableName: String, vararg ruleClasses: KClass<out Rule>): List<Rule>{
+        return globalTableRules[tableName.lowercase()]?.filter {
+            ruleClasses.any { ruleClass -> ruleClass.isInstance(it) }
+        } ?: emptyList()
+
     }
 
 
@@ -108,7 +117,7 @@ internal fun scanAllRules(): Map<String, RuleHelper<*>>{
 
         // 获取内部的companion
         val companion = ruleClass.companionObject
-        require(companion != null &&companion.isSubclassOf(RuleHelper::class)){
+        require(companion != null && companion.isSubclassOf(RuleHelper::class)){
             "规则类${beanDefinition.beanClassName!!}的companion对象不是RuleHelper的子类"
         }
 
