@@ -33,7 +33,7 @@ private fun readSyncYml(profile: String): Map<String, Any> {
     try{
         return Yaml().load(Thread.currentThread().contextClassLoader.getResourceAsStream(filename))
     }catch (e: Exception){
-        throw RuntimeException("请在类路径下提供$filename",e)
+        throw RuntimeException("请在类路径下提供有效的$filename",e)
     }
 }
 

@@ -3,9 +3,11 @@ package com.kit.dbsync.dialect
 
 import com.kit.dbsync.gen.SqlType
 
+private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
+
 @Suppress("unused")
 class MySqlDialect : Dialect {
-    private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
+
     /**
      * 处理转义字符
      */

@@ -2,8 +2,10 @@
 package com.kit.dbsync.config
 
 import com.kit.dbsync.RunSqlCommand
+import com.kit.dbsync.config.rule.RuleResolver
 import com.kit.dbsync.file.FileWriter
 import com.kit.dbsync.log.log
+import com.kit.dbsync.model.DatasourceHolder
 import com.kit.kitool.common.StringUtils
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.JdbcTemplate
@@ -24,17 +26,6 @@ class ConfigFlyweight(
     val config: Map<String, Any>,
     dataSourceConfig: Map<String, Any>
 ){
-
-    val dataTableList = convertToMagicMap("data")
-    val structTableList = convertToMagicMap("structure")
-    val genConfig = config["generate"] as Map<String, Any>
-    val ignoreDiffColumns = readDiffIgnoreColumns()
-
-    // utils
-    val sqlTemplate = SqlTemplate(this)
-    val fileWriter = FileWriter(this)
-
-
     // datasourceHolder
     val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
     val testDatasourceHolder = configureDatasource( dataSourceConfig,Env.TEST)
@@ -48,6 +39,17 @@ class ConfigFlyweight(
         DataSourceTransactionManager(it.datasource)
     }
 
+
+    // utils
+    val sqlTemplate = SqlTemplate(this)
+    val fileWriter = FileWriter(this)
+    val ruleResolver = RuleResolver(sqlTemplate)
+
+
+    val dataTableList = readTableList("data")
+    val structTableList = readTableList("structure")
+    val genConfig = config["generate"] as Map<String, Any>
+    val ignoreDiffColumns = readDiffIgnoreColumns()
 
 
 
@@ -132,4 +134,46 @@ private fun readDataSourceProperties(key: String,required: Boolean,target: Map<S
         "dataSource配置文件中缺少$key"
     }
     return result
+}
+
+const val RULE_CONFIG_KEY = "rules"
+
+/**
+ * 解析yml中的表配置
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
+    val tables = config[tableProperty] as List<*>?
+    if(tables.isNullOrEmpty()){
+        return emptyList()
+    }
+    val tableSet = linkedSetOf<String>()
+    tables.forEach {
+        var tableName: String? = null
+        if(it is String){
+            tableName = it
+        } else if(it is Map<*,*>){
+            val entry = it.entries.first()
+            tableName = (entry.key as String)
+
+            val config = entry.value
+            if(config is Map<*,*>){
+                // 解析[rule]
+                val ruleTextList = config[RULE_CONFIG_KEY]
+                if(ruleTextList is List<*>){
+                    ruleResolver.registerRule(tableName,ruleTextList)
+                }
+            }
+        }
+        // 判断表名重复
+        if(tableName != null){
+            val finalTableName = tableName.lowercase()
+            assert(!finalTableName.contains(RULE_CONFIG_KEY)){
+                "${tableProperty}中重复列举了${tableName}表"
+            }
+            tableSet.add(finalTableName)
+        }
+    }
+
+    return tableSet.toList()
 }

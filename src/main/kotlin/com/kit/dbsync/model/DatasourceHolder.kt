@@ -1,10 +1,9 @@
-package com.kit.dbsync.config
+package com.kit.dbsync.model
 
+import com.kit.dbsync.config.ConfigFlyweight
+import com.kit.dbsync.config.Env
+import com.kit.dbsync.config.rule.impl.PrimaryKeysRule
 import com.kit.dbsync.dialect.Dialect
-import com.kit.dbsync.model.Table
-import com.kit.dbsync.model.TableColumn
-import com.kit.dbsync.model.TableColumnRowMapper
-import com.kit.dbsync.model.TablePrimaryKeyRowMapper
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import org.springframework.util.Assert
@@ -29,7 +28,7 @@ class DatasourceHolder(
     val datasource: DriverDataSource,
     val schema: String?,
     val jdbcUrl: String,
-    val dialect: String,
+    private val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
 ){
@@ -55,12 +54,15 @@ class DatasourceHolder(
             // 补充主键
             if(table.primaryKeys.isEmpty()){
                 // 从配置中获取主键
-                val property = this.configFlyweight.dataTableList[tableName]
-                if(property is String){
-                    table.primaryKeys.addAll(property.split(","))
-                } else if(property == Magics.ALL){
-                    table.columnList.forEach { col ->
-                        table.primaryKeys.add(col.columnName)
+                val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName, PrimaryKeysRule::class)
+                if(rule != null){
+                    if(rule.all){
+                        // 添加所有字段
+                        table.columnList.forEach { col ->
+                            table.primaryKeys.add(col.columnName)
+                        }
+                    }else if(!rule.keys.isNullOrEmpty()){
+                        table.primaryKeys.addAll(rule.keys)
                     }
                 }
             }

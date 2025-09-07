@@ -1,8 +1,9 @@
 // Created by kitkack on 2025/7/8.
 package com.kit.dbsync.sync
 
-import com.kit.dbsync.config.Magics
 import com.kit.dbsync.config.SqlTemplate
+import com.kit.dbsync.config.rule.impl.GenerateMode
+import com.kit.dbsync.config.rule.impl.GenerateRule
 import com.kit.dbsync.data.diffDataOverride
 import com.kit.dbsync.data.fullDataOverride
 import com.kit.dbsync.log.log
@@ -16,58 +17,68 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 fun SqlTemplate.syncStructureAndData(){
     val fileWriter = configFlyweight.fileWriter
+    /**
+     * 先刷新文件名标识,以及移除旧文件
+     */
     fileWriter.resetLatest()
-
+    // 全局是否全量生成
     val isFullTableDataSync = "full" == this.configFlyweight.genConfig["table-data-sync"]
+    // 是否只更新差异列数据
     val isOnlyUpdateDiffValue = "diff" == this.configFlyweight.genConfig["update-statement"]
 
     val totalDataCount = configFlyweight.dataTableList.size
     val totalStructureCount = configFlyweight.structTableList.size
+    // 剩余待处理的表数量
     val residueDataCount = AtomicInteger(0)
     val residueStructureCount =  AtomicInteger(0)
 
-    this.sync({tableName ->
-        fileWriter.write(tableName, diffTableStructure(tableName))
-        log("比较表结构完成(${residueStructureCount.incrementAndGet()}/${totalStructureCount})：${tableName}")
-    },{ (tableName, property) ->
-        val finalFullTableDataSync = when (property) {
-            Magics.FULL -> true
-            Magics.DIFF -> false
-            else -> isFullTableDataSync
-        }
-
-        val sqlResults = if (finalFullTableDataSync) {
-            this.fullDataOverride(tableName)
-        } else {
-            this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
-        }
-        fileWriter.write(tableName, sqlResults)
-        log("比较表数据完成(${residueDataCount.incrementAndGet()}/${totalDataCount})：${tableName}")
+    this.sync(
+        // 表结构处理
+        { tableName ->
+            fileWriter.write(tableName, diffTableStructure(tableName))
+            log("比较表结构完成(${residueStructureCount.incrementAndGet()}/${totalStructureCount})：${tableName}")
+        },
+        // 表数据处理
+        { tableName ->
+            // 获取GenerateRule
+            val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
+            val finalFullTableDataSync = if(rule != null){
+                rule.mode == GenerateMode.FULL
+            } else {
+                isFullTableDataSync
+            }
+            val sqlResults = if (finalFullTableDataSync) {
+                this.fullDataOverride(tableName)
+            } else {
+                this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
+            }
+            fileWriter.write(tableName, sqlResults)
+            log("比较表数据完成(${residueDataCount.incrementAndGet()}/${totalDataCount})：${tableName}")
     })
 
     fileWriter.close()
 }
 
-private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (entry: Map.Entry<String, Any?>) -> Unit){
+private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
     val asyncEnabled = this.configFlyweight.genConfig["async-enabled"].asBoolean() == true
     if(asyncEnabled){
         CompletableFuture.allOf(
             CompletableFuture.runAsync {
-                configFlyweight.structTableList.keys.parallelStream().forEach {
+                configFlyweight.structTableList.parallelStream().forEach {
                     structure(it)
                 }
             },
             CompletableFuture.runAsync {
-                configFlyweight.dataTableList.entries.parallelStream().forEach {
+                configFlyweight.dataTableList.parallelStream().forEach {
                     data(it)
                 }
             }
         ).join()
     }else{
-        configFlyweight.structTableList.keys.forEach {
+        configFlyweight.structTableList.forEach {
             structure(it)
         }
-        configFlyweight.dataTableList.entries.forEach {
+        configFlyweight.dataTableList.forEach {
             data(it)
         }
     }

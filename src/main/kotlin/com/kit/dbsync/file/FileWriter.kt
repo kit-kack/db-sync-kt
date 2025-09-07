@@ -47,11 +47,11 @@ class FileWriter(
         // 获取所有阶段的文件并进行分组
         val allStageFiles = list.asSequence()
             .filterNotNull()
-            .sortedWith(Comparator { a, b ->
+            .sortedWith{ a, b ->
                if(a.endsWith(LATEST_SUFFIX)){
                    if(b.endsWith(LATEST_SUFFIX)) a.compareTo(b) else -1
                } else if(b.endsWith(LATEST_SUFFIX)) -1 else a.compareTo(b)
-           })
+           }
             .groupBy {
                 it.substring(it.lastIndexOf('-'))
             }

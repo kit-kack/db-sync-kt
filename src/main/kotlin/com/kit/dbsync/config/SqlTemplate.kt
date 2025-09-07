@@ -25,7 +25,6 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     /**
      * 查询sql,其中表名需要以[[...]]包裹
      */
-    @Suppress("unchecked_cast")
     fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
         return configFlyweight.jdbcTemplate
             .executeWith(env){
@@ -54,6 +53,15 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
         // 获取数据源
         val holder = if(env === Env.DEV) this.configFlyweight.devDatasourceHolder else this.configFlyweight.testDatasourceHolder
         return holder.resolveTable(tableName)
+    }
+
+    /**
+     * 查看表结构
+     */
+    fun viewDevTable(tableName: String): Table{
+        return requireNotNull(viewTable(Env.DEV, tableName)){
+            "开发库不存在${tableName}表，无法进行后续操作!"
+        }
     }
 }
 

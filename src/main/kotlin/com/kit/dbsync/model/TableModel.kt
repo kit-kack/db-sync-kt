@@ -23,6 +23,16 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
             it.columnName to it.humanReadableColumnType
         }
     }
+
+    private val lowerCaseColumnNameLookupSet: Set<String> by lazy {
+        this.columnList.map { it.columnName.lowercase() }.toSet()
+    }
+
+    fun assertColumnExist(columnName: String) {
+        assert(this.lowerCaseColumnNameLookupSet.contains(columnName.lowercase())){
+            "表${this.tableName}中不存在字段${columnName}"
+        }
+    }
 }
 
 /**

@@ -2,10 +2,8 @@
 package com.kit.dbsync.gen
 
 import com.kit.dbsync.config.ConfigFlyweight
-import com.kit.dbsync.config.DatasourceHolder
-import com.kit.dbsync.config.Env
+import com.kit.dbsync.model.DatasourceHolder
 import com.kit.dbsync.config.LookupKey
-import com.kit.dbsync.dialect.Dialect
 import com.kit.dbsync.model.Row
 import com.kit.dbsync.model.Table
 import com.kit.dbsync.model.TableColumn

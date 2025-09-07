@@ -28,8 +28,7 @@ internal class TableColumnRowMapper : RowMapper<TableColumn> {
     }
 
     private fun getHumanReadableColumnType(typeName: String, columnSize: Int, decimalDigits: Int): String {
-        val lowerTypeName = typeName.lowercase(Locale.getDefault())
-        return when (lowerTypeName) {
+        return when (val lowerTypeName = typeName.lowercase(Locale.getDefault())) {
             "numeric", "decimal" -> "decimal($columnSize,$decimalDigits)"
             "date" -> "date"
             "timestamp" -> "timestamp($decimalDigits)"
