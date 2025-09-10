@@ -1,5 +1,5 @@
-import com.kit.dbsync.DbKits
-import com.kit.dbsync.config.Env
+import com.kit.dbsync.core.DbKits
+import com.kit.dbsync.core.config.Env
 import org.junit.jupiter.api.Test;
 
 public class FlowGen {

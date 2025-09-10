@@ -1,0 +1,170 @@
+package com.kit.dbsync.core.data
+
+import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.rule.impl.GroupRule
+import com.kit.dbsync.core.config.rule.impl.RelationRule
+import com.kit.dbsync.core.gen.SqlGenerator
+import com.kit.dbsync.core.gen.SqlResult
+import com.kit.dbsync.core.gen.SqlType
+import com.kit.dbsync.core.model.Row
+import com.kit.dbsync.core.model.Table
+import java.util.function.Consumer
+import kotlin.collections.component1
+import kotlin.collections.component2
+
+
+typealias ColumnGroupElementMap = Map<String, Pair<Boolean, String?>>  // column -> (isValue, value)
+
+
+
+
+/**
+ * 处理变动的分组数据
+ */
+fun SqlTemplate.handleGroupDataOverride(
+    toInsertMap: MutableMap<String, Row>,
+    toDeleteList: List<Row>,
+    devTable: Table,
+    devRowMap: Map<String, Row>,
+    sqlGenerator: SqlGenerator,
+): List<SqlResult>?{
+    if(toInsertMap.isEmpty() && toDeleteList.isEmpty()){
+        return null
+    }
+    // 查询所有可用规则
+    val rules = this.findAllGroupRules(devTable.tableName)
+    if(rules.isEmpty()){
+        return null
+    }
+
+    val changedDataGroup = mutableMapOf<String, List<Pair<String, Any?>>>()
+
+    rules.forEach { rule ->
+        val entries = rule.value.entries.toList()
+
+        val doFillGroupData = Consumer<Row> { item ->
+            val groupElements = mutableListOf<Pair<String,Any?>>()
+            entries.forEach { (column, pair) ->
+                val isValue = pair.first
+                if(isValue){
+                    groupElements.add(column to pair.second)
+                } else {
+                    groupElements.add(column to item[column])
+                }
+            }
+            val lookupKey = generateLookupKey(groupElements)
+            if(!changedDataGroup.containsKey(lookupKey)){
+                changedDataGroup[lookupKey] = groupElements
+            }
+        }
+
+        toInsertMap.values.forEach { item ->
+            doFillGroupData.accept(item)
+        }
+
+        toDeleteList.forEach { item ->
+            doFillGroupData.accept(item)
+        }
+    }
+
+    val changedDataGroupList = changedDataGroup.values
+    // 遍历处理,将对应组的数据添加到toInsertMap中
+    devRowMap.forEach { (lookupKey, devRow) ->
+        if(!toInsertMap.containsKey(lookupKey)){
+            // 判断是否属于某个组
+            val isInGroup = changedDataGroupList.any {
+                isInGroup(devRow, it)
+            }
+            if(isInGroup){
+                toInsertMap[lookupKey] = devRow
+            }
+        }
+    }
+
+    // 将changedDataGroupList转换为List<Row>
+    val groupDeleteRowList = changedDataGroupList.map {
+        Row(devTable).apply {
+            putAll(it)
+        }
+    }.groupBy {
+        it.keys.joinToString("@")
+    }
+    // 生成删除分组数据
+    return groupDeleteRowList.values.map {
+        sqlGenerator.genSql(SqlType.BATCH_DELETE_GROUP, it)
+    }
+}
+
+private fun isInGroup(row: Row, groupElements: List<Pair<String,Any?>>): Boolean{
+    groupElements.forEach { (column, value) ->
+        if(row[column] != value){
+            return false
+        }
+    }
+    return true
+}
+
+/**
+ * 生成分组key
+ */
+private fun generateLookupKey(groupElements: List<Pair<String,Any?>>): String{
+    return groupElements.joinToString(separator = "||"){
+        "[${it.first}=${it.second}]"
+    }
+}
+
+/**
+ * 获取所有分组规则
+ */
+private fun SqlTemplate.findAllGroupRules(tableName: String): Map<String, ColumnGroupElementMap> {
+    // 查询所有规则
+    val rules = this.configFlyweight.ruleResolver.getAllMatchRule(tableName, GroupRule::class, RelationRule::class)
+    if(rules.isEmpty()){
+        return emptyMap()
+    }
+    val finalGroupRules = mutableMapOf<String, ColumnGroupElementMap>()
+    rules.forEach { rule ->
+        val map = mutableMapOf<String, Pair<Boolean, String?>>()
+        if(rule is GroupRule){
+            rule.columns.forEach {
+                map[it] = false to null
+            }
+        } else if(rule is RelationRule){
+            rule.columnRelationMap.entries.forEach { (columnName, pair) ->
+                // 无tableName时为关联值
+                val isValue = pair.second == null
+                map[columnName] = isValue to (if (isValue) pair.first else null)
+            }
+        }
+
+        if(map.isNotEmpty()){
+            // 判断是否已是某个规则的真子集，是则跳过
+            val currentColumnSet = map.keys
+            val iterator = finalGroupRules.entries.iterator()
+            var add = true
+            while(iterator.hasNext()){
+                val existColumnMap = iterator.next().value
+                val existColumnSet = existColumnMap.keys
+
+                // 当前规则 是 遍历规则 的真子集 时， 遍历规则被移除
+                if(existColumnSet.containsAll(existColumnSet) && existColumnSet.size > currentColumnSet.size){
+                    // 移除
+                    iterator.remove()
+                    continue
+                }
+
+                // 遍历规则 是 当前规则 的真子集 时， 当前规则不使用
+                if(currentColumnSet.containsAll(existColumnSet) && currentColumnSet.size > existColumnSet.size){
+                    // 不使用
+                    add = false
+                }
+            }
+
+            if(add){
+                // 最终才添加，保证不重复生成类似的规则sql语句
+                finalGroupRules[rule.ruleId] = map
+            }
+        }
+    }
+    return finalGroupRules
+}

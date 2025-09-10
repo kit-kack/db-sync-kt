@@ -1,0 +1,49 @@
+package com.kit.dbsync.core.config.rule.impl
+
+import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.RuleHelper
+import com.kit.dbsync.core.config.rule.RuleName
+
+
+const val ALL_MAGIC_VALUE = "<ALL>"
+
+/**
+ * 在进行增量数据差异对比，需要根据注解来进行对比，而一些场景下一些配置表并未配置显式主键，这里需要我们手动来指定主键
+ * ```yml
+ * rules:
+ *   - keys: id,name #指定id 和 name 作为联合主键
+ *   - keys: <ALL> #指定所有字段作为联合主键
+ *
+ * ```
+ */
+@RuleName(["keys","primaryKeys"])
+class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolean = false) : Rule(tableName) {
+
+    companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class){
+        /**
+         * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
+         */
+        override fun resolveRule(
+            param: String,
+            mountedTableName: String,
+            sqlTemplate: SqlTemplate
+        ): PrimaryKeysRule {
+
+            val isAll = ALL_MAGIC_VALUE.equals(param, ignoreCase = true)
+            if(isAll){
+                return PrimaryKeysRule(mountedTableName, null, all = true)
+            }
+
+            // 强校验字段必须存在
+            val viewDevTable = sqlTemplate.viewDevTable(mountedTableName)
+            val columns = param.split(",").map {
+                it.trim().apply {
+                    viewDevTable.assertColumnExist(this)
+                }
+            }
+
+            return PrimaryKeysRule(mountedTableName,columns)
+        }
+    }
+}

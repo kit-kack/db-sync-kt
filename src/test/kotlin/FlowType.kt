@@ -1,9 +1,9 @@
 // Created by kitkack on 2025/7/27.
 package com.kitest.成都智投行
 
-import com.kit.dbsync.DbKits
-import com.kit.dbsync.config.Env
-import com.kit.dbsync.dsl.mock.runUseTable
+import com.kit.dbsync.core.DbKits
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.dsl.runUseTable
 import kotlin.test.Test
 
 enum class FlowType(val type: String,val chinese: String,val sceneId: String?) {
@@ -15,7 +15,7 @@ enum class FlowType(val type: String,val chinese: String,val sceneId: String?) {
 }
 
 enum class BusinessModule(val service: String,val chinese: String) {
-    NFB_DURA_STRESS_HANDLE("intdDuraStressHandleServiceImpl","存续一览-压力测试任务办理")
+    NFB_DURA_REPAYMENT("bondDuraRepaymentServiceImpl","存续一览-付息兑付")
 }
 
 class 流程配置生成 {
@@ -23,7 +23,7 @@ class 流程配置生成 {
     @OptIn(ExperimentalStdlibApi::class)
     @Test
     fun go(){
-        DbKits.execute{
+        DbKits.execute("苏州"){
             runUseTable {
                 val flow_event = useTable("flow_event")
                 val flow_node_event = useTable("flow_node_event")
@@ -44,23 +44,23 @@ class 流程配置生成 {
                             "srvpath" to servicePath,
                             "methodnm" to flowType.type,
                         ) {
-                            val nodeList = when(flowType){
-                                FlowType.SAVE -> arrayOf( "agree", "submit","save")
-                                FlowType.LAST_SUBMIT -> arrayOf(flowType.type)
-                                else -> arrayOf(flowType.type.replace("Data",""))
-                            }
-
-                            for (node in nodeList) {
-                                flow_node_event(
-                                    "id" to uuid(),
-                                    "depmid" to busType,
-                                    "procdefid" to busType,
-                                    "nodeid" to node,
-                                    "dealopt" to node,
-                                    "sceneId" to flowType.sceneId,
-                                    "eventId" to parent!!["id"]
-                                )
-                            }
+//                            val nodeList = when(flowType){
+//                                FlowType.SAVE -> arrayOf( "agree", "submit","save")
+//                                FlowType.LAST_SUBMIT -> arrayOf(flowType.type)
+//                                else -> arrayOf(flowType.type.replace("Data",""))
+//                            }
+//
+//                            for (node in nodeList) {
+//                                flow_node_event(
+//                                    "id" to uuid(),
+//                                    "depmid" to busType,
+//                                    "procdefid" to busType,
+//                                    "nodeid" to node,
+//                                    "dealopt" to node,
+//                                    "sceneId" to flowType.sceneId,
+//                                    "eventId" to parent!!["id"]
+//                                )
+//                            }
                         }
                     }
                 }
