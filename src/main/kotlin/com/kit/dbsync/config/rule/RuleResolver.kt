@@ -57,6 +57,14 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
     /**
      * 获取所有符合的规则
      */
+    @Suppress("UNCHECKED_CAST")
+    fun <R: Rule> getMatchRules(tableName: String, ruleClass: KClass<R>): List<R>{
+        return globalTableRules[tableName.lowercase()]?.filter { ruleClass.isInstance(it) } as List<R>
+    }
+
+    /**
+     * 获取所有符合的规则
+     */
     fun getAllMatchRule(tableName: String, vararg ruleClasses: KClass<out Rule>): List<Rule>{
         return globalTableRules[tableName.lowercase()]?.filter {
             ruleClasses.any { ruleClass -> ruleClass.isInstance(it) }

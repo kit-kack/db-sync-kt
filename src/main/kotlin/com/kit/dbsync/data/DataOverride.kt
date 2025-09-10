@@ -4,6 +4,7 @@ package com.kit.dbsync.data
 import com.kit.dbsync.config.ConfigFlyweight
 import com.kit.dbsync.config.Env
 import com.kit.dbsync.config.SqlTemplate
+import com.kit.dbsync.config.rule.impl.IgnoreRule
 import com.kit.dbsync.gen.SqlGenerator
 import com.kit.dbsync.gen.SqlResult
 import com.kit.dbsync.gen.SqlType
@@ -52,29 +53,36 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     val toInsertMap = mutableMapOf<String, Row>()
     val toUpdateList = mutableListOf<Row>()
 
+    val ignoreRuleList = this.configFlyweight.ruleResolver.getMatchRules(tableName,IgnoreRule::class)
+
     // 开始diff
     devRowMap.forEach { (lookupKey,devRow) ->
         val testRow = testRowMap.remove(lookupKey)
-        if(testRow == null){
-            // 测试环境没有这条数据，需要插入
-            toInsertMap[lookupKey] = devRow
-        }else{
-            // 需要对两条数据进行对比
-            if(isOnlyUpdateDiffValue){
-                this.configFlyweight.diffRow(devRow,testRow,devTable)?.let {
-                    toUpdateList.add(it)
-                }
+        // 判断是否需要忽略
+        if(!isIgnoreRow(devRow,ignoreRuleList)){
+            if(testRow == null){
+                // 测试环境没有这条数据，需要插入
+                toInsertMap[lookupKey] = devRow
             }else{
-                // TODO:直接比较row(Map)
-                if(devRow != testRow){
-                    toInsertMap[lookupKey] = devRow
+                // 需要对两条数据进行对比
+                if(isOnlyUpdateDiffValue){
+                    this.configFlyweight.diffRow(devRow,testRow,devTable)?.let {
+                        toUpdateList.add(it)
+                    }
+                }else{
+                    // TODO:直接比较row(Map)
+                    if(devRow != testRow){
+                        toInsertMap[lookupKey] = devRow
+                    }
                 }
             }
         }
     }
 
     // testMap剩余的数据都将是需要删除的数据
-    val toDeleteList = ArrayList(testRowMap.values)
+    val toDeleteList = testRowMap.values.filter {
+        !isIgnoreRow(it,ignoreRuleList)
+    }
 
 
     // 处理分组数据
@@ -103,6 +111,18 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     return result
 }
 
+private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
+    if(ignoreRuleList.isEmpty()){
+        return false
+    }
+    ignoreRuleList.forEach {
+        val rowValue = row.getValue(it.columnName)
+        if(it.ignoreValueList.contains(rowValue)){
+            return true
+        }
+    }
+    return false
+}
 
 /**
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
