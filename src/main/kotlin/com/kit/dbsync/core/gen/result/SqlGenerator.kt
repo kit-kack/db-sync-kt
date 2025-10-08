@@ -1,16 +1,15 @@
 // Created by kitkack on 2025/7/5.
-package com.kit.dbsync.core.gen
+package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.config.LookupKey
+import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.utils.asBoolean
 import org.springframework.util.PropertyPlaceholderHelper
-import java.util.Properties
-import java.util.StringJoiner
+import java.util.*
 
 /**
  * sql生成器

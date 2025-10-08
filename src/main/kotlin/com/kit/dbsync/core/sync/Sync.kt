@@ -4,10 +4,10 @@ package com.kit.dbsync.core.sync
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
-import com.kit.dbsync.core.data.diffDataOverride
-import com.kit.dbsync.core.data.fullDataOverride
-import com.kit.dbsync.core.log.log
-import com.kit.dbsync.core.structure.diffTableStructure
+import com.kit.dbsync.core.config.triggerEvent
+import com.kit.dbsync.core.gen.data.diffDataOverride
+import com.kit.dbsync.core.gen.data.fullDataOverride
+import com.kit.dbsync.core.gen.structure.diffTableStructure
 import com.kit.dbsync.core.utils.asBoolean
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
@@ -35,11 +35,13 @@ fun SqlTemplate.syncStructureAndData(){
     this.sync(
         // 表结构处理
         { tableName ->
+            configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
             fileWriter.write(tableName, diffTableStructure(tableName))
-            log("比较表结构完成(${residueStructureCount.incrementAndGet()}/${totalStructureCount})：${tableName}")
+            configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
         },
         // 表数据处理
         { tableName ->
+            configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName,residueDataCount.get(),totalDataCount))
             // 获取GenerateRule
             val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
             val finalFullTableDataSync = if(rule != null){
@@ -53,8 +55,9 @@ fun SqlTemplate.syncStructureAndData(){
                 this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
             }
             fileWriter.write(tableName, sqlResults)
-            log("比较表数据完成(${residueDataCount.incrementAndGet()}/${totalDataCount})：${tableName}")
-    })
+            configFlyweight.triggerEvent(SyncEvent.ofDataEnd(tableName,residueDataCount.incrementAndGet(),totalDataCount))
+        }
+    )
 
     fileWriter.close()
 }

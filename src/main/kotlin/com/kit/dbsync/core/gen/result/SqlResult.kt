@@ -1,5 +1,5 @@
 // Created by kitkack on 2025/7/5.
-package com.kit.dbsync.core.gen
+package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.model.Row

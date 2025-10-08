@@ -1,17 +1,93 @@
 // Created by kitkack on 2025/7/5.
 package com.kit.dbsync.core
 
+import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.config.createConfigFlyweight
+import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import org.springframework.context.support.GenericApplicationContext
+import org.yaml.snakeyaml.Yaml
+import java.util.function.Supplier
 
 fun interface RunSqlCommand {
     @Throws(Exception::class)
     fun execute(sqlTemplate: SqlTemplate)
 }
 
+/**
+ * 核心包
+ */
+internal const val CORE_PACKAGE = "com.kit.dbsync.core"
+
+
+/**
+ * DbSync工具类
+ */
+@Suppress("UNUSED")
 object DbKits {
 
     fun execute(profile: String = "default", command: RunSqlCommand) {
-        createConfigFlyweight(profile).execute(command)
+        val configuration = readSyncYmlContent(profile)
+        execute(profile,configuration,command)
+    }
+
+    fun execute(profile: String = "default", configuration: String,command: RunSqlCommand){
+        val applicationContext = AnnotationConfigApplicationContext()
+        applicationContext.environment.setActiveProfiles("core",profile)
+        // 扫包
+        applicationContext.scan(CORE_PACKAGE)
+        // 创建配置类
+        val configFlyweight = createConfigFlyweight(profile,applicationContext,configuration)
+        // 刷新上下文
+        applicationContext.refresh()
+
+        configFlyweight.execute(command)
+
+        applicationContext.close()
+    }
+
+    fun execute(profile: String = "default", configuration: String,applicationContext: GenericApplicationContext,command: RunSqlCommand){
+        // 创建ConfigFlyweight并执行
+        createConfigFlyweight(profile, applicationContext, configuration)
+            .execute(command)
     }
 }
+
+
+/**
+ * 读取类路径下的sync-[profile].yml文件
+ */
+private fun readSyncYmlContent(profile: String): String{
+    val filename = if(profile.isBlank() || profile == "default") "sync.yml" else "sync-$profile.yml"
+    try{
+        return Thread.currentThread().contextClassLoader.getResourceAsStream(filename)!!.bufferedReader().readText()
+    }catch (e: Exception){
+        throw RuntimeException("请在类路径下提供有效的$filename",e)
+    }
+}
+
+/**
+ * 创建配置享元类
+ * 优先使用[configuration]配置内容，为空则读取类路径下的sync-[profile].yml文件内容
+ */
+@Suppress("UNCHECKED_CAST")
+private fun createConfigFlyweight(profile: String,applicationContext: GenericApplicationContext,configuration: String): ConfigFlyweight{
+    val config = parseSyncYml(configuration)
+
+    val configFlyweight = ConfigFlyweight(
+        profile = profile,
+        config = config,
+        dataSourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>,
+        applicationContext
+    )
+
+    // 进行注册
+    applicationContext.defaultListableBeanFactory.isAllowBeanDefinitionOverriding = true
+    applicationContext.registerBean(ConfigFlyweight::class.java, Supplier { configFlyweight })
+
+    return configFlyweight
+}
+
+/**
+ * 解析配置内容
+ */
+private fun parseSyncYml(configuration: String) = Yaml().load<Map<String, Any>>(configuration)

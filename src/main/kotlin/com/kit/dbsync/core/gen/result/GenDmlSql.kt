@@ -1,5 +1,5 @@
 // Created by kitkack on 2025/7/6.
-package com.kit.dbsync.core.gen
+package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table

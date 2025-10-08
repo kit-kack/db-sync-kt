@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.dialect
 
 import com.kit.dbsync.core.config.LookupKey
-import com.kit.dbsync.core.gen.SqlType
+import com.kit.dbsync.core.gen.result.SqlType
 
 interface Dialect {
     /**

@@ -1,16 +1,14 @@
-package com.kit.dbsync.core.data
+package com.kit.dbsync.core.gen.data
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
-import com.kit.dbsync.core.gen.SqlGenerator
-import com.kit.dbsync.core.gen.SqlResult
-import com.kit.dbsync.core.gen.SqlType
+import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.SqlResult
+import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import java.util.function.Consumer
-import kotlin.collections.component1
-import kotlin.collections.component2
 
 
 typealias ColumnGroupElementMap = Map<String, Pair<Boolean, String?>>  // column -> (isValue, value)

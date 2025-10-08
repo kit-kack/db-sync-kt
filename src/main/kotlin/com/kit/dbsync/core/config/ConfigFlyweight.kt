@@ -2,17 +2,20 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
+import com.kit.dbsync.core.adapter.FileWriter
 import com.kit.dbsync.core.config.rule.RuleResolver
-import com.kit.dbsync.core.file.FileWriter
-import com.kit.dbsync.core.log.log
+import com.kit.dbsync.core.event.DbEvent
+import com.kit.dbsync.core.event.FinishEvent
+import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.kitool.common.StringUtils
 import com.zaxxer.hikari.util.DriverDataSource
+import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.util.Properties
+import java.util.*
 
 /**
  * 配置共享类
@@ -23,11 +26,13 @@ import java.util.Properties
 class ConfigFlyweight(
     val profile: String,
     val config: Map<String, Any>,
-    dataSourceConfig: Map<String, Any>
+    dataSourceConfig: Map<String, Any>,
+    val applicationContext: ApplicationContext
 ){
+    internal val configFlyweightId: String = UUID.randomUUID().toString()
     // datasourceHolder
     val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
-    val testDatasourceHolder = configureDatasource( dataSourceConfig,Env.TEST)
+    val testDatasourceHolder: DatasourceHolder = configureDatasource( dataSourceConfig,Env.TEST)
 
 
     // jdbc
@@ -52,7 +57,6 @@ class ConfigFlyweight(
 
 
 
-
     fun execute(command: RunSqlCommand){
 
         // 提供外层事务包裹
@@ -62,16 +66,19 @@ class ConfigFlyweight(
 
         try {
             command.execute(sqlTemplate)
-            log("执行成功，提交")
+            this.triggerEvent(LogEvent("执行成功，提交"))
             transactionManager.executeAll(statusHolder){
                 this.commit(it)
             }
         } catch (e: Exception) {
-            log("执行失败，回滚", exception = e)
+            this.triggerEvent(LogEvent("执行失败，回滚: ${e.message}"))
             transactionManager.executeAll(statusHolder){
                 this.rollback(it)
             }
             throw RuntimeException(e)
+        }finally {
+            // 触发完成事件
+            this.triggerEvent(FinishEvent.INSTANCE)
         }
     }
 
@@ -174,4 +181,13 @@ internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
     }
 
     return tableSet.toList()
+}
+
+/**
+ * 触发事件
+ */
+internal fun ConfigFlyweight.triggerEvent(event: DbEvent){
+    event.configFlyweightId = this.configFlyweightId
+    event.profile = this.profile
+    this.applicationContext.publishEvent(event)
 }

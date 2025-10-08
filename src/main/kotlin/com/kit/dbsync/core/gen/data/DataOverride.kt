@@ -1,15 +1,13 @@
 // Created by kitkack on 2025/7/6.
-package com.kit.dbsync.core.data
+package com.kit.dbsync.core.gen.data
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
-import com.kit.dbsync.core.gen.SqlGenerator
-import com.kit.dbsync.core.gen.SqlResult
-import com.kit.dbsync.core.gen.SqlType
-import com.kit.dbsync.core.gen.getColumnValue
-import com.kit.dbsync.core.gen.getSqlGenerator
+import com.kit.dbsync.core.config.triggerEvent
+import com.kit.dbsync.core.event.SqlGenEvent
+import com.kit.dbsync.core.gen.result.*
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.utils.ifNotEmpty
@@ -32,6 +30,10 @@ internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
         SqlType.BATCH_INSERT_WITHOUT_DELETE,
         this.queryTableData(Env.DEV,tableName)
     ))
+    // 触发事件
+    if(result.isNotEmpty()){
+        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
+    }
     return result
 }
 
@@ -108,6 +110,10 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
         result.add(sqlGenerator.genSql(SqlType.BATCH_INSERT,it))
     }
 
+    // 触发事件
+    if(result.isNotEmpty()){
+        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
+    }
     return result
 }
 

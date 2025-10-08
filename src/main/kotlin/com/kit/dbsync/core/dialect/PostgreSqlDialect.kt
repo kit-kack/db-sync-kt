@@ -1,7 +1,7 @@
 // Created by kitkack on 2025/7/13.
 package com.kit.dbsync.core.dialect
 
-import com.kit.dbsync.core.gen.SqlType
+import com.kit.dbsync.core.gen.result.SqlType
 
 @Suppress("unused")
 class PostgreSqlDialect : Dialect{

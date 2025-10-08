@@ -1,12 +1,15 @@
 // Created by kitkack on 2025/7/6.
-package com.kit.dbsync.core.structure
+package com.kit.dbsync.core.gen.structure
 
 
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.gen.SqlResult
-import com.kit.dbsync.core.gen.SqlType
-import com.kit.dbsync.core.gen.getSqlGenerator
+import com.kit.dbsync.core.config.triggerEvent
+import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.event.SqlGenEvent
+import com.kit.dbsync.core.gen.result.SqlResult
+import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.TableColumn
 
 
@@ -19,7 +22,7 @@ internal fun SqlTemplate.diffTableStructure(tableName: String): List<SqlResult> 
     }
     val testTable = this.viewTable(Env.TEST,tableName).also {
         if(it == null){
-            System.err.println("[${this.configFlyweight.profile}] 测试环境不存在${tableName}表，请手动创建!")
+            this.configFlyweight.triggerEvent(LogEvent("[${this.configFlyweight.profile}] 测试环境不存在${tableName}表，请手动创建!"))
             return emptyList()
         }
     }!!
@@ -50,6 +53,11 @@ internal fun SqlTemplate.diffTableStructure(tableName: String): List<SqlResult> 
     testColumnMap.values.forEach {
         // 删除字段
         result.add(sqlGenerator.genSql(SqlType.DROP_COLUMN, it))
+    }
+
+    // 触发事件
+    if(result.isNotEmpty()){
+        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
     }
     return result
 }

@@ -1,10 +1,11 @@
-// Created by kitkack on 2025/7/6.
-package com.kit.dbsync.core.file
+package com.kit.dbsync.core.adapter
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.gen.SqlResult
-import com.kit.dbsync.core.log.log
+import com.kit.dbsync.core.config.triggerEvent
+import com.kit.dbsync.core.event.FileEvent
+import com.kit.dbsync.core.event.FileEventType
+import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.utils.asBoolean
 import java.io.BufferedWriter
 import java.nio.file.Files
@@ -14,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 
-
 internal const val LATEST_SUFFIX =  "●latest●"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
@@ -23,8 +23,8 @@ private val ConfigFlyweight.isSqlFileSplit: Boolean
 private val ConfigFlyweight.retainOldFileCount: Int
     get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
 
-class FileWriter(
-    val configFlyweight: ConfigFlyweight){
+class FileWriter(private val configFlyweight: ConfigFlyweight) {
+
     /**
      * 文件输出流池
      */
@@ -32,7 +32,9 @@ class FileWriter(
     /**
      * 存放sql文件的目录
      */
-    private val sqlDir = Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
+    private val sqlDir by lazy {
+        Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
+    }
 
 
     /**
@@ -48,10 +50,10 @@ class FileWriter(
         val allStageFiles = list.asSequence()
             .filterNotNull()
             .sortedWith{ a, b ->
-               if(a.endsWith(LATEST_SUFFIX)){
-                   if(b.endsWith(LATEST_SUFFIX)) a.compareTo(b) else -1
-               } else if(b.endsWith(LATEST_SUFFIX)) -1 else a.compareTo(b)
-           }
+                if(a.endsWith(LATEST_SUFFIX)){
+                    if(b.endsWith(LATEST_SUFFIX)) a.compareTo(b) else -1
+                } else if(b.endsWith(LATEST_SUFFIX)) -1 else a.compareTo(b)
+            }
             .groupBy {
                 it.substring(it.lastIndexOf('-'))
             }
@@ -72,6 +74,8 @@ class FileWriter(
                 count++
             }
         }
+        // 完成之后，发布文件夹刷新事件
+        configFlyweight.triggerEvent(FileEvent.REFRESH_EVENT)
     }
 
     /**
@@ -119,11 +123,6 @@ class FileWriter(
         }
         writer.appendLine()
         sqlList.forEach {
-            this.configFlyweight.log("-- $tableName : ${it.sqlType.remark}")
-
-            for (sql in it.sql.split("\n")) {
-                this.configFlyweight.log(sql, sql = true)
-            }
             writer.appendLine(it.sql)
         }
     }
@@ -136,6 +135,8 @@ class FileWriter(
         fileOutputStreamPool.values.forEach{
             it.close()
         }
+        // 发布结束事件
+        configFlyweight.triggerEvent(FileEvent.END_EVENT)
     }
 
     /**
@@ -151,7 +152,8 @@ class FileWriter(
         val fileLine = "-- 创建于 ${now.format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
         val writer = Files.newOutputStream(Path(sqlDir.toString(),filename)).bufferedWriter()
         writer.append(fileLine)
+        // 发布创建开始事件
+        configFlyweight.triggerEvent(FileEvent(FileEventType.GENERATE_START, filename))
         return writer
     }
 }
-

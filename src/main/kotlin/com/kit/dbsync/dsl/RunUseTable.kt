@@ -3,8 +3,8 @@ package com.kit.dbsync.dsl
 
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.gen.SqlType
-import com.kit.dbsync.core.gen.getSqlGenerator
+import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
 import java.util.*
 
