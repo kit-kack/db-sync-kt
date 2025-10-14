@@ -1,3 +1,11 @@
+import com.kit.kitool.web.resource.embed.KitoolWebResourceEmbedGradlePluginPlugin
+
+buildscript {
+    dependencies {
+        classpath(fileTree("plugins"))
+    }
+}
+apply(plugin = "com.kit.kitool.web-resource-embed")
 plugins {
     kotlin("jvm") version "2.1.20"
     kotlin("plugin.spring") version "2.1.20"
@@ -35,7 +43,7 @@ dependencies {
     implementation("com.h2database:h2")
 
     // kitool
-    implementation(fileTree("lib"))
+    implementation(fileTree("libs"))
 
     // driver
     runtimeOnly("com.mysql:mysql-connector-j")
@@ -53,3 +61,61 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+//
+//// create an extension
+//
+//val sourceDir = project.layout.projectDirectory.dir("web").asFile
+//val outputDir = project.layout.projectDirectory.dir("src/main/resources/static/xxx")
+//
+//val interpreter = "pnpm"
+//
+////  install
+//val install = project.tasks.register("${interpreter}-install", Exec::class.java){
+//    workingDir = sourceDir
+//    commandLine = listOf("cmd", "/c",  "$interpreter install")
+//    isIgnoreExitValue = false
+//    val out = ByteArrayOutputStream()
+//    standardOutput = out
+//    errorOutput = out
+//    doLast {
+//        println("npm install output:\n${out.toString().trim()}")
+//    }
+//
+//    inputs.files(sourceDir.path + "/package.json")
+//}
+//
+////  build
+//val build = project.tasks.register("${interpreter}-build", Exec::class.java){
+//    dependsOn(install)
+//    workingDir = sourceDir
+//    commandLine = listOf("cmd", "/c",  "$interpreter run build")
+//    isIgnoreExitValue = false
+//    val out = ByteArrayOutputStream()
+//    standardOutput = out
+//    errorOutput = out
+//    doLast {
+//        println("npm build output:\n${out.toString().trim()}")
+//    }
+//
+//    inputs.files(sourceDir.path + "/package.json")
+//    inputs.dir(sourceDir.path + "/src")
+//    outputs.dir(sourceDir.path + "/dist")
+//}
+//
+//// copy dist
+//val copyDist = project.tasks.register("copy-dist", Copy::class.java){
+//    dependsOn(build)
+//    from(File(sourceDir, "dist"))
+//
+//    into(layout.buildDirectory.dir("resources/main/static"))
+//    inputs.dir(sourceDir.path + "/dist")
+//    outputs.dir(layout.buildDirectory.dir("resources/main/static"))
+//}
+//
+//// 在内置processResources Task之前运行
+//project.tasks.named("processResources"){
+//    dependsOn(copyDist)
+//    mustRunAfter(copyDist)
+////    inputs.dir(outputDir)
+//}

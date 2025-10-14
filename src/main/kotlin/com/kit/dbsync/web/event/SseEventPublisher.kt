@@ -52,8 +52,8 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
             val request = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
             // 获取当前请求ip地址
             val execIpAddr = getCurrentIpAddr(request)
-            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = request.getHeader(DB_SYNC_SESSION_KEY), DbSyncThread(profile, configuration).also {
-                log.info("start a new DbSyncThread for profile: $profile")
+            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = request.getHeader(DB_SYNC_SESSION_KEY), DbSyncThread(key, configuration).also {
+                log.info("start a new DbSyncThread for profile: $key")
                 it.start()
             })
         }
@@ -129,7 +129,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
 
 
     inner class DbSyncThread(private val profile: String,
-        private val configuration: String) : Thread("db-sync-thread[$profile]"){
+        private val configuration: String) : Thread("sync[$profile]"){
 
         override fun run() {
             try{

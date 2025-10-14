@@ -1,6 +1,10 @@
-window.$axios = axios.create({
-  baseURL: "http://localhost:8080",
-});
+import axios from "axios";
+
+const $axios = axios.create({
+  baseURL: "http://localhost:8080"
+})
+
+// 设置和保存 dbsessionid
 $axios.interceptors.request.use(function (config) {
   // 从sesssion取到session
   const session = sessionStorage.getItem("dbsessionid");
@@ -20,3 +24,8 @@ $axios.interceptors.response.use(function (res) {
   }
   return res;
 });
+
+
+export {
+  $axios,
+}
