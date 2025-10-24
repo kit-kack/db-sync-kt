@@ -51,8 +51,8 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
             .filterNotNull()
             .sortedWith{ a, b ->
                 if(a.endsWith(LATEST_SUFFIX)){
-                    if(b.endsWith(LATEST_SUFFIX)) a.compareTo(b) else -1
-                } else if(b.endsWith(LATEST_SUFFIX)) -1 else a.compareTo(b)
+                    if(b.endsWith(LATEST_SUFFIX)) b.compareTo(a) else 1
+                } else if(b.endsWith(LATEST_SUFFIX)) -1 else b.compareTo(a)
             }
             .groupBy {
                 it.substring(it.lastIndexOf('-'))
