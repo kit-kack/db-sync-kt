@@ -1,4 +1,5 @@
-import com.kit.kitool.web.resource.embed.KitoolWebResourceEmbedGradlePluginPlugin
+import com.kit.kitool.web.resource.embed.WebResourceEmbedExtension
+import org.gradle.kotlin.dsl.configure
 
 buildscript {
     dependencies {
@@ -41,6 +42,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     // h2
     implementation("com.h2database:h2")
+    implementation("com.google.guava:guava:33.2.0-jre")
 
     // kitool
     implementation(fileTree("libs"))
@@ -62,60 +64,5 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-//
-//// create an extension
-//
-//val sourceDir = project.layout.projectDirectory.dir("web").asFile
-//val outputDir = project.layout.projectDirectory.dir("src/main/resources/static/xxx")
-//
-//val interpreter = "pnpm"
-//
-////  install
-//val install = project.tasks.register("${interpreter}-install", Exec::class.java){
-//    workingDir = sourceDir
-//    commandLine = listOf("cmd", "/c",  "$interpreter install")
-//    isIgnoreExitValue = false
-//    val out = ByteArrayOutputStream()
-//    standardOutput = out
-//    errorOutput = out
-//    doLast {
-//        println("npm install output:\n${out.toString().trim()}")
-//    }
-//
-//    inputs.files(sourceDir.path + "/package.json")
-//}
-//
-////  build
-//val build = project.tasks.register("${interpreter}-build", Exec::class.java){
-//    dependsOn(install)
-//    workingDir = sourceDir
-//    commandLine = listOf("cmd", "/c",  "$interpreter run build")
-//    isIgnoreExitValue = false
-//    val out = ByteArrayOutputStream()
-//    standardOutput = out
-//    errorOutput = out
-//    doLast {
-//        println("npm build output:\n${out.toString().trim()}")
-//    }
-//
-//    inputs.files(sourceDir.path + "/package.json")
-//    inputs.dir(sourceDir.path + "/src")
-//    outputs.dir(sourceDir.path + "/dist")
-//}
-//
-//// copy dist
-//val copyDist = project.tasks.register("copy-dist", Copy::class.java){
-//    dependsOn(build)
-//    from(File(sourceDir, "dist"))
-//
-//    into(layout.buildDirectory.dir("resources/main/static"))
-//    inputs.dir(sourceDir.path + "/dist")
-//    outputs.dir(layout.buildDirectory.dir("resources/main/static"))
-//}
-//
-//// 在内置processResources Task之前运行
-//project.tasks.named("processResources"){
-//    dependsOn(copyDist)
-//    mustRunAfter(copyDist)
-////    inputs.dir(outputDir)
-//}
+configure<WebResourceEmbedExtension>{
+}

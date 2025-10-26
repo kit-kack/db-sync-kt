@@ -5,12 +5,14 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.CommandLineRunner
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
+import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.stereotype.Component
 
 
 internal const val WEB_PACKAGE = "com.kit.dbsync.web"
 
 @SpringBootApplication(scanBasePackages = [CORE_PACKAGE,WEB_PACKAGE])
+@EnableScheduling
 class Application
 
 @Component
@@ -23,7 +25,7 @@ class MyCommandRunner: CommandLineRunner {
              Application is running !
                  View:       http://localhost:$port/index.html
                  H2 Console: http://localhost:$port/h2-console
-             ---------------------------------------------------------
+            ---------------------------------------------------------
         """.trimIndent())
     }
 }

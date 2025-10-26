@@ -5,6 +5,7 @@ import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.adapter.FileWriter
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.event.DbEvent
+import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.model.DatasourceHolder
@@ -71,14 +72,14 @@ class ConfigFlyweight(
                 this.commit(it)
             }
         } catch (e: Exception) {
-            this.triggerEvent(LogEvent("执行失败，回滚: ${e.message}"))
+            this.triggerEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e))
             transactionManager.executeAll(statusHolder){
                 this.rollback(it)
             }
             throw RuntimeException(e)
         }finally {
             // 触发完成事件
-            this.triggerEvent(FinishEvent.INSTANCE)
+            this.triggerEvent(FinishEvent())
         }
     }
 

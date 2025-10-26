@@ -1,31 +1,33 @@
-import axios from "axios";
+import axios from 'axios'
+import { $visitMode } from '@/store/visit.ts'
+import { MessagePlugin } from 'tdesign-vue-next'
 
-const $axios = axios.create({
-  baseURL: "http://localhost:8080"
-})
+/**
+ * 后端接口地址
+ */
+export const APP_URL: string = (() => {
+    // 先取vite环境变量
+    const appUrl = import.meta.env.VITE_APP_URL
+    if (appUrl) {
+        return appUrl
+    }
+    // 根据location取host
+    const host = window.location.host
+    return `http://${host}`
+})()
 
-// 设置和保存 dbsessionid
-$axios.interceptors.request.use(function (config) {
-  // 从sesssion取到session
-  const session = sessionStorage.getItem("dbsessionid");
-  if (session) {
-    // 放入请求头中
-    config.headers["dbsessionid"] = session;
-  }
-  return config;
-});
+const $axios = axios.create()
 
 $axios.interceptors.response.use(function (res) {
-  // 获取session
-  const sessionId = res.headers["dbsessionid"];
-  if (sessionId) {
-    // 放入session
-    sessionStorage.setItem("dbsessionid", sessionId);
-  }
-  return res;
-});
+    // 获取session
+    $visitMode.value = res.headers['db-sync-visit']
+    // 错误提示
+    if (res.status >= 400) {
+        const message = res.data?.message || res.statusText
+        MessagePlugin.error(`[${res.status}]${message}`)
+    }
 
+    return res
+})
 
-export {
-  $axios,
-}
+export { $axios }

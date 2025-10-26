@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.event
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.result.SqlResult
 import org.springframework.context.ApplicationEvent
@@ -22,6 +23,13 @@ abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"
 class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log")
 
 /**
+ * 错误事件
+ * @param content 错误内容
+ * @param env 环境
+ */
+class ErrorEvent(val content: String, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error")
+
+/**
  * SQL生成事件
  * @param tableName 表名
  * @param result 多条SQL语句
@@ -32,8 +40,4 @@ class SqlGenEvent(val tableName: String, val result: List<SqlResult>) : DbEvent(
 /**
  * 完成事件
  */
-class FinishEvent: DbEvent("finish") {
-    companion object {
-        val INSTANCE = FinishEvent()
-    }
-}
+class FinishEvent: DbEvent("finish")

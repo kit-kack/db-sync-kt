@@ -1,33 +1,53 @@
 package com.kit.dbsync.web.api
 
 import com.kit.dbsync.web.event.SseEventPublisher
+import com.kit.dbsync.web.store.GlobalStore
+import com.kit.dbsync.web.utils.getCurrentSessionId
+import com.kit.dbsync.web.utils.globalId
+import com.kit.kitool.common.StringUtils
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.multipart.MultipartFile
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
 
 @RestController
 @RequestMapping("/api/scene")
 @CrossOrigin(origins = ["*"])
 class RemoteSceneApiController(
     private val jdbcTemplate: NamedParameterJdbcTemplate,
+    private val globalStore: GlobalStore,
     private val sseEventPublisher: SseEventPublisher
 ) {
 
 
     @GetMapping("/all")
     fun listAll(): List<Map<String, Any>>{
-        val sql = """
-            select id, name,configuration,last_execution_time,sort,
-            case when logo is null then 0 else 1 end as has_logo
-            from db_sync_scene
-            order by sort,id
-        """.trimIndent()
-        val list = jdbcTemplate.queryForList(sql, emptyMap<String, Any>())
+        val list = if(globalStore.isAdminVisit()){
+            val sql = """
+                select *
+                from db_sync_scene
+                order by sort,id
+            """.trimIndent()
+            jdbcTemplate.queryForList(sql, emptyMap<String, Any>())
+        }else {
+            val sessionId = getCurrentSessionId()
+            val sql = """
+                select s.*
+                from db_sync_scene s
+                where s.policy = 'public' 
+                    or ( s.policy = 'auth' and exists( select 1 from db_sync_visit v where v.scene_id = s.id and v.session_id = :sessionId) )
+            """.trimIndent()
+            jdbcTemplate.queryForList(sql, mapOf(
+                "sessionId" to sessionId
+            ))
+        }
         list.forEach {
             // 转小写
             val keys = it.keys.toList()
             keys.forEach { key ->
-                it[key.lowercase()] = it[key]
+                // 转小驼峰
+                it[StringUtils.toSmallCamelCase(key)] = it[key]
             }
         }
 
@@ -35,33 +55,61 @@ class RemoteSceneApiController(
     }
 
 
-
-    @PostMapping
-    fun saveScene(@RequestBody scene: Map<String, Any>){
-        val updateSql = """
-            update db_sync_scene
-            set configuration = :configuration
-            where name = :name
+    @GetMapping("/init")
+    fun initScene(): Map<String, Any> {
+        val selectMaxSort = """
+            select max(sort) as maxSort
+            from db_sync_scene
         """.trimIndent()
-        val result = jdbcTemplate.update(updateSql,scene)
-        if(result > 0){
-            return
-        }
+        val maxSort = jdbcTemplate.queryForObject(selectMaxSort, emptyMap<String, Any>(), Int::class.java) ?: 0
+        val newMaxSort = maxSort+1
+        val initScene = mapOf(
+            "id" to globalId(),
+            "name" to "场景-${LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${newMaxSort}",
+            "configuration" to "",
+            "sort" to newMaxSort,
+        )
         val insertSql = """
-            insert into db_sync_scene(name, configuration)
-            values (:name, :configuration)
+            insert into db_sync_scene(id,name, configuration,sort)
+            values (:id,:name, :configuration,:sort)
         """.trimIndent()
-        jdbcTemplate.update(insertSql,scene)
+        jdbcTemplate.update(insertSql,initScene)
+        return initScene
     }
 
 
-    @PostMapping("/logo")
-    fun uploadLogo(@RequestParam sceneId: String, logo: MultipartFile){
-        val sql = """
-            update db_sync_scene
-            set logo = :logo
+    @PostMapping
+    fun saveScene(@RequestBody scene: Map<String, Any>){
+        // configuration
+        val updateFields = listOf("name","configuration","sort","bgId","logoId","policy")
+            .filter {
+                scene[it] != null
+            }
+            .joinToString(", ") {
+                "${StringUtils.toUnderlineCase(it)} = :${it}"
+            }
+        if(updateFields.isEmpty()){
+            return
+        }
+        val updateSql = """
+            update db_sync_scene set $updateFields
             where id = :id
         """.trimIndent()
-        jdbcTemplate.update(sql, mapOf("id" to sceneId, "logo" to logo.bytes))
+        jdbcTemplate.update(updateSql,scene)
+    }
+
+
+    @DeleteMapping("/{sceneId}")
+    fun deleteScene(@PathVariable sceneId: String){
+        val params = mapOf("sceneId" to sceneId)
+        val deleteSceneSql = """
+            delete from db_sync_scene where id = :sceneId
+        """.trimIndent()
+        jdbcTemplate.update(deleteSceneSql, params)
+
+        val deleteVisitSql = """
+            delete from db_sync_visit where scene_id = :sceneId
+        """.trimIndent()
+        jdbcTemplate.update(deleteVisitSql, params)
     }
 }

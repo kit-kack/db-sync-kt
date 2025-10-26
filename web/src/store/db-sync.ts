@@ -1,180 +1,218 @@
-import {type MaybeRefOrGetter, ref, toValue} from "vue";
-import {$scene, type RunningSessionKey} from "@/store/scene";
-import {type DbEvent, useEventLogOperation,type UseEventLogOperationOptions} from "@/store/event";
-import {createFetchEventSourceInstance} from "@/utils/fetch-event-source";
-import {$axios} from "@/utils/init-axios";
-import {MessagePlugin} from "tdesign-vue-next";
+import { ref, toValue, watchEffect } from 'vue'
+import { $scene, type RunningSessionKey } from '@/store/scene'
+import { type DbEvent, useEventLogOperation, type UseEventLogOperationOptions } from '@/store/event'
+import {
+    createFetchEventSourceInstance,
+    type FetchEventSourceInstance,
+} from '@/utils/fetch-event-source'
+import { $axios } from '@/utils/init-axios'
+import { MessagePlugin } from 'tdesign-vue-next'
+import { useFavicon } from '@vueuse/core'
+import { useTimeInvoker } from '@/hooks/useTimeInvoker.ts'
 
 type UseDbSyncOperationOptions = UseEventLogOperationOptions & {
-  currentSceneRunningKey: MaybeRefOrGetter<RunningSessionKey>,
-  emit: (event: 'run-trigger') => void
+    emit: (event: 'run-trigger') => void
 }
 
-interface DbSyncStatistics{
-  data: {
-    total: number,
-    now: number,
-    rate: number
-  },
-  structure: {
-    total: number,
-    now: number,
-    rate: number
-  },
-  start: number,
-  end: number,
+interface DbSyncStatistics {
+    data: {
+        total: number
+        now: number
+        rate: number
+    }
+    structure: {
+        total: number
+        now: number
+        rate: number
+    }
+    start: number
+    end: number
 }
 
-export enum DbSyncStatus {
-  RUNNING,
-  FINISH,
-  ERROR
+export const enum DbSyncStatus {
+    RUNNING = 1,
+    FINISH = 2,
+    ERROR = 3,
 }
 
-export enum FileRefreshFlag{
-  INIT,
-  NEW,
-  LOADED
+export const enum FileRefreshFlag {
+    INIT = 1,
+    NEW = 2,
+    LOADED = 3,
 }
-
 
 export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
-  const {logList, appendEventToLog} = useEventLogOperation(options)
-  const statistics = ref<DbSyncStatistics>({
-    data: {
-      total: 0,
-      now: 0,
-      rate: 0,
-    },
-    structure: {
-      total: 0,
-      now: 0,
-      rate: 0,
-    },
-    start: 0,
-    end: 0,
-  })
-  const status = ref<DbSyncStatus | null>(null);
-  const fileRefreshFlag = ref<FileRefreshFlag>(FileRefreshFlag.INIT);
-  const fetchEventSource = createFetchEventSourceInstance()
+    const { logList, appendEventToLog } = useEventLogOperation(options)
+    const currentSceneRunningKey = ref<RunningSessionKey>({})
+    const statistics = ref<DbSyncStatistics>({
+        data: {
+            total: 0,
+            now: 0,
+            rate: 0,
+        },
+        structure: {
+            total: 0,
+            now: 0,
+            rate: 0,
+        },
+        start: 0,
+        end: 0,
+    })
+    const status = ref<DbSyncStatus | null>(null)
+    const fileRefreshFlag = ref<FileRefreshFlag>(FileRefreshFlag.INIT)
+    let fetchEventSource: FetchEventSourceInstance | null = null
 
+    const favicon = useFavicon()
+    let changeFaviconTimer: ReturnType<typeof setInterval> | null = null
 
-  function resetStatistics() {
-    statistics.value = {
-      data: {
-        total: 0,
-        now: 0,
-        rate: 0,
-      },
-      structure: {
-        total: 0,
-        now: 0,
-        rate: 0,
-      },
-      start: 0,
-      end: 0,
-    }
+    const { invokeNow } = useTimeInvoker({
+        immediate: true,
+        interval: 5000,
+        callback: async () => {
+            const res = await $axios.get('/api/running', {
+                params: {
+                    scene: $scene.value.name,
+                },
+            })
+            currentSceneRunningKey.value = res.data as RunningSessionKey
+        },
+    })
 
-    logList.value = []
-  }
-
-
-  function invokeEvent(event: DbEvent){
-    const isValidEvent = event && event.source && event.source.startsWith("dbsync-")
-    if(!isValidEvent){
-      return;
-    }
-    event.source = event.source.substring(7)
-    switch (event.source) {
-      case "running":
+    watchEffect(() => {
         if (status.value !== DbSyncStatus.RUNNING) {
-          status.value = DbSyncStatus.RUNNING;
-          statistics.value.start = event.timestamp;
+            if (changeFaviconTimer != null) {
+                clearInterval(changeFaviconTimer)
+                changeFaviconTimer = null
+                if (favicon.value?.includes('active')) {
+                    favicon.value = 'db.svg'
+                }
+            }
+        } else if (changeFaviconTimer === null) {
+            changeFaviconTimer = setInterval(() => {
+                favicon.value = favicon.value?.includes('active') ? 'db.svg' : 'db-active.svg'
+            }, 500)
         }
-        break;
-      case "sync":
-        const target = (event as any).isDataOrElseStructure
-          ? statistics.value.data
-          : statistics.value.structure;
-        target.total = (event as any).totalCount;
-        target.now = (event as any).residueCount;
-        target.rate = Math.trunc((target.now / target.total) * 100);
-        break;
-      case "file":
-        fileRefreshFlag.value = FileRefreshFlag.NEW;
-        break;
-      case "finish":
-        status.value = DbSyncStatus.FINISH;
-        break;
-    }
-    statistics.value.end = event.timestamp
-    appendEventToLog(event)
-  }
+    })
 
+    function resetStatistics() {
+        statistics.value = {
+            data: {
+                total: 0,
+                now: 0,
+                rate: 0,
+            },
+            structure: {
+                total: 0,
+                now: 0,
+                rate: 0,
+            },
+            start: 0,
+            end: 0,
+        }
 
-  async function startDbSync(){
-    options.emit('run-trigger')
-    resetStatistics()
-    const headers: Record<string, any> = {};
-    const sessionId = sessionStorage.getItem("dbsessionid");
-    if (sessionId) {
-      headers["dbsessionid"] = sessionId;
-    }
-    const currentSceneInstance = toValue($scene);
-    try {
-      await fetchEventSource.fetch("http://localhost:8080/api/dbsync", {
-        onmessage(event) {
-          invokeEvent(event.data)
-        },
-        onerror(event) {
-          console.error(event);
-          MessagePlugin.error(JSON.stringify(event));
-          status.value = DbSyncStatus.ERROR;
-        },
-        method: "POST",
-        body: JSON.stringify({
-          configuration: currentSceneInstance.configuration,
-          name: currentSceneInstance.name,
-        }),
-        headers: headers,
-      });
-    } catch (e) {
-      console.error(e);
-      status.value = DbSyncStatus.ERROR;
-      MessagePlugin.error(JSON.stringify(e));
-    }
-  }
-
-
-  function stopDbSync(){
-    try {
-      fetchEventSource.abort()
-    } catch (e) {
-      console.error(e);
+        logList.value = []
     }
 
-    if (toValue(options.currentSceneRunningKey)?.type === "self") {
-      $axios
-        .delete("/api/dbsync", {
-          params: {
-            scene: toValue($scene).name,
-          },
-        })
-        .then(() => {
-          options.emit('run-trigger')
-          MessagePlugin.success("终止成功")
-        });
-
+    function invokeEvent(event: DbEvent) {
+        const isValidEvent = event && event.source && event.source.startsWith('dbsync-')
+        if (!isValidEvent) {
+            return
+        }
+        event.source = event.source.substring(7).trim()
+        switch (event.source) {
+            case 'running':
+                if (status.value !== DbSyncStatus.RUNNING) {
+                    status.value = DbSyncStatus.RUNNING
+                    statistics.value.start = event.timestamp
+                    invokeNow()
+                }
+                break
+            case 'sync':
+                const target = (event as any).isDataOrElseStructure
+                    ? statistics.value.data
+                    : statistics.value.structure
+                target.total = (event as any).totalCount
+                target.now = (event as any).residueCount
+                target.rate = Math.trunc((target.now / target.total) * 100)
+                break
+            case 'file':
+                fileRefreshFlag.value = FileRefreshFlag.NEW
+                break
+            case 'finish':
+                status.value = DbSyncStatus.FINISH
+                invokeNow()
+                break
+        }
+        statistics.value.end = event.timestamp
+        appendEventToLog(event)
     }
-  }
 
-  return {
-      status,
-      statistics,
-      fileRefreshFlag,
-      startDbSync,
-      stopDbSync,
-      logList
-  }
+    async function startDbSync() {
+        options.emit('run-trigger')
+        resetStatistics()
+        const currentSceneInstance = toValue($scene)
+        try {
+            fetchEventSource = createFetchEventSourceInstance()
+            await fetchEventSource.fetch(`/api/dbsync`, {
+                onmessage(event) {
+                    invokeEvent(event.data)
+                },
+                onerror(event) {
+                    status.value = DbSyncStatus.ERROR
+                    if (event.name === 'AbortError') {
+                        const now = new Date()
+                        logList.value.push({
+                            message: `[${now.toLocaleTimeString()}] 用户主动终止请求`,
+                            group: now.getTime() + '-error',
+                            event: {
+                                ...event,
+                                source: 'error',
+                            },
+                        })
+                    } else {
+                        MessagePlugin.error(event.message)
+                    }
+                },
+                method: 'POST',
+                body: JSON.stringify({
+                    configuration: currentSceneInstance.configuration,
+                    name: currentSceneInstance.name,
+                }),
+            })
+        } catch (e: unknown) {
+            status.value = DbSyncStatus.ERROR
+            MessagePlugin.error((e as Error).message)
+            invokeNow()
+        }
+    }
 
+    function stopDbSync() {
+        try {
+            fetchEventSource?.abort()
+            fetchEventSource = null
+        } catch (ignored) {}
+
+        if (toValue(currentSceneRunningKey)?.type === 'self') {
+            $axios
+                .delete('/api/dbsync', {
+                    params: {
+                        scene: toValue($scene).name,
+                    },
+                })
+                .then(() => {
+                    options.emit('run-trigger')
+                    MessagePlugin.success('终止成功')
+                })
+        }
+    }
+
+    return {
+        status,
+        statistics,
+        fileRefreshFlag,
+        startDbSync,
+        stopDbSync,
+        logList,
+        currentSceneRunningKey,
+    }
 }

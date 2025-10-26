@@ -10,6 +10,8 @@ import com.kit.dbsync.core.gen.data.fullDataOverride
 import com.kit.dbsync.core.gen.structure.diffTableStructure
 import com.kit.dbsync.core.utils.asBoolean
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListSet
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -35,35 +37,50 @@ fun SqlTemplate.syncStructureAndData(){
     this.sync(
         // 表结构处理
         { tableName ->
+            checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
+            checkInterrupt()
             fileWriter.write(tableName, diffTableStructure(tableName))
+            checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
+            checkInterrupt()
         },
         // 表数据处理
         { tableName ->
+            checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName,residueDataCount.get(),totalDataCount))
             // 获取GenerateRule
+            checkInterrupt()
             val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
+            checkInterrupt()
             val finalFullTableDataSync = if(rule != null){
                 rule.mode == GenerateMode.FULL
             } else {
                 isFullTableDataSync
             }
+            checkInterrupt()
             val sqlResults = if (finalFullTableDataSync) {
                 this.fullDataOverride(tableName)
             } else {
                 this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
             }
+            checkInterrupt()
             fileWriter.write(tableName, sqlResults)
+            checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofDataEnd(tableName,residueDataCount.incrementAndGet(),totalDataCount))
+            checkInterrupt()
         }
     )
 
     fileWriter.close()
 }
 
+
+internal val runningProfileSet = ConcurrentSkipListSet<String>()
+
 private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
     val asyncEnabled = this.configFlyweight.genConfig["async-enabled"].asBoolean() == true
+    runningProfileSet.add(configFlyweight.profile)
     if(asyncEnabled){
         CompletableFuture.allOf(
             CompletableFuture.runAsync {
@@ -85,5 +102,10 @@ private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (table
             data(it)
         }
     }
-
+    runningProfileSet.remove(configFlyweight.profile)
+}
+private fun SqlTemplate.checkInterrupt(){
+    if(Thread.currentThread().isInterrupted || !runningProfileSet.contains(configFlyweight.profile)){
+        error("请求中断")
+    }
 }

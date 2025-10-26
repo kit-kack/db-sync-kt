@@ -75,7 +75,7 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
             }
         }
         // 完成之后，发布文件夹刷新事件
-        configFlyweight.triggerEvent(FileEvent.REFRESH_EVENT)
+        configFlyweight.triggerEvent(FileEvent(FileEventType.REFRESH))
     }
 
     /**
@@ -136,7 +136,7 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
             it.close()
         }
         // 发布结束事件
-        configFlyweight.triggerEvent(FileEvent.END_EVENT)
+        configFlyweight.triggerEvent(FileEvent(FileEventType.END))
     }
 
     /**

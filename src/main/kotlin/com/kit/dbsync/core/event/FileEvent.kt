@@ -18,17 +18,4 @@ enum class FileEventType{
 /**
  * 文件事件
  */
-class FileEvent(val type: FileEventType,val filename: String? = null) : DbEvent("file") {
-
-    companion object {
-        /**
-         * 刷新
-         */
-        val REFRESH_EVENT = FileEvent(FileEventType.REFRESH)
-
-        /**
-         * 结束
-         */
-        val END_EVENT = FileEvent(FileEventType.END)
-    }
-}
+class FileEvent(val type: FileEventType,val filename: String? = null) : DbEvent("file")

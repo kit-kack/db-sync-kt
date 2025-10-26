@@ -2,10 +2,16 @@ package com.kit.dbsync.web.event
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.DbKits
+import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.DbEvent
+import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
+import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.sync.runningProfileSet
 import com.kit.dbsync.core.sync.syncStructureAndData
 import com.kit.dbsync.web.interceptor.DB_SYNC_SESSION_KEY
+import com.kit.dbsync.web.utils.getCurrentIpAddr
+import com.kit.dbsync.web.utils.getCurrentSessionId
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -14,6 +20,8 @@ import org.springframework.stereotype.Service
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
+import java.io.IOException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -33,12 +41,15 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      * 运行会话主要执行人map
      */
     internal val mainRunningSessionInfoMap = ConcurrentHashMap<String, RunningSessionInfo>()
-    internal val sseEmitterConsumerMap = ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>>()
+    internal val sseEmitterConsumerMap = ConcurrentHashMap<String, ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>>>()
 
-    private fun removeSseEmitter(sseEmitter: SseEmitter,profile: String){
+    private fun removeSseEmitter(sessionId: String,profile: String){
+        // 会话离开事件
+        this.noticeSessionJoinOrLeaveEvent(profile,false)
         val emitters = sseEmitterConsumerMap.get(profile)
-        emitters?.remove(sseEmitter)
+        emitters?.remove(sessionId)
         if(emitters.isNullOrEmpty()){
+            sseEmitterConsumerMap.remove(profile)
             mainRunningSessionInfoMap.remove(profile)
         }
     }
@@ -47,39 +58,55 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      * 新建一个SseEmitter并新增或加入db-sync
      */
     fun newSseEmitter(profile: String,configuration: String): Pair<Boolean,SseEmitter> {
+        val sessionId = getCurrentSessionId()
         val isNew = !mainRunningSessionInfoMap.containsKey(profile)
         mainRunningSessionInfoMap.computeIfAbsent(profile){ key ->
-            val request = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
             // 获取当前请求ip地址
-            val execIpAddr = getCurrentIpAddr(request)
-            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = request.getHeader(DB_SYNC_SESSION_KEY), DbSyncThread(key, configuration).also {
+            val execIpAddr = getCurrentIpAddr()
+            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(key, configuration).also {
                 log.info("start a new DbSyncThread for profile: $key")
                 it.start()
             })
         }
-        val sseEmitter = SseEmitter( 0L)
-        sseEmitter.onCompletion {
-            log.info("SseEmitter is removed onCompletion: $profile")
-            removeSseEmitter(sseEmitter, profile)
+        val sseEmitter = SseEmitter( 0L).apply {
+            this.onCompletion {
+                log.info("SseEmitter is removed onCompletion: $profile")
+                removeSseEmitter(sessionId, profile)
+            }
+            this.onError {
+                log.error("SseEmitter is removed onError: $profile", it)
+                removeSseEmitter(sessionId, profile)
+            }
+            this.onTimeout {
+                log.error("SseEmitter is removed onTimeout: $profile")
+                removeSseEmitter(sessionId, profile)
+            }
         }
-        sseEmitter.onError {
-            log.error("SseEmitter is removed onError: $profile", it)
-            removeSseEmitter(sseEmitter, profile)
-        }
-        sseEmitter.onTimeout {
-            log.error("SseEmitter is removed onTimeout: $profile")
-            removeSseEmitter(sseEmitter, profile)
-        }
-
         sseEmitterConsumerMap.computeIfAbsent(profile){ key ->
+            ConcurrentHashMap()
+        }.computeIfAbsent(sessionId){ key ->
             CopyOnWriteArrayList()
         }.add(sseEmitter)
 
-
         log.info("sseEmitter send RunningEvent")
-        sseEmitter.send(SseEmitter.event().data(RunningEvent.INSTANCE).id(profile))
+        sseEmitter.send(SseEmitter.event().data(RunningEvent()).id(profile))
+
+        // 加入会话
+        this.noticeSessionJoinOrLeaveEvent(profile,true)
+
 
         return isNew to sseEmitter
+    }
+
+    /**
+     * 通知会话加入或离开事件
+     */
+    fun noticeSessionJoinOrLeaveEvent(profile: String, isJoin: Boolean){
+        val log = "用户[${getCurrentIpAddr()}](${getCurrentSessionId()})" + (if(isJoin) "加入" else "离开") + "会话"
+
+        this.notifyDbEvent(LogEvent(log).also {
+            it.profile = profile
+        })
     }
 
 
@@ -89,43 +116,41 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
         val consumers = sseEmitterConsumerMap[event.profile] ?: return
         log.info("sseEmitter send event: {}", event)
         val message = SseEmitter.event().data(event).id(event.profile)
-        consumers.forEach {
-            it.send(message)
+        try {
+            consumers.values.forEach { emitters ->
+                emitters.forEach {
+                    try{
+                        it.send(message)
+                    }catch (e: Exception){
+                        if(e.message?.contains("你的主机中的软件中止了一个已建立的连接。") == true){
+                            log.info("terminate session because of IOException: ${e.message}")
+                            it.completeWithError(e)
+                        }
+                        else{
+                            it.send(SseEmitter.event().data(ErrorEvent(e.message ?: "IOException", throwable = e)).id(event.profile))
+                            log.error("ignore IOException: ${e.message}",e)
+                        }
+                    }
 
-            if(event is FinishEvent){
-                it.complete()
+
+                    if(event is FinishEvent){
+                        it.complete()
+                    } else if(event is ErrorEvent){
+                        it.completeWithError(event.throwable)
+                    }
+                }
             }
+        }catch (e: Exception){
+            log.error("send event error: ${e.message}",e)
         }
+
+        if(event is FinishEvent || event is ErrorEvent){
+            terminate(event.profile)
+        }
+        
     }
 
 
-    private fun getCurrentIpAddr(request: HttpServletRequest): String{
-
-        var ip = request.getHeader("x-forwarded-for");
-
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getHeader("http_client_ip");
-        }
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getRemoteAddr();
-        }
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getHeader("Proxy-Client-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getHeader("WL-Proxy-Client-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown" == ip.lowercase()) {
-            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
-        }
-        if (ip != null && ip.indexOf(",") != -1) {
-            ip = ip.substring(ip.lastIndexOf(",") + 1, ip.length).trim();
-        }
-        return ip ?: "unknown";
-    }
 
 
     inner class DbSyncThread(private val profile: String,
@@ -138,10 +163,9 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
                 }
             }catch (e: Exception){
                 log.error("db-sync error",e)
-                val emitters = this@SseEventPublisher.sseEmitterConsumerMap.get(profile)
-                emitters?.forEach {
-                    it.completeWithError(e)
-                }
+                this@SseEventPublisher.notifyDbEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e).also {
+                    it.profile = profile
+                })
             }
         }
     }
@@ -149,10 +173,17 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
 
     fun terminate(profile: String){
         if(mainRunningSessionInfoMap.containsKey(profile)){
-            // 这里强制终止线程
-            mainRunningSessionInfoMap[profile]?.dbSyncThread?.stop()
+            log.info("请求终止场景[$profile]")
+            runningProfileSet.remove(profile)
             mainRunningSessionInfoMap.remove(profile)
             sseEmitterConsumerMap.remove(profile)
+            // 这里强制终止线程
+            try{
+                mainRunningSessionInfoMap[profile]?.dbSyncThread?.stop()
+            }catch (e: Exception){
+                log.error("stop db-sync thread error",e)
+            }
+
             log.info("db-sync scene[$profile] is terminated")
         }
 

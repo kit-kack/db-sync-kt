@@ -31,6 +31,12 @@ class GenFileApiController(
         } ?: emptyList()
     }
 
+    @GetMapping("/content")
+    fun lookupFileContent(@RequestParam scene: String, @RequestParam filename: String): String? {
+        val dir = Path(System.getProperty("user.dir"),"sql",scene,filename)
+        return Files.readString(dir)
+    }
+
 
     @GetMapping("/download")
     fun downloadFile(@RequestParam scene: String, @RequestParam filename: String, response: HttpServletResponse) {
@@ -45,13 +51,13 @@ class GenFileApiController(
     fun downloadLatestFile(@RequestParam scene: String, response: HttpServletResponse) {
         // 先去判断目前是否在运行中
         check(!sseEventPublisher.mainRunningSessionInfoMap.containsKey(scene)){
-            "当前场景${scene}正在运行中，此刻不能下载最新文件"
+            "当前[${scene}]场景正在运行中，此刻不能下载最新文件"
         }
         // 寻找最新文件
         val dir = Path(System.getProperty("user.dir"),"sql",scene)
         val latestFile = dir.toFile().listFiles()?.firstOrNull {
             it != null && it.isFile && it.name.contains("latest")
-        } ?: throw IllegalArgumentException("场景${scene}下没有最新文件")
+        } ?: throw IllegalArgumentException("[${scene}]场景下没有最新文件")
         response.addHeader("Access-Control-Expose-Headers", "filename")
         response.addHeader("filename",latestFile.name)
 
