@@ -33,6 +33,7 @@ export const enum DbSyncStatus {
     RUNNING = 1,
     FINISH = 2,
     ERROR = 3,
+    TERMINATED = 4,
 }
 
 export const enum FileRefreshFlag {
@@ -160,6 +161,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 onerror(event) {
                     status.value = DbSyncStatus.ERROR
                     if (event.name === 'AbortError') {
+                      status.value = DbSyncStatus.TERMINATED
                         const now = new Date()
                         logList.value.push({
                             message: `[${now.toLocaleTimeString()}] 用户主动终止请求`,

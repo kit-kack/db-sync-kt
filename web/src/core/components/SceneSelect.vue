@@ -140,6 +140,7 @@ function deleteScene(scene: SceneInstance) {
         body: `是否删除[${scene.name}]场景?`,
         onConfirm: async () => {
             await $axios.delete(`/api/scene/${scene.id}`)
+            localStorage.removeItem(`local-conf-${scene.id}`)
             // 再次去请求
             instance.destroy()
             requestRemoteSceneList(true)

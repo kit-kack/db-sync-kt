@@ -65,7 +65,6 @@ export function formatTime(timestamp: number) {
  * 格式化时间
  */
 export function formatDiffTime(diffTime: number) {
-    console.log('diffTime', diffTime)
     const seconds = Math.trunc(diffTime / 1000)
     if (seconds <= 0) {
         return diffTime + 'ms'
@@ -73,8 +72,8 @@ export function formatDiffTime(diffTime: number) {
     const minutes = Math.trunc(seconds / 60)
     if (minutes <= 0) {
         const ms = diffTime % 1000
-        return seconds + 's ' + ms + 'ms'
+        return seconds + '.' + ms + 's'
     }
     const s = minutes % 60
-    return minutes + 'm ' + s + 's'
+    return minutes + '.' + s + 'm'
 }

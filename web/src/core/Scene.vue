@@ -24,7 +24,7 @@
                     <t-button
                         theme="default"
                         shape="circle"
-                        @click="$scene.configuration = initConfiguration"
+                        @click="localSceneConfiguration = initConfiguration"
                     >
                         <template #icon> <t-icon name="rollback" /> </template
                     ></t-button>
@@ -105,7 +105,7 @@
         </t-header>
         <t-content style="height: calc((100vh - var(--td-comp-size-xxxl)) * 0.6)">
             <CodeEditor
-                v-model:value="$scene.configuration"
+                v-model:value="localSceneConfiguration"
                 style="width: 100%; height: 100%"
                 language="yaml"
                 theme="vs-dark"
@@ -128,10 +128,35 @@
                         width: fileList.length > 0 ? '70%' : '100%',
                     }"
                 >
+                  <div
+                    class="flex-center"
+                    style="height: 100%"
+                    v-if="
+                            (status !== DbSyncStatus.RUNNING && status !== DbSyncStatus.TERMINATED) && currentSceneRunningKey.type != null
+                        "
+                  >
+                    <t-empty
+                      :title="
+                                currentSceneRunningKey.type === 'self'
+                                    ? '当前场景运行操作来自于当前会话，你可进行下面操作'
+                                    : '监测到有进行中的场景执行，是否同步查看日志输出'
+                            "
+                    >
+                      <template #image>
+                        <t-icon name="system-regulation" />
+                      </template>
+                      <template #action>
+                        <t-space>
+                          <t-button @click="startDbSync">同步查看</t-button>
+                          <t-button theme="danger" @click="startDbSync">终止</t-button>
+                        </t-space>
+                      </template>
+                    </t-empty>
+                  </div>
                     <div
                         class="log-container"
                         ref="log-container"
-                        v-if="logList.length > 0"
+                        v-else-if="status !== null"
                         @mouseout="nowHoverLogGroup = ''"
                     >
                         <span
@@ -147,31 +172,7 @@
                             {{ item.message }} <br />
                         </span>
                     </div>
-                    <div
-                        class="flex-center"
-                        style="height: 100%"
-                        v-else-if="
-                            status !== DbSyncStatus.RUNNING && currentSceneRunningKey.type != null
-                        "
-                    >
-                        <t-empty
-                            :title="
-                                currentSceneRunningKey.type === 'self'
-                                    ? '当前场景运行操作来自于当前会话，你可进行下面操作'
-                                    : '监测到有进行中的场景执行，是否同步查看日志输出'
-                            "
-                        >
-                            <template #image>
-                                <t-icon name="system-regulation" />
-                            </template>
-                            <template #action>
-                                <t-space>
-                                    <t-button @click="startDbSync">同步查看</t-button>
-                                    <t-button theme="danger" @click="startDbSync">终止</t-button>
-                                </t-space>
-                            </template>
-                        </t-empty>
-                    </div>
+
                     <div class="flex-center" style="height: 100%" v-else>
                         <t-empty title="这个世界貌似很安静唉，不如试试下面的按钮，热闹起来！">
                             <template #image>
@@ -215,7 +216,7 @@
             </t-layout>
         </t-content>
 
-        <div v-if="logList.length > 0" class="db-sync-btn-container">
+        <div v-if="status !== null" class="db-sync-btn-container">
             <t-space
                 align="center"
                 style="
@@ -307,7 +308,7 @@
 </template>
 <script setup lang="ts">
 import { $scene, type SceneDetails, type SceneInstance } from '@/store/scene'
-import { computed, ref, toValue, useTemplateRef, watch } from 'vue'
+import {computed, ref, toValue, useTemplateRef, watch} from 'vue'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
 import { formatDiffTime, formatFileSize, formatTime } from '@/utils/misc'
@@ -316,7 +317,7 @@ import {type DropdownOption, MessagePlugin} from 'tdesign-vue-next'
 import { CodeEditor } from 'monaco-editor-vue3'
 import SceneDetailModal from '@/core/components/SceneDetailModal.vue'
 import SceneSelect from '@/core/components/SceneSelect.vue'
-import { useTitle } from '@vueuse/core'
+import {useLocalStorage, useTitle} from '@vueuse/core'
 import { $isAdminMode } from '@/store/visit.ts'
 
 const editorOptions = {
@@ -326,7 +327,10 @@ const editorOptions = {
 }
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
-const configurationHasChange = computed(() => $scene.value.configuration !== initConfiguration.value)
+const localSceneConfiguration = useLocalStorage<string>(`local-conf-${toValue($scene).id}`, initConfiguration.value,{
+  writeDefaults: true,
+})
+const configurationHasChange = computed(() => localSceneConfiguration.value !== initConfiguration.value)
 
 const currentSceneName = computed(() => $scene.value.name)
 
@@ -441,11 +445,13 @@ function updateScene(scene: Partial<SceneInstance>) {
     })
 }
 function uploadConfiguration(){
+  const newConfiguration = localSceneConfiguration.value
   updateScene({
-    configuration: $scene.value.configuration
+    configuration: newConfiguration
   })
     .then(()=>{
-      initConfiguration.value = $scene.value.configuration
+      $scene.value.configuration = newConfiguration
+      initConfiguration.value = newConfiguration
       MessagePlugin.success('上传成功')
     })
 }
@@ -455,8 +461,6 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
 </script>
 
 <style scoped lang="scss">
-.file-item-container {
-}
 .file-item {
     border: 1px solid #ccc;
     border-radius: 4px;
