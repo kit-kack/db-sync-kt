@@ -60,7 +60,9 @@ class ResourceApiController(
     @Scheduled(cron = "0 0 0 * * *")
     fun cleanUnusedResources(){
         val deleteSql = """
-            delete from db_sync_resources where flag != true
+            delete from db_sync_resources r where not exists (
+                select 1 from db_sync_scene s where s.logo_id = r.id or s.bg_id = r.id
+            )
         """.trimIndent()
         jdbcTemplate.update(deleteSql,mapOf<String, Any>())
     }
