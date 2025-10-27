@@ -128,12 +128,30 @@
                         width: fileList.length > 0 ? '70%' : '100%',
                     }"
                 >
+                    <div
+                        class="log-container"
+                        ref="log-container"
+                        v-if="status !== null"
+                        @mouseout="nowHoverLogGroup = ''"
+                    >
+                        <span
+                            v-for="(item, index) in logList"
+                            :key="item.message + '_' + item.group + '_' + index"
+                            :class="[
+                                'log-item',
+                                item.event?.source,
+                                item.group === nowHoverLogGroup ? 'active' : '',
+                            ]"
+                            @mouseenter="nowHoverLogGroup = item.group"
+                        >
+                            {{ item.message }} <br />
+                        </span>
+                    </div>
+
                   <div
                     class="flex-center"
                     style="height: 100%"
-                    v-if="
-                            (status !== DbSyncStatus.RUNNING && status !== DbSyncStatus.TERMINATED) && currentSceneRunningKey.type != null
-                        "
+                    v-else-if="currentSceneRunningKey.type != null"
                   >
                     <t-empty
                       :title="
@@ -153,27 +171,8 @@
                       </template>
                     </t-empty>
                   </div>
-                    <div
-                        class="log-container"
-                        ref="log-container"
-                        v-else-if="status !== null"
-                        @mouseout="nowHoverLogGroup = ''"
-                    >
-                        <span
-                            v-for="(item, index) in logList"
-                            :key="item.message + '_' + item.group + '_' + index"
-                            :class="[
-                                'log-item',
-                                item.event?.source,
-                                item.group === nowHoverLogGroup ? 'active' : '',
-                            ]"
-                            @mouseenter="nowHoverLogGroup = item.group"
-                        >
-                            {{ item.message }} <br />
-                        </span>
-                    </div>
 
-                    <div class="flex-center" style="height: 100%" v-else>
+                    <div v-else class="flex-center" style="height: 100%">
                         <t-empty title="这个世界貌似很安静唉，不如试试下面的按钮，热闹起来！">
                             <template #image>
                                 <t-icon name="unhappy" />
