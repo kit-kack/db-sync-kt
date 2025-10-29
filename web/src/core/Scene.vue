@@ -166,7 +166,7 @@
                       <template #action>
                         <t-space>
                           <t-button @click="startDbSync">同步查看</t-button>
-                          <t-button theme="danger" @click="startDbSync">终止</t-button>
+                          <t-button theme="danger" @click="stopDbSync">终止</t-button>
                         </t-space>
                       </template>
                     </t-empty>
@@ -392,6 +392,7 @@ const {
 } = useDbSyncOperation({
     logContainerRef,
     emit,
+    configuration: localSceneConfiguration
 })
 watch(
     () => fileRefreshFlag.value,

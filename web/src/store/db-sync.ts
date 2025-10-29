@@ -1,4 +1,4 @@
-import { ref, toValue, watchEffect } from 'vue'
+import {type MaybeRefOrGetter, ref, toValue, watchEffect} from 'vue'
 import { $scene, type RunningSessionKey } from '@/store/scene'
 import { type DbEvent, useEventLogOperation, type UseEventLogOperationOptions } from '@/store/event'
 import {
@@ -12,6 +12,7 @@ import { useTimeInvoker } from '@/hooks/useTimeInvoker.ts'
 
 type UseDbSyncOperationOptions = UseEventLogOperationOptions & {
     emit: (event: 'run-trigger') => void
+    configuration: MaybeRefOrGetter<string>
 }
 
 interface DbSyncStatistics {
@@ -177,7 +178,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 },
                 method: 'POST',
                 body: JSON.stringify({
-                    configuration: currentSceneInstance.configuration,
+                    configuration: toValue(options.configuration),
                     name: currentSceneInstance.name,
                 }),
             })
