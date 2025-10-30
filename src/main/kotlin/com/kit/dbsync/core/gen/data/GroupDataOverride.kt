@@ -8,6 +8,7 @@ import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.utils.ifNotEmpty
 import java.util.function.Consumer
 
 
@@ -21,7 +22,7 @@ typealias ColumnGroupElementMap = Map<String, Pair<Boolean, String?>>  // column
  */
 fun SqlTemplate.handleGroupDataOverride(
     toInsertMap: MutableMap<String, Row>,
-    toDeleteList: List<Row>,
+    toDeleteList: MutableList<Row>,
     devTable: Table,
     devRowMap: Map<String, Row>,
     sqlGenerator: SqlGenerator,
@@ -66,16 +67,24 @@ fun SqlTemplate.handleGroupDataOverride(
     }
 
     val changedDataGroupList = changedDataGroup.values
+    val toInsertInGroupMap = mutableMapOf<String, Row>()
     // 遍历处理,将对应组的数据添加到toInsertMap中
     devRowMap.forEach { (lookupKey, devRow) ->
-        if(!toInsertMap.containsKey(lookupKey)){
-            // 判断是否属于某个组
-            val isInGroup = changedDataGroupList.any {
-                isInGroup(devRow, it)
-            }
-            if(isInGroup){
-                toInsertMap[lookupKey] = devRow
-            }
+        // 判断是否属于某个组
+        val isInGroup = changedDataGroupList.any {
+            isInGroup(devRow, it)
+        }
+        // 需要注意的是devRowMap不存在待删除的数据，因为待删除的数据为最终剩余的testRowMap中的数据
+        if(isInGroup){
+            toInsertMap.remove(lookupKey)
+            toInsertInGroupMap[lookupKey] = devRow
+        }
+    }
+
+    // 只要testRow在某个组中，就可以不重复生成delete语句
+    toDeleteList.removeIf { testRow ->
+        changedDataGroupList.any {
+            isInGroup(testRow, it)
         }
     }
 
@@ -87,10 +96,19 @@ fun SqlTemplate.handleGroupDataOverride(
     }.groupBy {
         it.keys.joinToString("@")
     }
+
+    val sqlResult = mutableListOf<SqlResult>()
     // 生成删除分组数据
-    return groupDeleteRowList.values.map {
-        sqlGenerator.genSql(SqlType.BATCH_DELETE_GROUP, it)
+    sqlResult.addAll(
+        groupDeleteRowList.values.map {
+            sqlGenerator.genSql(SqlType.BATCH_DELETE_GROUP, it)
+        }
+    )
+    // 生成组内insert语句
+    toInsertInGroupMap.values.ifNotEmpty {
+        sqlResult.add(sqlGenerator.genSql(SqlType.BATCH_INSERT_WITHOUT_DELETE, it))
     }
+    return sqlResult
 }
 
 private fun isInGroup(row: Row, groupElements: List<Pair<String,Any?>>): Boolean{

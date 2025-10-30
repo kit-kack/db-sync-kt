@@ -84,14 +84,14 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     // testMap剩余的数据都将是需要删除的数据
     val toDeleteList = testRowMap.values.filter {
         !isIgnoreRow(it,ignoreRuleList)
-    }
+    }.toMutableList()
 
 
     // 处理分组数据
-    val groupDeleteSqlResult = handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,sqlGenerator)
+    val groupSqlResult = handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,sqlGenerator)
 
     // 1.delete
-    groupDeleteSqlResult.ifNotEmpty {
+    groupSqlResult.ifNotEmpty {
         result.addAll(it)
     }
     toDeleteList.ifNotEmpty {
