@@ -1,5 +1,5 @@
 <template>
-    <t-layout style="height: 100%" class="scene-container">
+    <t-layout style="height: 100%;width: 100%" class="scene-container">
         <t-header
             style="
                 width: 100%;
@@ -196,7 +196,7 @@
                         >
                             <t-list-item-meta>
                                 <template #title>
-                                    {{ item.filename }}
+                                    <span :class="{'latest': item.filename?.includes('latest')}">{{ item.filename }}</span>
                                 </template>
                                 <template #description>
                                     <div class="file-meta">
@@ -249,14 +249,14 @@
                         ><t-icon name="replay"
                     /></t-button>
                 </t-popup>
-                <t-popup content="下载最新文件">
+                <t-popup content="刷新文件列表">
                     <t-button
                         variant="text"
                         shape="circle"
                         theme="primary"
                         :disabled="fileList.length === 0"
-                        @click="downloadLatestFile"
-                        ><t-icon name="file-download"
+                        @click="refreshFileList"
+                        ><t-icon name="refresh"
                     /></t-button>
                 </t-popup>
             </t-space>
@@ -475,6 +475,11 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
     &:hover {
         background-color: #f5f5f5;
     }
+
+   .latest{
+     font-weight: bold;
+     color: #70a1ff;
+   }
 }
 
 .file-meta {
@@ -525,6 +530,7 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
     .log-item {
         border-bottom: 1px solid transparent;
         transition: all 0.3s;
+        text-wrap: nowrap;
         &.active {
             border-bottom-color: #777;
             background-color: rgba(255, 255, 255, 0.1);
