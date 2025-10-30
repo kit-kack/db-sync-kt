@@ -8,7 +8,7 @@ import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.gen.data.diffDataOverride
 import com.kit.dbsync.core.gen.data.fullDataOverride
 import com.kit.dbsync.core.gen.structure.diffTableStructure
-import com.kit.dbsync.core.utils.asBoolean
+import com.kit.dbsync.core.utils.asTrue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListSet
@@ -79,7 +79,7 @@ fun SqlTemplate.syncStructureAndData(){
 internal val runningProfileSet = ConcurrentSkipListSet<String>()
 
 private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
-    val asyncEnabled = this.configFlyweight.genConfig["async-enabled"].asBoolean() == true
+    val asyncEnabled = this.configFlyweight.genConfig["async-enabled"].asTrue()
     runningProfileSet.add(configFlyweight.profile)
     if(asyncEnabled){
         CompletableFuture.allOf(

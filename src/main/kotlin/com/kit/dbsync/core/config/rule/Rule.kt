@@ -16,7 +16,7 @@ abstract class RuleHelper<T: Rule>(private val clazz: KClass<T>){
         }}]"
     }
 
-    fun createRule(param: String, mountedTableName: String?,sqlTemplate: SqlTemplate):T{
+    fun createRule(param: String, mountedTableName: String?,sqlTemplate: SqlTemplate){
         requireNotBlank(mountedTableName){
             "${friendlyRuleName}规则必须在表的rules下面定义且表名不能为空"
         }

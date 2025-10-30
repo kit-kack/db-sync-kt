@@ -7,7 +7,7 @@ import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.utils.asBoolean
+import com.kit.dbsync.core.utils.asTrue
 import org.springframework.util.PropertyPlaceholderHelper
 import java.util.*
 
@@ -34,7 +34,7 @@ class SqlGenerator(
      * 生成SQL中是否包含schema
      */
     val isIncludeSchema =
-        datasourceHolder.configFlyweight.genConfig["includeSchema"].asBoolean() == true
+        datasourceHolder.configFlyweight.genConfig["includeSchema"].asTrue()
             && !datasourceHolder.schema.isNullOrBlank()
 
     /**

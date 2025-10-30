@@ -28,7 +28,6 @@ repositories {
     maven{
         url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
     }
-    mavenCentral()
 }
 
 dependencies {
@@ -43,6 +42,7 @@ dependencies {
     // h2
     implementation("com.h2database:h2")
     implementation("com.google.guava:guava:33.2.0-jre")
+    implementation("org.jgrapht:jgrapht-core:1.5.2")
 
     // kitool
     implementation(fileTree("libs"))

@@ -5,12 +5,11 @@ import org.springframework.util.StringUtils
 /**
  * 转换为布尔值
  */
-fun Any?.asBoolean(): Boolean?{
+fun Any?.asTrue(): Boolean{
     return when(this){
         is Boolean -> this
         "true","on","yes","1" -> true
-        "false","off","no","0" -> false
-        else -> null
+        else -> false
     }
 }
 

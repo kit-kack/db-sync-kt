@@ -2,6 +2,7 @@ package com.kit.dbsync.core.config.rule
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.kitool.common.StringUtils
+import org.jgrapht.graph.SimpleDirectedGraph
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.core.type.filter.AssignableTypeFilter
 import kotlin.reflect.KClass
@@ -23,11 +24,35 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
         val ruleHelperLookupMap: Map<String, RuleHelper<*>> by lazy {
             scanAllRules()
         }
+
+
+        class RuleContext(internal val sqlTemplate: SqlTemplate) {
+            /**
+             * 全局规则集： tableName -> ruleList
+             */
+            internal val globalTableRules = mutableMapOf<String, MutableList<Rule>>()
+            /**
+             * 依赖图
+             */
+            internal val dependencyGraph = SimpleDirectedGraph<String, String>(String::class.java)
+
+
+
+            /**
+             * 注册规则
+             */
+            fun registerRule(tableName: String, rule: Rule){
+                globalTableRules
+                    .computeIfAbsent(tableName.lowercase()) { mutableListOf() }
+                    .add(rule)
+            }
+        }
     }
+
     /**
-     * 全局规则集： tableName -> ruleList
+     * 规则上下文
      */
-    private val globalTableRules = mutableMapOf<String, MutableList<Rule>>()
+    private val context = RuleContext(sqlTemplate)
 
 
     /**
@@ -35,13 +60,11 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
      */
     fun registerRule(tableName: String, ruleTextList: List<*>){
         ruleTextList.forEach { ruleVariant ->
-            val rule = extractRule(tableName, requireNotNull(ruleVariant){
-                "$tableName 中存在为空的规则"
-            })
-            // 优先取rule存储的表名
-            globalTableRules
-                .computeIfAbsent(rule.tableName.lowercase()) { mutableListOf()  }
-                .add(rule)
+            val (ruleName, param) = handleRuleVariant(ruleVariant)
+            val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]){
+                "不支持规则@${ruleName}，请配置合法规则"
+            }
+            ruleHelper.createRule(param,tableName,this.sqlTemplate)
         }
     }
 
@@ -51,7 +74,7 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
      */
     @Suppress("UNCHECKED_CAST")
     fun <R: Rule> getFirstMatchRule(tableName: String, ruleClass: KClass<R>): R?{
-        return globalTableRules[tableName.lowercase()]?.firstOrNull { ruleClass.isInstance(it) } as R?
+        return context.globalTableRules[tableName.lowercase()]?.firstOrNull { ruleClass.isInstance(it) } as R?
     }
 
     /**
@@ -59,37 +82,25 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
      */
     @Suppress("UNCHECKED_CAST")
     fun <R: Rule> getMatchRules(tableName: String, ruleClass: KClass<R>): List<R>{
-        return globalTableRules[tableName.lowercase()]?.filter { ruleClass.isInstance(it) } as? List<R> ?: emptyList()
+        return context.globalTableRules[tableName.lowercase()]?.filter { ruleClass.isInstance(it) } as? List<R> ?: emptyList()
     }
 
     /**
      * 获取所有符合的规则
      */
     fun getAllMatchRule(tableName: String, vararg ruleClasses: KClass<out Rule>): List<Rule>{
-        return globalTableRules[tableName.lowercase()]?.filter {
+        return context.globalTableRules[tableName.lowercase()]?.filter {
             ruleClasses.any { ruleClass -> ruleClass.isInstance(it) }
         } ?: emptyList()
 
     }
 
-
-
-    /**
-     * 提取规则
-     */
-    private fun extractRule(tableName: String,ruleVariant: Any): Rule {
-        val (ruleName, param) = handleRuleVariant(ruleVariant)
-        val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]){
-            "不支持规则@${ruleName}，请配置合法规则"
-        }
-        return requireNotNull(ruleHelper.createRule(param,tableName,this.sqlTemplate))
-    }
 }
 
 /**
  * 处理规则变体，返回(ruleName,param)
  */
-private fun handleRuleVariant(ruleVariant: Any): Pair<String,String>{
+private fun handleRuleVariant(ruleVariant: Any?): Pair<String,String>{
     if(ruleVariant is String){
         val ruleText = ruleVariant.trim()
         val matchEntire = RULE_REGEX.matchEntire(ruleText)
