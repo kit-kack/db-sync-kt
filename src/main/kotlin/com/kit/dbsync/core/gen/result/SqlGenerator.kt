@@ -54,11 +54,22 @@ class SqlGenerator(
      */
     fun genSql(sqlType: SqlType<Unit>): SqlResult{
         // 先执行dialect的sql生成方法
-        val sql = datasourceHolder.dialectInstance.genSql(sqlType)
+        val sql = datasourceHolder.dialectInstance.genSql(sqlType,null)
         if(sql != null){
             return SqlResult(sqlType,sql)
         }
         return resolveSql(sqlType,null)
+    }
+
+    /**
+     * 有参数的sql生成
+     */
+    internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?): SqlResult{
+        val sql = datasourceHolder.dialectInstance.genSql(sqlType,params)
+        if(sql != null){
+            return SqlResult(sqlType,sql)
+        }
+        return genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)
     }
 }
 
@@ -105,6 +116,13 @@ internal fun SqlGenerator.computeColumnJoin(row: Row,columnList: Collection<Stri
         }
     }
     return sb.toString()
+}
+/**
+ * 获取sql生成器
+ */
+fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
+    // 这里使用TEST环境的SQL语法生成
+    return SqlGenerator(this.sqlTemplate.viewDevTable(tableName),this.testDatasourceHolder)
 }
 
 /**

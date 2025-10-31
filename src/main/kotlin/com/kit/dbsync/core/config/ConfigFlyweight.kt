@@ -3,6 +3,7 @@ package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.adapter.FileWriter
+import com.kit.dbsync.core.adapter.SqlResultOutputHelper
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
@@ -50,6 +51,8 @@ class ConfigFlyweight(
     val fileWriter = FileWriter(this)
     val ruleResolver = RuleResolver(sqlTemplate)
 
+    val sqlResultOutputHelper = SqlResultOutputHelper(this)
+
 
     val dataTableList = readTableList("data")
     val structTableList = readTableList("structure")
@@ -59,7 +62,7 @@ class ConfigFlyweight(
 
 
     fun execute(command: RunSqlCommand){
-
+        ruleResolver.finalResolve()
         // 提供外层事务包裹
         val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
             it.getTransaction(DefaultTransactionDefinition())

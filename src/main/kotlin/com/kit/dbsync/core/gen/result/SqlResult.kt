@@ -40,7 +40,7 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
         // 清空表数据
         val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
         // 修改表名
-        val MODIFY_TABLE_COMMENT = SqlType<Unit>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
+        val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
         // 创建表
         val CREATE_TABLE = SqlType<Unit>("createTableSql", "创建表", StatementType.DDL)
         // 添加列

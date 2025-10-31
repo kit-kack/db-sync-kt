@@ -2,6 +2,7 @@ package com.kit.dbsync.core.config.rule.impl
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
 
@@ -35,8 +36,8 @@ class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {
         override fun resolveRule(
             param: String,
             mountedTableName: String,
-            sqlTemplate: SqlTemplate
-        ): GenerateRule {
+            context: RuleContext
+        ) {
             val mode = try{
                 GenerateMode.valueOf(param.slice(1 until param.length - 1).uppercase())
             }catch (_: Exception){
@@ -45,7 +46,7 @@ class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {
                 }
                 error("${friendlyRuleName}规则参数错误，只支持$supportedModes,当前传入了$param")
             }
-            return GenerateRule(mountedTableName,mode)
+            context.registerRule(GenerateRule(mountedTableName,mode))
         }
 
     }

@@ -7,11 +7,14 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
 import java.util.*
+import kotlin.random.Random
+import kotlin.random.nextInt
 
 @Suppress("UNUSED")
 class RunUseTable {
     internal val runStack = mutableListOf<MockTable>()
     internal val data = mutableListOf<MockTable>()
+    internal val random = Random(System.currentTimeMillis())
 
     fun useTable(tableName: String): MockTable {
         return MockTable(tableName, runUseTable = this)
@@ -19,6 +22,14 @@ class RunUseTable {
 
     fun uuid(): String {
         return UUID.randomUUID().toString().replace("-","")
+    }
+
+    fun randomRate(): Double {
+        return random.nextDouble()
+    }
+
+    fun randomDecimal(max: Int = 1000_000_000): Int {
+        return random.nextInt(max)
     }
 }
 

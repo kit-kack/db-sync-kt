@@ -16,36 +16,33 @@ import org.springframework.util.Assert
 /**
  * 全表数据覆盖
  */
-internal fun SqlTemplate.fullDataOverride(tableName: String): List<SqlResult>{
-    val result = mutableListOf<SqlResult>()
+internal fun SqlTemplate.fullDataOverride(tableName: String){
     // 1.先进行表结构差异处理
 //    result.addAll(this.diffTableStructure(tableName))
     // 2.进行全表数据覆盖
-    val devTable = this.viewDevTable(tableName)
-    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
+    val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
     // 2-1.先清空表数据
-    result.add(sqlGenerator.genSql(SqlType.TRUNCATE))
+    chain.collect(SqlType.TRUNCATE)
     // 2-2.插入所有数据
-    result.add(sqlGenerator.genSql(
-        SqlType.BATCH_INSERT_WITHOUT_DELETE,
-        this.queryTableData(Env.DEV,tableName)
-    ))
+    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE,this.queryTableData(Env.DEV,tableName))
     // 触发事件
-    if(result.isNotEmpty()){
-        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
-    }
-    return result
+//    if(result.isNotEmpty()){
+//        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
+//    }
+    chain.deal()
 }
 
 /**
  * 差异数据覆盖
  * @param isOnlyUpdateDiffValue 是否只更新差异值
  */
-internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffValue: Boolean): List<SqlResult>{
+internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffValue: Boolean){
     val devTable = this.viewDevTable(tableName)
     // 0.先获取测试环境表,当不存在进行全表数据覆盖
-    this.viewTable(Env.TEST,tableName) ?: return this.fullDataOverride(tableName)
-    val result = mutableListOf<SqlResult>()
+    if(this.viewTable(Env.TEST,tableName) == null){
+        fullDataOverride(tableName)
+        return
+    }
     // 生成sql工具
     val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     // 查询开发、测试环境所有数据
@@ -87,34 +84,33 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     }.toMutableList()
 
 
+    val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
     // 处理分组数据
-    val groupSqlResult = handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,sqlGenerator)
+    handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,chain)
+
 
     // 1.delete
-    groupSqlResult.ifNotEmpty {
-        result.addAll(it)
-    }
     toDeleteList.ifNotEmpty {
-        result.add(sqlGenerator.genSql(SqlType.BATCH_DELETE,it))
+        chain.collect(SqlType.BATCH_DELETE,it)
     }
 
     // 2.update
     toUpdateList.ifNotEmpty {
-        result.add(sqlGenerator.genSql(
+        chain.collect(
             if(isOnlyUpdateDiffValue) SqlType.BATCH_UPDATE_DIFF else SqlType.BATCH_UPDATE_ALL,
             it
-        ))
+        )
     }
     // 3.insert
     toInsertMap.values.ifNotEmpty {
-        result.add(sqlGenerator.genSql(SqlType.BATCH_INSERT,it))
+        chain.collect(SqlType.BATCH_INSERT,it)
     }
 
     // 触发事件
-    if(result.isNotEmpty()){
-        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
-    }
-    return result
+//    if(result.isNotEmpty()){
+//        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
+//    }
+    chain.deal()
 }
 
 private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
@@ -134,7 +130,7 @@ private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
 private fun ConfigFlyweight.diffRow(devRow: Row, testRow: Row,devTable: Table): Row?{
-    val row = Row(devTable)
+    val row = Row(devTable,devRow)
     devRow.forEach { (column,devValue) ->
         val testValue = testRow.getValue(column)
         if(devValue != testValue){

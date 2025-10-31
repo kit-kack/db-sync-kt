@@ -40,7 +40,7 @@ fun SqlTemplate.syncStructureAndData(){
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
             checkInterrupt()
-            fileWriter.write(tableName, diffTableStructure(tableName))
+            diffTableStructure(tableName)
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
             checkInterrupt()
@@ -59,13 +59,12 @@ fun SqlTemplate.syncStructureAndData(){
                 isFullTableDataSync
             }
             checkInterrupt()
-            val sqlResults = if (finalFullTableDataSync) {
+            if (finalFullTableDataSync) {
                 this.fullDataOverride(tableName)
             } else {
                 this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
             }
             checkInterrupt()
-            fileWriter.write(tableName, sqlResults)
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofDataEnd(tableName,residueDataCount.incrementAndGet(),totalDataCount))
             checkInterrupt()

@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.gen.data
 
+import com.kit.dbsync.core.adapter.Chain
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
@@ -25,15 +26,15 @@ fun SqlTemplate.handleGroupDataOverride(
     toDeleteList: MutableList<Row>,
     devTable: Table,
     devRowMap: Map<String, Row>,
-    sqlGenerator: SqlGenerator,
-): List<SqlResult>?{
+    chain: Chain
+){
     if(toInsertMap.isEmpty() && toDeleteList.isEmpty()){
-        return null
+        return
     }
     // 查询所有可用规则
     val rules = this.findAllGroupRules(devTable.tableName)
     if(rules.isEmpty()){
-        return null
+        return
     }
 
     val changedDataGroup = mutableMapOf<String, List<Pair<String, Any?>>>()
@@ -97,18 +98,14 @@ fun SqlTemplate.handleGroupDataOverride(
         it.keys.joinToString("@")
     }
 
-    val sqlResult = mutableListOf<SqlResult>()
     // 生成删除分组数据
-    sqlResult.addAll(
-        groupDeleteRowList.values.map {
-            sqlGenerator.genSql(SqlType.BATCH_DELETE_GROUP, it)
-        }
-    )
+    groupDeleteRowList.values.map {
+        chain.collect(SqlType.BATCH_DELETE_GROUP,it)
+    }
     // 生成组内insert语句
     toInsertInGroupMap.values.ifNotEmpty {
-        sqlResult.add(sqlGenerator.genSql(SqlType.BATCH_INSERT_WITHOUT_DELETE, it))
+        chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, it)
     }
-    return sqlResult
 }
 
 private fun isInGroup(row: Row, groupElements: List<Pair<String,Any?>>): Boolean{
@@ -148,8 +145,8 @@ private fun SqlTemplate.findAllGroupRules(tableName: String): Map<String, Column
         } else if(rule is RelationRule){
             rule.columnRelationMap.entries.forEach { (columnName, pair) ->
                 // 无tableName时为关联值
-                val isValue = pair.second == null
-                map[columnName] = isValue to (if (isValue) pair.first else null)
+                val isValue = !pair.first
+                map[columnName] = isValue to (if (isValue) pair.second else null)
             }
         }
 

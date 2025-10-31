@@ -2,6 +2,7 @@ package com.kit.dbsync.core.config.rule.impl
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
 
@@ -17,15 +18,15 @@ class GroupRule(tableName: String, val columns: List<String>): Rule(tableName) {
 
 
     companion object : RuleHelper<GroupRule>(GroupRule::class){
-        override fun resolveRule(param: String, mountedTableName: String, sqlTemplate: SqlTemplate): GroupRule {
+        override fun resolveRule(param: String, mountedTableName: String, context: RuleContext) {
             // 强校验字段必须存在
-            val viewDevTable = sqlTemplate.viewDevTable(mountedTableName)
+            val viewDevTable = context.sqlTemplate.viewDevTable(mountedTableName)
             val columns = param.split(",").map {
                 it.trim().apply {
                     viewDevTable.assertColumnExist(this)
                 }
             }
-            return GroupRule(mountedTableName, columns)
+            context.registerRule(GroupRule(mountedTableName, columns))
         }
     }
 }

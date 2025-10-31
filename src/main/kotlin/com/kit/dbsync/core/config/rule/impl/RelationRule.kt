@@ -2,15 +2,19 @@ package com.kit.dbsync.core.config.rule.impl
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
+import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_DEPEND_TABLE_GRAPH
+import com.kit.dbsync.core.config.rule.impl.support.buildDependTableGraph
 import com.kit.dbsync.core.utils.requireNotBlank
-
+import org.springframework.core.annotation.Order
 
 
 val AND_MAGIC_SYMBOLS_REGEX = Regex("(&&)|(and)|(,)", RegexOption.IGNORE_CASE)
 
 val OPERATOR_MAGIC_SYMBOLS_REGEX = Regex("(->)|(<-)|(=)", RegexOption.IGNORE_CASE)
+
 
 
 typealias TableColumnOrElseValue = Pair<String,String?>
@@ -38,17 +42,18 @@ typealias TableColumnOrElseValue = Pair<String,String?>
  */
 @RuleName(["ref","relation"])
 class RelationRule(
-    tableName: String,
-    val columnRelationMap: Map<String, Pair<String,String?>>,// column(current table) -> (columnOrElseValue, refTableName)
-) : Rule(tableName) {
+    sourceTableName: String,
+    val targetTableName: String?,
+    val columnRelationMap: Map<String, Pair<Boolean,String?>>,// column(source table) -> (isColumnOrElseValue, column(target table)OrElseValue)
+) : Rule(sourceTableName) {
 
 
-
+    @Order(100)
     companion object : RuleHelper<RelationRule>(RelationRule::class){
-        override fun resolveRule(param: String, mountedTableName: String, sqlTemplate: SqlTemplate): RelationRule {
+        override fun resolveRule(param: String, mountedTableName: String, context: RuleContext) {
             val subRuleList = param.split(AND_MAGIC_SYMBOLS_REGEX)
 
-            val dealingRule = DealingRelationRule(sqlTemplate)
+            val dealingRule = DealingRelationRule(context.sqlTemplate)
 
             for(subRule in subRuleList){
                 // 移除外部可能的括号
@@ -89,47 +94,25 @@ class RelationRule(
                 }
             }
 
-            return RelationRule(requireNotBlank(dealingRule.sourceTableName),dealingRule.columnRelationMap)
+            context.registerRule(RelationRule(requireNotBlank(dealingRule.sourceTableName),dealingRule.targetTableName,dealingRule.columnRelationMap))
         }
-
-
-
-
 
 
         /**
-         * 解析表字段，返回 (tableName, columnName)
+         * 所有规则解析完成后调用
          */
-        private fun resolveColumn(columnExpr: String, contextTableName: String?): TableColumnOrElseValue{
-            if(!columnExpr.contains(".")){
-                checkNotNull(contextTableName){
-                    "无法解析${columnExpr}中的表名"
-                }
-                return columnExpr to contextTableName
+        override fun afterAllRulesResolved(context: RuleContext) {
+            // 建立依赖图
+            synchronized(RULE_CONTEXT_DEPEND_TABLE_GRAPH){
+                buildDependTableGraph(context)
             }
-
-            val parts = columnExpr.split(".")
-            require(parts.size == 2) {
-                "表字段格式不正确: $columnExpr，应为 表名.列名 格式"
-            }
-            val tableName = requireNotBlank(parts[0]).let{
-                if(it == "$"){
-                    requireNotBlank(contextTableName)
-                }else {
-                    it
-                }
-            }
-            val columnName = requireNotBlank(parts[1])
-
-            return columnName to tableName
         }
-
-
 
         private data class DealingRelationRule(
             val sqlTemplate: SqlTemplate,
             var sourceTableName: String? = null,
-            val columnRelationMap: MutableMap<String, Pair<String,String?>> = mutableMapOf(),
+            var targetTableName: String? = null,
+            val columnRelationMap: MutableMap<String, Pair<Boolean,String?>> = mutableMapOf(),
         ) {
 
             fun pointTo(source: TableColumnOrElseValue, target: TableColumnOrElseValue){
@@ -146,7 +129,18 @@ class RelationRule(
                 check(!columnRelationMap.containsKey(source.first)){
                     "${friendlyRuleName}关联规则中${tableName}表${source.first}字段存在多个关联条件"
                 }
-                columnRelationMap[source.first] = target
+
+                // 校验是否存在多个target
+                if(target.second != null){
+                    if(targetTableName == null){
+                        targetTableName = target.second
+                    }
+                    check(targetTableName == target.second){
+                        "${friendlyRuleName}关联规则中存在多个目标表${targetTableName}、${target.second}"
+                    }
+                }
+
+                columnRelationMap[source.first] = (target.second != null) to target.first
             }
 
 
@@ -163,9 +157,40 @@ class RelationRule(
                 table.assertColumnExist(columnName)
             }
         }
+
     }
 
 
 
 
 }
+
+/**
+ * 解析表字段，返回 (tableName, columnName)
+ */
+private fun resolveColumn(columnExpr: String, contextTableName: String?): TableColumnOrElseValue{
+    if(!columnExpr.contains(".")){
+        checkNotNull(contextTableName){
+            "无法解析${columnExpr}中的表名"
+        }
+        return columnExpr to contextTableName
+    }
+
+    val parts = columnExpr.split(".")
+    require(parts.size == 2) {
+        "表字段格式不正确: $columnExpr，应为 表名.列名 格式"
+    }
+    val tableName = requireNotBlank(parts[0]).let{
+        if(it == "$"){
+            requireNotBlank(contextTableName)
+        }else {
+            it
+        }
+    }
+    val columnName = requireNotBlank(parts[1])
+
+    return columnName to tableName
+}
+
+
+

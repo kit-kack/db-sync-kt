@@ -5,8 +5,26 @@ package com.kit.dbsync.core.config
 
 interface LookupKey<P>
 
+open class Lookup<P>(val key: String)
 
 
+class AttrHolder{
+    val attrs = mutableMapOf<String, Any?>()
+
+    fun <N> get(key: Lookup<N>): N?{
+        return attrs[key.key] as N?
+    }
+
+
+    fun <N> computeIfAbsent(key: Lookup<N>, defaultValue: () -> N): N{
+        return attrs.computeIfAbsent(key.key){ defaultValue() } as N
+    }
+
+
+    fun <N> set(key: Lookup<N>, value: N){
+        attrs[key.key] = value
+    }
+}
 
 
 

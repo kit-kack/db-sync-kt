@@ -2,6 +2,7 @@ package com.kit.dbsync.core.config.rule.impl
 
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
 
@@ -27,23 +28,24 @@ class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolea
         override fun resolveRule(
             param: String,
             mountedTableName: String,
-            sqlTemplate: SqlTemplate
-        ): PrimaryKeysRule {
+            context: RuleContext
+        ) {
 
             val isAll = ALL_MAGIC_VALUE.equals(param, ignoreCase = true)
             if(isAll){
-                return PrimaryKeysRule(mountedTableName, null, all = true)
+                context.registerRule(PrimaryKeysRule(mountedTableName, null, all = true))
+                return
             }
 
             // 强校验字段必须存在
-            val viewDevTable = sqlTemplate.viewDevTable(mountedTableName)
+            val viewDevTable = context.sqlTemplate.viewDevTable(mountedTableName)
             val columns = param.split(",").map {
                 it.trim().apply {
                     viewDevTable.assertColumnExist(this)
                 }
             }
 
-            return PrimaryKeysRule(mountedTableName,columns)
+            context.registerRule( PrimaryKeysRule(mountedTableName,columns))
         }
     }
 }

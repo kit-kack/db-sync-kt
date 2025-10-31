@@ -39,4 +39,4 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
  * 一行数据(对应一个实体)
  */
 
-class Row(val tableRef: Table) : HashMap<String, Any?>()
+class Row(val tableRef: Table,val sourceRow: Row? = null) : HashMap<String, Any?>()

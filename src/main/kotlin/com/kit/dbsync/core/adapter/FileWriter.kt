@@ -6,7 +6,7 @@ import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.result.SqlResult
-import com.kit.dbsync.core.utils.asBoolean
+import com.kit.dbsync.core.utils.asTrue
 import java.io.BufferedWriter
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -18,7 +18,7 @@ import kotlin.io.path.exists
 internal const val LATEST_SUFFIX =  "●latest●"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
-    get() = this.genConfig["sql-file-split"].asBoolean() == true
+    get() = this.genConfig["sql-file-split"].asTrue()
 
 private val ConfigFlyweight.retainOldFileCount: Int
     get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3

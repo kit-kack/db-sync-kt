@@ -15,16 +15,9 @@ interface Dialect {
      * 有参数的sql生成
      * @param sqlType sql类型
      * @param params 参数
-     * 注意：LookupKey类只是用来提供参数类型信息，并无特殊作用
      * @return 如果返回null，则使用默认的sql生成器生成sql
      */
-    fun <P> genSql(sqlType: SqlType<LookupKey<P>>, params: P): String? = null
-
-    /**
-     * 无参数的sql生成
-     */
-    fun genSql(sqlType: SqlType<Unit>): String? = null
-
+    fun genSql(sqlType: SqlType<*>, params: Any?): String? = null
 
     /**
      * 优先使用genSql方法，如果返回null则寻找对应模板去生成sql

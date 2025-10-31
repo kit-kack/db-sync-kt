@@ -196,7 +196,7 @@
                         >
                             <t-list-item-meta>
                                 <template #title>
-                                    <span :class="{'latest': item.filename?.includes('latest')}">{{ item.filename }}</span>
+                                    <span :class="{'latest': item.filename?.includes('●latest●')}">{{ item.filename }}</span>
                                 </template>
                                 <template #description>
                                     <div class="file-meta">
