@@ -1,5 +1,5 @@
-import {type MaybeRefOrGetter, ref, toValue, watchEffect} from 'vue'
-import { $scene, type RunningSessionKey } from '@/store/scene'
+import { type MaybeRefOrGetter, ref, toValue, watchEffect } from 'vue'
+import { $scene, type RunningSessionKey, type RuntimeConfiguration } from '@/store/scene'
 import { type DbEvent, useEventLogOperation, type UseEventLogOperationOptions } from '@/store/event'
 import {
     createFetchEventSourceInstance,
@@ -13,6 +13,7 @@ import { useTimeInvoker } from '@/hooks/useTimeInvoker.ts'
 type UseDbSyncOperationOptions = UseEventLogOperationOptions & {
     emit: (event: 'run-trigger') => void
     configuration: MaybeRefOrGetter<string>
+    runtimeSceneConfiguration: MaybeRefOrGetter<RuntimeConfiguration>
 }
 
 interface DbSyncStatistics {
@@ -45,7 +46,6 @@ export const enum FileRefreshFlag {
 
 export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
     const { logList, appendEventToLog } = useEventLogOperation(options)
-    const currentSceneRunningKey = ref<RunningSessionKey>({})
     const statistics = ref<DbSyncStatistics>({
         data: {
             total: 0,
@@ -60,7 +60,6 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
         start: 0,
         end: 0,
     })
-    const status = ref<DbSyncStatus | null>(null)
     const fileRefreshFlag = ref<FileRefreshFlag>(FileRefreshFlag.INIT)
     let fetchEventSource: FetchEventSourceInstance | null = null
 
@@ -76,12 +75,12 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                     scene: $scene.value.name,
                 },
             })
-            currentSceneRunningKey.value = res.data as RunningSessionKey
+            $scene.value.runningSessionKey = res.data as RunningSessionKey
         },
     })
 
     watchEffect(() => {
-        if (status.value !== DbSyncStatus.RUNNING) {
+        if (toValue($scene).status !== DbSyncStatus.RUNNING) {
             if (changeFaviconTimer != null) {
                 clearInterval(changeFaviconTimer)
                 changeFaviconTimer = null
@@ -123,8 +122,8 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
         event.source = event.source.substring(7).trim()
         switch (event.source) {
             case 'running':
-                if (status.value !== DbSyncStatus.RUNNING) {
-                    status.value = DbSyncStatus.RUNNING
+                if (toValue($scene).status !== DbSyncStatus.RUNNING) {
+                    $scene.value.status = DbSyncStatus.RUNNING
                     statistics.value.start = event.timestamp
                     invokeNow()
                 }
@@ -141,12 +140,43 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 fileRefreshFlag.value = FileRefreshFlag.NEW
                 break
             case 'finish':
-                status.value = DbSyncStatus.FINISH
+                $scene.value.status = DbSyncStatus.FINISH
+                invokeNow()
+                break
+            case 'error':
+                $scene.value.status = DbSyncStatus.ERROR
                 invokeNow()
                 break
         }
         statistics.value.end = event.timestamp
         appendEventToLog(event)
+    }
+
+    function convertToRuntimeTableRuleList() {
+        const config = toValue(options.runtimeSceneConfiguration)
+        if (config && config.enabled) {
+            const tableList = Object.keys(config.rules)
+            const list = []
+            for (const table of tableList) {
+                const ruleConfig = config.rules[table]
+                if (typeof ruleConfig !== 'object') {
+                    continue
+                }
+                const ruleList = Object.keys(ruleConfig)
+                for (const rule of ruleList) {
+                    const config = ruleConfig[rule]
+                    if (config?.enabled) {
+                        list.push({
+                            tableName: table,
+                            ruleName: rule,
+                            param: config.param,
+                        })
+                    }
+                }
+            }
+            return list
+        }
+        return void 0
     }
 
     async function startDbSync() {
@@ -160,9 +190,9 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                     invokeEvent(event.data)
                 },
                 onerror(event) {
-                    status.value = DbSyncStatus.ERROR
+                    $scene.value.status = DbSyncStatus.ERROR
                     if (event.name === 'AbortError') {
-                      status.value = DbSyncStatus.TERMINATED
+                        $scene.value.status = DbSyncStatus.TERMINATED
                         const now = new Date()
                         logList.value.push({
                             message: `[${now.toLocaleTimeString()}] 用户主动终止请求`,
@@ -180,10 +210,11 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 body: JSON.stringify({
                     configuration: toValue(options.configuration),
                     name: currentSceneInstance.name,
+                    runtimeTableRuleList: convertToRuntimeTableRuleList(),
                 }),
             })
         } catch (e: unknown) {
-            status.value = DbSyncStatus.ERROR
+            $scene.value.status = DbSyncStatus.ERROR
             MessagePlugin.error((e as Error).message)
             invokeNow()
         }
@@ -195,7 +226,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
             fetchEventSource = null
         } catch (ignored) {}
 
-        if (toValue(currentSceneRunningKey)?.type === 'self') {
+        if (toValue($scene).runningSessionKey?.type === 'self') {
             $axios
                 .delete('/api/dbsync', {
                     params: {
@@ -210,12 +241,10 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
     }
 
     return {
-        status,
         statistics,
         fileRefreshFlag,
         startDbSync,
         stopDbSync,
         logList,
-        currentSceneRunningKey,
     }
 }

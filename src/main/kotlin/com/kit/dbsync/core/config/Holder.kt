@@ -2,26 +2,34 @@
 package com.kit.dbsync.core.config
 
 
-
+/**
+ * 仅作为类型限制
+ */
 interface LookupKey<P>
 
-open class Lookup<P>(val key: String)
+/**
+ * 上述的类限制版本
+ */
+open class Lookup<BASE,N>(val key: String)
 
-
-class AttrHolder{
+/**
+ * 搭配[Lookup]使用的属性管理类
+ */
+class AttrHolder<BASE>{
     val attrs = mutableMapOf<String, Any?>()
 
-    fun <N> get(key: Lookup<N>): N?{
+    @Suppress("UNCHECKED_CAST")
+    fun <N> get(key: Lookup<BASE,N>): N?{
         return attrs[key.key] as N?
     }
 
 
-    fun <N> computeIfAbsent(key: Lookup<N>, defaultValue: () -> N): N{
+    fun <N> computeIfAbsent(key: Lookup<BASE,N>, defaultValue: () -> N): N{
         return attrs.computeIfAbsent(key.key){ defaultValue() } as N
     }
 
 
-    fun <N> set(key: Lookup<N>, value: N){
+    fun <N> set(key: Lookup<BASE,N>, value: N){
         attrs[key.key] = value
     }
 }

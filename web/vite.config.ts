@@ -7,11 +7,11 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { TDesignResolver } from '@tdesign-vue-next/auto-import-resolver'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd())
-    console.log('env', env)
     return {
         plugins: [
             vue(),
@@ -31,6 +31,13 @@ export default defineConfig(({ mode }) => {
                     }),
                 ],
             }),
+            visualizer({
+                gzipSize: true,
+                brotliSize: true,
+                emitFile: false,
+                filename: 'visualizer.html', //分析图生成的文件名
+                open: true, //如果存在本地服务端口，将在打包后自动展示
+            }),
         ],
         resolve: {
             alias: {
@@ -41,6 +48,18 @@ export default defineConfig(({ mode }) => {
             proxy: {
                 '/api': {
                     target: env.VITE_APP_URL,
+                },
+            },
+        },
+        build: {
+            rollupOptions: {
+                output: {
+                    manualChunks: (e) => {
+                        if (e.includes('/node_modules/monaco-editor/')) {
+                            return 'monaco'
+                        }
+                        return 'vendor'
+                    },
                 },
             },
         },

@@ -6,9 +6,9 @@ import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
+import java.sql.Date
 import java.util.*
 import kotlin.random.Random
-import kotlin.random.nextInt
 
 @Suppress("UNUSED")
 class RunUseTable {
@@ -30,6 +30,10 @@ class RunUseTable {
 
     fun randomDecimal(max: Int = 1000_000_000): Int {
         return random.nextInt(max)
+    }
+
+    fun randomDate(): Date {
+        return Date(random.nextLong())
     }
 }
 

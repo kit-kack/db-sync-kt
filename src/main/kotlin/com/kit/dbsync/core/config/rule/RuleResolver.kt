@@ -10,7 +10,6 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
 import org.springframework.context.annotation.DependsOn
 import org.springframework.core.annotation.Order
 import org.springframework.core.type.filter.AssignableTypeFilter
-import java.util.function.BiFunction
 import kotlin.reflect.KClass
 import kotlin.reflect.full.companionObject
 import kotlin.reflect.full.companionObjectInstance
@@ -22,7 +21,7 @@ import kotlin.reflect.full.isSubclassOf
 val RULE_REGEX = Regex("^@?(\\w+)(\\(.*\\))$")
 
 
-class RuleResolver(private val sqlTemplate: SqlTemplate) {
+class RuleResolver(sqlTemplate: SqlTemplate) {
     companion object {
 
         private val log = LoggerFactory.getLogger(RuleResolver::class.java)
@@ -76,7 +75,14 @@ class RuleResolver(private val sqlTemplate: SqlTemplate) {
     /**
      * 最终完成解析
      */
-    fun finalResolve(){
+    fun finalResolve(runtimeTableRuleList: List<RuntimeTableRule>?){
+        // 注册运行时规则
+        runtimeTableRuleList?.forEach { (tableName,ruleName,param) ->
+            val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]){
+                "不支持规则@${ruleName}，请配置合法规则"
+            }
+            ruleHelper.resolveRule(param,tableName,context)
+        }
         ruleHelperList.forEach {
             it.afterAllRulesResolved(context)
         }
@@ -203,7 +209,9 @@ private fun resolveRuleHelper(ruleClass: KClass<*>): RuleHelper<*>{
 }
 
 
-
+/**
+ * 根据前面解析的[DependsOn]和[Order]属性来排序列表
+ */
 private fun resortRuleHelperList(list: MutableList<RuleHelper<*>>){
     // 先根据Order排序,Order值越大,排的越前
     list.sortByDescending { it.attrs.get(RULE_HELPER_ORDER) ?: 0 }
@@ -234,3 +242,7 @@ private fun resortRuleHelperList(list: MutableList<RuleHelper<*>>){
     })
 }
 
+/**
+ * 运行时规则
+ */
+data class RuntimeTableRule(val tableName: String,val ruleName: String,val param: String)

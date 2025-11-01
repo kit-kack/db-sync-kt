@@ -1,6 +1,10 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import org.springframework.context.expression.MapAccessor
+import org.springframework.expression.Expression
+import org.springframework.expression.spel.support.StandardEvaluationContext
+
 
 /**
  * 表字段信息
@@ -29,7 +33,7 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
     }
 
     fun assertColumnExist(columnName: String) {
-        assert(this.lowerCaseColumnNameLookupSet.contains(columnName.lowercase())){
+        check(this.lowerCaseColumnNameLookupSet.contains(columnName.lowercase())){
             "表${this.tableName}中不存在字段${columnName}"
         }
     }
@@ -39,4 +43,29 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
  * 一行数据(对应一个实体)
  */
 
-class Row(val tableRef: Table,val sourceRow: Row? = null) : HashMap<String, Any?>()
+class Row(val tableRef: Table,val sourceRow: Row? = null) : HashMap<String, Any?>(){
+    override fun equals(o: Any?): Boolean {
+        // 这里使用父级比较，不比较当前类的一些属性
+        return super.equals(o)
+    }
+
+    override fun hashCode(): Int {
+        return super.hashCode()
+    }
+
+    /**
+     * 避免SpEl重复生成Context对象
+     */
+    private val elContext by lazy {
+        StandardEvaluationContext(this.sourceRow?: this).also {
+            it.addPropertyAccessor(MapAccessor())
+        }
+    }
+
+    /**
+     * 根据SpEl表达式计算结果是否为True
+     */
+    fun computeElResultAsTrue(condition: Expression): Boolean {
+        return condition.getValue(this.elContext, Boolean::class.java) == true
+    }
+}

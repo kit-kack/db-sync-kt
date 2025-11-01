@@ -2,26 +2,20 @@ package com.kit.dbsync.web.event
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.DbKits
-import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.sync.runningProfileSet
 import com.kit.dbsync.core.sync.syncStructureAndData
-import com.kit.dbsync.web.interceptor.DB_SYNC_SESSION_KEY
+import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.utils.getCurrentIpAddr
 import com.kit.dbsync.web.utils.getCurrentSessionId
-import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.stereotype.Service
-import org.springframework.web.context.request.RequestContextHolder
-import org.springframework.web.context.request.ServletRequestAttributes
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
-import java.io.IOException
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -57,13 +51,14 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
     /**
      * 新建一个SseEmitter并新增或加入db-sync
      */
-    fun newSseEmitter(profile: String,configuration: String): Pair<Boolean,SseEmitter> {
+    fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean,SseEmitter> {
+        val profile = request.name
         val sessionId = getCurrentSessionId()
         val isNew = !mainRunningSessionInfoMap.containsKey(profile)
         mainRunningSessionInfoMap.computeIfAbsent(profile){ key ->
             // 获取当前请求ip地址
             val execIpAddr = getCurrentIpAddr()
-            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(key, configuration).also {
+            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request).also {
                 log.info("start a new DbSyncThread for profile: $key")
                 it.start()
             })
@@ -153,18 +148,17 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
 
 
 
-    inner class DbSyncThread(private val profile: String,
-        private val configuration: String) : Thread("sync[$profile]"){
+    inner class DbSyncThread(private val request: DbSyncSceneRequest) : Thread("sync[${request.name}]"){
 
         override fun run() {
             try{
-                DbKits.execute(profile,configuration,this@SseEventPublisher.applicationContext){
+                DbKits.execute(request.name,request.configuration,this@SseEventPublisher.applicationContext,request.runtimeTableRuleList){
                     it.syncStructureAndData()
                 }
             }catch (e: Exception){
                 log.error("db-sync error",e)
                 this@SseEventPublisher.notifyDbEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e).also {
-                    it.profile = profile
+                    it.profile = request.name
                 })
             }
         }

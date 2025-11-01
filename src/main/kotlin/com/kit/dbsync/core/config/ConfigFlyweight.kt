@@ -5,6 +5,7 @@ import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.adapter.FileWriter
 import com.kit.dbsync.core.adapter.SqlResultOutputHelper
 import com.kit.dbsync.core.config.rule.RuleResolver
+import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
@@ -29,7 +30,8 @@ class ConfigFlyweight(
     val profile: String,
     val config: Map<String, Any>,
     dataSourceConfig: Map<String, Any>,
-    val applicationContext: ApplicationContext
+    val applicationContext: ApplicationContext,
+    val runtimeTableRuleList: List<RuntimeTableRule>?
 ){
     internal val configFlyweightId: String = UUID.randomUUID().toString()
     // datasourceHolder
@@ -62,7 +64,7 @@ class ConfigFlyweight(
 
 
     fun execute(command: RunSqlCommand){
-        ruleResolver.finalResolve()
+        ruleResolver.finalResolve(runtimeTableRuleList)
         // 提供外层事务包裹
         val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
             it.getTransaction(DefaultTransactionDefinition())
@@ -140,7 +142,7 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any
 
 private fun readDataSourceProperties(key: String,required: Boolean,target: Map<String,Any>, base: Map<String,Any>): String? {
     val result = target[key] as? String ?: base[key] as? String
-    assert(!required || org.springframework.util.StringUtils.hasText(result)){
+    check(!required || org.springframework.util.StringUtils.hasText(result)){
         "dataSource配置文件中缺少$key"
     }
     return result
@@ -177,7 +179,7 @@ internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
         // 判断表名重复
         if(tableName != null){
             val finalTableName = tableName.lowercase()
-            assert(!finalTableName.contains(RULE_CONFIG_KEY)){
+            check(!finalTableName.contains(RULE_CONFIG_KEY)){
                 "${tableProperty}中重复列举了${tableName}表"
             }
             tableSet.add(finalTableName)

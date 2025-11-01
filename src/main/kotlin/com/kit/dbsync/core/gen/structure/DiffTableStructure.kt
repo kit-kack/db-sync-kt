@@ -6,10 +6,7 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.LogEvent
-import com.kit.dbsync.core.event.SqlGenEvent
-import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.TableColumn
 
 
@@ -26,7 +23,7 @@ internal fun SqlTemplate.diffTableStructure(tableName: String){
             return
         }
     }!!
-    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
+    //  val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
     val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
     // TODO: 1.对比表注释
     //    if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
@@ -57,9 +54,6 @@ internal fun SqlTemplate.diffTableStructure(tableName: String){
     }
 
     // 触发事件
-//    if(result.isNotEmpty()){
-//        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
-//    }
     chain.deal()
 }
 

@@ -1,5 +1,4 @@
-import { type MaybeComputedElementRef } from '@vueuse/core'
-import { nextTick, ref, toValue } from 'vue'
+import { nextTick, ref, type TemplateRef, toValue } from 'vue'
 
 export type DbEvent = {
     /**
@@ -27,7 +26,9 @@ export interface DbEventLog {
 }
 
 export interface UseEventLogOperationOptions {
-    logContainerRef: MaybeComputedElementRef<HTMLDivElement | null>
+    logContainerRef: TemplateRef<{
+        scrollToBottom: () => void
+    }>
 }
 
 export function useEventLogOperation({ logContainerRef }: UseEventLogOperationOptions) {
@@ -51,7 +52,7 @@ export function useEventLogOperation({ logContainerRef }: UseEventLogOperationOp
                     case 'REFRESH':
                         return `已刷新文件LATEST标识`
                     case 'GENERATE_START':
-                        return `开始生成文件 ${event.fileName}`
+                        return `开始生成文件 ${event.filename}`
                     default:
                         return `写入文件完成`
                 }
@@ -82,8 +83,10 @@ export function useEventLogOperation({ logContainerRef }: UseEventLogOperationOp
         }
         // log-container滚动到最下面
         nextTick(() => {
-            const finalRef = toValue(logContainerRef)!!
-            finalRef.scrollTop = finalRef.scrollHeight
+            const logContainer = toValue(logContainerRef)
+            if (logContainer) {
+                logContainer.scrollToBottom()
+            }
         })
     }
 

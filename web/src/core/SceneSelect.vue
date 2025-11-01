@@ -77,6 +77,8 @@ const allSceneList = computed<SceneInstance[]>(() => {
             id: SYNC_ADD_ID,
             name: '新增场景',
             configuration: '',
+            runningSessionKey: {},
+            status: null,
         })
     }
 
@@ -110,11 +112,11 @@ function clickToSelectScene(scene: SceneInstance) {
         $axios.get('/api/scene/init').then((res) => {
             const newScene = res.data as SceneInstance
             currentScene.value = newScene.id
-            $scene.value = { ...newScene }
+            $scene.value = { ...newScene, status: null, runningSessionKey: {} }
         })
     } else {
         currentScene.value = scene.id
-        $scene.value = { ...toValue(scene) }
+        $scene.value = { ...toValue(scene), status: null, runningSessionKey: {} }
     }
 }
 

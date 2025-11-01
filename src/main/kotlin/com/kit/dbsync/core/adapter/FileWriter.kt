@@ -11,6 +11,7 @@ import java.io.BufferedWriter
 import java.nio.file.Files
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.Path
 import kotlin.io.path.exists
@@ -22,6 +23,11 @@ private val ConfigFlyweight.isSqlFileSplit: Boolean
 
 private val ConfigFlyweight.retainOldFileCount: Int
     get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
+
+class OnceFrontRemark(
+    val remark: String,
+    val id: String = UUID.randomUUID().toString()
+)
 
 class FileWriter(private val configFlyweight: ConfigFlyweight) {
 
@@ -36,6 +42,7 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
         Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
     }
 
+    private val onceFrontRemarkRecordMap = mutableMapOf<String, MutableList<OnceFrontRemark>>()
 
     /**
      * 重置最新标识，另外还会移除多余的文件
@@ -83,18 +90,19 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
      * @param tableName 表名
      * @param sqlList sql结果列表
      * @param scene 场景
+     * @param onceFrontRemark 一次性前置输出，在对应场景下只会输出一次
      */
-    fun write(tableName: String, sqlList: List<SqlResult>, scene: String? = null){
+    fun write(tableName: String, sqlList: List<SqlResult>, scene: String? = null,onceFrontRemark: OnceFrontRemark? = null){
         if(sqlList.isEmpty()) return
         if(!configFlyweight.isSqlFileSplit){
-            obtainWriterAndOutputSql(scene ?:"common",tableName,sqlList)
+            obtainWriterAndOutputSql(scene ?:"common",tableName,sqlList,onceFrontRemark)
             return
         }
         val map = sqlList.groupBy {
             it.sqlType.statementType
         }
         map.forEach { (statementType, sqlList) ->
-            obtainWriterAndOutputSql("${if(scene == null) "" else "$scene-"}${statementType.name.lowercase()}",tableName,sqlList)
+            obtainWriterAndOutputSql("${if(scene == null) "" else "$scene-"}${statementType.name.lowercase()}",tableName,sqlList,onceFrontRemark)
         }
     }
 
@@ -102,11 +110,26 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
     /**
      * 根据scene获取到对应的文件输出流
      */
-    private fun obtainWriterAndOutputSql(scene: String, tableName: String,sqlList: List<SqlResult>){
+    private fun obtainWriterAndOutputSql(scene: String, tableName: String,sqlList: List<SqlResult>,onceFrontRemark: OnceFrontRemark?){
         val writer = fileOutputStreamPool.computeIfAbsent(scene){
             createBufferedWriter(scene)
         }
         synchronized(writer) {
+            if(onceFrontRemark != null){
+                synchronized(onceFrontRemarkRecordMap){
+                    val list = onceFrontRemarkRecordMap.computeIfAbsent(scene){
+                        mutableListOf()
+                    }
+                    val isExist = list.any {
+                        it === onceFrontRemark
+                    }
+                    if(!isExist){
+                        list.add(onceFrontRemark)
+                        writer.append(onceFrontRemark.remark)
+                    }
+                }
+
+            }
             // 并发控制
             outputSqlResultList(writer,tableName,sqlList)
         }
@@ -132,6 +155,7 @@ class FileWriter(private val configFlyweight: ConfigFlyweight) {
      * 关闭所有文件输出流
      */
     fun close(){
+        configFlyweight.sqlResultOutputHelper.finalOutputFilter()
         fileOutputStreamPool.values.forEach{
             it.close()
         }

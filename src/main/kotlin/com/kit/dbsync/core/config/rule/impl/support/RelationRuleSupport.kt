@@ -5,10 +5,10 @@ import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.impl.RelationRule
 import org.jgrapht.Graph
 import org.jgrapht.graph.SimpleDirectedGraph
-import java.util.UUID
+import java.util.*
 
 
-val RULE_CONTEXT_DEPEND_TABLE_GRAPH = Lookup<Graph<String, TableLink>>("RULE_CONTEXT_DEPEND_TABLE_GRAPH")
+val RULE_CONTEXT_DEPEND_TABLE_GRAPH = Lookup<RuleContext,Graph<String, TableLink>>("RULE_CONTEXT_DEPEND_TABLE_GRAPH")
 /**
  * 表关联关系
  */

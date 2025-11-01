@@ -5,9 +5,10 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
-import com.kit.dbsync.core.config.triggerEvent
-import com.kit.dbsync.core.event.SqlGenEvent
-import com.kit.dbsync.core.gen.result.*
+import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.getColumnValue
+import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.utils.ifNotEmpty
@@ -25,10 +26,7 @@ internal fun SqlTemplate.fullDataOverride(tableName: String){
     chain.collect(SqlType.TRUNCATE)
     // 2-2.插入所有数据
     chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE,this.queryTableData(Env.DEV,tableName))
-    // 触发事件
-//    if(result.isNotEmpty()){
-//        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
-//    }
+
     chain.deal()
 }
 
@@ -105,11 +103,6 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     toInsertMap.values.ifNotEmpty {
         chain.collect(SqlType.BATCH_INSERT,it)
     }
-
-    // 触发事件
-//    if(result.isNotEmpty()){
-//        this.configFlyweight.triggerEvent(SqlGenEvent(tableName,result))
-//    }
     chain.deal()
 }
 
@@ -118,8 +111,7 @@ private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
         return false
     }
     ignoreRuleList.forEach {
-        val rowValue = row.getValue(it.columnName)
-        if(it.ignoreValueList.contains(rowValue)){
+        if(row.computeElResultAsTrue(it.condition)){
             return true
         }
     }

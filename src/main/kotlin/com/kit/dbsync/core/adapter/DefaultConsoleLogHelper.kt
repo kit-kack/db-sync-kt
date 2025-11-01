@@ -22,6 +22,9 @@ fun currentThreadName(): String {
     return threadName
 }
 
+/**
+ * 默认的事件处理器：控制台输出
+ */
 @Component
 @Profile("core")
 class DefaultConsoleLogHelper(private val configFlyweightSpringHolder: ConfigFlyweightSpringHolder) {

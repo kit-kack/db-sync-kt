@@ -3,6 +3,7 @@ package com.kit.dbsync.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.support.GenericApplicationContext
 import org.yaml.snakeyaml.Yaml
@@ -25,18 +26,18 @@ internal const val CORE_PACKAGE = "com.kit.dbsync.core"
 @Suppress("UNUSED")
 object DbKits {
 
-    fun execute(profile: String = "default", command: RunSqlCommand) {
+    fun execute(profile: String = "default",runtimeTableRuleList: List<RuntimeTableRule>? = null, command: RunSqlCommand) {
         val configuration = readSyncYmlContent(profile)
-        execute(profile,configuration,command)
+        execute(profile,configuration,runtimeTableRuleList,command)
     }
 
-    fun execute(profile: String = "default", configuration: String,command: RunSqlCommand){
+    fun execute(profile: String = "default", configuration: String,runtimeTableRuleList: List<RuntimeTableRule>? = null,command: RunSqlCommand){
         val applicationContext = AnnotationConfigApplicationContext()
         applicationContext.environment.setActiveProfiles("core",profile)
         // 扫包
         applicationContext.scan(CORE_PACKAGE)
         // 创建配置类
-        val configFlyweight = createConfigFlyweight(profile,applicationContext,configuration)
+        val configFlyweight = createConfigFlyweight(profile,applicationContext,configuration,runtimeTableRuleList)
         // 刷新上下文
         applicationContext.refresh()
 
@@ -45,9 +46,9 @@ object DbKits {
         applicationContext.close()
     }
 
-    fun execute(profile: String = "default", configuration: String,applicationContext: GenericApplicationContext,command: RunSqlCommand){
+    fun execute(profile: String = "default", configuration: String,applicationContext: GenericApplicationContext,runtimeTableRuleList: List<RuntimeTableRule>? = null,command: RunSqlCommand){
         // 创建ConfigFlyweight并执行
-        createConfigFlyweight(profile, applicationContext, configuration)
+        createConfigFlyweight(profile, applicationContext, configuration,runtimeTableRuleList)
             .execute(command)
     }
 }
@@ -70,14 +71,15 @@ private fun readSyncYmlContent(profile: String): String{
  * 优先使用[configuration]配置内容，为空则读取类路径下的sync-[profile].yml文件内容
  */
 @Suppress("UNCHECKED_CAST")
-private fun createConfigFlyweight(profile: String,applicationContext: GenericApplicationContext,configuration: String): ConfigFlyweight{
+private fun createConfigFlyweight(profile: String,applicationContext: GenericApplicationContext,configuration: String,runtimeTableRuleList: List<RuntimeTableRule>?): ConfigFlyweight{
     val config = parseSyncYml(configuration)
 
     val configFlyweight = ConfigFlyweight(
         profile = profile,
         config = config,
         dataSourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>,
-        applicationContext
+        applicationContext,
+        runtimeTableRuleList
     )
 
     // 进行注册

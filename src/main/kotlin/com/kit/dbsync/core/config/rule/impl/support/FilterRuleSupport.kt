@@ -6,14 +6,13 @@ import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.utils.traverseAllIncomingVertex
-import org.jgrapht.Graph
 import java.util.concurrent.ConcurrentHashMap
 
 
 /**
  * 节点状态
  */
-val RULE_CONTEXT_TABLE_NODE_STATUS = Lookup<MutableMap<String, TableNodeStatus>>("RULE_CONTEXT_TABLE_NODE_STATUS")
+val RULE_CONTEXT_TABLE_NODE_STATUS = Lookup<RuleContext,MutableMap<String, TableNodeStatus>>("RULE_CONTEXT_TABLE_NODE_STATUS")
 
 /**
  * 表节点状态

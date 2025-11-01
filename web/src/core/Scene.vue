@@ -1,5 +1,5 @@
 <template>
-    <t-layout style="height: 100%;width: 100%" class="scene-container">
+    <t-layout style="height: 100%; width: 100%" class="scene-container">
         <t-header
             style="
                 width: 100%;
@@ -11,8 +11,13 @@
         >
             <t-popup destroy-on-close>
                 <t-button variant="text" style="position: absolute; left: 0">
-                    {{ $scene.name }}
-                    <template #suffix> <t-icon name="chevron-down" size="16" /></template>
+                    {{ $scene.name }} {{ $scene.status }}
+                    <template #suffix>
+                        <chevron-down-icon
+                            :fill-color="'transparent'"
+                            :stroke-color="'currentColor'"
+                            :stroke-width="2"
+                    /></template>
                 </t-button>
                 <!-- <div slot="content">触发元素是指触发浮层内容显示的元素</div> -->
                 <template #content>
@@ -26,12 +31,22 @@
                         shape="circle"
                         @click="localSceneConfiguration = initConfiguration"
                     >
-                        <template #icon> <t-icon name="rollback" /> </template
+                        <template #icon>
+                            <rollback-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                            /> </template
                     ></t-button>
                 </t-tooltip>
                 <t-tooltip content="上传配置" v-if="$isAdminMode && configurationHasChange">
                     <t-button theme="default" shape="circle" @click="uploadConfiguration">
-                        <template #icon> <t-icon name="upload" /> </template
+                        <template #icon>
+                            <upload-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                            /> </template
                     ></t-button>
                 </t-tooltip>
 
@@ -42,7 +57,12 @@
                         shape="circle"
                         @click="openSceneDetails"
                     >
-                        <template #icon> <t-icon name="application" /> </template
+                        <template #icon>
+                            <app-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                            /> </template
                     ></t-button>
                 </t-tooltip>
             </t-space>
@@ -51,7 +71,7 @@
                 class="db-statistic"
                 style="padding: 2px 4px; border-radius: 4px"
             >
-                <template v-if="status">
+                <template v-if="$scene.status">
                     <div class="t-statistic">
                         <div>数据({{ statistics.data.now }}/{{ statistics.data.total }})</div>
                         <t-progress
@@ -81,7 +101,7 @@
                     v-if="
                         currentSceneRunningKey.type === 'other' ||
                         (currentSceneRunningKey.type === 'self' &&
-                            (status === null || currentSceneRunningKey.sessionCount!! > 1))
+                            ($scene.status === null || currentSceneRunningKey.sessionCount!! > 1))
                     "
                 >
                     <t-tag type="primary">
@@ -93,7 +113,11 @@
                         </template>
                         <template #icon>
                             <t-tooltip :content="'会话ID：' + currentSceneRunningKey.sessionId">
-                                <t-icon name="user" />
+                                <user-icon
+                                    :fill-color="'transparent'"
+                                    :stroke-color="'currentColor'"
+                                    :stroke-width="2"
+                                />
                             </t-tooltip>
                         </template>
                     </t-tag>
@@ -104,12 +128,9 @@
             </t-space>
         </t-header>
         <t-content style="height: calc((100vh - var(--td-comp-size-xxxl)) * 0.6)">
-            <CodeEditor
-                v-model:value="localSceneConfiguration"
-                style="width: 100%; height: 100%"
-                language="yaml"
-                theme="vs-dark"
-                :options="editorOptions"
+            <scene-config-container
+                v-model:configuration="localSceneConfiguration"
+                v-model:runtime-configuration="runtimeSceneConfiguration"
             />
         </t-content>
         <t-content
@@ -128,60 +149,12 @@
                         width: fileList.length > 0 ? '70%' : '100%',
                     }"
                 >
-                    <div
-                        class="log-container"
-                        ref="log-container"
-                        v-if="status !== null"
-                        @mouseout="nowHoverLogGroup = ''"
-                    >
-                        <span
-                            v-for="(item, index) in logList"
-                            :key="item.message + '_' + item.group + '_' + index"
-                            :class="[
-                                'log-item',
-                                item.event?.source,
-                                item.group === nowHoverLogGroup ? 'active' : '',
-                            ]"
-                            @mouseenter="nowHoverLogGroup = item.group"
-                        >
-                            {{ item.message }} <br />
-                        </span>
-                    </div>
-
-                  <div
-                    class="flex-center"
-                    style="height: 100%"
-                    v-else-if="currentSceneRunningKey.type != null"
-                  >
-                    <t-empty
-                      :title="
-                                currentSceneRunningKey.type === 'self'
-                                    ? '当前场景运行操作来自于当前会话，你可进行下面操作'
-                                    : '监测到有进行中的场景执行，是否同步查看日志输出'
-                            "
-                    >
-                      <template #image>
-                        <t-icon name="system-regulation" />
-                      </template>
-                      <template #action>
-                        <t-space>
-                          <t-button @click="startDbSync">同步查看</t-button>
-                          <t-button theme="danger" @click="stopDbSync">终止</t-button>
-                        </t-space>
-                      </template>
-                    </t-empty>
-                  </div>
-
-                    <div v-else class="flex-center" style="height: 100%">
-                        <t-empty title="这个世界貌似很安静唉，不如试试下面的按钮，热闹起来！">
-                            <template #image>
-                                <t-icon name="unhappy" />
-                            </template>
-                            <template #action>
-                                <t-button @click="startDbSync">启动</t-button>
-                            </template>
-                        </t-empty>
-                    </div>
+                    <scene-log-container
+                        :log-list="logList"
+                        ref="scene-log-container"
+                        @start="startDbSync"
+                        @stop="stopDbSync"
+                    />
                 </t-aside>
                 <t-content
                     v-if="fileList.length > 0"
@@ -196,7 +169,10 @@
                         >
                             <t-list-item-meta>
                                 <template #title>
-                                    <span :class="{'latest': item.filename?.includes('●latest●')}">{{ item.filename }}</span>
+                                    <span
+                                        :class="{ latest: item.filename?.includes('●latest●') }"
+                                        >{{ item.filename }}</span
+                                    >
                                 </template>
                                 <template #description>
                                     <div class="file-meta">
@@ -204,7 +180,11 @@
                                     </div>
                                     <t-divider layout="vertical" />
                                     <div class="file-meta">
-                                        <t-icon name="user-time" size="12" />
+                                        <user-time-icon
+                                            :fill-color="'transparent'"
+                                            :stroke-color="'currentColor'"
+                                            :stroke-width="2"
+                                        />
                                         <span> {{ formatTime(item.time) }}</span>
                                     </div>
                                 </template>
@@ -215,7 +195,7 @@
             </t-layout>
         </t-content>
 
-        <div v-if="status !== null" class="db-sync-btn-container">
+        <div v-if="$scene.status !== null" class="db-sync-btn-container">
             <t-space
                 align="center"
                 style="
@@ -234,9 +214,12 @@
                         variant="text"
                         shape="circle"
                         theme="danger"
-                        :disabled="status !== DbSyncStatus.RUNNING"
+                        :disabled="$scene.status !== DbSyncStatus.RUNNING"
                         @click="stopDbSync"
-                        ><t-icon name="close-octagon"
+                        ><close-octagon-icon
+                            :fill-color="'transparent'"
+                            :stroke-color="'currentColor'"
+                            :stroke-width="2"
                     /></t-button>
                 </t-popup>
                 <t-popup content="重新启动">
@@ -244,9 +227,12 @@
                         variant="text"
                         shape="circle"
                         theme="success"
-                        :disabled="status === DbSyncStatus.RUNNING"
+                        :disabled="$scene.status === DbSyncStatus.RUNNING"
                         @click="startDbSync"
-                        ><t-icon name="replay"
+                        ><replay-icon
+                            :fill-color="'transparent'"
+                            :stroke-color="'currentColor'"
+                            :stroke-width="2"
                     /></t-button>
                 </t-popup>
                 <t-popup content="刷新文件列表">
@@ -256,7 +242,10 @@
                         theme="primary"
                         :disabled="fileList.length === 0"
                         @click="refreshFileList"
-                        ><t-icon name="refresh"
+                        ><refresh-icon
+                            :fill-color="'transparent'"
+                            :stroke-color="'currentColor'"
+                            :stroke-width="2"
                     /></t-button>
                 </t-popup>
             </t-space>
@@ -267,6 +256,7 @@
         width="60vw"
         :destroy-on-close="true"
         :footer="false"
+        :close-btn="false"
     >
         <template #header>
             <t-space align="center">
@@ -280,17 +270,17 @@
                         variant="text"
                         shape="circle"
                         @click="downloadFile(fileQuickLookup.filename)"
-                        ><t-icon name="download" style="margin-right: 0 !important"
+                    >
+                        <download-icon
+                            :fill-color="'transparent'"
+                            :stroke-color="'currentColor'"
+                            :stroke-width="2"
+                            style="margin-right: 0 !important"
                     /></t-button>
                 </t-dropdown>
             </t-space>
         </template>
-        <CodeEditor
-            v-model:value="fileQuickLookup.content"
-            :options="editorOptions"
-            style="height: 60vh"
-            language="sql"
-        />
+        <scene-file-lookup-modal :content="fileQuickLookup.content" />
     </t-dialog>
     <t-dialog
         v-model:visible="sceneDetails.visible"
@@ -306,35 +296,68 @@
     </t-dialog>
 </template>
 <script setup lang="ts">
-import { $scene, type SceneDetails, type SceneInstance } from '@/store/scene'
-import {computed, ref, toValue, useTemplateRef, watch} from 'vue'
+import {
+    $scene,
+    type RuntimeConfiguration,
+    type SceneDetails,
+    type SceneInstance,
+} from '@/store/scene'
+import { computed, ref, toValue, useTemplateRef, watch } from 'vue'
+import {
+    AppIcon,
+    ChevronDownIcon,
+    CloseOctagonIcon,
+    DownloadIcon,
+    RefreshIcon,
+    ReplayIcon,
+    RollbackIcon,
+    UploadIcon,
+    UserIcon,
+    UserTimeIcon,
+} from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
 import { formatDiffTime, formatFileSize, formatTime } from '@/utils/misc'
 import { $axios } from '@/utils/init-axios'
-import {type DropdownOption, MessagePlugin} from 'tdesign-vue-next'
-import { CodeEditor } from 'monaco-editor-vue3'
-import SceneDetailModal from '@/core/components/SceneDetailModal.vue'
-import SceneSelect from '@/core/components/SceneSelect.vue'
-import {useLocalStorage, useTitle} from '@vueuse/core'
+import { type DropdownOption, MessagePlugin } from 'tdesign-vue-next'
+import SceneDetailModal from '@/core/composite/SceneDetailModal.vue'
+import SceneSelect from '@/core/SceneSelect.vue'
+import { useLocalStorage, useTitle } from '@vueuse/core'
 import { $isAdminMode } from '@/store/visit.ts'
+import SceneFileLookupModal from '@/core/composite/SceneFileLookupModal.vue'
+import SceneLogContainer from '@/core/composite/SceneLogContainer.vue'
+import SceneConfigContainer from '@/core/composite/SceneConfigContainer.vue'
 
-const editorOptions = {
-    fontSize: 14,
-    minimap: { enabled: false },
-    automaticLayout: true,
-}
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
-const localSceneConfiguration = useLocalStorage<string>(`local-conf-${toValue($scene).id}`, initConfiguration.value,{
-  writeDefaults: true,
-})
-const configurationHasChange = computed(() => localSceneConfiguration.value !== initConfiguration.value)
+const localSceneConfiguration = useLocalStorage<string>(
+    `local-conf-${toValue($scene).id}`,
+    initConfiguration.value,
+    {
+        writeDefaults: true,
+    },
+)
+const runtimeSceneConfiguration = useLocalStorage<RuntimeConfiguration>(
+    `local-runtime-conf-${toValue($scene).id}`,
+    {
+        enabled: false,
+        rules: {},
+    },
+    {
+        writeDefaults: true,
+    },
+)
+const configurationHasChange = computed(
+    () => localSceneConfiguration.value !== initConfiguration.value,
+)
 
 const currentSceneName = computed(() => $scene.value.name)
 
+const currentSceneRunningKey = computed(() => $scene.value.runningSessionKey)
+
 // ======================= 日志列表 =======================
-const logContainerRef = useTemplateRef<HTMLDivElement>('log-container')
+const sceneLogContainerRef =
+    useTemplateRef<InstanceType<typeof SceneLogContainer>>('scene-log-container')
 
 // ======================= 文件管理 =======================
 const { fileList, refreshFileList, downloadFile, downloadLatestFile } = useFileOperation({
@@ -381,18 +404,11 @@ function doDownloadFileWithAlias(dropdownOption: DropdownOption) {
 }
 
 // ======================= 数据库同步执行操作 =======================
-const {
-    logList,
-    statistics,
-    status,
-    fileRefreshFlag,
-    startDbSync,
-    stopDbSync,
-    currentSceneRunningKey,
-} = useDbSyncOperation({
-    logContainerRef,
+const { logList, statistics, fileRefreshFlag, startDbSync, stopDbSync } = useDbSyncOperation({
+    logContainerRef: sceneLogContainerRef,
     emit,
-    configuration: localSceneConfiguration
+    configuration: localSceneConfiguration,
+    runtimeSceneConfiguration,
 })
 watch(
     () => fileRefreshFlag.value,
@@ -403,7 +419,6 @@ watch(
         }
     },
 )
-const nowHoverLogGroup = ref<string>('')
 
 const totalElapsedTime = computed(() =>
     formatDiffTime(statistics.value.end - statistics.value.start),
@@ -444,15 +459,14 @@ function updateScene(scene: Partial<SceneInstance>) {
         id: $scene.value.id,
     })
 }
-function uploadConfiguration(){
-  const newConfiguration = localSceneConfiguration.value
-  updateScene({
-    configuration: newConfiguration
-  })
-    .then(()=>{
-      $scene.value.configuration = newConfiguration
-      initConfiguration.value = newConfiguration
-      MessagePlugin.success('上传成功')
+function uploadConfiguration() {
+    const newConfiguration = localSceneConfiguration.value
+    updateScene({
+        configuration: newConfiguration,
+    }).then(() => {
+        $scene.value.configuration = newConfiguration
+        initConfiguration.value = newConfiguration
+        MessagePlugin.success('上传成功')
     })
 }
 
@@ -476,10 +490,10 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
         background-color: #f5f5f5;
     }
 
-   .latest{
-     font-weight: bold;
-     color: #70a1ff;
-   }
+    .latest {
+        font-weight: bold;
+        color: #70a1ff;
+    }
 }
 
 .file-meta {
@@ -492,13 +506,6 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
     > * {
         vertical-align: middle;
     }
-}
-
-.flex-center {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
 }
 
 .db-sync-btn-container {
@@ -516,32 +523,6 @@ useTitle(`【${$scene.value.name}】数据库同步工具`)
     &:hover {
         svg {
             opacity: 1;
-        }
-    }
-}
-.log-container {
-    background: #1e1f22;
-    color: #aaa;
-    overflow: auto;
-    height: 100%;
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 10px;
-    .log-item {
-        border-bottom: 1px solid transparent;
-        transition: all 0.3s;
-        text-wrap: nowrap;
-        &.active {
-            border-bottom-color: #777;
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-
-        &.sql-gen {
-            background-color: rgb(227, 247, 231);
-        }
-
-        &.error {
-            color: indianred;
         }
     }
 }

@@ -4,15 +4,10 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.web.utils.globalId
 import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.SingleColumnRowMapper
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
-import org.springframework.web.bind.annotation.CrossOrigin
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 import java.util.concurrent.TimeUnit
 
@@ -30,7 +25,7 @@ class ResourceApiController(
             insert into db_sync_resources(id,res, remark)
             values (:id, :res, :remark)
         """.trimIndent()
-        assert(jdbcTemplate.update(insertSql, mapOf(
+        check(jdbcTemplate.update(insertSql, mapOf(
             "id" to id,
             "res" to file.bytes,
             "remark" to remark
