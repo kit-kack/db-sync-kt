@@ -9,8 +9,7 @@ import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.sync.runningProfileSet
 import com.kit.dbsync.core.sync.syncStructureAndData
 import com.kit.dbsync.web.api.DbSyncSceneRequest
-import com.kit.dbsync.web.utils.getCurrentIpAddr
-import com.kit.dbsync.web.utils.getCurrentSessionId
+import com.kit.dbsync.web.utils.WebMisc
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext
@@ -53,11 +52,11 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      */
     fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean,SseEmitter> {
         val profile = request.name
-        val sessionId = getCurrentSessionId()
+        val sessionId = WebMisc.getCurrentSessionId()
         val isNew = !mainRunningSessionInfoMap.containsKey(profile)
         mainRunningSessionInfoMap.computeIfAbsent(profile){ key ->
             // 获取当前请求ip地址
-            val execIpAddr = getCurrentIpAddr()
+            val execIpAddr = WebMisc.getCurrentIpAddr()
             RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request).also {
                 log.info("start a new DbSyncThread for profile: $key")
                 it.start()
@@ -77,9 +76,9 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
                 removeSseEmitter(sessionId, profile)
             }
         }
-        sseEmitterConsumerMap.computeIfAbsent(profile){ key ->
+        sseEmitterConsumerMap.computeIfAbsent(profile){ _ ->
             ConcurrentHashMap()
-        }.computeIfAbsent(sessionId){ key ->
+        }.computeIfAbsent(sessionId){ _ ->
             CopyOnWriteArrayList()
         }.add(sseEmitter)
 
@@ -97,7 +96,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      * 通知会话加入或离开事件
      */
     fun noticeSessionJoinOrLeaveEvent(profile: String, isJoin: Boolean){
-        val log = "用户[${getCurrentIpAddr()}](${getCurrentSessionId()})" + (if(isJoin) "加入" else "离开") + "会话"
+        val log = "用户[${WebMisc.getCurrentIpAddr()}](${WebMisc.getCurrentSessionId()})" + (if(isJoin) "加入" else "离开") + "会话"
 
         this.notifyDbEvent(LogEvent(log).also {
             it.profile = profile

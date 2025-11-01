@@ -3,7 +3,7 @@ package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.web.event.SseEventPublisher
-import com.kit.dbsync.web.utils.getCurrentSessionId
+import com.kit.dbsync.web.utils.WebMisc
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -44,7 +44,7 @@ class DbSyncApiController(
     @GetMapping("/running")
     fun running(@RequestParam scene: String): RunningSessionWrapper? {
         val info = sseEventPublisher.mainRunningSessionInfoMap.get(scene) ?: return null
-        val sessionId = getCurrentSessionId()
+        val sessionId = WebMisc.getCurrentSessionId()
         return RunningSessionWrapper(
             info.execIpAddr,
             info.sessionId,

@@ -1,13 +1,11 @@
 package com.kit.dbsync.web.interceptor
 
 import com.kit.dbsync.web.store.GlobalStore
-import com.kit.dbsync.web.utils.getRequestSessionId
+import com.kit.dbsync.web.utils.WebMisc
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.HandlerInterceptor
-import java.util.*
 
 
 internal const val DB_SYNC_SESSION_KEY = "dbsessionid"
@@ -23,7 +21,7 @@ class SessionIdCookieInterceptor(
         handler: Any
     ): Boolean {
         response.addHeader("Access-Control-Expose-Headers", DB_SYNC_VISIT_KEY)
-        if(getRequestSessionId(request).isNullOrBlank()){
+        if(WebMisc.getRequestSessionId(request).isNullOrBlank()){
             response.sendError(403,"非法访问")
             response.addHeader(DB_SYNC_VISIT_KEY,"invalid")
             return false

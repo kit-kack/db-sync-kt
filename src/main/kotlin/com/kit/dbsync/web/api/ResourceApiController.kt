@@ -1,7 +1,7 @@
 // Created by kitkack on 2025/10/25.
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.web.utils.globalId
+import com.kit.dbsync.web.utils.WebMisc
 import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.SingleColumnRowMapper
@@ -20,7 +20,7 @@ class ResourceApiController(
 
     @RequestMapping("/upload")
     fun upload(file: MultipartFile, remark: String): String {
-        val id = globalId()
+        val id = WebMisc.globalId()
         val insertSql = """
             insert into db_sync_resources(id,res, remark)
             values (:id, :res, :remark)

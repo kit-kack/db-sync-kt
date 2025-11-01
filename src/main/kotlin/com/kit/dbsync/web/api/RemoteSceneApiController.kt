@@ -1,9 +1,7 @@
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.web.event.SseEventPublisher
 import com.kit.dbsync.web.store.GlobalStore
-import com.kit.dbsync.web.utils.getCurrentSessionId
-import com.kit.dbsync.web.utils.globalId
+import com.kit.dbsync.web.utils.WebMisc
 import com.kit.kitool.common.StringUtils
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.web.bind.annotation.*
@@ -16,8 +14,7 @@ import java.time.format.DateTimeFormatter
 @CrossOrigin(origins = ["*"])
 class RemoteSceneApiController(
     private val jdbcTemplate: NamedParameterJdbcTemplate,
-    private val globalStore: GlobalStore,
-    private val sseEventPublisher: SseEventPublisher
+    private val globalStore: GlobalStore
 ) {
 
 
@@ -31,7 +28,7 @@ class RemoteSceneApiController(
             """.trimIndent()
             jdbcTemplate.queryForList(sql, emptyMap<String, Any>())
         }else {
-            val sessionId = getCurrentSessionId()
+            val sessionId = WebMisc.getCurrentSessionId()
             val sql = """
                 select s.*
                 from db_sync_scene s
@@ -64,7 +61,7 @@ class RemoteSceneApiController(
         val maxSort = jdbcTemplate.queryForObject(selectMaxSort, emptyMap<String, Any>(), Int::class.java) ?: 0
         val newMaxSort = maxSort+1
         val initScene = mapOf(
-            "id" to globalId(),
+            "id" to WebMisc.globalId(),
             "name" to "场景-${LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${newMaxSort}",
             "configuration" to "",
             "sort" to newMaxSort,

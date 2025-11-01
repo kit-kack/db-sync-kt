@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.store
 
 import com.google.common.cache.CacheBuilder
-import com.kit.dbsync.web.utils.getCurrentSessionId
+import com.kit.dbsync.web.utils.WebMisc
 import org.springframework.stereotype.Service
 import java.time.Duration
 
@@ -16,7 +16,7 @@ class GlobalStore {
 
 
     fun isAdminVisit(): Boolean {
-        val sessionId = getCurrentSessionId()
+        val sessionId = WebMisc.getCurrentSessionId()
         return isAdminSessionMap.getIfPresent(sessionId) == "admin"
     }
 
