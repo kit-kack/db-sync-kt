@@ -4,6 +4,8 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
 import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.MySqlDialect
+import com.kit.dbsync.core.dialect.PostgreSqlDialect
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import org.springframework.util.Assert
@@ -153,10 +155,15 @@ class DatasourceHolder(
 }
 
 
+internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
+    "mysql" to MySqlDialect(),
+    "postgresql" to PostgreSqlDialect()
+)
 /**
  * 加载Dialect实例
  */
 private fun loadDialect(path: String): Dialect{
+    DEFAULT_DIALECT_LOOKUP_MAP[path.lowercase()]?.let { return it }
     try{
         val clazz = Class.forName(path).kotlin
         Assert.isTrue(clazz.isSubclassOf(Dialect::class),"$path 必须为Dialect的实现类")

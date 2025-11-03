@@ -3,22 +3,31 @@ package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import java.util.Optional
 
 /**
  * 如果可以生成dml语句，返回生成的sql语句，否则返回null
  */
 @Suppress("unchecked_cast")
-internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,params: Any): SqlResult?{
+internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,params: Any): Optional<SqlResult>?{
+    if(sqlType.statementType != StatementType.DML){
+        return null
+    }
+    val rowList = params as Collection<Row>
+    if(rowList.isEmpty()){
+        return Optional.empty<SqlResult>()
+    }
+
     return when(sqlType){
-        SqlType.BATCH_INSERT -> genBatchInsertSql(params as Collection<Row>)
-        SqlType.BATCH_INSERT_WITHOUT_DELETE -> genBatchInsertSql(params as Collection<Row>,false)
-        SqlType.BATCH_DELETE -> genBatchDeleteSql(params as Collection<Row>)
-        SqlType.BATCH_DELETE_GROUP -> genBatchDeleteGroupSql(params as Collection<Row>)
-        SqlType.BATCH_UPDATE_ALL -> genBatchUpdateSql(params as Collection<Row>,false)
-        SqlType.BATCH_UPDATE_DIFF -> genBatchUpdateSql(params as Collection<Row>,true)
+        SqlType.BATCH_INSERT -> genBatchInsertSql(rowList)
+        SqlType.BATCH_INSERT_WITHOUT_DELETE -> genBatchInsertSql(rowList,false)
+        SqlType.BATCH_DELETE -> genBatchDeleteSql(rowList)
+        SqlType.BATCH_DELETE_GROUP -> genBatchDeleteGroupSql(rowList)
+        SqlType.BATCH_UPDATE_ALL -> genBatchUpdateSql(rowList,false)
+        SqlType.BATCH_UPDATE_DIFF -> genBatchUpdateSql(rowList,true)
         else -> null
     }?.let{
-        SqlResult(sqlType, it)
+        Optional.of(SqlResult(sqlType,it))
     }
 }
 

@@ -36,7 +36,8 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         var toDealDataList = dataList.filter { (sqlType, data) ->
             val toDeal = sqlType.statementType === StatementType.DML && data is Collection<*>
             if(!toDeal){
-                sqlResultList.add(sqlGenerator.unsafeGenSql(sqlType, data))
+                sqlGenerator.unsafeGenSql(sqlType, data)
+                    .ifPresent(sqlResultList::add)
             }
             toDeal
         } as TableRowSqlGenList
@@ -66,7 +67,8 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         if(directDeal){
             // 直接处理
             toDealDataList.forEach { (sqlType, data) ->
-                sqlResultList.add(sqlGenerator.unsafeGenSql(sqlType, data))
+                sqlGenerator.unsafeGenSql(sqlType, data)
+                    .ifPresent(sqlResultList::add)
             }
         }
         if(sqlResultList.isNotEmpty()){
@@ -96,9 +98,10 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         }.forEach { (tableName, tableNodeStatus) ->
             if(!tableNodeStatus.toDealDataList.isNullOrEmpty()){
                 val sqlGenerator = configFlyweight.getSqlGenerator(tableName)
-                configFlyweight.fileWriter.write(tableName,tableNodeStatus.toDealDataList!!.map { (sqlType, data) ->
-                    sqlGenerator.unsafeGenSql(sqlType,data)
-                },onceFrontRemark = onceFrontRemark)
+                val list = tableNodeStatus.toDealDataList!!.mapNotNull { (sqlType, data) ->
+                    sqlGenerator.unsafeGenSql(sqlType, data).orElse(null)
+                }
+                configFlyweight.fileWriter.write(tableName,list,onceFrontRemark = onceFrontRemark)
             }
         }
     }
@@ -280,8 +283,8 @@ fun ConfigFlyweight.doFinalFilterData(tableName: String,tableNodeStatus: TableNo
     // 直接输出
     if(toFilterDataList.isNotEmpty()){
         val sqlGenerator = this.getSqlGenerator(tableName)
-        fileWriter.write(tableName,toDirectDealList.map { (sqlType, data) ->
-            sqlGenerator.unsafeGenSql(sqlType,data)
+        fileWriter.write(tableName,toDirectDealList.mapNotNull { (sqlType, data) ->
+            sqlGenerator.unsafeGenSql(sqlType,data).orElse(null)
         })
     }
 }

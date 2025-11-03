@@ -46,7 +46,7 @@ class SqlGenerator(
         if(sql != null){
             return SqlResult(sqlType,sql)
         }
-        return genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)
+        return (genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)).get()
     }
 
     /**
@@ -58,16 +58,16 @@ class SqlGenerator(
         if(sql != null){
             return SqlResult(sqlType,sql)
         }
-        return resolveSql(sqlType,null)
+        return resolveSql(sqlType,null).get()
     }
 
     /**
      * 有参数的sql生成
      */
-    internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?): SqlResult{
+    internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?): Optional<SqlResult>{
         val sql = datasourceHolder.dialectInstance.genSql(sqlType,params)
         if(sql != null){
-            return SqlResult(sqlType,sql)
+            return Optional.of(SqlResult(sqlType,sql))
         }
         return genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)
     }
@@ -75,7 +75,7 @@ class SqlGenerator(
 
 // 提供基本的一些sql参数并解析生成sql
 private val helper = PropertyPlaceholderHelper($$"${", "}")
-private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): SqlResult {
+private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Optional<SqlResult> {
     val properties = Properties()
     properties["tableName"] = if(!this.isIncludeSchema) transformedTableName  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformedTableName}"
     properties["tableComment"] = table.tableComment ?: ""
@@ -87,7 +87,7 @@ private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): SqlResul
     val sql = requireNotNull(datasourceHolder.dialectInstance.sqlGenerateTemplates[sqlType]){
         "Dialect实现类中请配置[${sqlType.sqlKey}]模板"
     }
-    return SqlResult(sqlType,helper.replacePlaceholders(sql,properties))
+    return Optional.of(SqlResult(sqlType,helper.replacePlaceholders(sql,properties)))
 }
 
 /**

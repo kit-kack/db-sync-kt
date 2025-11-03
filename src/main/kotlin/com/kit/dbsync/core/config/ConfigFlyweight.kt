@@ -58,6 +58,11 @@ class ConfigFlyweight(
 
     val dataTableList = readTableList("data")
     val structTableList = readTableList("structure")
+    init {
+        // 支持conf配置
+        readTableList("conf")
+    }
+
     val genConfig = config["generate"] as Map<String, Any>
     val ignoreDiffColumns = readDiffIgnoreColumns()
 

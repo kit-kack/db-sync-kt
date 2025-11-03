@@ -3,6 +3,8 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.web.store.GlobalStore
 import com.kit.dbsync.web.utils.WebMisc
 import com.kit.kitool.common.StringUtils
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.core.io.Resource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.web.bind.annotation.*
 import java.time.LocalDate
@@ -52,6 +54,9 @@ class RemoteSceneApiController(
     }
 
 
+    @Value("classpath:template/sync.yml")
+    private lateinit var sceneConfigTemplateResource: Resource
+
     @GetMapping("/init")
     fun initScene(): Map<String, Any> {
         val selectMaxSort = """
@@ -60,10 +65,11 @@ class RemoteSceneApiController(
         """.trimIndent()
         val maxSort = jdbcTemplate.queryForObject(selectMaxSort, emptyMap<String, Any>(), Int::class.java) ?: 0
         val newMaxSort = maxSort+1
+        val initConfiguration = sceneConfigTemplateResource.file.readText(Charsets.UTF_8)
         val initScene = mapOf(
             "id" to WebMisc.globalId(),
             "name" to "场景-${LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${newMaxSort}",
-            "configuration" to "",
+            "configuration" to initConfiguration,
             "sort" to newMaxSort,
         )
         val insertSql = """
