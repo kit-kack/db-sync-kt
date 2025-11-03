@@ -11,7 +11,7 @@
         >
             <t-popup destroy-on-close>
                 <t-button variant="text" style="position: absolute; left: 0">
-                    {{ $scene.name }} {{ $scene.status }}
+                    {{ $scene.name }}
                     <template #suffix>
                         <chevron-down-icon
                             :fill-color="'transparent'"
@@ -19,7 +19,6 @@
                             :stroke-width="2"
                     /></template>
                 </t-button>
-                <!-- <div slot="content">触发元素是指触发浮层内容显示的元素</div> -->
                 <template #content>
                     <scene-select />
                 </template>
@@ -296,12 +295,7 @@
     </t-dialog>
 </template>
 <script setup lang="ts">
-import {
-    $scene,
-    type RuntimeConfiguration,
-    type SceneDetails,
-    type SceneInstance,
-} from '@/store/scene'
+import { $scene, type RuntimeConfiguration, type SceneDetails, type SceneInstance } from '@/store/scene'
 import { computed, ref, toValue, useTemplateRef, watch } from 'vue'
 import {
     AppIcon,
@@ -313,7 +307,7 @@ import {
     RollbackIcon,
     UploadIcon,
     UserIcon,
-    UserTimeIcon,
+    UserTimeIcon
 } from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'

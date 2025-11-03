@@ -1,14 +1,12 @@
 import { type MaybeRefOrGetter, ref, toValue, watchEffect } from 'vue'
 import { $scene, type RunningSessionKey, type RuntimeConfiguration } from '@/store/scene'
 import { type DbEvent, useEventLogOperation, type UseEventLogOperationOptions } from '@/store/event'
-import {
-    createFetchEventSourceInstance,
-    type FetchEventSourceInstance,
-} from '@/utils/fetch-event-source'
+import { createFetchEventSourceInstance, type FetchEventSourceInstance } from '@/utils/fetch-event-source'
 import { $axios } from '@/utils/init-axios'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useFavicon } from '@vueuse/core'
 import { useTimeInvoker } from '@/hooks/useTimeInvoker.ts'
+import { isEmpty } from 'lodash-es'
 
 type UseDbSyncOperationOptions = UseEventLogOperationOptions & {
     emit: (event: 'run-trigger') => void
@@ -165,7 +163,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 const ruleList = Object.keys(ruleConfig)
                 for (const rule of ruleList) {
                     const config = ruleConfig[rule]
-                    if (config?.enabled) {
+                    if (config?.enabled && !isEmpty(config.param)) {
                         list.push({
                             tableName: table,
                             ruleName: rule,
