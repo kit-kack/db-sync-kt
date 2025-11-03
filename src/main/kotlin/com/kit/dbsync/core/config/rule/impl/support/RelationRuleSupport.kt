@@ -29,6 +29,7 @@ fun buildDependTableGraph(context: RuleContext) {
     }
 
     // 获取所有的RelationRule
+    @Suppress("UNCHECKED_CAST")
     val relationRules = context.globalTableRules.values.flatten().filter { it is RelationRule } as List<RelationRule>
 
     // 构建关联关系图

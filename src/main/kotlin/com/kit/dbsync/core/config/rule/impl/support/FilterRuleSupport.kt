@@ -34,7 +34,7 @@ fun initTableNodeStatus(context: RuleContext){
     val tableNodeStatusMap = context.attrs.computeIfAbsent(RULE_CONTEXT_TABLE_NODE_STATUS){
         ConcurrentHashMap<String, TableNodeStatus>()
     }
-
+    @Suppress("UNCHECKED_CAST")
     val filterRules = context.globalTableRules.values.flatten().filter { it is FilterRule } as List<FilterRule>
     val graph = context.attrs.get(RULE_CONTEXT_DEPEND_TABLE_GRAPH)
 

@@ -23,7 +23,7 @@ class AttrHolder<BASE>{
         return attrs[key.key] as N?
     }
 
-
+    @Suppress("UNCHECKED_CAST")
     fun <N> computeIfAbsent(key: Lookup<BASE,N>, defaultValue: () -> N): N{
         return attrs.computeIfAbsent(key.key){ defaultValue() } as N
     }
