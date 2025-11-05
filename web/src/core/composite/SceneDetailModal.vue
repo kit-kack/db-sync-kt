@@ -129,8 +129,6 @@ function copyAuthLink() {
         background-color: rgba(255, 255, 255, 0.4);
         backdrop-filter: blur(2px);
         padding: 10px 20px;
-        border-top-left-radius: 8px;
-        border-top-right-radius: 8px;
         :deep(.t-input) {
             border-color: transparent;
             background-color: transparent;

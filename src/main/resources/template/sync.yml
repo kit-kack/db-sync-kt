@@ -1,5 +1,4 @@
-# 数据源配置
-dataSource:
+dataSource: # 数据源配置
   base: # 基本参数
     driverClassName: #...
     jdbcUrl: #...
@@ -15,8 +14,7 @@ dataSource:
   dev:
     # ...
 
-# 生成配置
-generate:
+generate: # 生成配置
   async-enabled: true # 是否并发生成sql
   console-theme: dark # 控制台输出主题 dark: 深色 light: 浅色
   include-schema: false # 生成的sql是否包含schema
@@ -37,18 +35,18 @@ generate:
   sql-file-split: true # 是否拆分 data 和 structure 生成的sql
   retain-old-file-count: 3 # 保留多少个旧sql文件
 
-# 表配置
-conf:
+
+conf: # 表配置
   - table:
       search: #... 搜索条件，web界面可参考右下角说明
         - #...
       rules: #... 配置规则，web界面可参考右下角说明
         - ref: #...
 
-# 表数据同步
-data:
+
+data: # 表数据同步
   - xxxxx
 
-# 表结构同步
-structure:
+
+structure: # 表结构同步
   - yyy

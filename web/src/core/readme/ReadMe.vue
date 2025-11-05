@@ -1,5 +1,5 @@
 <template>
-    <t-tabs v-model="tabIndex">
+    <t-tabs v-model="tabIndex" placement="left">
         <t-tab-panel
             v-for="doc in docList"
             :label="doc.name"

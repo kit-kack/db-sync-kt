@@ -71,12 +71,23 @@ export function useEventLogOperation({ logContainerRef }: UseEventLogOperationOp
         const prefix = `[${new Date(event.timestamp).toLocaleTimeString()}] `
         const message = convertToLogMessage(event)
         const group = Date.now() + '_' + counter++
-        for (const line of message.split('\n')) {
+        let logCount = 0;
+        const list = message.split('\n')
+        for (const line of list) {
+          logCount ++;
+          logList.value.push({
+              message: prefix + line,
+              event,
+              group: group,
+          })
+          if(event.source === 'sql-gen' && logCount > 10){
             logList.value.push({
-                message: prefix + line,
-                event,
-                group: group,
+              message: prefix + "后续"+ (list.length - 10)+"行SQL不输出日志，避免页面卡顿",
+              event,
+              group: group,
             })
+            break;
+          }
         }
         if (counter > 1000000) {
             counter = 0
