@@ -9,8 +9,8 @@ import java.util.Optional
  * 如果可以生成dml语句，返回生成的sql语句，否则返回null
  */
 @Suppress("unchecked_cast")
-internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,params: Any): Optional<SqlResult>?{
-    if(sqlType.statementType != StatementType.DML){
+internal fun SqlGenerator.genDmlSql(sqlType: SqlType<*>,params: Any?): Optional<SqlResult>?{
+    if(sqlType.statementType != StatementType.DML || params !is Collection<*>){
         return null
     }
     val rowList = params as Collection<Row>

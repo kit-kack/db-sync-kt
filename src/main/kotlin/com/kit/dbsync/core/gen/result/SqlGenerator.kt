@@ -69,7 +69,7 @@ class SqlGenerator(
         if(sql != null){
             return Optional.of(SqlResult(sqlType,sql))
         }
-        return genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)
+        return genDmlSql(sqlType,params) ?: resolveSql(sqlType,params)
     }
 }
 
