@@ -29,6 +29,7 @@ import {computed, ref, toValue} from 'vue'
 import CodeEditor from '@/core/components/CodeEditor.vue'
 import {CopyIcon} from "tdesign-icons-vue-next";
 import SceneFileDownAction from "@/core/composite/SceneFileDownAction.vue";
+import {MessagePlugin} from "tdesign-vue-next";
 
 const props = defineProps<{
     content: string,
@@ -47,7 +48,7 @@ const finalContentTabList = computed(() => {
     if (list.length === 2) {
         result.push({
           title: '过滤后',
-          content: list[1],
+          content: list[1]!,
         })
     }
     return result
@@ -56,7 +57,7 @@ const finalContentTabList = computed(() => {
 
 function copySqlContent(){
   const content = finalContentTabList.value.find(f => f.title === toValue(tabIndex)) || finalContentTabList.value[0]
-  navigator.clipboard.writeText(content.content)
+  navigator.clipboard.writeText(content!.content)
     .then(()=>{
       MessagePlugin.success('已复制')
     })
