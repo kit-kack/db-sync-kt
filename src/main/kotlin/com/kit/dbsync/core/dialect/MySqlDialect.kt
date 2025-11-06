@@ -7,6 +7,10 @@ private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
 
 @Suppress("unused")
 class MySqlDialect : Dialect {
+    /**
+     * 处理SQL关键字
+     */
+    override fun translateIfIsKeyword(mayBeKeywordWord: String) = "`${mayBeKeywordWord}`"
 
     /**
      * 处理转义字符

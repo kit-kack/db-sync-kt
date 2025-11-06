@@ -6,6 +6,11 @@ import com.kit.dbsync.core.gen.result.SqlType
 @Suppress("unused")
 class PostgreSqlDialect : Dialect{
     /**
+     * 处理SQL关键字
+     */
+    override fun translateIfIsKeyword(mayBeKeywordWord: String) = "\"${mayBeKeywordWord}\""
+
+    /**
      * 保存到本地文件内容时处理转义字符
      */
     override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {

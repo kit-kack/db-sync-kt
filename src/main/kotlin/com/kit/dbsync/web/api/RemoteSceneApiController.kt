@@ -53,10 +53,6 @@ class RemoteSceneApiController(
         return list
     }
 
-
-    @Value("classpath:template/sync.yml")
-    private lateinit var sceneConfigTemplateResource: Resource
-
     @GetMapping("/init")
     fun initScene(): Map<String, Any> {
         val selectMaxSort = """
@@ -65,7 +61,7 @@ class RemoteSceneApiController(
         """.trimIndent()
         val maxSort = jdbcTemplate.queryForObject(selectMaxSort, emptyMap<String, Any>(), Int::class.java) ?: 0
         val newMaxSort = maxSort+1
-        val initConfiguration = sceneConfigTemplateResource.file.readText(Charsets.UTF_8)
+        val initConfiguration = RemoteSceneApiController::class.java.getResourceAsStream("/db-sync-template/sync.yml")?.bufferedReader()?.readText() ?: ""
         val initScene = mapOf(
             "id" to WebMisc.globalId(),
             "name" to "场景-${LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${newMaxSort}",

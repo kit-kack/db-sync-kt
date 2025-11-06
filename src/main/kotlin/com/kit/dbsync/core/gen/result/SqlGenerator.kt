@@ -24,7 +24,7 @@ class SqlGenerator(
      */
     fun transformIfIsKeyword(keyword: String): String{
         return if(this.datasourceHolder.sqlKeywordSet.contains(keyword.lowercase())){
-            "`$keyword`"
+            this.datasourceHolder.dialectInstance.translateIfIsKeyword(keyword)
         } else {
             keyword
         }
