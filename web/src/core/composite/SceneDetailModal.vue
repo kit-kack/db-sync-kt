@@ -107,10 +107,6 @@ function copyAuthLink() {
     })
     return;
   }
-  if(document.execCommand('copy', true, inviteUrlValue)){
-    MessagePlugin.success('已复制')
-    return;
-  }
   errorCopy.value = true
   MessagePlugin.error('复制失败，请手动复制')
 
