@@ -22,14 +22,16 @@
                         <t-radio value="public">公开访问</t-radio>
                         <t-radio value="auth"
                             >权限访问
-                            <t-link
-                                theme="primary"
-                                size="small"
-                                @click="copyAuthLink"
-                                v-if="detail.policy === 'auth'"
-                            >
-                                复制链接
-                            </t-link></t-radio
+                          <t-link
+                            theme="primary"
+                            size="small"
+                            @click="copyAuthLink"
+                            v-if="detail.policy === 'auth'"
+                          >
+                            {{errorCopy ? inviteUrl: '复制链接'}}
+                          </t-link>
+
+                        </t-radio
                         >
                     </t-radio-group>
                 </div>
@@ -43,7 +45,7 @@ import { type SceneDetails } from '@/store/scene'
 import pureImgUrl from '@/asserts/presets/pure.png?url'
 import { useFileDialog } from '@vueuse/core'
 import { $axios, APP_URL } from '@/utils/init-axios'
-import { computed } from 'vue'
+import {computed, ref, toValue} from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 
 const props = defineProps<{
@@ -55,6 +57,8 @@ const { open, onChange } = useFileDialog({
     multiple: false,
     reset: true,
 })
+const inviteUrl = computed(()=> `${APP_URL}/invite/${props.detail.id}`)
+const errorCopy = ref<boolean>()
 
 const realBgUrl = computed(() => {
     if (props.detail.bgId) {
@@ -96,9 +100,20 @@ function reset() {
 }
 
 function copyAuthLink() {
-    navigator.clipboard.writeText(`${APP_URL}/invite/${props.detail.id}`).then(() => {
-        MessagePlugin.success('已复制')
+  const inviteUrlValue = toValue(inviteUrl)
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(inviteUrlValue).then(() => {
+      MessagePlugin.success('已复制')
     })
+    return;
+  }
+  if(document.execCommand('copy', true, inviteUrlValue)){
+    MessagePlugin.success('已复制')
+    return;
+  }
+  errorCopy.value = true
+  MessagePlugin.error('复制失败，请手动复制')
+
 }
 </script>
 
