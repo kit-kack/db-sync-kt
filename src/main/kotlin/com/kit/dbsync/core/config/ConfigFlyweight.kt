@@ -33,6 +33,7 @@ class ConfigFlyweight(
     val applicationContext: ApplicationContext,
     val runtimeTableRuleList: List<RuntimeTableRule>?
 ){
+    internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
     // datasourceHolder
     val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
@@ -70,6 +71,7 @@ class ConfigFlyweight(
 
     fun execute(command: RunSqlCommand){
         ruleResolver.finalResolve(runtimeTableRuleList)
+        configLoaded = true
         // 提供外层事务包裹
         val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
             it.getTransaction(DefaultTransactionDefinition())
