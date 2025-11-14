@@ -1,4 +1,4 @@
-import {ref, toValue} from "vue";
+import {ref} from "vue";
 import {MessagePlugin} from "tdesign-vue-next";
 
 export interface CopyActionReturn {
