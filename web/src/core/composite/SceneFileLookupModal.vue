@@ -30,6 +30,7 @@ import CodeEditor from '@/core/components/CodeEditor.vue'
 import {CopyIcon} from "tdesign-icons-vue-next";
 import SceneFileDownAction from "@/core/composite/SceneFileDownAction.vue";
 import {MessagePlugin} from "tdesign-vue-next";
+import {useCopyAction} from "@/hooks/useCopyAction.ts";
 
 const props = defineProps<{
     content: string,
@@ -54,13 +55,10 @@ const finalContentTabList = computed(() => {
     return result
 })
 
-
+const {copy} = useCopyAction()
 function copySqlContent(){
   const content = finalContentTabList.value.find(f => f.title === toValue(tabIndex)) || finalContentTabList.value[0]
-  navigator.clipboard.writeText(content!.content)
-    .then(()=>{
-      MessagePlugin.success('已复制')
-    })
+  copy(content!.content)
 }
 
 </script>

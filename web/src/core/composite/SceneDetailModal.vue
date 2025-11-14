@@ -28,7 +28,7 @@
                             @click="copyAuthLink"
                             v-if="detail.policy === 'auth'"
                           >
-                            {{errorCopy ? inviteUrl: '复制链接'}}
+                            {{errorContent ? errorContent: '复制链接'}}
                           </t-link>
 
                         </t-radio
@@ -47,6 +47,7 @@ import { useFileDialog } from '@vueuse/core'
 import { $axios, APP_URL } from '@/utils/init-axios'
 import {computed, ref, toValue} from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
+import {useCopyAction} from "@/hooks/useCopyAction.ts";
 
 const props = defineProps<{
     detail: SceneDetails
@@ -99,16 +100,10 @@ function reset() {
     props.detail.bgId = ''
 }
 
+const {copy,errorContent} = useCopyAction()
+
 function copyAuthLink() {
-  const inviteUrlValue = toValue(inviteUrl)
-  if(navigator.clipboard){
-    navigator.clipboard.writeText(inviteUrlValue).then(() => {
-      MessagePlugin.success('已复制')
-    })
-    return;
-  }
-  errorCopy.value = true
-  MessagePlugin.error('复制失败，请手动复制')
+  copy(toValue(inviteUrl))
 
 }
 </script>
