@@ -17,16 +17,6 @@ class MockTable internal constructor(
     }
 
 
-    operator fun invoke(block: MockTable.() -> Unit) : MockTable {
-        // 拷贝一份
-        val newMockTable = MockTable(tableName,columns.toMutableMap(),runUseTable)
-        runUseTable.runStack.add(newMockTable)
-        block(newMockTable)
-        runUseTable.runStack.removeLast()
-        runUseTable.data.add(newMockTable)
-        return this
-    }
-
     operator fun invoke(vararg columns: Pair<String,Any?>) : MockTable {
         // 拷贝一份
         val newMap = mutableMapOf<String,Any?>()

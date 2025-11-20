@@ -1,0 +1,63 @@
+// Created by kitkack on 2025/11/20.
+package com.kit.dbsync.dsl.support
+
+import cn.hutool.core.lang.generator.SnowflakeGenerator
+import java.sql.Date
+import java.util.*
+import kotlin.random.Random
+
+private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(114514,114514)
+
+
+@Suppress("UNUSED")
+open class FuncContext{
+    private val random = Random(System.currentTimeMillis())
+
+    /**
+     * 生成uuid
+     */
+    fun uuid(): String {
+        return UUID.randomUUID().toString().replace("-","")
+    }
+
+    /**
+     * 生成雪花算法id
+     */
+    fun snowflake(): Long {
+        return SNOWFLAKE_GENERATOR.next()
+    }
+
+    /**
+     * 生成利率
+     */
+    fun randomRate(): Double {
+        return random.nextDouble()
+    }
+
+    /**
+     * 生成金额
+     */
+    fun randomDecimal(): Int {
+        return random.nextInt(1000_000_000)
+    }
+
+    /**
+     * 生成金额
+     */
+    fun randomDecimal(max: Int): Int {
+        return random.nextInt(max)
+    }
+
+    /**
+     * 生成日期
+     */
+    fun randomDate(): Date {
+        return Date(random.nextLong())
+    }
+}
+
+@Suppress("UNUSED")
+class FuncContextWithParent(
+    val parent: Map<String, Any?> = mutableMapOf()
+): FuncContext()
+
