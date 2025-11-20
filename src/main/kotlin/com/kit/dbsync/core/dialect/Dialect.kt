@@ -1,10 +1,13 @@
 // Created by kitkack on 2025/7/13.
 package com.kit.dbsync.core.dialect
 
-import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.gen.result.SqlType
 
 interface Dialect {
+    /**
+     * 处理SQL关键字
+     */
+    fun translateIfIsKeyword(mayBeKeywordWord: String): String
     /**
      * 保存到本地文件内容时处理转义字符
      */

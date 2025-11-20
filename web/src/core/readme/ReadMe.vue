@@ -1,5 +1,5 @@
 <template>
-    <t-tabs v-model="tabIndex">
+    <t-tabs v-model="tabIndex" placement="left">
         <t-tab-panel
             v-for="doc in docList"
             :label="doc.name"
@@ -9,7 +9,7 @@
         >
             <div class="desc-container">
                 <div class="alias-list">
-                    <t-tag v-for="alias in doc.alias" size="small">{{ alias }}</t-tag>
+                    <t-tag v-for="alias in doc.alias" size="small" :key="alias">{{ alias }}</t-tag>
                 </div>
                 <p class="description" v-html="doc.description"></p>
             </div>
@@ -30,7 +30,7 @@ import { ref } from 'vue'
 import { docList } from '@/core/readme/rule-doc'
 import CodeEditor from '@/core/components/CodeEditor.vue'
 
-const tabIndex = ref<string>(docList[0]!!.name)
+const tabIndex = ref<string>(docList[0]!.name)
 </script>
 
 <style scoped lang="scss">

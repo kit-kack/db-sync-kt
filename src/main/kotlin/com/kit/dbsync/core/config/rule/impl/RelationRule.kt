@@ -127,7 +127,7 @@ class RelationRule(
                     "${friendlyRuleName}关联规则中存在多个源表${sourceTableName}、${tableName}"
                 }
                 check(!columnRelationMap.containsKey(source.first)){
-                    "${friendlyRuleName}关联规则中${tableName}表${source.first}字段存在多个关联条件"
+                    "${tableName}表${friendlyRuleName}关联规则中${source.first}字段存在多个关联条件"
                 }
 
                 // 校验是否存在多个target
@@ -138,6 +138,10 @@ class RelationRule(
                     check(targetTableName == target.second){
                         "${friendlyRuleName}关联规则中存在多个目标表${targetTableName}、${target.second}"
                     }
+                }
+
+                check(sourceTableName != targetTableName){
+                    "${tableName}表${friendlyRuleName}关联规则中不能关联自身表字段"
                 }
 
                 columnRelationMap[source.first] = (target.second != null) to target.first

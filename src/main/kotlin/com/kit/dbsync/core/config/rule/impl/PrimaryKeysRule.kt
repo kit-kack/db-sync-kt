@@ -1,10 +1,10 @@
 package com.kit.dbsync.core.config.rule.impl
 
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
+import org.springframework.core.annotation.Order
 
 
 const val ALL_MAGIC_VALUE = "<ALL>"
@@ -21,6 +21,7 @@ const val ALL_MAGIC_VALUE = "<ALL>"
 @RuleName(["keys","primaryKeys"])
 class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolean = false) : Rule(tableName) {
 
+    @Order(Int.MAX_VALUE)
     companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class){
         /**
          * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重

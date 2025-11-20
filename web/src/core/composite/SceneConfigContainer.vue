@@ -77,7 +77,7 @@
                                     </template>
                                 </t-tag>
                                 <t-tag
-                                    v-for="(field, index) in attrs.list"
+                                    v-for="field in attrs.list"
                                     :key="field.field"
                                     :title="field.field"
                                     :theme="
@@ -122,9 +122,13 @@ const tableSearchMap = computed<TableSearchMap>(() => {
     if (configuration.value) {
         try {
             const result = parse(configuration.value)
-            // 读取所有的 data
-            return readTableSearchMap(result['data'])
-        } catch (e) {
+            // 读取所有的 data 配置
+            const mapList = ['conf','data','structure']
+              .map((item)=> readTableSearchMap(result[item]))
+
+            return mergeTableSearchMapList(mapList)
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (ignored) {
             return {}
         }
     }
@@ -157,7 +161,7 @@ type YamlSubConfig = Array<YamlListItem<{ search?: Array<YamlListItem<string>> }
 
 function readYamlListItem<T>(item: YamlListItem<T>): { name: string; value: T | undefined } {
     if (typeof item === 'object') {
-        const name = Object.keys(item)[0]!!
+        const name = Object.keys(item)[0]!
         return {
             name,
             value: item[name],
@@ -209,17 +213,31 @@ function readTableSearchMap(obj: any): TableSearchMap {
         }
     }
 
-    // 清除掉不存在的表
-    if (runtimeConfiguration.value) {
-        const allTableNameList = Object.keys(runtimeConfiguration.value.rules)
-        for (const tableName of allTableNameList) {
-            if (!tableNameSet.has(tableName)) {
-                delete runtimeConfiguration.value.rules[tableName]
-            }
-        }
-    }
-
     return map
+}
+
+function mergeTableSearchMapList(mapList: TableSearchMap[]): TableSearchMap {
+  const tableNameSet = new Set<string>()
+  const result: TableSearchMap = {}
+
+  for (const map of mapList) {
+      for (const tableName of Object.keys(map)) {
+          tableNameSet.add(tableName)
+          // 这里强制覆盖合并
+          result[tableName] = map[tableName]!
+      }
+  }
+
+  // 清除掉不存在的表
+  if (runtimeConfiguration.value) {
+    const allTableNameList = Object.keys(runtimeConfiguration.value.rules)
+    for (const tableName of allTableNameList) {
+      if (!tableNameSet.has(tableName)) {
+        delete runtimeConfiguration.value.rules[tableName]
+      }
+    }
+  }
+    return result
 }
 
 function doInitFilterRuleConfig(tableName: string): FilterRuleConfig {
@@ -244,7 +262,7 @@ function doInitFilterRuleConfig(tableName: string): FilterRuleConfig {
             enabled: false,
         }
     }
-    return runtimeConfiguration.value.rules[tableName]['filter']!!
+    return runtimeConfiguration.value.rules[tableName]['filter']!
 }
 
 function doUpdateExpr(filterRuleConfig: FilterRuleConfig) {

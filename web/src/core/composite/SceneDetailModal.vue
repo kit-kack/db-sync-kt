@@ -22,14 +22,16 @@
                         <t-radio value="public">公开访问</t-radio>
                         <t-radio value="auth"
                             >权限访问
-                            <t-link
-                                theme="primary"
-                                size="small"
-                                @click="copyAuthLink"
-                                v-if="detail.policy === 'auth'"
-                            >
-                                复制链接
-                            </t-link></t-radio
+                          <t-link
+                            theme="primary"
+                            size="small"
+                            @click="copyAuthLink"
+                            v-if="detail.policy === 'auth'"
+                          >
+                            {{errorContent ? errorContent: '复制链接'}}
+                          </t-link>
+
+                        </t-radio
                         >
                     </t-radio-group>
                 </div>
@@ -43,8 +45,9 @@ import { type SceneDetails } from '@/store/scene'
 import pureImgUrl from '@/asserts/presets/pure.png?url'
 import { useFileDialog } from '@vueuse/core'
 import { $axios, APP_URL } from '@/utils/init-axios'
-import { computed } from 'vue'
+import {computed, ref, toValue} from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
+import {useCopyAction} from "@/hooks/useCopyAction.ts";
 
 const props = defineProps<{
     detail: SceneDetails
@@ -55,6 +58,8 @@ const { open, onChange } = useFileDialog({
     multiple: false,
     reset: true,
 })
+const inviteUrl = computed(()=> `${APP_URL}/invite/${props.detail.id}`)
+const errorCopy = ref<boolean>()
 
 const realBgUrl = computed(() => {
     if (props.detail.bgId) {
@@ -95,10 +100,11 @@ function reset() {
     props.detail.bgId = ''
 }
 
+const {copy,errorContent} = useCopyAction()
+
 function copyAuthLink() {
-    navigator.clipboard.writeText(`${APP_URL}/invite/${props.detail.id}`).then(() => {
-        MessagePlugin.success('已复制')
-    })
+  copy(toValue(inviteUrl))
+
 }
 </script>
 
@@ -129,8 +135,6 @@ function copyAuthLink() {
         background-color: rgba(255, 255, 255, 0.4);
         backdrop-filter: blur(2px);
         padding: 10px 20px;
-        border-top-left-radius: 8px;
-        border-top-right-radius: 8px;
         :deep(.t-input) {
             border-color: transparent;
             background-color: transparent;

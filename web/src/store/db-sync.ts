@@ -154,7 +154,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
         const config = toValue(options.runtimeSceneConfiguration)
         if (config && config.enabled) {
             const tableList = Object.keys(config.rules)
-            const list = []
+            const list: any[] = []
             for (const table of tableList) {
                 const ruleConfig = config.rules[table]
                 if (typeof ruleConfig !== 'object') {

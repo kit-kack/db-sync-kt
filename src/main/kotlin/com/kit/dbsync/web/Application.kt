@@ -23,7 +23,7 @@ class MyCommandRunner: CommandLineRunner {
         println("""
             ---------------------------------------------------------
              Application is running !
-                 View:       http://localhost:$port/index.html
+                 View:       http://localhost:$port/db-sync
                  H2 Console: http://localhost:$port/h2-console
             ---------------------------------------------------------
         """.trimIndent())
@@ -32,8 +32,6 @@ class MyCommandRunner: CommandLineRunner {
 
 
 fun main(args: Array<String>){
-    // check application-local.yaml
-    Thread.currentThread().contextClassLoader.getResource("application-local.yml") ?: throw IllegalArgumentException("请提供application-local.yaml来配置管理员访问界面")
     runApplication<Application>(*args){
         // 指定profile
         setAdditionalProfiles("core","web","local")

@@ -4,6 +4,8 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
 import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.MySqlDialect
+import com.kit.dbsync.core.dialect.PostgreSqlDialect
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import org.springframework.util.Assert
@@ -43,32 +45,55 @@ class DatasourceHolder(
     }
 
     private val tableCache = ConcurrentHashMap<String, Table>()
+    private val loadingTableCache = ConcurrentHashMap<String, Table>()
     fun resolveTable(tableName: String): Table?{
         if (this.tableCache.containsKey(tableName)) {
             return this.tableCache[tableName]
+        }
+        if(this.configFlyweight.configLoaded){
+            val loadingTable = this.loadingTableCache.remove(tableName)
+            if(loadingTable != null){
+                supplyPrimaryKeysIfNecessary(loadingTable)
+                this.tableCache[tableName] = loadingTable
+                return loadingTable
+            }
+        }else{
+            if (this.loadingTableCache.containsKey(tableName)) {
+                return this.loadingTableCache[tableName]
+            }
         }
         // 创建connection
         this.datasource.connection.use {
             // 解析表
             val table = resolveTable(it, this.schema,tableName) ?: return null
-            // 补充主键
-            if(table.primaryKeys.isEmpty()){
-                // 从配置中获取主键
-                val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName, PrimaryKeysRule::class)
-                if(rule != null){
-                    if(rule.all){
-                        // 添加所有字段
-                        table.columnList.forEach { col ->
-                            table.primaryKeys.add(col.columnName)
-                        }
-                    }else if(!rule.keys.isNullOrEmpty()){
-                        table.primaryKeys.addAll(rule.keys)
+            if(this.configFlyweight.configLoaded){
+                supplyPrimaryKeysIfNecessary(table)
+                // 缓存表结构
+                this.tableCache[tableName] = table
+            }else{
+                this.loadingTableCache[tableName] = table
+            }
+            return table
+        }
+    }
+
+    /**
+     * 如果表不存在主键，则从配置中获取
+     */
+    private fun supplyPrimaryKeysIfNecessary(table: Table){
+        if(table.primaryKeys.isEmpty()){
+            // 从配置中获取主键
+            val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(table.tableName, PrimaryKeysRule::class)
+            if(rule != null){
+                if(rule.all){
+                    // 添加所有字段
+                    table.columnList.forEach { col ->
+                        table.primaryKeys.add(col.columnName)
                     }
+                }else if(!rule.keys.isNullOrEmpty()){
+                    table.primaryKeys.addAll(rule.keys)
                 }
             }
-            // 缓存表结构
-            this.tableCache[tableName] = table
-            return table
         }
     }
 
@@ -153,10 +178,15 @@ class DatasourceHolder(
 }
 
 
+internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
+    "mysql" to MySqlDialect(),
+    "postgresql" to PostgreSqlDialect()
+)
 /**
  * 加载Dialect实例
  */
 private fun loadDialect(path: String): Dialect{
+    DEFAULT_DIALECT_LOOKUP_MAP[path.lowercase()]?.let { return it }
     try{
         val clazz = Class.forName(path).kotlin
         Assert.isTrue(clazz.isSubclassOf(Dialect::class),"$path 必须为Dialect的实现类")

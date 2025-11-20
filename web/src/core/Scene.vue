@@ -164,7 +164,7 @@
                             v-for="item in fileList"
                             :key="item.filename"
                             class="file-item"
-                            @click="clickToLookupFileContent(item.filename)"
+                            @click="clickToLookupFileContent(item.filename,$event)"
                         >
                             <t-list-item-meta>
                                 <template #title>
@@ -187,7 +187,12 @@
                                         <span> {{ formatTime(item.time) }}</span>
                                     </div>
                                 </template>
+
+
                             </t-list-item-meta>
+                          <template #action>
+                            <scene-file-down-action :filename="item.filename"/>
+                          </template>
                         </t-list-item>
                     </t-list>
                 </t-content>
@@ -256,30 +261,9 @@
         :destroy-on-close="true"
         :footer="false"
         :close-btn="false"
+        :header="fileQuickLookup.filename"
     >
-        <template #header>
-            <t-space align="center">
-                <span>{{ fileQuickLookup.filename }}</span>
-                <t-dropdown
-                    :minColumnWidth="180"
-                    @click="doDownloadFileWithAlias"
-                    :options="fileDownloadNameList.map((f) => ({ content: f, value: f }))"
-                >
-                    <t-button
-                        variant="text"
-                        shape="circle"
-                        @click="downloadFile(fileQuickLookup.filename)"
-                    >
-                        <download-icon
-                            :fill-color="'transparent'"
-                            :stroke-color="'currentColor'"
-                            :stroke-width="2"
-                            style="margin-right: 0 !important"
-                    /></t-button>
-                </t-dropdown>
-            </t-space>
-        </template>
-        <scene-file-lookup-modal :content="fileQuickLookup.content" />
+        <scene-file-lookup-modal :content="fileQuickLookup.content" :filename="fileQuickLookup.filename" />
     </t-dialog>
     <t-dialog
         v-model:visible="sceneDetails.visible"
@@ -296,12 +280,11 @@
 </template>
 <script setup lang="ts">
 import { $scene, type RuntimeConfiguration, type SceneDetails, type SceneInstance } from '@/store/scene'
-import { computed, ref, toValue, useTemplateRef, watch } from 'vue'
+import {computed, provide, ref, toValue, useTemplateRef, watch} from 'vue'
 import {
     AppIcon,
     ChevronDownIcon,
     CloseOctagonIcon,
-    DownloadIcon,
     RefreshIcon,
     ReplayIcon,
     RollbackIcon,
@@ -313,7 +296,7 @@ import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
 import { formatDiffTime, formatFileSize, formatTime } from '@/utils/misc'
 import { $axios } from '@/utils/init-axios'
-import { type DropdownOption, MessagePlugin } from 'tdesign-vue-next'
+import {  MessagePlugin } from 'tdesign-vue-next'
 import SceneDetailModal from '@/core/composite/SceneDetailModal.vue'
 import SceneSelect from '@/core/SceneSelect.vue'
 import { useLocalStorage, useTitle } from '@vueuse/core'
@@ -321,6 +304,7 @@ import { $isAdminMode } from '@/store/visit.ts'
 import SceneFileLookupModal from '@/core/composite/SceneFileLookupModal.vue'
 import SceneLogContainer from '@/core/composite/SceneLogContainer.vue'
 import SceneConfigContainer from '@/core/composite/SceneConfigContainer.vue'
+import SceneFileDownAction from "@/core/composite/SceneFileDownAction.vue";
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
@@ -366,8 +350,12 @@ const fileQuickLookup = ref<{
     visible: false,
     content: '',
 })
-const fileDownloadNameList = ref<string[]>([])
-function clickToLookupFileContent(filename: string) {
+function clickToLookupFileContent(filename: string,event: PointerEvent) {
+    const eventTarget = event.target as HTMLElement
+    if(eventTarget && eventTarget.closest(".t-button")){
+      return;
+    }
+
     fileQuickLookup.value.filename = filename
     fileQuickLookup.value.visible = false
     $axios
@@ -379,24 +367,10 @@ function clickToLookupFileContent(filename: string) {
         })
         .then((res) => {
             fileQuickLookup.value.content = res.data as string
-
-            // 分析filename 格式为 [yyyy-MM-dd]-(identifier)-[kind].sql
-            const list = filename.split('-')
-            if (list.length !== 5) {
-                fileDownloadNameList.value = []
-            } else {
-                const date = list[0] + '-' + list[1] + '-' + list[2]
-                fileDownloadNameList.value = [`${list[4]}`, `${date}.sql`, `${date}-${list[4]}`]
-            }
-
             fileQuickLookup.value.visible = true
         })
 }
-
-function doDownloadFileWithAlias(dropdownOption: DropdownOption) {
-    downloadFile(fileQuickLookup.value.filename, dropdownOption.value as string)
-}
-
+provide('downloadFile',downloadFile)
 // ======================= 数据库同步执行操作 =======================
 const { logList, statistics, fileRefreshFlag, startDbSync, stopDbSync } = useDbSyncOperation({
     logContainerRef: sceneLogContainerRef,

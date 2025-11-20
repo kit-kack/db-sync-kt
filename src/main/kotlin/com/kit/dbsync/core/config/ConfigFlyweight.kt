@@ -33,6 +33,7 @@ class ConfigFlyweight(
     val applicationContext: ApplicationContext,
     val runtimeTableRuleList: List<RuntimeTableRule>?
 ){
+    internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
     // datasourceHolder
     val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
@@ -58,6 +59,11 @@ class ConfigFlyweight(
 
     val dataTableList = readTableList("data")
     val structTableList = readTableList("structure")
+    init {
+        // 支持conf配置
+        readTableList("conf")
+    }
+
     val genConfig = config["generate"] as Map<String, Any>
     val ignoreDiffColumns = readDiffIgnoreColumns()
 
@@ -65,6 +71,7 @@ class ConfigFlyweight(
 
     fun execute(command: RunSqlCommand){
         ruleResolver.finalResolve(runtimeTableRuleList)
+        configLoaded = true
         // 提供外层事务包裹
         val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
             it.getTransaction(DefaultTransactionDefinition())

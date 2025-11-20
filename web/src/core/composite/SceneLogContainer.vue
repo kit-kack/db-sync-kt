@@ -79,7 +79,7 @@ defineEmits<{
 const logContainerRef = useTemplateRef<HTMLDivElement>('log-container')
 function scrollToBottom() {
     // log-container滚动到最下面
-    const finalRef = toValue(logContainerRef)!!
+    const finalRef = toValue(logContainerRef)!
     if (finalRef) {
         finalRef.scrollTop = finalRef.scrollHeight
     }
