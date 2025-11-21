@@ -1,11 +1,8 @@
-package com.kit.dbsync.core.gen.data
+package com.kit.dbsync.core.gen.core
 
-import com.kit.dbsync.core.adapter.Chain
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table

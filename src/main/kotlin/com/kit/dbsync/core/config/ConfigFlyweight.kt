@@ -2,14 +2,14 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
-import com.kit.dbsync.core.adapter.FileWriter
-import com.kit.dbsync.core.adapter.SqlResultOutputHelper
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
+import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.kitool.common.StringUtils
 import com.zaxxer.hikari.util.DriverDataSource
@@ -51,8 +51,9 @@ class ConfigFlyweight(
 
     // utils
     val sqlTemplate = SqlTemplate(this)
-    val fileWriter = FileWriter(this)
     val ruleResolver = RuleResolver(sqlTemplate)
+    @Volatile
+    var sqlStorageDeque = ArrayDeque<SqlStorage?>()
 
     val sqlResultOutputHelper = SqlResultOutputHelper(this)
 
@@ -79,6 +80,10 @@ class ConfigFlyweight(
 
         try {
             command.execute(sqlTemplate)
+            // 执行sqlStorage的close事件
+            sqlStorageDeque.forEach {
+                it?.close()
+            }
             this.triggerEvent(LogEvent("执行成功，提交"))
             transactionManager.executeAll(statusHolder){
                 this.commit(it)

@@ -1,7 +1,6 @@
-package com.kit.dbsync.core.adapter
+package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_DEPEND_TABLE_GRAPH
@@ -74,7 +73,8 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         if(sqlResultList.isNotEmpty()){
             configFlyweight.triggerEvent(SqlGenEvent(tableName, sqlResultList))
         }
-        configFlyweight.fileWriter.write(tableName, sqlResultList)
+        val sqlStorage = configFlyweight.sqlStorageDeque.peek()
+        sqlStorage?.writeSqlResult(tableName, sqlResultList)
     }
 
 
@@ -92,16 +92,26 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         }
 
         // 最终输出过滤数据
-        val onceFrontRemark = OnceFrontRemark("\n\n------------------------ 过滤后文本 ------------------------\n\n\n")
+        var alreadyOutputFirstRemark = false
+        val sqlStorage = configFlyweight.sqlStorageDeque.peek()
         tableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == true
         }.forEach { (tableName, tableNodeStatus) ->
             if(!tableNodeStatus.toDealDataList.isNullOrEmpty()){
                 val sqlGenerator = configFlyweight.getSqlGenerator(tableName)
+                var hasDml = false
                 val list = tableNodeStatus.toDealDataList!!.mapNotNull { (sqlType, data) ->
+                    if(sqlType.statementType === StatementType.DML){
+                        hasDml = true
+                    }
                     sqlGenerator.unsafeGenSql(sqlType, data).orElse(null)
                 }
-                configFlyweight.fileWriter.write(tableName,list,onceFrontRemark = onceFrontRemark)
+                if(hasDml && !alreadyOutputFirstRemark){
+                    alreadyOutputFirstRemark = true
+                    val onceFrontRemark = "\n\n------------------------ 过滤后文本 ------------------------\n\n\n"
+                    sqlStorage?.writeRaw(onceFrontRemark,statementType = StatementType.DML)
+                }
+                sqlStorage?.writeSqlResult(tableName, list)
             }
         }
     }
@@ -283,36 +293,9 @@ fun ConfigFlyweight.doFinalFilterData(tableName: String,tableNodeStatus: TableNo
     // 直接输出
     if(toFilterDataList.isNotEmpty()){
         val sqlGenerator = this.getSqlGenerator(tableName)
-        fileWriter.write(tableName,toDirectDealList.mapNotNull { (sqlType, data) ->
+        val sqlStorage = this.sqlStorageDeque.peek()
+        sqlStorage?.writeSqlResult(tableName, toDirectDealList.mapNotNull { (sqlType, data) ->
             sqlGenerator.unsafeGenSql(sqlType,data).orElse(null)
         })
-    }
-}
-
-/**
- * 链式收集数据类
- */
-class Chain(private val sqlResultOutputHelper: SqlResultOutputHelper, private val tableName: String){
-    private val toDealDataList = mutableListOf<Pair<SqlType<*>, Any?>>()
-
-    /**
-     * 有参数的收集数据
-     */
-    fun <P> collect(sqlType: SqlType<LookupKey<P>>, params: P): Chain{
-        toDealDataList.add(sqlType to params)
-        return this
-    }
-
-    /**
-     * 无参数的sql生成
-     */
-    fun collect(sqlType: SqlType<Unit>): Chain{
-        toDealDataList.add(sqlType to null)
-        return this
-    }
-
-
-    fun deal(){
-        this.sqlResultOutputHelper.deal(tableName,toDealDataList)
     }
 }

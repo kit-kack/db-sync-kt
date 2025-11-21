@@ -10,7 +10,6 @@ import com.kit.dbsync.core.gen.data.fullDataOverride
 import com.kit.dbsync.core.gen.structure.diffTableStructure
 import com.kit.dbsync.core.utils.asTrue
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListSet
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -18,11 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * 同步配置文件中的表结构和数据
  */
 fun SqlTemplate.syncStructureAndData(){
-    val fileWriter = configFlyweight.fileWriter
-    /**
-     * 先刷新文件名标识,以及移除旧文件
-     */
-    fileWriter.resetLatest()
     // 全局是否全量生成
     val isFullTableDataSync = "full" == this.configFlyweight.genConfig["table-data-sync"]
     // 是否只更新差异列数据
@@ -70,8 +64,6 @@ fun SqlTemplate.syncStructureAndData(){
             checkInterrupt()
         }
     )
-
-    fileWriter.close()
 }
 
 
