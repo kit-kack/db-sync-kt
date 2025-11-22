@@ -4,46 +4,58 @@ package com.kit.dbsync.core.gen.storage
 import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.StatementType
 
-/**
- * 计算最终的场景
- */
-internal fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String{
-    val finalScene = scene ?: "common"
-    return if(statementType != null){ "$finalScene-${statementType.name}" } else { finalScene }
-}
 
 /**
  * sql存储接口
  */
-interface SqlStorage {
+abstract class SqlStorage() {
+    @Volatile
+    internal var isInitTriggered = false
+    @Volatile
+    internal var isCloseTriggered = false
 
     /**
      * 初始化方法
      */
-    fun init(){}
+    open fun init(){}
 
 
     /**
      * 结束方法
      */
-    fun close()
+    abstract fun close()
 
     /**
      * 写入sql结果
      */
-    fun writeSqlResult(tableName: String, sqlList: List<SqlResult>, scene: String? = null)
+    abstract fun writeSqlResult(tableName: String, sqlList: List<SqlResult>, scene: String? = null)
 
 
     /**
      * 写入原始文本
      */
-    fun writeRaw(content: String, scene: String? = null, statementType: StatementType? = null)
+    abstract fun writeRaw(content: String, scene: String? = null, statementType: StatementType? = null)
 
 
     /**
      * 获取最终内容
      */
-    fun getFinalContent(scene: String? = null, statementType: StatementType? = null): String?
+    abstract fun getFinalContent(scene: String? = null, statementType: StatementType? = null): String?
 
 
+}
+
+
+
+object DefaultSqlStorage: SqlStorage(){
+
+    override fun close() {}
+
+    override fun writeSqlResult(tableName: String, sqlList: List<SqlResult>, scene: String?) {}
+
+    override fun writeRaw(content: String, scene: String?, statementType: StatementType?) {}
+
+    override fun getFinalContent(scene: String?, statementType: StatementType?): String? {
+        return null
+    }
 }

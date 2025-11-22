@@ -2,14 +2,11 @@
 package com.kit.dbsync.core.gen.storage.writer
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.result.StatementType
-import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
-import com.kit.dbsync.core.gen.storage.computedFinalScene
 import com.kit.dbsync.core.utils.asTrue
 import java.io.Writer
 import java.nio.file.Files
@@ -20,15 +17,6 @@ import kotlin.io.path.Path
 import kotlin.io.path.exists
 
 
-fun SqlTemplate.useFileStorage(block: ()-> Unit): SqlStorage{
-    val storage = FileWriterSqlStorage(this.configFlyweight)
-
-    this.configFlyweight.sqlStorage = storage
-    block()
-    this.configFlyweight.sqlStorage = null
-    return storage
-}
-
 internal const val LATEST_SUFFIX =  "●latest●"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
@@ -37,8 +25,8 @@ private val ConfigFlyweight.isSqlFileSplit: Boolean
 private val ConfigFlyweight.retainOldFileCount: Int
     get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
 
-class FileWriterSqlStorage(private val configFlyweight: ConfigFlyweight)
-    : WriterSqlStorage(configFlyweight.isSqlFileSplit,configFlyweight.sqlTemplate) {
+class FileWriterSqlStorage(configFlyweight: ConfigFlyweight)
+    : WriterSqlStorage(configFlyweight) {
     val sceneFilenameMapping = ConcurrentHashMap<String, String>()
 
     /**
@@ -48,6 +36,11 @@ class FileWriterSqlStorage(private val configFlyweight: ConfigFlyweight)
         Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
     }
 
+    /**
+     * 是否拆分语句类型
+     */
+    override val isSplitStatementType: Boolean
+        get() = configFlyweight.isSqlFileSplit
 
     /**
      * 初始化方法：重置最新标识，另外还会移除多余的文件

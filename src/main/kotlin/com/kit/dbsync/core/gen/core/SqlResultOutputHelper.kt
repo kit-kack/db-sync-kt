@@ -73,8 +73,8 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
         if(sqlResultList.isNotEmpty()){
             configFlyweight.triggerEvent(SqlGenEvent(tableName, sqlResultList))
         }
-        val sqlStorage = configFlyweight.sqlStorageDeque.peek()
-        sqlStorage?.writeSqlResult(tableName, sqlResultList)
+        val sqlStorage = configFlyweight.sqlStorageDeque.first()
+        sqlStorage.writeSqlResult(tableName, sqlResultList)
     }
 
 
@@ -93,7 +93,7 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
 
         // 最终输出过滤数据
         var alreadyOutputFirstRemark = false
-        val sqlStorage = configFlyweight.sqlStorageDeque.peek()
+        val sqlStorage = configFlyweight.sqlStorageDeque.first()
         tableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == true
         }.forEach { (tableName, tableNodeStatus) ->
@@ -109,9 +109,9 @@ class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
                 if(hasDml && !alreadyOutputFirstRemark){
                     alreadyOutputFirstRemark = true
                     val onceFrontRemark = "\n\n------------------------ 过滤后文本 ------------------------\n\n\n"
-                    sqlStorage?.writeRaw(onceFrontRemark,statementType = StatementType.DML)
+                    sqlStorage.writeRaw(onceFrontRemark,statementType = StatementType.DML)
                 }
-                sqlStorage?.writeSqlResult(tableName, list)
+                sqlStorage.writeSqlResult(tableName, list)
             }
         }
     }
@@ -293,8 +293,8 @@ fun ConfigFlyweight.doFinalFilterData(tableName: String,tableNodeStatus: TableNo
     // 直接输出
     if(toFilterDataList.isNotEmpty()){
         val sqlGenerator = this.getSqlGenerator(tableName)
-        val sqlStorage = this.sqlStorageDeque.peek()
-        sqlStorage?.writeSqlResult(tableName, toDirectDealList.mapNotNull { (sqlType, data) ->
+        val sqlStorage = this.sqlStorageDeque.first()
+        sqlStorage.writeSqlResult(tableName, toDirectDealList.mapNotNull { (sqlType, data) ->
             sqlGenerator.unsafeGenSql(sqlType,data).orElse(null)
         })
     }

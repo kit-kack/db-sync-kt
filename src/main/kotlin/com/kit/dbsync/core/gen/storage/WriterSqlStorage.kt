@@ -1,8 +1,8 @@
 // Created by kitkack on 2025/11/21.
 package com.kit.dbsync.core.gen.storage
 
+import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.StatementType
 import java.io.Writer
@@ -10,11 +10,22 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 
-abstract class WriterSqlStorage(
-    private val isSplitStatementType:  Boolean = false,
-    private val sqlTemplate: SqlTemplate,
-): SqlStorage {
+abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight): SqlStorage() {
     protected val writerPool = ConcurrentHashMap<String, Writer>()
+
+    /**
+     * 是否拆分语句类型
+     */
+    abstract val isSplitStatementType: Boolean
+
+
+    /**
+     * 计算最终的场景
+     */
+    protected fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String{
+        val finalScene = scene ?: "common"
+        return if(statementType != null && isSplitStatementType){ "$finalScene-${statementType.name}" } else { finalScene }
+    }
 
 
     /**
@@ -113,7 +124,7 @@ abstract class WriterSqlStorage(
      */
     internal open fun doWriteTableCommentInfo(writer: Writer,tableName: String){
         writer.append("-- ").append(tableName).appendLine()
-        val tableRef = sqlTemplate.viewTable(Env.DEV, tableName)
+        val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
         if(tableRef != null && !tableRef.tableComment.isNullOrBlank()){
             writer.append("-- ").append(tableRef.tableComment)
         }

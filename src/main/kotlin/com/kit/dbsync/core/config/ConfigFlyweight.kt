@@ -9,6 +9,7 @@ import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
+import com.kit.dbsync.core.gen.storage.DefaultSqlStorage
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.kitool.common.StringUtils
@@ -18,7 +19,22 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.util.*
+import java.util.Properties
+import java.util.UUID
+import kotlin.collections.ArrayDeque
+import kotlin.collections.List
+import kotlin.collections.Map
+import kotlin.collections.Set
+import kotlin.collections.asSequence
+import kotlin.collections.emptyList
+import kotlin.collections.emptySet
+import kotlin.collections.first
+import kotlin.collections.forEach
+import kotlin.collections.get
+import kotlin.collections.isNullOrEmpty
+import kotlin.collections.linkedSetOf
+import kotlin.collections.mapOf
+import kotlin.collections.toList
 
 /**
  * 配置共享类
@@ -53,7 +69,9 @@ class ConfigFlyweight(
     val sqlTemplate = SqlTemplate(this)
     val ruleResolver = RuleResolver(sqlTemplate)
     @Volatile
-    var sqlStorageDeque = ArrayDeque<SqlStorage?>()
+    var sqlStorageDeque = ArrayDeque<SqlStorage>().also {
+        it.addFirst(DefaultSqlStorage)
+    }
 
     val sqlResultOutputHelper = SqlResultOutputHelper(this)
 
@@ -82,7 +100,9 @@ class ConfigFlyweight(
             command.execute(sqlTemplate)
             // 执行sqlStorage的close事件
             sqlStorageDeque.forEach {
-                it?.close()
+                if(!it.isCloseTriggered){
+                    it.close()
+                }
             }
             this.triggerEvent(LogEvent("执行成功，提交"))
             transactionManager.executeAll(statusHolder){
