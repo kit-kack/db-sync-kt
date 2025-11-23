@@ -13,15 +13,15 @@ import org.springframework.expression.spel.standard.SpelExpressionParser
  * 使用Spel表达式进行过滤
  */
 @RuleName(["filter","filtered","filterBy","where","on"])
-class FilterRule(tableName: String, expr: String) : Rule(tableName) {
+class FilterRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
 
     val condition = SpelExpressionParser().parseExpression(expr)
 
 
     @DependsOn("RelationRule")
     companion object : RuleHelper<FilterRule>(FilterRule::class){
-        override fun resolveRule(param: String, mountedTableName: String, context: RuleContext) {
-            context.registerRule(FilterRule(mountedTableName, param))
+        override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
+            context.registerRule(FilterRule(lowerMountedTableName, param))
         }
 
 

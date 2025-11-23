@@ -42,22 +42,23 @@ class DatasourceHolder(
         loadDialect(this.dialect)
     }
 
-    private val tableCache = ConcurrentHashMap<String, Table>()
-    private val loadingTableCache = ConcurrentHashMap<String, Table>()
+    private val lowerTableCache = ConcurrentHashMap<String, Table>()
+    private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()
     fun resolveTable(tableName: String): Table?{
-        if (this.tableCache.containsKey(tableName)) {
-            return this.tableCache[tableName]
+        val lowercaseTableName = tableName.lowercase()
+        if (this.lowerTableCache.containsKey(lowercaseTableName)) {
+            return this.lowerTableCache[tableName]
         }
         if(this.configFlyweight.configLoaded){
-            val loadingTable = this.loadingTableCache.remove(tableName)
+            val loadingTable = this.lowerLoadingTableCache.remove(lowercaseTableName)
             if(loadingTable != null){
                 supplyLogicPrimaryKeys(loadingTable)
-                this.tableCache[tableName] = loadingTable
+                this.lowerTableCache[lowercaseTableName] = loadingTable
                 return loadingTable
             }
         }else{
-            if (this.loadingTableCache.containsKey(tableName)) {
-                return this.loadingTableCache[tableName]
+            if (this.lowerLoadingTableCache.containsKey(lowercaseTableName)) {
+                return this.lowerLoadingTableCache[lowercaseTableName]
             }
         }
         // 创建connection
@@ -67,9 +68,9 @@ class DatasourceHolder(
             if(this.configFlyweight.configLoaded){
                 supplyLogicPrimaryKeys(table)
                 // 缓存表结构
-                this.tableCache[tableName] = table
+                this.lowerTableCache[lowercaseTableName] = table
             }else{
-                this.loadingTableCache[tableName] = table
+                this.lowerLoadingTableCache[lowercaseTableName] = table
             }
             return table
         }
@@ -89,7 +90,16 @@ class DatasourceHolder(
                     table.logicPrimaryKeys.add(col.columnName)
                 }
             }else{
-                table.logicPrimaryKeys.addAll(rule.keys ?: emptyList())
+                if(rule.lowercaseKeys.isNullOrEmpty()){
+                    return;
+                }
+                // 这里使用库中字段的原始大小写格式
+                val originKeys = rule.lowercaseKeys.map { lowerKey ->
+                    table.columnList.find {
+                        it.columnName.lowercase() == lowerKey
+                    }!!.columnName
+                }
+                table.logicPrimaryKeys.addAll(originKeys)
             }
             return
         }
@@ -107,7 +117,7 @@ class DatasourceHolder(
                     if (tables != null && tables.next()) {
                         val remarks = tables.getString("REMARKS")
                         return Table(
-                            tableName!!,
+                            tables.getString("TABLE_NAME"),
                             remarks,
                             resolveTableColumnList(connection, schemaName, tableName),
                             resolvePrimaryKey(connection, schemaName, tableName)

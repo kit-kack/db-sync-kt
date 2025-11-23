@@ -11,8 +11,12 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.utils.ifNotEmpty
 import java.util.function.Consumer
 
+class TableGroupElSpec(
+    val isValue: Boolean,
+    val value: String? = null
+)
 
-typealias ColumnGroupElementMap = Map<String, Pair<Boolean, String?>>  // column -> (isValue, value)
+typealias ColumnGroupElementMap = Map<String, TableGroupElSpec>  // column -> (isValue, value)
 
 
 /**
@@ -42,12 +46,11 @@ internal fun handleGroupDataOverride(
 
         val doFillGroupData = Consumer<Row> { item ->
             val groupElements = mutableListOf<Pair<String,Any?>>()
-            entries.forEach { (column, pair) ->
-                val isValue = pair.first
-                if(isValue){
-                    groupElements.add(column to pair.second)
+            entries.forEach { (lowerColumn, spec) ->
+                if(spec.isValue){
+                    groupElements.add(lowerColumn to spec.value)
                 } else {
-                    groupElements.add(column to item[column])
+                    groupElements.add(lowerColumn to item[lowerColumn])
                 }
             }
             val lookupKey = generateLookupKey(groupElements)
@@ -135,16 +138,18 @@ private fun findAllGroupRules(configFlyweight: ConfigFlyweight,tableName: String
     }
     val finalGroupRules = mutableMapOf<String, ColumnGroupElementMap>()
     rules.forEach { rule ->
-        val map = mutableMapOf<String, Pair<Boolean, String?>>()
+        val map = mutableMapOf<String, TableGroupElSpec>()
         if(rule is GroupRule){
-            rule.columns.forEach {
-                map[it] = false to null
+            rule.lowercaseColumns.forEach {
+                map[it] = TableGroupElSpec(isValue = false)
             }
         } else if(rule is RelationRule){
-            rule.columnRelationMap.entries.forEach { (columnName, pair) ->
-                // 无tableName时为关联值
-                val isValue = !pair.first
-                map[columnName] = isValue to (if (isValue) pair.second else null)
+            rule.lowerColumnRelationMap.entries.forEach { (lowerColumnName, tableColumnRela) ->
+                // 无关联字段时为关联值
+                map[lowerColumnName] = TableGroupElSpec(
+                    isValue = tableColumnRela.lowerLinkColumn == null,
+                    value = tableColumnRela.linkValue
+                )
             }
         }
 

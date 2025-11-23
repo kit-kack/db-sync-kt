@@ -3,7 +3,7 @@ package com.kit.dbsync.core.gen.core
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.impl.FilterRule
-import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_DEPEND_TABLE_GRAPH
+import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH
 import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET
 import com.kit.dbsync.core.config.rule.impl.support.TableLink
 import com.kit.dbsync.core.config.triggerEvent
@@ -36,14 +36,14 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     /**
      * 节点状态map
      */
-    private val tableNodeStatusMap : Map<String, TableNodeStatus> by lazy {
+    private val lowerTableNodeStatusMap : Map<String, TableNodeStatus> by lazy {
         val supportFilterTableSet = ruleResolver.context.attrs.get(RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET)
         if(supportFilterTableSet.isNullOrEmpty()){
             emptyMap()
         }else{
             // 初始化表节点处理状态为false
-            supportFilterTableSet.associateWith { _ ->
-                TableNodeStatus(filterProcessed = false)
+            supportFilterTableSet.associate { tableName ->
+                tableName.lowercase() to TableNodeStatus(filterProcessed = false)
             }
         }
     }
@@ -54,9 +54,9 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     /**
      * 处理输出SQL语句，若存在过滤场景需暂存后置处理
      */
-    internal fun deal(tableName: String,dataList: MutableList<Pair<SqlType<*>, Any?>>) {
+    internal fun deal(lowercaseTableName: String, dataList: MutableList<Pair<SqlType<*>, Any?>>) {
         // 过滤处理，仅处理DML中Collection<Row>类型的数据
-        val sqlGenerator = configFlyweight.getSqlGenerator(tableName)
+        val sqlGenerator = configFlyweight.getSqlGenerator(lowercaseTableName)
         val sqlResultList = mutableListOf<SqlResult>()
         @Suppress("UNCHECKED_CAST")
         var toDealDataList = dataList.filter { (sqlType, data) ->
@@ -70,23 +70,23 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         // 如果为空，也会跳过
         var directDeal = toDealDataList.isNotEmpty()
         // 获取tableNodeStatus
-        val nodeStatus = tableNodeStatusMap[tableName]
+        val nodeStatus = lowerTableNodeStatusMap[lowercaseTableName]
         if(nodeStatus != null){
             if(!directDeal){
                 // 差异数据为空，也可直接跳过
                 nodeStatus.filterProcessed = true
             }else{
                 // 依赖表未处理，则先暂存起来，待后续处理
-                if(ruleResolver.context.ensureDependTableIsProcessed(tableName) == false){
+                if(ruleResolver.context.ensureDependTableIsProcessed(lowercaseTableName) == false){
                     nodeStatus.toDealDataList = toDealDataList
-                    val logInfo = "暂存表[${tableName}]数据，待后续过滤处理"
+                    val logInfo = "暂存表[${lowercaseTableName}]数据，待后续过滤处理"
                     configFlyweight.triggerEvent(LogEvent(logInfo))
                     directDeal = false
                 }
 
                 if(directDeal){
                     // 可以处理当前过滤数据
-                    toDealDataList = this.filterDealData(tableName,toDealDataList,nodeStatus)
+                    toDealDataList = this.filterDealData(lowercaseTableName,toDealDataList,nodeStatus)
                 }
             }
         }
@@ -98,17 +98,17 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             }
         }
         if(sqlResultList.isNotEmpty()){
-            configFlyweight.triggerEvent(SqlGenEvent(tableName, sqlResultList))
+            configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, sqlResultList))
         }
-        this.writeSqlResult(tableName, sqlResultList)
+        this.writeSqlResult(lowercaseTableName, sqlResultList)
     }
 
     /**
      * 写入SQL结果
      */
-    private fun writeSqlResult(tableName: String, sqlResultList: List<SqlResult>){
+    private fun writeSqlResult(lowercaseTableName: String, sqlResultList: List<SqlResult>){
         configFlyweight.sqlStorageDeque.forEach {
-            it.writeSqlResult(tableName, sqlResultList)
+            it.writeSqlResult(lowercaseTableName, sqlResultList)
         }
     }
 
@@ -117,18 +117,18 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 最终输出过滤场景下的数据
      */
     internal fun finalOutputFilter(){
-        val graph = ruleResolver.context.attrs.get(RULE_CONTEXT_DEPEND_TABLE_GRAPH) ?: return
+        val graph = ruleResolver.context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH) ?: return
 
-        tableNodeStatusMap.entries.filter {
+        lowerTableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == false
-        }.forEach { (tableName, tableNodeStatus) ->
-            this.doFinalFilterData(tableName,tableNodeStatus,graph,tableNodeStatusMap)
+        }.forEach { (lowercaseTableName, tableNodeStatus) ->
+            this.doFinalFilterData(lowercaseTableName,tableNodeStatus,graph,lowerTableNodeStatusMap)
         }
 
         // 最终输出过滤数据
         var alreadyOutputFirstRemark = false
         val sqlStorage = configFlyweight.sqlStorageDeque.first()
-        tableNodeStatusMap.entries.filter {
+        lowerTableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == true
         }.forEach { (tableName, tableNodeStatus) ->
             if(!tableNodeStatus.toDealDataList.isNullOrEmpty()){
@@ -164,13 +164,13 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 则当前表数据也会被标识为过滤数据，收集起来后续统一处理，
      * 否则则直接生成处理
      */
-    private fun filterDealData(tableName: String,dataList: TableRowSqlGenList,tableNodeStatus: TableNodeStatus): TableRowSqlGenList{
-        val filterRules = ruleResolver.getMatchRules(tableName, FilterRule::class)
+    private fun filterDealData(lowercaseTableName: String,dataList: TableRowSqlGenList,tableNodeStatus: TableNodeStatus): TableRowSqlGenList{
+        val filterRules = ruleResolver.getMatchRules(lowercaseTableName, FilterRule::class)
 
         // 获取所有的入度边
-        val dependGraph = ruleResolver.context.attrs.get(RULE_CONTEXT_DEPEND_TABLE_GRAPH)
-        val outgoingEdges = if(dependGraph?.containsVertex(tableName) == true){
-            dependGraph.outgoingEdgesOf(tableName) ?: emptyList()
+        val dependGraph = ruleResolver.context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH)
+        val outgoingEdges = if(dependGraph?.containsVertex(lowercaseTableName) == true){
+            dependGraph.outgoingEdgesOf(lowercaseTableName) ?: emptyList()
         }else{
             emptyList<TableLink>()
         }
@@ -190,7 +190,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
                 // 从 outgoing中找是否有匹配
                 outgoingEdges.any { edge ->
                     val targetTableName = dependGraph!!.getEdgeTarget(edge)
-                    isRowMatchChange(row,edge, tableNodeStatusMap[targetTableName])
+                    isRowMatchChange(row,edge, lowerTableNodeStatusMap[targetTableName])
                 }
             }
             toFilterDataList.add(sqlType to toFilter)
@@ -271,19 +271,19 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     /**
      * 确保依赖的表已处理
      */
-    private fun RuleContext.ensureDependTableIsProcessed(tableName: String): Boolean?{
-        val dependencyGraph = this.attrs.get(RULE_CONTEXT_DEPEND_TABLE_GRAPH) ?: return null
-        if(!dependencyGraph.containsVertex(tableName)){
+    private fun RuleContext.ensureDependTableIsProcessed(lowercaseTableName: String): Boolean?{
+        val dependencyGraph = this.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH) ?: return null
+        if(!dependencyGraph.containsVertex(lowercaseTableName)){
             return null
         }
-        val outgoingEdges = dependencyGraph.outgoingEdgesOf(tableName)
+        val outgoingEdges = dependencyGraph.outgoingEdgesOf(lowercaseTableName)
         if(outgoingEdges.isNullOrEmpty()){
             return null
         }
 
         val allProcessed = outgoingEdges.all {
             val target = dependencyGraph.getEdgeTarget(it)
-            val targetStatus = tableNodeStatusMap[target]
+            val targetStatus = lowerTableNodeStatusMap[target]
             targetStatus?.filterProcessed != false
         }
         return allProcessed
@@ -304,21 +304,22 @@ private fun isRowMatchChange(row: Row,tableLink: TableLink,targetTableNodeStatus
     for (whereMap in tableLink.whereList) {
         // 如果关联条件只有自身属性条件，无关联他表字段条件，则不匹配
         var hasRelationTargetTable = false
-        val match = whereMap.all { (column,pair) ->
+        val match = whereMap.all { (column,rela) ->
+            val relaColumn = rela.lowerLinkColumn != null
             if(!hasRelationTargetTable){
-                hasRelationTargetTable = pair.first
+                hasRelationTargetTable = relaColumn
             }
             val rowValue = row[column]?.toString()
-            if(pair.first){
+            if(relaColumn){
                 // 去依赖表的过滤数据中寻找对应关联字段的值是否匹配
                 targetToDealTableList.any { (_,targetRows)->
                     targetRows.any { targetRow ->
-                        (targetRow.sourceRow?: targetRow)[pair.second]?.toString() == rowValue
+                        (targetRow.sourceRow?: targetRow)[rela.lowerLinkColumn]?.toString() == rowValue
                     }
                 }
             }else{
                 // 直接对比值
-                rowValue == pair.second
+                rowValue == rela.linkValue
             }
         }
 

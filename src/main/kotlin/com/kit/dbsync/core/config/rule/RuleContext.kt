@@ -18,7 +18,7 @@ class RuleContext(internal val sqlTemplate: SqlTemplate) {
          */
         fun registerRule(rule: Rule){
             globalTableRules
-                .computeIfAbsent(rule.tableName.lowercase()) { mutableListOf() }
+                .computeIfAbsent(rule.lowerTableName.lowercase()) { mutableListOf() }
                 .add(rule)
         }
 

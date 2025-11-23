@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import org.springframework.jdbc.core.ColumnMapRowMapper
 import org.springframework.jdbc.core.RowMapper
 import java.sql.ResultSet
 import java.sql.SQLException
@@ -45,5 +46,23 @@ internal class TablePrimaryKeyRowMapper : RowMapper<String> {
     @Throws(SQLException::class)
     override fun mapRow(rs: ResultSet, rowNum: Int): String {
         return rs.getString("COLUMN_NAME")
+    }
+}
+
+
+/**
+ * 转小写列名存储的行数据解析
+ */
+internal class LowercaseColumnMapRowMapper: ColumnMapRowMapper(){
+    override fun getColumnKey(columnName: String): String {
+        return columnName.lowercase()
+    }
+
+    override fun createColumnMap(columnCount: Int): Map<String?, Any?> {
+        return mutableMapOf()
+    }
+
+    companion object{
+        val INSTANCE = LowercaseColumnMapRowMapper()
     }
 }

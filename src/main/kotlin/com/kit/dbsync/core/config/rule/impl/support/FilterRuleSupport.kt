@@ -23,12 +23,12 @@ internal fun initSupportFilterTableSet(context: RuleContext){
     }
     @Suppress("UNCHECKED_CAST")
     val filterRules = context.globalTableRules.values.flatten().filter { it is FilterRule } as List<FilterRule>
-    val graph = context.attrs.get(RULE_CONTEXT_DEPEND_TABLE_GRAPH)
+    val graph = context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH)
 
     filterRules.forEach { rule ->
-        supportFilterTableSet.add(rule.tableName)
+        supportFilterTableSet.add(rule.lowerTableName)
         // 下游节点同样支持后续过滤
-        graph?.traverseAllIncomingVertex(rule.tableName){ prev, _ ->
+        graph?.traverseAllIncomingVertex(rule.lowerTableName){ prev, _ ->
             supportFilterTableSet.add(prev)
         }
     }

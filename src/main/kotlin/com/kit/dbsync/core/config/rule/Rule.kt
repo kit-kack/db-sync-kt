@@ -26,7 +26,7 @@ abstract class RuleHelper<T: Rule>(private val clazz: KClass<T>){
     /**
      * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
      */
-    abstract fun resolveRule(param: String,mountedTableName: String,context: RuleContext)
+    abstract fun resolveRule(param: String,lowerMountedTableName: String,context: RuleContext)
 
 
     /**
@@ -36,7 +36,7 @@ abstract class RuleHelper<T: Rule>(private val clazz: KClass<T>){
 
 }
 
-abstract class Rule(val tableName: String){
+abstract class Rule(val lowerTableName: String){
     val ruleId = UUID.randomUUID().toString()
 }
 

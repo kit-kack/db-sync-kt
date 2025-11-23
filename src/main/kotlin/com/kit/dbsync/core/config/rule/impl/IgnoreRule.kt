@@ -14,7 +14,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser
  * ```
  */
 @RuleName(["ignore"])
-class IgnoreRule(tableName: String, expr: String) : Rule(tableName) {
+class IgnoreRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
 
     val condition = SpelExpressionParser().parseExpression(expr)
 
@@ -22,8 +22,8 @@ class IgnoreRule(tableName: String, expr: String) : Rule(tableName) {
         /**
          * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
          */
-        override fun resolveRule(param: String, mountedTableName: String, context: RuleContext) {
-            context.registerRule(IgnoreRule(mountedTableName,param))
+        override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
+            context.registerRule(IgnoreRule(lowerMountedTableName,param))
         }
     }
 }

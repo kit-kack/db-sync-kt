@@ -19,7 +19,7 @@ const val ALL_MAGIC_VALUE = "<ALL>"
  * ```
  */
 @RuleName(["keys","primaryKeys"])
-class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolean = false) : Rule(tableName) {
+class PrimaryKeysRule(lowerMountedTableName: String,val lowercaseKeys: List<String>?, val all: Boolean = false) : Rule(lowerMountedTableName) {
 
     @Order(Int.MAX_VALUE)
     companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class){
@@ -28,25 +28,25 @@ class PrimaryKeysRule(tableName: String,val keys: List<String>?, val all: Boolea
          */
         override fun resolveRule(
             param: String,
-            mountedTableName: String,
+            lowerMountedTableName: String,
             context: RuleContext
         ) {
 
             val isAll = ALL_MAGIC_VALUE.equals(param, ignoreCase = true)
             if(isAll){
-                context.registerRule(PrimaryKeysRule(mountedTableName, null, all = true))
+                context.registerRule(PrimaryKeysRule(lowerMountedTableName, null, all = true))
                 return
             }
 
             // 强校验字段必须存在
-            val viewDevTable = context.sqlTemplate.viewDevTable(mountedTableName)
-            val columns = param.split(",").map {
+            val viewDevTable = context.sqlTemplate.viewDevTable(lowerMountedTableName)
+            val lowercaseColumns = param.split(",").map {
                 it.trim().apply {
                     viewDevTable.assertColumnExist(this)
-                }
+                }.lowercase()
             }
 
-            context.registerRule( PrimaryKeysRule(mountedTableName,columns))
+            context.registerRule( PrimaryKeysRule(lowerMountedTableName,lowercaseColumns))
         }
     }
 }

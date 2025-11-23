@@ -29,12 +29,12 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
     }
     internal val logicPrimaryKeys = mutableSetOf<String>()
 
-    private val lowerCaseColumnNameLookupSet: Set<String> by lazy {
+    private val lowerColumnNameLookupSet: Set<String> by lazy {
         this.columnList.map { it.columnName.lowercase() }.toSet()
     }
 
     fun assertColumnExist(columnName: String) {
-        check(this.lowerCaseColumnNameLookupSet.contains(columnName.lowercase())){
+        check(this.lowerColumnNameLookupSet.contains(columnName.lowercase())){
             "表${this.tableName}中不存在字段${columnName}"
         }
     }

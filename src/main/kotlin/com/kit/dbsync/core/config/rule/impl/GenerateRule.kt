@@ -26,7 +26,7 @@ enum class GenerateMode{
  * ```
  */
 @RuleName(["gen","generate"])
-class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {
+class GenerateRule(lowerMountedTableName: String,val mode: GenerateMode) : Rule(lowerMountedTableName) {
 
     companion object : RuleHelper<GenerateRule>(GenerateRule::class){
         /**
@@ -34,7 +34,7 @@ class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {
          */
         override fun resolveRule(
             param: String,
-            mountedTableName: String,
+            lowerMountedTableName: String,
             context: RuleContext
         ) {
             val mode = try{
@@ -45,7 +45,7 @@ class GenerateRule(tableName: String,val mode: GenerateMode) : Rule(tableName) {
                 }
                 error("${friendlyRuleName}规则参数错误，只支持$supportedModes,当前传入了$param")
             }
-            context.registerRule(GenerateRule(mountedTableName,mode))
+            context.registerRule(GenerateRule(lowerMountedTableName,mode))
         }
 
     }

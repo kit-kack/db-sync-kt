@@ -40,7 +40,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
             }else{
                 // 需要对两条数据进行对比
                 if(isOnlyUpdateDiffValue){
-                    diffRow(devRow,testRow,table,advancedAction.configFlyweight.ignoreDiffColumns)?.let {
+                    diffRow(devRow,testRow,table,advancedAction.configFlyweight.lowerIgnoreDiffColumns)?.let {
                         toUpdateList.add(it)
                     }
                 }else{
@@ -112,7 +112,7 @@ private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
 /**
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
-private fun diffRow(devRow: Row, testRow: Row,devTable: Table,ignoreDiffColumns: Collection<String>): Row?{
+private fun diffRow(devRow: Row, testRow: Row,devTable: Table,lowerIgnoreDiffColumns: Collection<String>): Row?{
     val row = Row(devTable,devRow)
     devRow.forEach { (column,devValue) ->
         val testValue = testRow.getValue(column)
@@ -125,7 +125,8 @@ private fun diffRow(devRow: Row, testRow: Row,devTable: Table,ignoreDiffColumns:
     }
     // 如果全是一些不需要重点更新字段（例如更新时间），可以跳过
     val isAllCanBeIgnoredColumns = row.keys.all {
-        ignoreDiffColumns.contains(it)
+        // 行数据的字段都是返回小写，所以下面不用转小写
+        lowerIgnoreDiffColumns.contains(it)
     }
     if(isAllCanBeIgnoredColumns){
         return null
@@ -133,7 +134,8 @@ private fun diffRow(devRow: Row, testRow: Row,devTable: Table,ignoreDiffColumns:
 
     // 补充主键数据
     devTable.logicPrimaryKeys.forEach {
-        row[it] = devRow.getValue(it)
+        val lowerKey = it.lowercase()
+        row[lowerKey] = devRow.getValue(lowerKey)
     }
     return row
 }

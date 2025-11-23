@@ -11,7 +11,6 @@ import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.utils.SceneHolder
-import com.kit.kitool.common.StringUtils
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
@@ -68,7 +67,7 @@ class ConfigFlyweight(
     }
 
     val genConfig = config["generate"] as Map<String, Any>
-    val ignoreDiffColumns = readDiffIgnoreColumns()
+    val lowerIgnoreDiffColumns = readDiffIgnoreColumns()
 
 
 
@@ -124,7 +123,7 @@ private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
     }
 
     return list?.asSequence()
-        ?.map { StringUtils.toSmallCamelCase(it) }
+        ?.map { it.lowercase() }
         ?.toSet()
         ?: emptySet()
 }

@@ -13,7 +13,7 @@ class AdvancedAction internal constructor(
 
 
     fun chain(tableName: String): Chain {
-        return Chain(this.sqlResultOutputHelper, tableName)
+        return Chain(this.sqlResultOutputHelper, tableName.lowercase())
     }
 
 }
