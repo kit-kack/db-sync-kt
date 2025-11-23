@@ -12,10 +12,8 @@ import org.springframework.util.Assert
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.collections.set
 import kotlin.reflect.full.createInstance
 import kotlin.reflect.full.isSubclassOf
-import kotlin.use
 
 /**
  * 解析表字段
@@ -53,7 +51,7 @@ class DatasourceHolder(
         if(this.configFlyweight.configLoaded){
             val loadingTable = this.loadingTableCache.remove(tableName)
             if(loadingTable != null){
-                supplyPrimaryKeysIfNecessary(loadingTable)
+                supplyLogicPrimaryKeys(loadingTable)
                 this.tableCache[tableName] = loadingTable
                 return loadingTable
             }
@@ -67,7 +65,7 @@ class DatasourceHolder(
             // 解析表
             val table = resolveTable(it, this.schema,tableName) ?: return null
             if(this.configFlyweight.configLoaded){
-                supplyPrimaryKeysIfNecessary(table)
+                supplyLogicPrimaryKeys(table)
                 // 缓存表结构
                 this.tableCache[tableName] = table
             }else{
@@ -78,23 +76,25 @@ class DatasourceHolder(
     }
 
     /**
-     * 如果表不存在主键，则从配置中获取
+     * 准备好逻辑主键
      */
-    private fun supplyPrimaryKeysIfNecessary(table: Table){
-        if(table.primaryKeys.isEmpty()){
-            // 从配置中获取主键
-            val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(table.tableName, PrimaryKeysRule::class)
-            if(rule != null){
-                if(rule.all){
-                    // 添加所有字段
-                    table.columnList.forEach { col ->
-                        table.primaryKeys.add(col.columnName)
-                    }
-                }else if(!rule.keys.isNullOrEmpty()){
-                    table.primaryKeys.addAll(rule.keys)
+    private fun supplyLogicPrimaryKeys(table: Table){
+        table.logicPrimaryKeys.clear()
+        // 从配置中获取主键
+        val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(table.tableName, PrimaryKeysRule::class)
+        if(rule != null){
+            if(rule.all){
+                // 添加所有字段
+                table.columnList.forEach { col ->
+                    table.logicPrimaryKeys.add(col.columnName)
                 }
+            }else{
+                table.logicPrimaryKeys.addAll(rule.keys ?: emptyList())
             }
+            return
         }
+        // 无规则情况下默认取真实主键
+        table.logicPrimaryKeys.addAll(table.primaryKeys)
     }
 
     /**

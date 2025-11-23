@@ -3,7 +3,7 @@ package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
-import java.util.Optional
+import java.util.*
 
 /**
  * 如果可以生成dml语句，返回生成的sql语句，否则返回null
@@ -48,12 +48,12 @@ private fun Table.getAllColumnNames(): MutableSet<String> {
  */
 private fun SqlGenerator.genBatchUpdateSql(rowList: Collection<Row>, isOnlyUpdateDiffColumn: Boolean): String {
     val updateSetColumnNames = table.getAllColumnNames().also {
-        it.removeAll(table.primaryKeys)
+        it.removeAll(table.logicPrimaryKeys)
     }
     return rowList.joinToString("\n"){
         "update ${this.transformedTableName} set " +
         computeColumnJoin(it,updateSetColumnNames," , ",isOnlyUpdateDiffColumn) +
-        " where ${computeColumnJoin(it,table.primaryKeys," and ")};"
+        " where ${computeColumnJoin(it,table.logicPrimaryKeys," and ")};"
     }
 }
 
@@ -61,7 +61,7 @@ private fun SqlGenerator.genBatchUpdateSql(rowList: Collection<Row>, isOnlyUpdat
  * 生成批量删除语句
  */
 private fun SqlGenerator.genBatchDeleteSql(rowList: Collection<Row>): String{
-    val primaryKeys = table.primaryKeys
+    val primaryKeys = table.logicPrimaryKeys
     val prefix = "delete from ${this.transformedTableName} where"
     // 如果只有一个主键，优化为 in (...)
     if(primaryKeys.size == 1){

@@ -22,11 +22,12 @@ class TableColumn(val columnName: String, val humanReadableColumnType: String, v
  * @param primaryKeys 主键列表
  */
 class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
-    val columnTypeLookupMap : Map<String, String> by lazy {
+    internal val columnTypeLookupMap : Map<String, String> by lazy {
         this.columnList.associate {
             it.columnName to it.humanReadableColumnType
         }
     }
+    internal val logicPrimaryKeys = mutableSetOf<String>()
 
     private val lowerCaseColumnNameLookupSet: Set<String> by lazy {
         this.columnList.map { it.columnName.lowercase() }.toSet()

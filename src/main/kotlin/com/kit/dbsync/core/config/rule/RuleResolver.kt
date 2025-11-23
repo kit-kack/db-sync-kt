@@ -229,7 +229,7 @@ private fun resortRuleHelperList(list: MutableList<RuleHelper<*>>){
     }
 
     // 进行排序
-    list.sortWith(Comparator<RuleHelper<*>> { h1,h2 ->
+    list.sortWith(Comparator { h1, h2 ->
         val h1Name = h1.attrs.get(RULE_HELPER_NAME)!!
         val h2Name = h2.attrs.get(RULE_HELPER_NAME)!!
         if(dependGraph.isReachable(h1Name,h2Name)){

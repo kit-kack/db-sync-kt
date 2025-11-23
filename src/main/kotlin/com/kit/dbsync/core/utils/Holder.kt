@@ -1,5 +1,7 @@
 // Created by kitkack on 2025/7/7.
-package com.kit.dbsync.core.config
+package com.kit.dbsync.core.utils
+
+import com.kit.dbsync.core.config.Env
 
 
 /**
@@ -35,8 +37,9 @@ class AttrHolder<BASE>{
 }
 
 
-
-
+/**
+ * 场景调用区分工具类
+ */
 @Suppress("unchecked_cast")
 class SceneHolder<P,T> {
     val isCommon: Boolean
@@ -69,7 +72,7 @@ class SceneHolder<P,T> {
         }
     }
 
-    inline  fun <R> executeWith(env: Env,block: T.() -> R): R {
+    inline  fun <R> executeWith(env: Env, block: T.() -> R): R {
         return if(isCommon){
             this.common!!.block()
         }else{

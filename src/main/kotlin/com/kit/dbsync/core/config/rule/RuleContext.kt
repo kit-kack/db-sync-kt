@@ -1,7 +1,7 @@
 package com.kit.dbsync.core.config.rule
 
-import com.kit.dbsync.core.config.AttrHolder
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.utils.AttrHolder
 
 class RuleContext(internal val sqlTemplate: SqlTemplate) {
         /**

@@ -10,6 +10,7 @@ import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
+import com.kit.dbsync.core.utils.SceneHolder
 import com.kit.kitool.common.StringUtils
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
@@ -42,12 +43,13 @@ class ConfigFlyweight(
 
 
     // jdbc
-    internal val jdbcTemplate  = SceneHolder(isJdbcUrlSame, arrayOf(devDatasourceHolder,testDatasourceHolder)){
+    internal val jdbcTemplate  = SceneHolder(isJdbcUrlSame, arrayOf(devDatasourceHolder, testDatasourceHolder)) {
         JdbcTemplate(it.datasource)
     }
-    private val transactionManager = SceneHolder<_,PlatformTransactionManager>(isJdbcUrlSame,arrayOf(devDatasourceHolder,testDatasourceHolder)){
-        DataSourceTransactionManager(it.datasource)
-    }
+    private val transactionManager =
+        SceneHolder<_, PlatformTransactionManager>(isJdbcUrlSame, arrayOf(devDatasourceHolder, testDatasourceHolder)) {
+            DataSourceTransactionManager(it.datasource)
+        }
 
 
     // utils
@@ -74,7 +76,7 @@ class ConfigFlyweight(
         ruleResolver.finalResolve(runtimeTableRuleList)
         configLoaded = true
         // 提供外层事务包裹
-        val statusHolder = SceneHolder(isJdbcUrlSame,transactionManager){
+        val statusHolder = SceneHolder(isJdbcUrlSame, transactionManager) {
             it.getTransaction(DefaultTransactionDefinition())
         }
 

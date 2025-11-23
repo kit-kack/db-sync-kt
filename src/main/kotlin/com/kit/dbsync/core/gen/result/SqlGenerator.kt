@@ -2,7 +2,6 @@
 package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
@@ -14,7 +13,7 @@ import java.util.*
 /**
  * sql生成器
  */
-class SqlGenerator(
+internal class SqlGenerator(
     internal val table: Table,
     internal val datasourceHolder: DatasourceHolder
 ){
@@ -36,30 +35,6 @@ class SqlGenerator(
     val isIncludeSchema =
         datasourceHolder.configFlyweight.genConfig["includeSchema"].asTrue()
             && !datasourceHolder.schema.isNullOrBlank()
-
-    /**
-     * 有参数的sql生成
-     */
-    fun <P> genSql(sqlType: SqlType<LookupKey<P>>, params: P): SqlResult{
-        // 先执行dialect的sql生成方法
-        val sql = datasourceHolder.dialectInstance.genSql(sqlType,params)
-        if(sql != null){
-            return SqlResult(sqlType,sql)
-        }
-        return (genDmlSql(sqlType,params as Any) ?: resolveSql(sqlType,params)).get()
-    }
-
-    /**
-     * 无参数的sql生成
-     */
-    fun genSql(sqlType: SqlType<Unit>): SqlResult{
-        // 先执行dialect的sql生成方法
-        val sql = datasourceHolder.dialectInstance.genSql(sqlType,null)
-        if(sql != null){
-            return SqlResult(sqlType,sql)
-        }
-        return resolveSql(sqlType,null).get()
-    }
 
     /**
      * 有参数的sql生成
@@ -120,7 +95,7 @@ internal fun SqlGenerator.computeColumnJoin(row: Row,columnList: Collection<Stri
 /**
  * 获取sql生成器
  */
-fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
+internal fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
     // 这里使用TEST环境的SQL语法生成
     return SqlGenerator(this.sqlTemplate.viewDevTable(tableName),this.testDatasourceHolder)
 }
@@ -128,7 +103,7 @@ fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
 /**
  * 获取sql生成器
  */
-fun ConfigFlyweight.getSqlGenerator(table: Table): SqlGenerator{
+internal fun ConfigFlyweight.getSqlGenerator(table: Table): SqlGenerator{
     // 这里使用TEST环境的SQL语法生成
     return SqlGenerator(table,this.testDatasourceHolder)
 }

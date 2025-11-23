@@ -1,8 +1,8 @@
 package com.kit.dbsync.core.gen.core
 
-import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.StatementType
+import com.kit.dbsync.core.utils.LookupKey
 
 /**
  * 链式收集数据类

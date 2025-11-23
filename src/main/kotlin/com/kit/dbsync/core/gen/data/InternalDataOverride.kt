@@ -84,7 +84,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
  * 将数据按主键进行分组
  */
 private fun convertToRowMapByPrimaryKeys(table: Table, data: List<Row>, sqlGenerator: SqlGenerator): MutableMap<String, Row> {
-    val primaryKeys = table.primaryKeys.also {
+    val primaryKeys = table.logicPrimaryKeys.also {
         Assert.notEmpty(it,"表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
     }
     return data.associateBy { row ->
@@ -132,7 +132,7 @@ private fun diffRow(devRow: Row, testRow: Row,devTable: Table,ignoreDiffColumns:
     }
 
     // 补充主键数据
-    devTable.primaryKeys.forEach {
+    devTable.logicPrimaryKeys.forEach {
         row[it] = devRow.getValue(it)
     }
     return row

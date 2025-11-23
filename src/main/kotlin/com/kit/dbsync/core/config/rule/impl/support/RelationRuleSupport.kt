@@ -1,8 +1,8 @@
 package com.kit.dbsync.core.config.rule.impl.support
 
-import com.kit.dbsync.core.config.Lookup
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.impl.RelationRule
+import com.kit.dbsync.core.utils.Lookup
 import org.jgrapht.Graph
 import org.jgrapht.graph.SimpleDirectedGraph
 import java.util.*

@@ -1,7 +1,7 @@
 package com.kit.dbsync.core.config.rule
 
-import com.kit.dbsync.core.config.AttrHolder
-import com.kit.dbsync.core.config.Lookup
+import com.kit.dbsync.core.utils.AttrHolder
+import com.kit.dbsync.core.utils.Lookup
 import java.util.*
 import kotlin.reflect.KClass
 

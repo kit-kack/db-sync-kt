@@ -1,11 +1,10 @@
 // Created by kitkack on 2025/7/5.
 package com.kit.dbsync.core.gen.result
 
-import com.kit.dbsync.core.config.LookupKey
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.utils.LookupKey
 import org.intellij.lang.annotations.Language
-
 
 
 /**
