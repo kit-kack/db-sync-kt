@@ -56,6 +56,6 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
  * @param sqlType sql语句类型
  * @param sql 生成的sql语句
  */
-class SqlResult(val sqlType: SqlType<*>,@Language("sql") val sql: String)
+class SqlResult(val sqlType: SqlType<*>, @field:Language("sql") val sql: String)
 
 

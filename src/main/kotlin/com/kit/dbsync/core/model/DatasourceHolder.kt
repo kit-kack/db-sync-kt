@@ -91,7 +91,7 @@ class DatasourceHolder(
                 }
             }else{
                 if(rule.lowercaseKeys.isNullOrEmpty()){
-                    return;
+                    return
                 }
                 // 这里使用库中字段的原始大小写格式
                 val originKeys = rule.lowercaseKeys.map { lowerKey ->

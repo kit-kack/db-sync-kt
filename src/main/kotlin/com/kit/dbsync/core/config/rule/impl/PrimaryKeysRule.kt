@@ -24,7 +24,7 @@ class PrimaryKeysRule(lowerMountedTableName: String,val lowercaseKeys: List<Stri
     @Order(Int.MAX_VALUE)
     companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class){
         /**
-         * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
+         * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
         override fun resolveRule(
             param: String,

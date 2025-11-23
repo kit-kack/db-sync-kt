@@ -75,7 +75,7 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
         }
         if(!isSplitStatementType){
             this.doWriteSqlResultDirectly(tableName,scene,null,sqlList)
-            return;
+            return
         }
 
         val map = sqlList.groupBy {

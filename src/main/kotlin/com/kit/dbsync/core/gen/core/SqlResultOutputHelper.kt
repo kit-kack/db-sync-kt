@@ -154,8 +154,8 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 
 
     /**
-     * 最终处理过滤场景时，先根据依赖图查找[tableName]依赖的表是否已处理，若未处理则暂存起来待后续处理
-     * 若依赖表都已处理或无法处理，则直接处理当前[tableName]的数据。
+     * 最终处理过滤场景时，先根据依赖图查找[lowercaseTableName]依赖的表是否已处理，若未处理则暂存起来待后续处理
+     * 若依赖表都已处理或无法处理，则直接处理当前[lowercaseTableName]的数据。
      *
      * 若当前表数据满足任一条件：
      *  - 存在过滤规则，且匹配

@@ -30,7 +30,7 @@ class GenerateRule(lowerMountedTableName: String,val mode: GenerateMode) : Rule(
 
     companion object : RuleHelper<GenerateRule>(GenerateRule::class){
         /**
-         * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
+         * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
         override fun resolveRule(
             param: String,

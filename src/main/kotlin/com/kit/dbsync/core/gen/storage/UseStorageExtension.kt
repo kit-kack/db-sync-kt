@@ -10,7 +10,7 @@ import com.kit.dbsync.core.gen.storage.writer.MemoryWriterSqlStorage
 
 /**
  * 当前上下文使用指定的[SqlStorage]
- * 如果[independent]将不会托管最后统一关闭，而是当前上下文直接关闭
+ * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 fun ConfigFlyweight.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = false,block: AdvancedActionBlock){
     this.sqlStorageDeque.addFirst(sqlStorage)

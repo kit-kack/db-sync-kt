@@ -1,6 +1,5 @@
 package com.kit.dbsync.core.utils
 
-import org.jgrapht.graph.SimpleDirectedGraph
 import org.springframework.util.StringUtils
 
 /**
@@ -30,7 +29,7 @@ inline fun requireNotBlank(str: String?,lazyMessage: () -> String): String {
     if(!StringUtils.hasText(str)){
         throw IllegalStateException(lazyMessage())
     }
-    return str!!;
+    return str!!
 }
 
 /**
@@ -41,5 +40,5 @@ inline fun requireNotBlank(str: String?): String {
     if(!StringUtils.hasText(str)){
         throw IllegalStateException("${str}不能为空")
     }
-    return str!!;
+    return str!!
 }

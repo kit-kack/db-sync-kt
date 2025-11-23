@@ -36,7 +36,7 @@ generate: # 生成配置
   retain-old-file-count: 3 # 保留多少个旧sql文件
 
 
-conf: # 表配置
+conf: # 表配置，如出现字段名，请使用小写格式
   - table:
       search: #... 搜索条件，web界面可参考右下角说明
         - #...

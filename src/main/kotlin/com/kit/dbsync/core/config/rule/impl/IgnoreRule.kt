@@ -20,7 +20,7 @@ class IgnoreRule(lowerMountedTableName: String, expr: String) : Rule(lowerMounte
 
     companion object : RuleHelper<IgnoreRule>(IgnoreRule::class){
         /**
-         * 解析[param]得到规则，其中[mountedTableName]只存在于在表下的rules配置解析环境重
+         * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
         override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
             context.registerRule(IgnoreRule(lowerMountedTableName,param))

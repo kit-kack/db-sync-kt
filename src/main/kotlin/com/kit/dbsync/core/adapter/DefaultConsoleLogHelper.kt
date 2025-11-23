@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.adapter
 
 import com.kit.dbsync.core.config.ConfigFlyweightSpringHolder
-import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.sync.SyncEvent
@@ -31,7 +30,7 @@ class DefaultConsoleLogHelper(private val configFlyweightSpringHolder: ConfigFly
 
     @EventListener
     fun log(event: LogEvent){
-        log(event.configFlyweightId,event.content,event.env)
+        log(event.configFlyweightId,event.content)
     }
 
     @EventListener
@@ -52,7 +51,7 @@ class DefaultConsoleLogHelper(private val configFlyweightSpringHolder: ConfigFly
         this.log(event.configFlyweightId,"$prefix[${event.residueCount}/${event.totalCount}]$suffix: ${event.tableName}")
     }
 
-    private fun log(configFlyweightId: String,message: String,env: Env? = null,sql: Boolean = false) {
+    private fun log(configFlyweightId: String, message: String, sql: Boolean = false) {
         val configFlyweight = configFlyweightSpringHolder.getConfigFlyweight(configFlyweightId)
         val bgColor = if("light" == configFlyweight.genConfig["console-theme"]) Color(227, 247, 231)  else Color(43, 45, 48)
         val base = Colorful.of()
