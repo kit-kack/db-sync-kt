@@ -1,30 +1,18 @@
-// Created by kitkack on 2025/7/6.
+// Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.structure
 
-
-import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.config.triggerEvent
-import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.config.AdvancedAction
 import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 
 
 /**
  * 对比表结构差异生成ddl语句
  */
-internal fun SqlTemplate.diffTableStructure(tableName: String){
-    val devTable = requireNotNull(this.viewTable(Env.DEV,tableName)){
-        "开发库不存在${tableName}表，无法进行后续操作!"
-    }
-    val testTable = this.viewTable(Env.TEST,tableName).also {
-        if(it == null){
-            this.configFlyweight.triggerEvent(LogEvent("[${this.configFlyweight.profile}] 测试环境不存在${tableName}表，请手动创建!"))
-            return
-        }
-    }!!
+internal fun internalDiffTableStructure(advancedAction: AdvancedAction,devTable: Table,testTable: Table){
     //  val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
-    val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
+    val chain = advancedAction.chain(devTable.tableName)
     // TODO: 1.对比表注释
     //    if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
     //        chain.collect(SqlType.MODIFY_TABLE_COMMENT,devTable.tableComment)

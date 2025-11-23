@@ -7,7 +7,7 @@ import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.sync.runningProfileSet
-import com.kit.dbsync.core.sync.syncStructureAndData
+import com.kit.dbsync.core.sync.syncStructureAndDataWithFileWriter
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.utils.WebMisc
 import org.slf4j.LoggerFactory
@@ -152,7 +152,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
         override fun run() {
             try{
                 DbKits.execute(request.name,request.configuration,this@SseEventPublisher.applicationContext,request.runtimeTableRuleList){
-                    it.syncStructureAndData()
+                    it.syncStructureAndDataWithFileWriter()
                 }
             }catch (e: Exception){
                 log.error("db-sync error",e)

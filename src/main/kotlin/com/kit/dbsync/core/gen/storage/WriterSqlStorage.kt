@@ -23,8 +23,14 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
      * 计算最终的场景
      */
     protected fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String{
-        val finalScene = scene ?: "common"
-        return if(statementType != null && isSplitStatementType){ "$finalScene-${statementType.name}" } else { finalScene }
+        val st = if(statementType != null && isSplitStatementType){
+            statementType.name.lowercase()
+        } else { "common" }
+        return if(scene != null){
+            "$scene-$st"
+        }else{
+            st
+        }
     }
 
 
@@ -67,9 +73,8 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
         if(sqlList.isEmpty()){
             return
         }
-        val finalScene = scene ?: "common"
         if(!isSplitStatementType){
-            this.doWriteSqlResultDirectly(tableName,finalScene,sqlList)
+            this.doWriteSqlResultDirectly(tableName,scene,null,sqlList)
             return;
         }
 
@@ -78,7 +83,7 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
         }
 
         map.forEach { (statementType, sqlList) ->
-            this.doWriteSqlResultDirectly(tableName,"$finalScene-${statementType.name.lowercase()}",sqlList)
+            this.doWriteSqlResultDirectly(tableName,scene,statementType,sqlList)
         }
     }
 
@@ -86,11 +91,7 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
      * 写入原始文本
      */
     override fun writeRaw(content: String, scene: String? , statementType: StatementType?) {
-        var finalScene = scene ?: "common"
-        if(statementType != null){
-            finalScene = "$finalScene-${statementType.name.lowercase()}"
-        }
-        val writer = computedWriter(finalScene)
+        val writer = computedWriter(this.computedFinalScene(scene,statementType))
         writer.append(content)
     }
 
@@ -98,8 +99,8 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
     /**
      * 直接写入sql结果的方法
      */
-    private fun doWriteSqlResultDirectly(tableName: String,scene: String, sqlList: List<SqlResult>){
-        val writer = computedWriter(scene)
+    private fun doWriteSqlResultDirectly(tableName: String,scene: String?,statementType: StatementType?, sqlList: List<SqlResult>){
+        val writer = computedWriter(this.computedFinalScene(scene,statementType))
         // 保证并发写入安全
         synchronized(writer){
             this.doWriteTableCommentInfo(writer,tableName)

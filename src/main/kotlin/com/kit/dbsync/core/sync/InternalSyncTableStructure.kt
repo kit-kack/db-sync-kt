@@ -1,7 +1,8 @@
 // Created by kitkack on 2025/7/8.
 package com.kit.dbsync.core.sync
 
-import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.AdvancedAction
+import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.triggerEvent
@@ -16,11 +17,16 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * 同步配置文件中的表结构和数据
  */
-fun SqlTemplate.syncStructureAndData(){
+internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advancedAction: AdvancedAction){
+    val checkInterrupt = {
+        if(Thread.currentThread().isInterrupted || !runningProfileSet.contains(configFlyweight.profile)){
+            error("请求中断")
+        }
+    }
     // 全局是否全量生成
-    val isFullTableDataSync = "full" == this.configFlyweight.genConfig["table-data-sync"]
+    val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]
     // 是否只更新差异列数据
-    val isOnlyUpdateDiffValue = "diff" == this.configFlyweight.genConfig["update-statement"]
+    val isOnlyUpdateDiffValue = "diff" == configFlyweight.genConfig["update-statement"]
 
     val totalDataCount = configFlyweight.dataTableList.size
     val totalStructureCount = configFlyweight.structTableList.size
@@ -28,13 +34,14 @@ fun SqlTemplate.syncStructureAndData(){
     val residueDataCount = AtomicInteger(0)
     val residueStructureCount =  AtomicInteger(0)
 
-    this.sync(
+    multiSync(
+        configFlyweight,
         // 表结构处理
         { tableName ->
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
             checkInterrupt()
-            diffTableStructure(tableName)
+            advancedAction.diffTableStructure(tableName)
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
             checkInterrupt()
@@ -45,7 +52,7 @@ fun SqlTemplate.syncStructureAndData(){
             configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName,residueDataCount.get(),totalDataCount))
             // 获取GenerateRule
             checkInterrupt()
-            val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
+            val rule = configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
             checkInterrupt()
             val finalFullTableDataSync = if(rule != null){
                 rule.mode == GenerateMode.FULL
@@ -54,9 +61,9 @@ fun SqlTemplate.syncStructureAndData(){
             }
             checkInterrupt()
             if (finalFullTableDataSync) {
-                this.fullDataOverride(tableName)
+                advancedAction.fullDataOverride(tableName)
             } else {
-                this.diffDataOverride(tableName, isOnlyUpdateDiffValue)
+                advancedAction.diffDataOverride(tableName, isOnlyUpdateDiffValue)
             }
             checkInterrupt()
             checkInterrupt()
@@ -69,8 +76,8 @@ fun SqlTemplate.syncStructureAndData(){
 
 internal val runningProfileSet = ConcurrentSkipListSet<String>()
 
-private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
-    val asyncEnabled = this.configFlyweight.genConfig["async-enabled"].asTrue()
+private fun multiSync(configFlyweight: ConfigFlyweight,structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
+    val asyncEnabled = configFlyweight.genConfig["async-enabled"].asTrue()
     runningProfileSet.add(configFlyweight.profile)
     if(asyncEnabled){
         CompletableFuture.allOf(
@@ -94,9 +101,4 @@ private fun SqlTemplate.sync(structure: (tableName: String)-> Unit, data: (table
         }
     }
     runningProfileSet.remove(configFlyweight.profile)
-}
-private fun SqlTemplate.checkInterrupt(){
-    if(Thread.currentThread().isInterrupted || !runningProfileSet.contains(configFlyweight.profile)){
-        error("请求中断")
-    }
 }

@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.config.LookupKey
-import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.StatementType
 
@@ -36,10 +35,5 @@ class Chain internal constructor(private val sqlResultOutputHelper: SqlResultOut
 
     fun deal(){
         this.sqlResultOutputHelper.deal(tableName,toDealDataList)
-    }
-
-
-    fun directDeal(): List<SqlResult>{
-        TODO("直接返回sql语句")
     }
 }

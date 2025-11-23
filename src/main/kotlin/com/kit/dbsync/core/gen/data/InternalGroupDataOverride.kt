@@ -1,8 +1,10 @@
-package com.kit.dbsync.core.gen.core
+// Created by kitkack on 2025/11/23.
+package com.kit.dbsync.core.gen.data
 
-import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
+import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
@@ -13,12 +15,11 @@ import java.util.function.Consumer
 typealias ColumnGroupElementMap = Map<String, Pair<Boolean, String?>>  // column -> (isValue, value)
 
 
-
-
 /**
  * 处理变动的分组数据
  */
-fun SqlTemplate.handleGroupDataOverride(
+internal fun handleGroupDataOverride(
+    configFlyweight: ConfigFlyweight,
     toInsertMap: MutableMap<String, Row>,
     toDeleteList: MutableList<Row>,
     devTable: Table,
@@ -29,7 +30,7 @@ fun SqlTemplate.handleGroupDataOverride(
         return
     }
     // 查询所有可用规则
-    val rules = this.findAllGroupRules(devTable.tableName)
+    val rules = findAllGroupRules(configFlyweight,devTable.tableName)
     if(rules.isEmpty()){
         return
     }
@@ -126,9 +127,9 @@ private fun generateLookupKey(groupElements: List<Pair<String,Any?>>): String{
 /**
  * 获取所有分组规则
  */
-private fun SqlTemplate.findAllGroupRules(tableName: String): Map<String, ColumnGroupElementMap> {
+private fun findAllGroupRules(configFlyweight: ConfigFlyweight,tableName: String): Map<String, ColumnGroupElementMap> {
     // 查询所有规则
-    val rules = this.configFlyweight.ruleResolver.getAllMatchRule(tableName, GroupRule::class, RelationRule::class)
+    val rules = configFlyweight.ruleResolver.getAllMatchRule(tableName, GroupRule::class, RelationRule::class)
     if(rules.isEmpty()){
         return emptyMap()
     }

@@ -23,7 +23,7 @@ data class TableLink(
 )
 
 
-fun buildDependTableGraph(context: RuleContext) {
+internal fun buildDependTableGraph(context: RuleContext) {
     val graph = context.attrs.computeIfAbsent(RULE_CONTEXT_DEPEND_TABLE_GRAPH){
         SimpleDirectedGraph(TableLink::class.java)
     }

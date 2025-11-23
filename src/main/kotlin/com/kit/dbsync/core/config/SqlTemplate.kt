@@ -6,10 +6,12 @@ package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
 @Suppress("ALL","UNUSED")
+@DbSyncDsl
 open class SqlTemplate(val configFlyweight: ConfigFlyweight){
 
     /**

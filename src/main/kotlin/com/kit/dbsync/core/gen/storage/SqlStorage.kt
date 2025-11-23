@@ -44,18 +44,3 @@ abstract class SqlStorage() {
 
 
 }
-
-
-
-object DefaultSqlStorage: SqlStorage(){
-
-    override fun close() {}
-
-    override fun writeSqlResult(tableName: String, sqlList: List<SqlResult>, scene: String?) {}
-
-    override fun writeRaw(content: String, scene: String?, statementType: StatementType?) {}
-
-    override fun getFinalContent(scene: String?, statementType: StatementType?): String? {
-        return null
-    }
-}

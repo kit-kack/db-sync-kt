@@ -1,11 +1,8 @@
-// Created by kitkack on 2025/7/6.
+// Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.data
 
-import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.AdvancedAction
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
-import com.kit.dbsync.core.gen.core.handleGroupDataOverride
 import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.getColumnValue
@@ -16,47 +13,26 @@ import com.kit.dbsync.core.utils.ifNotEmpty
 import org.springframework.util.Assert
 
 /**
- * 全表数据覆盖
+ * 内部数据diff实现
  */
-internal fun SqlTemplate.fullDataOverride(tableName: String){
-    // 1.先进行表结构差异处理
-//    result.addAll(this.diffTableStructure(tableName))
-    // 2.进行全表数据覆盖
-    val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
-    // 2-1.先清空表数据
-    chain.collect(SqlType.TRUNCATE)
-    // 2-2.插入所有数据
-    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE,this.queryTableData(Env.DEV,tableName))
-
-    chain.deal()
-}
-
-/**
- * 差异数据覆盖
- * @param isOnlyUpdateDiffValue 是否只更新差异值
- */
-internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffValue: Boolean){
-    val devTable = this.viewDevTable(tableName)
-    // 0.先获取测试环境表,当不存在进行全表数据覆盖
-    if(this.viewTable(Env.TEST,tableName) == null){
-        fullDataOverride(tableName)
-        return
-    }
+internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean){
     // 生成sql工具
-    val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
-    // 查询开发、测试环境所有数据
-    val devRowMap = this.queryRowMapByPrimaryKey(Env.DEV,devTable,sqlGenerator)
-    val testRowMap = this.queryRowMapByPrimaryKey(Env.TEST,devTable,sqlGenerator)
+    val chain = advancedAction.chain(table.tableName)
+    val sqlGenerator = advancedAction.configFlyweight.getSqlGenerator(table)
+    // 数据分组
+    val devRowMap = convertToRowMapByPrimaryKeys(table,devData,sqlGenerator)
+    val testRowMap = convertToRowMapByPrimaryKeys(table,testData,sqlGenerator)
 
     val toInsertMap = mutableMapOf<String, Row>()
     val toUpdateList = mutableListOf<Row>()
 
-    val ignoreRuleList = this.configFlyweight.ruleResolver.getMatchRules(tableName,IgnoreRule::class)
+    val ignoreRuleList = advancedAction.configFlyweight.ruleResolver.getMatchRules(table.tableName,IgnoreRule::class)
+
 
     // 开始diff
     devRowMap.forEach { (lookupKey,devRow) ->
         val testRow = testRowMap.remove(lookupKey)
-        // 判断是否需要忽略
+        // 判断是否忽略跳过比较一行数据
         if(!isIgnoreRow(devRow,ignoreRuleList)){
             if(testRow == null){
                 // 测试环境没有这条数据，需要插入
@@ -64,7 +40,7 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
             }else{
                 // 需要对两条数据进行对比
                 if(isOnlyUpdateDiffValue){
-                    this.configFlyweight.diffRow(devRow,testRow,devTable)?.let {
+                    diffRow(devRow,testRow,table,advancedAction.configFlyweight.ignoreDiffColumns)?.let {
                         toUpdateList.add(it)
                     }
                 }else{
@@ -81,12 +57,8 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     val toDeleteList = testRowMap.values.filter {
         !isIgnoreRow(it,ignoreRuleList)
     }.toMutableList()
-
-
-    val chain = configFlyweight.sqlResultOutputHelper.chain(tableName)
     // 处理分组数据
-    handleGroupDataOverride(toInsertMap, toDeleteList, devTable,devRowMap,chain)
-
+    handleGroupDataOverride(advancedAction.configFlyweight,toInsertMap,toDeleteList,table,devRowMap,chain)
 
     // 1.delete
     toDeleteList.ifNotEmpty {
@@ -107,6 +79,24 @@ internal fun SqlTemplate.diffDataOverride(tableName: String, isOnlyUpdateDiffVal
     chain.deal()
 }
 
+
+/**
+ * 将数据按主键进行分组
+ */
+private fun convertToRowMapByPrimaryKeys(table: Table, data: List<Row>, sqlGenerator: SqlGenerator): MutableMap<String, Row> {
+    val primaryKeys = table.primaryKeys.also {
+        Assert.notEmpty(it,"表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
+    }
+    return data.associateBy { row ->
+        primaryKeys.joinToString(Char.MAX_VALUE + "") {
+            sqlGenerator.getColumnValue(row,it)
+        }
+    }.toMutableMap()
+}
+
+/**
+ * 是否忽略行
+ */
 private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
     if(ignoreRuleList.isEmpty()){
         return false
@@ -122,7 +112,7 @@ private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
 /**
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
-private fun ConfigFlyweight.diffRow(devRow: Row, testRow: Row,devTable: Table): Row?{
+private fun diffRow(devRow: Row, testRow: Row,devTable: Table,ignoreDiffColumns: Collection<String>): Row?{
     val row = Row(devTable,devRow)
     devRow.forEach { (column,devValue) ->
         val testValue = testRow.getValue(column)
@@ -135,7 +125,7 @@ private fun ConfigFlyweight.diffRow(devRow: Row, testRow: Row,devTable: Table): 
     }
     // 如果全是一些不需要重点更新字段（例如更新时间），可以跳过
     val isAllCanBeIgnoredColumns = row.keys.all {
-        this.ignoreDiffColumns.contains(it)
+        ignoreDiffColumns.contains(it)
     }
     if(isAllCanBeIgnoredColumns){
         return null
@@ -146,18 +136,4 @@ private fun ConfigFlyweight.diffRow(devRow: Row, testRow: Row,devTable: Table): 
         row[it] = devRow.getValue(it)
     }
     return row
-}
-
-/**
- * 查询表数据，并按照主键进行分组
- */
-private fun SqlTemplate.queryRowMapByPrimaryKey(env: Env,table: Table,sqlGenerator: SqlGenerator): MutableMap<String,Row>{
-    val primaryKeys = table.primaryKeys.also {
-        Assert.notEmpty(it,"表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
-    }
-    return this.queryTableData(env,table.tableName).associateBy { row ->
-        primaryKeys.joinToString(Char.MAX_VALUE + "") {
-            sqlGenerator.getColumnValue(row,it)
-        }
-    }.toMutableMap()
 }

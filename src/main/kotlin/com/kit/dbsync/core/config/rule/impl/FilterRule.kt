@@ -4,8 +4,8 @@ import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
-import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_TABLE_NODE_STATUS
-import com.kit.dbsync.core.config.rule.impl.support.initTableNodeStatus
+import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET
+import com.kit.dbsync.core.config.rule.impl.support.initSupportFilterTableSet
 import org.springframework.context.annotation.DependsOn
 import org.springframework.expression.spel.standard.SpelExpressionParser
 
@@ -29,8 +29,8 @@ class FilterRule(tableName: String, expr: String) : Rule(tableName) {
          * 所有规则解析完成后调用
          */
         override fun afterAllRulesResolved(context: RuleContext) {
-            synchronized(RULE_CONTEXT_TABLE_NODE_STATUS){
-                initTableNodeStatus(context)
+            synchronized(RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET){
+                initSupportFilterTableSet(context)
             }
         }
     }
