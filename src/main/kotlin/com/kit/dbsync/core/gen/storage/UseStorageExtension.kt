@@ -1,9 +1,9 @@
 package com.kit.dbsync.core.gen.storage
 
-import com.kit.dbsync.core.config.AdvancedActionBlock
+import com.kit.dbsync.core.action.AdvancedActionBlock
+import com.kit.dbsync.core.action.doAdvancedAction
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.config.doAdvancedAction
 import com.kit.dbsync.core.gen.storage.writer.FileWriterSqlStorage
 import com.kit.dbsync.core.gen.storage.writer.MemoryWriterSqlStorage
 

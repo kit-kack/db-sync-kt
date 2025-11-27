@@ -15,37 +15,46 @@ import org.springframework.util.Assert
 @DbSyncDsl
 open class SqlTemplate(val configFlyweight: ConfigFlyweight){
 
+//    /**
+//     * 执行sql,其中表名需要以[[...]]包裹
+//     */
+//    fun executeSql(env: Env, @Language("sql") sql: String) {
+//        configFlyweight.jdbcTemplate
+//            .executeWith(env) {
+//                this.execute(resolveSchema(env,sql))
+//            }
+//    }
+
     /**
-     * 执行sql,其中表名需要以[[...]]包裹
+     * 查询sql,其中表名需要以[[...]]包裹
      */
-    fun executeSql(env: Env, @Language("sql") sql: String) {
-        configFlyweight.jdbcTemplate
-            .executeWith(env) {
-                this.execute(resolveSchema(env,sql))
+    fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
+        val selectSql = resolveSchema(env,sql)
+        return configFlyweight.jdbcTemplate
+            .executeWith(env){
+                this.query(selectSql, LowercaseColumnMapRowMapper.INSTANCE)
             }
     }
 
     /**
      * 查询sql,其中表名需要以[[...]]包裹
      */
-    fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
-        return configFlyweight.jdbcTemplate
-            .executeWith(env){
-                this.query(resolveSchema(env,sql), LowercaseColumnMapRowMapper.INSTANCE)
-            }
-    }
-
-    /**
-     * 查询表数据
-     */
-    fun queryTableData(env: Env, tableName: String): List<Row>  {
-        val list = querySql(env, "select * from [[$tableName]]")
-        val table = this.viewTable(Env.DEV, tableName)!!
+    fun querySqlWithTable(env: Env,table: String, @Language("sql")  sql: String): List<Row>  {
+        val list = this.querySql(env, sql)
+        val table = this.viewTable(Env.DEV, table)!!
         return list.map {
             Row(table).apply {
                 putAll(it)
             }
         }
+    }
+
+
+    /**
+     * 查询表数据
+     */
+    fun queryTableData(env: Env, tableName: String): List<Row>  {
+        return this.querySqlWithTable(env, tableName, "select * from [[$tableName]]")
     }
 
 

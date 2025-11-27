@@ -1,7 +1,7 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.sync
 
-import com.kit.dbsync.core.config.AdvancedAction
+import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 

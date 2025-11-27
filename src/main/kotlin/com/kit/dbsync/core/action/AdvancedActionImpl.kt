@@ -1,0 +1,128 @@
+package com.kit.dbsync.core.action
+
+import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.triggerEvent
+import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.gen.core.Chain
+import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
+import com.kit.dbsync.core.gen.data.internalFullDataOverride
+import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
+import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
+import com.kit.dbsync.core.model.Row
+import com.kit.dbsync.core.model.Table
+
+internal class AdvancedActionImpl internal constructor(
+    instance: ConfigFlyweight,
+    private val sqlResultOutputHelper: SqlResultOutputHelper
+) : AdvancedAction {
+    override val configFlyweight = instance
+    /**
+     * 创建表
+     */
+    override fun chain(tableName: String): Chain {
+        return Chain(tableName)
+    }
+
+    /**
+     * 将chain产生的数据转换为sql结果输出
+     */
+    override fun output(chain: Chain) {
+        if(chain.tableName.isBlank()){
+            return
+        }
+        sqlResultOutputHelper.deal(chain.tableName.lowercase(),chain.toDealDataList)
+    }
+
+    /**
+     * 查询表数据，进行全表数据覆盖
+     */
+    override fun fullDataOverride(tableName: String): Chain {
+        return internalFullDataOverride(configFlyweight,tableName)
+    }
+
+    /**
+     * 查询表数据，进行差异数据覆盖
+     * @param isOnlyUpdateDiffValue 是否只更新差异值
+     */
+    override fun diffDataOverride(
+        tableName: String,
+        isOnlyUpdateDiffValue: Boolean
+    ): Chain {
+        val sqlTemplate = this.configFlyweight.sqlTemplate
+        val devTable = sqlTemplate.viewDevTable(tableName)
+        // 0.先获取测试环境表,当不存在进行全表数据覆盖
+        if(sqlTemplate.viewTable(Env.TEST,tableName) == null){
+            return this.fullDataOverride(tableName)
+        }
+        val devData = sqlTemplate.queryTableData(Env.DEV,tableName)
+        val testData = sqlTemplate.queryTableData(Env.TEST,tableName)
+        // 上面已经是小写字段名的数据,无需再转换
+        return internalManualDiffDataOverride(this.configFlyweight,devTable,devData,testData,isOnlyUpdateDiffValue)
+    }
+
+    /**
+     * 根据提供的数据，手动进行差异数据覆盖
+     */
+    override fun manualDiffDataOverride(
+        table: Table,
+        devData: List<Row>
+    ): Chain {
+        return this.manualDiffDataOverride(table,convertDataRowFieldToLower(devData),emptyList(),false)
+    }
+
+    /**
+     * 根据提供的数据，手动进行差异数据覆盖
+     * @param isOnlyUpdateDiffValue 是否只更新差异值
+     */
+    override fun manualDiffDataOverride(
+        table: Table,
+        devData: List<Row>,
+        testData: List<Row>,
+        isOnlyUpdateDiffValue: Boolean
+    ): Chain {
+        return internalManualDiffDataOverride(this.configFlyweight,table,
+            convertDataRowFieldToLower(devData),
+            convertDataRowFieldToLower(testData),isOnlyUpdateDiffValue)
+    }
+
+    /**
+     * 查询表结构，差异生成ddl语句
+     */
+    override fun diffTableStructure(tableName: String): Chain {
+        val sqlTemplate = this.configFlyweight.sqlTemplate
+        val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV,tableName)){
+            "开发库不存在${tableName}表，无法进行后续操作!"
+        }
+        val testTable = sqlTemplate.viewTable(Env.TEST,tableName).also {
+            if(it == null){
+                this.configFlyweight.triggerEvent(LogEvent("[${this.configFlyweight.profile}] 测试环境不存在${tableName}表，请手动创建!"))
+                return Chain.EMPTY_CHAIN
+            }
+        }!!
+        return this.manualDiffTableStructure(devTable,testTable)
+    }
+
+    /**
+     * 手动提供表结构，差异生成ddl语句
+     */
+    override fun manualDiffTableStructure(
+        devTable: Table,
+        testTable: Table
+    ): Chain {
+        return internalDiffTableStructure(this.configFlyweight,devTable,testTable)
+    }
+}
+
+/**
+ * 将行数据的字段名转小写返回
+ */
+private fun convertDataRowFieldToLower(data: List<Row>): List<Row> {
+    return data.map {
+        val row = Row(it.tableRef)
+        it.forEach { (key, value) ->
+            row[key.lowercase()] = value
+        }
+        row
+    }
+}

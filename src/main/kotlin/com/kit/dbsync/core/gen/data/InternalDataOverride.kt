@@ -1,8 +1,10 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.data
 
-import com.kit.dbsync.core.config.AdvancedAction
+import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
+import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.getColumnValue
@@ -13,12 +15,26 @@ import com.kit.dbsync.core.utils.ifNotEmpty
 import org.springframework.util.Assert
 
 /**
+ * 内部全量覆盖
+ */
+internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableName: String): Chain{
+    val sqlTemplate = configFlyweight.sqlTemplate
+    val chain = Chain(tableName)
+    // 2-1.先清空表数据
+    chain.collect(SqlType.TRUNCATE)
+    // 2-2.插入所有数据
+    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE,sqlTemplate.queryTableData(Env.DEV,tableName))
+    return chain
+}
+
+
+/**
  * 内部数据diff实现
  */
-internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean){
+internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean): Chain{
     // 生成sql工具
-    val chain = advancedAction.chain(table.tableName)
-    val sqlGenerator = advancedAction.configFlyweight.getSqlGenerator(table)
+    val chain = Chain(table.tableName)
+    val sqlGenerator = configFlyweight.getSqlGenerator(table)
     // 数据分组
     val devRowMap = convertToRowMapByPrimaryKeys(table,devData,sqlGenerator)
     val testRowMap = convertToRowMapByPrimaryKeys(table,testData,sqlGenerator)
@@ -26,7 +42,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
     val toInsertMap = mutableMapOf<String, Row>()
     val toUpdateList = mutableListOf<Row>()
 
-    val ignoreRuleList = advancedAction.configFlyweight.ruleResolver.getMatchRules(table.tableName,IgnoreRule::class)
+    val ignoreRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName,IgnoreRule::class)
 
 
     // 开始diff
@@ -40,7 +56,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
             }else{
                 // 需要对两条数据进行对比
                 if(isOnlyUpdateDiffValue){
-                    diffRow(devRow,testRow,table,advancedAction.configFlyweight.lowerIgnoreDiffColumns)?.let {
+                    diffRow(devRow,testRow,table,configFlyweight.lowerIgnoreDiffColumns)?.let {
                         toUpdateList.add(it)
                     }
                 }else{
@@ -58,7 +74,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
         !isIgnoreRow(it,ignoreRuleList)
     }.toMutableList()
     // 处理分组数据
-    handleGroupDataOverride(advancedAction.configFlyweight,toInsertMap,toDeleteList,table,devRowMap,chain)
+    handleGroupDataOverride(configFlyweight,toInsertMap,toDeleteList,table,devRowMap,chain)
 
     // 1.delete
     toDeleteList.ifNotEmpty {
@@ -76,7 +92,7 @@ internal fun internalManualDiffDataOverride(advancedAction: AdvancedAction, tabl
     toInsertMap.values.ifNotEmpty {
         chain.collect(SqlType.BATCH_INSERT,it)
     }
-    chain.deal()
+    return chain
 }
 
 

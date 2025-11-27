@@ -1,7 +1,8 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.structure
 
-import com.kit.dbsync.core.config.AdvancedAction
+import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
@@ -10,9 +11,9 @@ import com.kit.dbsync.core.model.TableColumn
 /**
  * 对比表结构差异生成ddl语句
  */
-internal fun internalDiffTableStructure(advancedAction: AdvancedAction,devTable: Table,testTable: Table){
+internal fun internalDiffTableStructure(configFlyweight: ConfigFlyweight,devTable: Table,testTable: Table): Chain{
     //  val sqlGenerator = this.configFlyweight.getSqlGenerator(devTable)
-    val chain = advancedAction.chain(devTable.tableName)
+    val chain = Chain(devTable.tableName)
     // TODO: 1.对比表注释
     //    if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
     //        chain.collect(SqlType.MODIFY_TABLE_COMMENT,devTable.tableComment)
@@ -41,8 +42,7 @@ internal fun internalDiffTableStructure(advancedAction: AdvancedAction,devTable:
         chain.collect(SqlType.DROP_COLUMN, it)
     }
 
-    // 触发事件
-    chain.deal()
+    return chain
 }
 
 /**

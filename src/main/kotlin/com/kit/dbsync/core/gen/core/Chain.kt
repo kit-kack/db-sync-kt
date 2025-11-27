@@ -7,8 +7,8 @@ import com.kit.dbsync.core.utils.LookupKey
 /**
  * 链式收集数据类
  */
-class Chain internal constructor(private val sqlResultOutputHelper: SqlResultOutputHelper, private val lowercaseTableName: String){
-    private val toDealDataList = mutableListOf<Pair<SqlType<*>, Any?>>()
+class Chain(val tableName: String){
+    val toDealDataList = mutableListOf<Pair<SqlType<*>, Any?>>()
 
     /**
      * 有参数的收集数据
@@ -33,7 +33,7 @@ class Chain internal constructor(private val sqlResultOutputHelper: SqlResultOut
     }
 
 
-    fun deal(){
-        this.sqlResultOutputHelper.deal(lowercaseTableName,toDealDataList)
+    companion object{
+        val EMPTY_CHAIN = Chain("")
     }
 }

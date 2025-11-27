@@ -1,5 +1,4 @@
 import com.kit.kitool.web.resource.embed.WebResourceEmbedExtension
-import org.gradle.kotlin.dsl.configure
 
 buildscript {
     dependencies {
@@ -35,6 +34,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
+    testImplementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")

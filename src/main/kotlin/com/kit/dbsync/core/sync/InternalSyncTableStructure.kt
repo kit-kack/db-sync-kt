@@ -1,14 +1,11 @@
 // Created by kitkack on 2025/7/8.
 package com.kit.dbsync.core.sync
 
-import com.kit.dbsync.core.config.AdvancedAction
+import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.triggerEvent
-import com.kit.dbsync.core.gen.data.diffDataOverride
-import com.kit.dbsync.core.gen.data.fullDataOverride
-import com.kit.dbsync.core.gen.structure.diffTableStructure
 import com.kit.dbsync.core.utils.asTrue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentSkipListSet
@@ -41,7 +38,7 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
             checkInterrupt()
-            advancedAction.diffTableStructure(tableName)
+            advancedAction.output(advancedAction.diffTableStructure(tableName))
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
             checkInterrupt()
@@ -60,12 +57,13 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
                 isFullTableDataSync
             }
             checkInterrupt()
-            if (finalFullTableDataSync) {
-                advancedAction.fullDataOverride(tableName)
-            } else {
-                advancedAction.diffDataOverride(tableName, isOnlyUpdateDiffValue)
-            }
-            checkInterrupt()
+            advancedAction.output(
+                if (finalFullTableDataSync) {
+                    advancedAction.fullDataOverride(tableName)
+                } else {
+                    advancedAction.diffDataOverride(tableName, isOnlyUpdateDiffValue)
+                }
+            )
             checkInterrupt()
             configFlyweight.triggerEvent(SyncEvent.ofDataEnd(tableName,residueDataCount.incrementAndGet(),totalDataCount))
             checkInterrupt()
