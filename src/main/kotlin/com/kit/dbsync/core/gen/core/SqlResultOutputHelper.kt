@@ -12,6 +12,7 @@ import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.StatementType
+import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
 import org.jgrapht.Graph
@@ -33,6 +34,7 @@ private data class TableNodeStatus(
 internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
 
     private val ruleResolver = configFlyweight.ruleResolver
+    private val callbackMap = mutableMapOf<String, SqlBuilderCallback>()
     /**
      * 节点状态map
      */
@@ -54,7 +56,12 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     /**
      * 处理输出SQL语句，若存在过滤场景需暂存后置处理
      */
-    internal fun deal(lowercaseTableName: String, dataList: MutableList<Pair<SqlType<*>, Any?>>) {
+    internal fun deal(lowercaseTableName: String, dataList: MutableList<Pair<SqlType<*>, Any?>>, callback: SqlBuilderCallback?) {
+        if(callback == null){
+            callbackMap.remove(lowercaseTableName)
+        }else{
+            callbackMap[lowercaseTableName] = callback
+        }
         // 过滤处理，仅处理DML中Collection<Row>类型的数据
         val sqlGenerator = configFlyweight.getSqlGenerator(lowercaseTableName)
         val sqlResultList = mutableListOf<SqlResult>()
@@ -62,7 +69,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         var toDealDataList = dataList.filter { (sqlType, data) ->
             val toDeal = sqlType.statementType === StatementType.DML && data is Collection<*>
             if(!toDeal){
-                sqlGenerator.unsafeGenSql(sqlType, data)
+                sqlGenerator.unsafeGenSql(sqlType, data, callback)
                     .ifPresent(sqlResultList::add)
             }
             toDeal
@@ -93,7 +100,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         if(directDeal){
             // 直接处理
             toDealDataList.forEach { (sqlType, data) ->
-                sqlGenerator.unsafeGenSql(sqlType, data)
+                sqlGenerator.unsafeGenSql(sqlType, data,callback)
                     .ifPresent(sqlResultList::add)
             }
         }
@@ -130,22 +137,22 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         val sqlStorage = configFlyweight.sqlStorageDeque.first()
         lowerTableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == true
-        }.forEach { (tableName, tableNodeStatus) ->
+        }.forEach { (lowercaseTableName, tableNodeStatus) ->
             if(!tableNodeStatus.toDealDataList.isNullOrEmpty()){
-                val sqlGenerator = configFlyweight.getSqlGenerator(tableName)
+                val sqlGenerator = configFlyweight.getSqlGenerator(lowercaseTableName)
                 var hasDml = false
                 val list = tableNodeStatus.toDealDataList!!.mapNotNull { (sqlType, data) ->
                     if(sqlType.statementType === StatementType.DML){
                         hasDml = true
                     }
-                    sqlGenerator.unsafeGenSql(sqlType, data).orElse(null)
+                    sqlGenerator.unsafeGenSql(sqlType, data, callbackMap[lowercaseTableName]).orElse(null)
                 }
                 if(hasDml && !alreadyOutputFirstRemark){
                     alreadyOutputFirstRemark = true
                     val onceFrontRemark = "\n\n------------------------ 过滤后文本 ------------------------\n\n\n"
                     sqlStorage.writeRaw(onceFrontRemark,statementType = StatementType.DML)
                 }
-                this.writeSqlResult(tableName, list)
+                this.writeSqlResult(lowercaseTableName, list)
             }
         }
     }
@@ -204,8 +211,8 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 
 
     /**
-     * 最终处理过滤场景时，先根据[graph]查找[tableName]依赖的表是否已处理，若未处理则递归处理依赖表
-     * 若依赖表都已处理或无法处理，则直接处理当前[tableName]的数据。
+     * 最终处理过滤场景时，先根据[graph]查找[lowercaseTableName]依赖的表是否已处理，若未处理则递归处理依赖表
+     * 若依赖表都已处理或无法处理，则直接处理当前[lowercaseTableName]的数据。
      *
      * 若当前表数据满足任一条件：
      *  - 存在过滤规则，且匹配
@@ -214,8 +221,8 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 则当前表数据也会被标识为过滤数据，收集起来后续统一处理，
      * 否则则直接生成处理
      */
-    private fun doFinalFilterData(tableName: String,tableNodeStatus: TableNodeStatus,graph: Graph<String, TableLink>,tableNodeStatusMap: Map<String, TableNodeStatus>){
-        val filterRules = ruleResolver.getMatchRules(tableName, FilterRule::class)
+    private fun doFinalFilterData(lowercaseTableName: String,tableNodeStatus: TableNodeStatus,graph: Graph<String, TableLink>,tableNodeStatusMap: Map<String, TableNodeStatus>){
+        val filterRules = ruleResolver.getMatchRules(lowercaseTableName, FilterRule::class)
         // 因为会递归处理，所以这里需要判断是否已处理
         if(tableNodeStatus.filterProcessed != false){
             return
@@ -225,7 +232,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             return
         }
 
-        val outgoingEdges = graph.outgoingEdgesOf(tableName) ?: emptyList()
+        val outgoingEdges = graph.outgoingEdgesOf(lowercaseTableName) ?: emptyList()
 
         val toFilterDataList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
         val toDirectDealList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
@@ -260,9 +267,9 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 
         // 直接输出
         if(toFilterDataList.isNotEmpty()){
-            val sqlGenerator = this.configFlyweight.getSqlGenerator(tableName)
-            this.writeSqlResult(tableName,toDirectDealList.mapNotNull { (sqlType, data) ->
-                sqlGenerator.unsafeGenSql(sqlType,data).orElse(null)
+            val sqlGenerator = this.configFlyweight.getSqlGenerator(lowercaseTableName)
+            this.writeSqlResult(lowercaseTableName,toDirectDealList.mapNotNull { (sqlType, data) ->
+                sqlGenerator.unsafeGenSql(sqlType,data,callbackMap[lowercaseTableName]).orElse(null)
             })
         }
     }

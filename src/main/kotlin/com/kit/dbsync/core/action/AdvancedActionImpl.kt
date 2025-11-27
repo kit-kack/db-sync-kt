@@ -8,6 +8,7 @@ import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
 import com.kit.dbsync.core.gen.data.internalFullDataOverride
 import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
+import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
@@ -27,11 +28,11 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    override fun output(chain: Chain) {
+    override fun output(chain: Chain, callback: SqlBuilderCallback?) {
         if(chain.tableName.isBlank()){
             return
         }
-        sqlResultOutputHelper.deal(chain.tableName.lowercase(),chain.toDealDataList)
+        sqlResultOutputHelper.deal(chain.tableName.lowercase(),chain.toDealDataList,callback)
     }
 
     /**

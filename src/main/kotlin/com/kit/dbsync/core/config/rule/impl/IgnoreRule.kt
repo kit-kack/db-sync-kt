@@ -7,7 +7,7 @@ import com.kit.dbsync.core.config.rule.RuleName
 import org.springframework.expression.spel.standard.SpelExpressionParser
 
 /**
- * 在生成脚本时忽略某列下的变动
+ * 在生成脚本时忽略一行数据
  * ```yml
  * rules:
  *  - ignore: one=123123

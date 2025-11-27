@@ -3,6 +3,7 @@ package com.kit.dbsync.core.action
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
+import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 
@@ -16,7 +17,7 @@ interface AdvancedAction{
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    fun output(chain: Chain)
+    fun output(chain: Chain, callback: SqlBuilderCallback? = null)
 
 
     /**
