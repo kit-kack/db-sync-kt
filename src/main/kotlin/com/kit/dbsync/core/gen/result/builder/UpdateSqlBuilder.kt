@@ -18,11 +18,13 @@ internal class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUp
     override fun build(rowList: Collection<Row>): String {
         val updateSetColumnNames = this.getAllColumnNames().also {
             it.removeAll(updateKeyList)
+            it.addAll(assignColumnOriginSqlContextValueMap.keys)
+            it.addAll(assignColumnOriginSqlContextValueMap.keys)
         }
         return rowList.joinToString("\n"){
             "update ${sqlGenerator.transformedTableName} set " +
-                    this.computeColumnJoin(it,updateSetColumnNames," , ",isOnlyUpdateDiffColumn) +
-                    " where ${computeColumnJoin(it,updateKeyList," and ")};"
+                    this.computeColumnJoin(it,updateSetColumnNames," , ",Position.ASSIGN,isOnlyUpdateDiffColumn) +
+                    " where ${computeColumnJoin(it,updateKeyList," and ",Position.ASSIGN)};"
         }
     }
 }

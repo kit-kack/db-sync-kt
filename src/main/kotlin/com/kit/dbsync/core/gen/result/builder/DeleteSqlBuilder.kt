@@ -15,50 +15,28 @@ internal class DeleteSqlBuilder (sqlGenerator: SqlGenerator,private val deleteKe
 
     override fun build(rowList: Collection<Row>): String {
         val prefix = "delete from ${sqlGenerator.transformedTableName} where"
-        // 如果只有一个删除关联字段，优化为 in (...)
-        if(deleteKeyList.size == 1){
-            val deleteKey = deleteKeyList.first()
-            return "$prefix ${sqlGenerator.transformIfIsKeyword(deleteKey)} in ( ${rowList.joinToString(", ") { this.getColumnValue(it,deleteKey) }} );"
-        }
+        val groupifyItemList = groupify(rowList,deleteKeyList.toList())
 
-        return rowList.joinToString("\n") {
-            "$prefix ${this.computeColumnJoin(it,deleteKeyList, " and ")};"
-        }
-    }
+        return groupifyItemList.joinToString("\n") { groupifyItem ->
+            if(groupifyItem.commonKeys == null){
+                // 没有分组情况下，使用普通的方式
+                groupifyItem.rowList.joinToString("\n") {
+                    "$prefix ${this.computeColumnJoin(it,deleteKeyList, " and ", Position.ASSIGN)};"
+                }
+            }else{
+                val remainKeySet = deleteKeyList.subtract(groupifyItem.commonKeys)
+                val remainKey = remainKeySet.first()
+                val firstRow = groupifyItem.rowList.first()
+                val groupPrefix = this.computeColumnJoin(firstRow, groupifyItem.commonKeys, " and ", Position.ASSIGN)
 
-    private fun groupify(rowList: Collection<Row>){
-        // 如果只有一个删除关联字段
-//        val deleteKeys = deleteKeyList.toList()
-//        val countMap = mutableMapOf<String, List<Row>>()
-//        for(row in rowList){
-//            val key = deleteKeys.map {
-//                it to row.getColumnValue(it)
-//            }.toList()
-//            val keyStr = key.joinToString("_") {
-//                it.first + "=" + it.second
-//            }
-//            countMap.computeIfAbsent(keyStr){
-//                mutableListOf<Row>()
-//            }.add(row)
-//        }
-    }
+                // 最后一个不同字段值使用in (...)方法
+                val lastDifferentValueInSql = groupifyItem.rowList.joinToString(", ") {
+                    this.getColumnValue(it,Position.VALUE,remainKey)
+                }
 
-    /**
-     * 生成删除关联字段组成的分组
-     */
-    private fun generateDeleteKeyGroup(): List<List<String>>{
-        // 生成2个至(key -1 )个组成的字段
-        val deleteKeys = deleteKeyList.toList()
-        val groupifyItemList = mutableListOf<List<String>>()
-        for (i in 2..< deleteKeys.size){ // size: 6   2-5
-            for(j in 0..< (deleteKeys.size - i)){ // 0-4
-                groupifyItemList.add(deleteKeys.subList(j, j + i))
+                "$prefix $groupPrefix and ${sqlGenerator.transformIfIsKeyword(remainKey)} in ( $lastDifferentValueInSql );"
             }
         }
-        return groupifyItemList
     }
-
-
-    class GroupifyItem(val rowList: List<Row>,val commonValue: List<Pair<String, Any?>>, val remainKey: String)
 }
 

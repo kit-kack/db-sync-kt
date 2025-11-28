@@ -4,6 +4,7 @@ package com.kit.dbsync.core.model
 import org.springframework.context.expression.MapAccessor
 import org.springframework.expression.Expression
 import org.springframework.expression.spel.support.StandardEvaluationContext
+import org.springframework.util.Assert
 
 
 /**
@@ -68,5 +69,19 @@ class Row(val tableRef: Table,val sourceRow: Row? = null) : HashMap<String, Any?
      */
     fun computeElResultAsTrue(condition: Expression): Boolean {
         return condition.getValue(this.elContext, Boolean::class.java) == true
+    }
+
+
+
+    /**
+     * 将数据按主键进行分组
+     */
+    internal val mappingKey by lazy {
+        val primaryKeys = tableRef.logicPrimaryKeys.also {
+            Assert.notEmpty(it,"表${tableRef.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
+        }
+        primaryKeys.joinToString(Char.MAX_VALUE + "") {
+            this[it].toString()
+        }
     }
 }

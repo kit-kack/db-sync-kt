@@ -24,7 +24,7 @@ internal class InsertSqlBuilder (sqlGenerator: SqlGenerator,): SqlBuilder(sqlGen
         })  values("
 
         return rowList.joinToString("\n"){
-            "$prefix ${this.computeColumnJoin(it,insertColumnNames,",", ignoredColumnName = true)} );"
+            "$prefix ${this.computeColumnJoin(it,insertColumnNames,",", Position.VALUE)} );"
         }
     }
 

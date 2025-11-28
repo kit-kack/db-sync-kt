@@ -5,14 +5,10 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
 import com.kit.dbsync.core.gen.core.Chain
-import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.getColumnValue
-import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.utils.ifNotEmpty
-import org.springframework.util.Assert
 
 /**
  * 内部全量覆盖
@@ -34,10 +30,9 @@ internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableNam
 internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean): Chain{
     // 生成sql工具
     val chain = Chain(table.tableName)
-    val sqlGenerator = configFlyweight.getSqlGenerator(table)
     // 数据分组
-    val devRowMap = convertToRowMapByPrimaryKeys(table,devData,sqlGenerator)
-    val testRowMap = convertToRowMapByPrimaryKeys(table,testData,sqlGenerator)
+    val devRowMap = convertToRowMapByPrimaryKeys(devData)
+    val testRowMap = convertToRowMapByPrimaryKeys(testData)
 
     val toInsertMap = mutableMapOf<String, Row>()
     val toUpdateList = mutableListOf<Row>()
@@ -99,15 +94,8 @@ internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, ta
 /**
  * 将数据按主键进行分组
  */
-private fun convertToRowMapByPrimaryKeys(table: Table, data: List<Row>, sqlGenerator: SqlGenerator): MutableMap<String, Row> {
-    val primaryKeys = table.logicPrimaryKeys.also {
-        Assert.notEmpty(it,"表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
-    }
-    return data.associateBy { row ->
-        primaryKeys.joinToString(Char.MAX_VALUE + "") {
-            sqlGenerator.getColumnValue(row,it)
-        }
-    }.toMutableMap()
+private fun convertToRowMapByPrimaryKeys(data: List<Row>): MutableMap<String, Row> {
+    return data.associateBy { row -> row.mappingKey }.toMutableMap()
 }
 
 /**

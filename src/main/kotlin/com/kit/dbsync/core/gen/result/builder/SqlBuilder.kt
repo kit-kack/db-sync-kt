@@ -7,16 +7,24 @@ import java.util.*
 import java.util.function.Function
 
 abstract class SqlBuilder(protected val sqlGenerator: SqlGenerator) {
-    private val columnOriginSqlContextValueMap = mutableMapOf<String, String>()
-    private val columnOriginSqlFuncValueMap = mutableMapOf<String, Function<Row, String>>()
+    protected val assignColumnOriginSqlContextValueMap = mutableMapOf<String, String>()
+    protected val assignColumnOriginSqlFuncValueMap = mutableMapOf<String, Function<Row, String>>()
+    protected val valueColumnOriginSqlContextValueMap = mutableMapOf<String, String>()
+    protected val valueColumnOriginSqlFuncValueMap = mutableMapOf<String, Function<Row, String>>()
 
 
-    fun originSql(column: String, originSql: String){
-        this.columnOriginSqlContextValueMap[column.lowercase()] = originSql
+    fun originSql(pos: Position, column: String, originSql: String){
+        when(pos){
+            Position.ASSIGN -> this.assignColumnOriginSqlContextValueMap[column.lowercase()] = originSql
+            Position.VALUE -> this.valueColumnOriginSqlContextValueMap[column.lowercase()] = originSql
+        }
     }
 
-    fun originSql(column: String, originSql: Function<Row, String>){
-        this.columnOriginSqlFuncValueMap[column.lowercase()] = originSql
+    fun originSql(pos: Position, column: String, originSql: Function<Row, String>){
+        when(pos){
+            Position.ASSIGN -> this.assignColumnOriginSqlFuncValueMap[column.lowercase()] = originSql
+            Position.VALUE -> this.valueColumnOriginSqlFuncValueMap[column.lowercase()] = originSql
+        }
     }
 
 
@@ -36,13 +44,21 @@ abstract class SqlBuilder(protected val sqlGenerator: SqlGenerator) {
     /**
      * 获取列值
      */
-    fun getColumnValue(row: Row, columnName: String): String{
+    fun getColumnValue(row: Row,pos: Position, columnName: String): String{
         val lowerCaseColumnName = columnName.lowercase()
-        if(this.columnOriginSqlContextValueMap.containsKey(lowerCaseColumnName)){
-            return this.columnOriginSqlContextValueMap[lowerCaseColumnName] ?: "NULL"
+        val columnOriginSqlContextValueMap = when(pos){
+            Position.ASSIGN -> this.assignColumnOriginSqlContextValueMap
+            Position.VALUE -> this.valueColumnOriginSqlContextValueMap
         }
-        if(this.columnOriginSqlFuncValueMap.containsKey(lowerCaseColumnName)){
-            return this.columnOriginSqlFuncValueMap[lowerCaseColumnName]?.apply(row) ?: "NULL"
+        if(columnOriginSqlContextValueMap.containsKey(lowerCaseColumnName)){
+            return columnOriginSqlContextValueMap[lowerCaseColumnName] ?: "NULL"
+        }
+        val columnOriginSqlFuncValueMap = when(pos){
+            Position.ASSIGN -> this.assignColumnOriginSqlFuncValueMap
+            Position.VALUE -> this.valueColumnOriginSqlFuncValueMap
+        }
+        if(columnOriginSqlFuncValueMap.containsKey(lowerCaseColumnName)){
+            return columnOriginSqlFuncValueMap[lowerCaseColumnName]?.apply(row) ?: "NULL"
         }
         return sqlGenerator.getColumnValue(row,columnName)
     }
@@ -52,12 +68,12 @@ abstract class SqlBuilder(protected val sqlGenerator: SqlGenerator) {
     /**
      * 生成多个column=value,...拼接的字符串
      */
-    fun computeColumnJoin(row: Row,columnList: Collection<String>, joiner : String, isOnlyIncludeExist: Boolean = false,ignoredColumnName: Boolean = false): String {
+    fun computeColumnJoin(row: Row,columnList: Collection<String>, joiner : String, pos: Position,isOnlyIncludeExist: Boolean = false ): String {
         val sb = StringJoiner(joiner)
         columnList.forEach {
             if(!isOnlyIncludeExist || row.containsKey(it) ){
-                this.getColumnValue(row,it).apply {
-                    sb.add(if(ignoredColumnName) this else "${sqlGenerator.transformIfIsKeyword(it)} = $this")
+                this.getColumnValue(row,pos,it).apply {
+                    sb.add(if(pos == Position.VALUE) this else "${sqlGenerator.transformIfIsKeyword(it)} = $this")
                 }
             }
         }
@@ -68,3 +84,8 @@ abstract class SqlBuilder(protected val sqlGenerator: SqlGenerator) {
 
 
 typealias SqlBuilderCallback = (SqlBuilder) -> Unit
+
+enum class Position {
+    VALUE,
+    ASSIGN
+}
