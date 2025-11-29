@@ -19,7 +19,6 @@ fun ConfigFlyweight.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = 
     }
     doAdvancedAction(this,block)
 
-//    this.sqlResultOutputHelper.finalOutputFilter()
     if(!manualClose){
         if(!sqlStorage.isCloseTriggered){
             sqlStorage.close()

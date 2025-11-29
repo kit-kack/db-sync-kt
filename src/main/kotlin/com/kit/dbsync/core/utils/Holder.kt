@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.utils
 
 import com.kit.dbsync.core.config.Env
+import java.util.*
 
 
 /**
@@ -12,7 +13,7 @@ interface LookupKey<P>
 /**
  * 上述的类限制版本
  */
-open class Lookup<BASE,N>(val key: String)
+open class Lookup<BASE,N>(val key: String = UUID.randomUUID().toString())
 
 /**
  * 搭配[Lookup]使用的属性管理类
@@ -21,7 +22,7 @@ class AttrHolder<BASE>{
     val attrs = mutableMapOf<String, Any?>()
 
     @Suppress("UNCHECKED_CAST")
-    fun <N> get(key: Lookup<BASE,N>): N?{
+    operator fun <N> get(key: Lookup<BASE,N>): N?{
         return attrs[key.key] as N?
     }
 
@@ -31,7 +32,7 @@ class AttrHolder<BASE>{
     }
 
 
-    fun <N> set(key: Lookup<BASE,N>, value: N){
+    operator fun <N> set(key: Lookup<BASE,N>, value: N){
         attrs[key.key] = value
     }
 }

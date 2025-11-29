@@ -5,7 +5,7 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.getSqlGenerator
-import com.kit.dbsync.core.model.Row
+import com.kit.dbsync.core.model.TableRow
 import java.sql.Date
 import java.util.*
 import kotlin.random.Random
@@ -51,7 +51,7 @@ class TableOperate(private val run: RunUseTable) {
         group.forEach {
             val table = sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
             val tableDataList = it.value.map { t->
-                Row(table).apply{
+                TableRow(table).apply{
                     putAll(t.columns)
                 }
             }

@@ -92,7 +92,10 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
      */
     override fun writeRaw(content: String, scene: String? , statementType: StatementType?) {
         val writer = computedWriter(this.computedFinalScene(scene,statementType))
-        writer.append(content)
+        // 保证并发写入安全
+        synchronized(writer){
+            writer.append(content)
+        }
     }
 
 

@@ -14,11 +14,11 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.StatementType
 import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.result.getSqlGenerator
-import com.kit.dbsync.core.model.Row
+import com.kit.dbsync.core.model.TableRow
 import org.jgrapht.Graph
 
 
-private typealias TableRowSqlGenList = MutableList<Pair<SqlType<*>, Collection<Row>>>
+private typealias TableRowSqlGenList = MutableList<Pair<SqlType<*>, Collection<TableRow>>>
 
 /**
  * 表节点处理状态
@@ -28,8 +28,8 @@ private data class TableNodeStatus(
      * null -> 不支持处理 false-> 支持但未处理 true-> 已处理
      */
     var filterProcessed: Boolean? = null,
-    var filterChangeList: List<Row> = mutableListOf(),
-    var toDealDataList: List<Pair<SqlType<*>, Collection<Row>>>? = null,
+    var filterChangeList: List<TableRow> = mutableListOf(),
+    var toDealDataList: List<Pair<SqlType<*>, Collection<TableRow>>>? = null,
 )
 internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
 
@@ -181,8 +181,8 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         }else{
             emptyList<TableLink>()
         }
-        val toFilterDataList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
-        val toDirectDealList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
+        val toFilterDataList = mutableListOf<Pair<SqlType<*>, Collection<TableRow>>>()
+        val toDirectDealList = mutableListOf<Pair<SqlType<*>, Collection<TableRow>>>()
 
         dataList.forEach { (sqlType, data) ->
             val (toFilter, toDeal) = data.partition { row ->
@@ -234,8 +234,8 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 
         val outgoingEdges = graph.outgoingEdgesOf(lowercaseTableName) ?: emptyList()
 
-        val toFilterDataList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
-        val toDirectDealList = mutableListOf<Pair<SqlType<*>, Collection<Row>>>()
+        val toFilterDataList = mutableListOf<Pair<SqlType<*>, Collection<TableRow>>>()
+        val toDirectDealList = mutableListOf<Pair<SqlType<*>, Collection<TableRow>>>()
 
         tableNodeStatus.toDealDataList!!.forEach { (sqlType, data) ->
             val (toFilter, toDeal) = data.partition { row ->
@@ -301,7 +301,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 /**
  * 判断当前行数据关联值 是否出现在 依赖表的 过滤数据中
  */
-private fun isRowMatchChange(row: Row,tableLink: TableLink,targetTableNodeStatus: TableNodeStatus?): Boolean{
+private fun isRowMatchChange(tableRow: TableRow, tableLink: TableLink, targetTableNodeStatus: TableNodeStatus?): Boolean{
     val targetToDealTableList = targetTableNodeStatus?.toDealDataList
     if(targetToDealTableList.isNullOrEmpty()){
         return false
@@ -316,12 +316,12 @@ private fun isRowMatchChange(row: Row,tableLink: TableLink,targetTableNodeStatus
             if(!hasRelationTargetTable){
                 hasRelationTargetTable = relaColumn
             }
-            val rowValue = row[column]?.toString()
+            val rowValue = tableRow[column]?.toString()
             if(relaColumn){
                 // 去依赖表的过滤数据中寻找对应关联字段的值是否匹配
                 targetToDealTableList.any { (_,targetRows)->
                     targetRows.any { targetRow ->
-                        (targetRow.sourceRow?: targetRow)[rela.lowerLinkColumn]?.toString() == rowValue
+                        (targetRow.sourceTableRow?: targetRow)[rela.lowerLinkColumn]?.toString() == rowValue
                     }
                 }
             }else{

@@ -6,8 +6,8 @@ import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.ifNotEmpty
 import java.util.function.Consumer
 
@@ -24,10 +24,10 @@ typealias ColumnGroupElementMap = Map<String, TableGroupElSpec>  // column -> (i
  */
 internal fun handleGroupDataOverride(
     configFlyweight: ConfigFlyweight,
-    toInsertMap: MutableMap<String, Row>,
-    toDeleteList: MutableList<Row>,
+    toInsertMap: MutableMap<String, TableRow>,
+    toDeleteList: MutableList<TableRow>,
     devTable: Table,
-    devRowMap: Map<String, Row>,
+    devTableRowMap: Map<String, TableRow>,
     chain: Chain
 ){
     if(toInsertMap.isEmpty() && toDeleteList.isEmpty()){
@@ -44,7 +44,7 @@ internal fun handleGroupDataOverride(
     rules.forEach { rule ->
         val entries = rule.value.entries.toList()
 
-        val doFillGroupData = Consumer<Row> { item ->
+        val doFillGroupData = Consumer<TableRow> { item ->
             val groupElements = mutableListOf<Pair<String,Any?>>()
             entries.forEach { (lowerColumn, spec) ->
                 if(spec.isValue){
@@ -69,9 +69,9 @@ internal fun handleGroupDataOverride(
     }
 
     val changedDataGroupList = changedDataGroup.values
-    val toInsertInGroupMap = mutableMapOf<String, Row>()
+    val toInsertInGroupMap = mutableMapOf<String, TableRow>()
     // 遍历处理,将对应组的数据添加到toInsertMap中
-    devRowMap.forEach { (lookupKey, devRow) ->
+    devTableRowMap.forEach { (lookupKey, devRow) ->
         // 判断是否属于某个组
         val isInGroup = changedDataGroupList.any {
             isInGroup(devRow, it)
@@ -91,8 +91,8 @@ internal fun handleGroupDataOverride(
     }
 
     // 将changedDataGroupList转换为List<Row>
-    val groupDeleteRowList = changedDataGroupList.map {
-        Row(devTable).apply {
+    val groupDeleteTableRowList = changedDataGroupList.map {
+        TableRow(devTable).apply {
             putAll(it)
         }
     }.groupBy {
@@ -100,7 +100,7 @@ internal fun handleGroupDataOverride(
     }
 
     // 生成删除分组数据
-    groupDeleteRowList.values.map {
+    groupDeleteTableRowList.values.map {
         chain.collect(SqlType.BATCH_DELETE_GROUP,it)
     }
     // 生成组内insert语句
@@ -109,9 +109,9 @@ internal fun handleGroupDataOverride(
     }
 }
 
-private fun isInGroup(row: Row, groupElements: List<Pair<String,Any?>>): Boolean{
+private fun isInGroup(tableRow: TableRow, groupElements: List<Pair<String,Any?>>): Boolean{
     groupElements.forEach { (column, value) ->
-        if(row[column] != value){
+        if(tableRow[column] != value){
             return false
         }
     }

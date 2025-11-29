@@ -6,8 +6,8 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.ifNotEmpty
 
 /**
@@ -27,15 +27,15 @@ internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableNam
 /**
  * 内部数据diff实现
  */
-internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean): Chain{
+internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<TableRow>, testData: List<TableRow>, isOnlyUpdateDiffValue: Boolean): Chain{
     // 生成sql工具
     val chain = Chain(table.tableName)
     // 数据分组
     val devRowMap = convertToRowMapByPrimaryKeys(devData)
     val testRowMap = convertToRowMapByPrimaryKeys(testData)
 
-    val toInsertMap = mutableMapOf<String, Row>()
-    val toUpdateList = mutableListOf<Row>()
+    val toInsertMap = mutableMapOf<String, TableRow>()
+    val toUpdateList = mutableListOf<TableRow>()
 
     val ignoreRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName,IgnoreRule::class)
 
@@ -94,19 +94,19 @@ internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, ta
 /**
  * 将数据按主键进行分组
  */
-private fun convertToRowMapByPrimaryKeys(data: List<Row>): MutableMap<String, Row> {
+private fun convertToRowMapByPrimaryKeys(data: List<TableRow>): MutableMap<String, TableRow> {
     return data.associateBy { row -> row.mappingKey }.toMutableMap()
 }
 
 /**
  * 是否忽略行
  */
-private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
+private fun isIgnoreRow(tableRow: TableRow, ignoreRuleList: List<IgnoreRule>): Boolean{
     if(ignoreRuleList.isEmpty()){
         return false
     }
     ignoreRuleList.forEach {
-        if(row.computeElResultAsTrue(it.condition)){
+        if(tableRow.computeElResultAsTrue(it.condition)){
             return true
         }
     }
@@ -116,19 +116,19 @@ private fun isIgnoreRow(row: Row,ignoreRuleList: List<IgnoreRule>): Boolean{
 /**
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
-private fun diffRow(devRow: Row, testRow: Row,devTable: Table,lowerIgnoreDiffColumns: Collection<String>): Row?{
-    val row = Row(devTable,devRow)
-    devRow.forEach { (column,devValue) ->
-        val testValue = testRow.getValue(column)
+private fun diffRow(devTableRow: TableRow, testTableRow: TableRow, devTable: Table, lowerIgnoreDiffColumns: Collection<String>): TableRow?{
+    val tableRow = TableRow(devTable,devTableRow)
+    devTableRow.forEach { (column,devValue) ->
+        val testValue = testTableRow.getValue(column)
         if(devValue != testValue){
-            row[column] = devValue
+            tableRow[column] = devValue
         }
     }
-    if(row.isEmpty()){
+    if(tableRow.isEmpty()){
         return null
     }
     // 如果全是一些不需要重点更新字段（例如更新时间），可以跳过
-    val isAllCanBeIgnoredColumns = row.keys.all {
+    val isAllCanBeIgnoredColumns = tableRow.keys.all {
         // 行数据的字段都是返回小写，所以下面不用转小写
         lowerIgnoreDiffColumns.contains(it)
     }
@@ -139,7 +139,7 @@ private fun diffRow(devRow: Row, testRow: Row,devTable: Table,lowerIgnoreDiffCol
     // 补充主键数据
     devTable.logicPrimaryKeys.forEach {
         val lowerKey = it.lowercase()
-        row[lowerKey] = devRow.getValue(lowerKey)
+        tableRow[lowerKey] = devTableRow.getValue(lowerKey)
     }
-    return row
+    return tableRow
 }

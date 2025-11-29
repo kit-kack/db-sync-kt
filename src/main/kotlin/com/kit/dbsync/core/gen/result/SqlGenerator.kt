@@ -7,9 +7,9 @@ import com.kit.dbsync.core.gen.result.builder.InsertSqlBuilder
 import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.result.builder.UpdateSqlBuilder
 import com.kit.dbsync.core.model.DatasourceHolder
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.asTrue
 import org.springframework.util.PropertyPlaceholderHelper
 import java.util.*
@@ -60,28 +60,25 @@ class SqlGenerator(
         if(sqlType.statementType != StatementType.DML || params !is Collection<*>){
             return null
         }
-        val rowList = params as Collection<Row>
-        if(rowList.isEmpty()){
+        val tableRowList = params as Collection<TableRow>
+        if(tableRowList.isEmpty()){
             return Optional.empty<SqlResult>()
         }
 
         val sqlBuilder =  when(sqlType){
-            SqlType.BATCH_INSERT,SqlType.BATCH_INSERT_WITHOUT_DELETE  -> InsertSqlBuilder(this)
-            SqlType.BATCH_DELETE -> DeleteSqlBuilder(this,table.logicPrimaryKeys)
-            SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(this,rowList.first().keys)
-            SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(this,false)
-            SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(this,true)
+            SqlType.BATCH_INSERT,SqlType.BATCH_INSERT_WITHOUT_DELETE  -> InsertSqlBuilder(this,tableRowList).also {
+                if(sqlType == SqlType.BATCH_INSERT){
+                    it.prefixBuilder = DeleteSqlBuilder(this,table.logicPrimaryKeys,tableRowList)
+                }
+            }
+            SqlType.BATCH_DELETE -> DeleteSqlBuilder(this,table.logicPrimaryKeys,tableRowList)
+            SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(this,tableRowList.first().keys,tableRowList)
+            SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(this,false,tableRowList)
+            SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(this,true,tableRowList)
             else -> return null
         }
         callback?.invoke(sqlBuilder)
-        if(sqlType == SqlType.BATCH_INSERT){
-            val deleteSqlBuilder = DeleteSqlBuilder(this,table.logicPrimaryKeys)
-            callback?.invoke(deleteSqlBuilder)
-            return Optional.of(
-                SqlResult(sqlType, deleteSqlBuilder.build(rowList) + "\n" + sqlBuilder.build(rowList))
-            )
-        }
-        return Optional.of(SqlResult(sqlType,sqlBuilder.build(rowList)))
+        return Optional.of(SqlResult(sqlType,sqlBuilder.allBuild()))
     }
 }
 
@@ -105,12 +102,12 @@ private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Optional
 /**
  * 获取列值
  */
-internal fun SqlGenerator.getColumnValue(row: Row,columnName: String): String{
+internal fun SqlGenerator.getColumnValue(row: Map<String,Any?>,columnName: String): String{
     val value = row[columnName] ?: return "NULL"
     if(value is Number){
         return value.toString()
     }
-    val columnType = row.tableRef.columnTypeLookupMap[columnName]!!
+    val columnType = table.columnTypeLookupMap[columnName]!!
     // 单引号转义
     return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType)
 }

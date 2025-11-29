@@ -4,8 +4,8 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
 import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
 
 interface AdvancedAction{
     val configFlyweight: ConfigFlyweight
@@ -34,13 +34,13 @@ interface AdvancedAction{
     /**
      * 根据提供的数据，手动进行差异数据覆盖
      */
-    fun manualDiffDataOverride(table: Table, devData: List<Row>): Chain
+    fun manualDiffDataOverride(table: Table, devData: List<TableRow>): Chain
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
      * @param isOnlyUpdateDiffValue 是否只更新差异值
      */
-    fun manualDiffDataOverride(table: Table, devData: List<Row>, testData: List<Row>, isOnlyUpdateDiffValue: Boolean): Chain
+    fun manualDiffDataOverride(table: Table, devData: List<TableRow>, testData: List<TableRow>, isOnlyUpdateDiffValue: Boolean): Chain
 
     /**
      * 查询表结构，差异生成ddl语句

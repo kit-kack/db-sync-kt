@@ -5,8 +5,8 @@ package com.kit.dbsync.core.config
 
 
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
@@ -39,11 +39,11 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     /**
      * 查询sql,其中表名需要以[[...]]包裹
      */
-    fun querySqlWithTable(env: Env,table: String, @Language("sql")  sql: String): List<Row>  {
+    fun querySqlWithTable(env: Env,table: String, @Language("sql")  sql: String): List<TableRow>  {
         val list = this.querySql(env, sql)
         val table = this.viewTable(Env.DEV, table)!!
         return list.map {
-            Row(table).apply {
+            TableRow(table).apply {
                 putAll(it)
             }
         }
@@ -53,7 +53,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     /**
      * 查询表数据
      */
-    fun queryTableData(env: Env, tableName: String): List<Row>  {
+    fun queryTableData(env: Env, tableName: String): List<TableRow>  {
         return this.querySqlWithTable(env, tableName, "select * from [[$tableName]]")
     }
 

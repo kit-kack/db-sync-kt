@@ -34,7 +34,7 @@ fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem>{
 
 }
 
-private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>,items: Collection<Row>){
+private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>, items: Collection<Row>){
     val iterator = groupifyMap.iterator()
     while (iterator.hasNext()){
         val entry = iterator.next()
@@ -46,7 +46,7 @@ private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>
     }
 }
 
-private fun findMaxCountGroupItem(groupifyMap: MutableMap<String, MutableSet<Row>>,groupifyKeyMap: Map<String, List<String>>,groupList: MutableList<GroupifyItem>){
+private fun findMaxCountGroupItem(groupifyMap: MutableMap<String, MutableSet<Row>>, groupifyKeyMap: Map<String, List<String>>, groupList: MutableList<GroupifyItem>){
     if(groupifyMap.isEmpty()){
         return
     }
@@ -61,7 +61,7 @@ private fun findMaxCountGroupItem(groupifyMap: MutableMap<String, MutableSet<Row
         it.addAll(maxCountEntry.value)
     },commonKeys)
     groupList.add(newGroupifyItem)
-    traverseRemoveItems(groupifyMap, newGroupifyItem.rowList)
+    traverseRemoveItems(groupifyMap, newGroupifyItem.tableRowList)
     // 继续递归
     findMaxCountGroupItem(groupifyMap,groupifyKeyMap,groupList)
 }
@@ -88,4 +88,4 @@ fun <T> combinationsDP(list: List<T>, k: Int): List<List<T>> {
     return dp[list.size][k]
 }
 
-class GroupifyItem(val rowList: Collection<Row>, val commonKeys: List<String>?)
+class GroupifyItem(val tableRowList: Collection<Row>, val commonKeys: List<String>?)

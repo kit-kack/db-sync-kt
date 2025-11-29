@@ -10,8 +10,8 @@ import com.kit.dbsync.core.gen.data.internalFullDataOverride
 import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
 import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
-import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
 
 internal class AdvancedActionImpl internal constructor(
     instance: ConfigFlyweight,
@@ -67,7 +67,7 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: List<Row>
+        devData: List<TableRow>
     ): Chain {
         return this.manualDiffDataOverride(table,convertDataRowFieldToLower(devData),emptyList(),false)
     }
@@ -78,8 +78,8 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: List<Row>,
-        testData: List<Row>,
+        devData: List<TableRow>,
+        testData: List<TableRow>,
         isOnlyUpdateDiffValue: Boolean
     ): Chain {
         return internalManualDiffDataOverride(this.configFlyweight,table,
@@ -118,12 +118,12 @@ internal class AdvancedActionImpl internal constructor(
 /**
  * 将行数据的字段名转小写返回
  */
-private fun convertDataRowFieldToLower(data: List<Row>): List<Row> {
+private fun convertDataRowFieldToLower(data: List<TableRow>): List<TableRow> {
     return data.map {
-        val row = Row(it.tableRef)
+        val tableRow = TableRow(it.tableRef)
         it.forEach { (key, value) ->
-            row[key.lowercase()] = value
+            tableRow[key.lowercase()] = value
         }
-        row
+        tableRow
     }
 }
