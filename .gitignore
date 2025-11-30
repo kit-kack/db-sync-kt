@@ -39,3 +39,6 @@ build/
 
 /sql/
 application-local.yml
+pnpm-lock.yaml
+node_modules/
+/h2/
