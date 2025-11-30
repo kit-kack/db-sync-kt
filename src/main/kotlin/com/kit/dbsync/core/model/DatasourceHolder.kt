@@ -84,23 +84,16 @@ class DatasourceHolder(
         // 从配置中获取主键
         val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(table.tableName, PrimaryKeysRule::class)
         if(rule != null){
-            if(rule.all){
-                // 添加所有字段
-                table.columnList.forEach { col ->
-                    table.logicPrimaryKeys.add(col.columnName)
-                }
-            }else{
-                if(rule.lowercaseKeys.isNullOrEmpty()){
-                    return
-                }
-                // 这里使用库中字段的原始大小写格式
-                val originKeys = rule.lowercaseKeys.map { lowerKey ->
-                    table.columnList.find {
-                        it.columnName.lowercase() == lowerKey
-                    }!!.columnName
-                }
-                table.logicPrimaryKeys.addAll(originKeys)
+            if(rule.lowercaseKeys.isEmpty()){
+                return
             }
+            // 这里使用库中字段的原始大小写格式
+            val originKeys = rule.lowercaseKeys.map { lowerKey ->
+                table.columnList.find {
+                    it.columnName.lowercase() == lowerKey
+                }!!.columnName
+            }
+            table.logicPrimaryKeys.addAll(originKeys)
             return
         }
         // 无规则情况下默认取真实主键

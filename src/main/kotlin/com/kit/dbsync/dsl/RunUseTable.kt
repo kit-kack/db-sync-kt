@@ -56,7 +56,9 @@ class TableOperate(private val run: RunUseTable) {
                 }
             }
             val generator = sqlTemplate.configFlyweight.getSqlGenerator(table)
-            println(generator.unsafeGenSql(SqlType.BATCH_INSERT,tableDataList,null).get().sql)
+            generator.unsafeGenSql(SqlType.BATCH_INSERT,tableDataList,null).ifValid {
+                println(it.sql)
+            }
         }
         println()
     }

@@ -13,17 +13,28 @@ export const docList: RuleDoc[] = [
         alias: ['keys', 'primaryKeys'],
         code: `\
 rules:
-    - keys: id,name # 表示id和name字段为表主键
-    - keys: <ALL>   # 表示所有字段都为表主键
+    - keys: id,name   # 表示id和name字段为表主键
+    - keys: <ALL>     # 表示所有字段都为表主键
+    - keys: !id,!name # 表示除了id和name之外所有的键作为表主键
+`,
+    },
+    {
+        name: 'PassRule',
+        description: '若差异变动数据满足忽略条件，后续将不会生成出现在脚本中',
+        alias: ['pass'],
+        code: `\
+rules:
+ - pass: one == 123123   # 使用SpEl表达式
 `,
     },
     {
         name: 'IgnoreRule',
-        description: '若差异变动数据满足忽略条件，后续将不会生成出现在脚本中',
+        description:
+            '对比数据时忽略比较一些字段，后续相关字段可能不生成在脚本中(update-statement: diff情况下不会生成在update语句中)。 <br />另外该规则继承全局的diff-ignore-columns属性',
         alias: ['ignore'],
         code: `\
 rules:
- - ignore: one == 123123   # 使用SpEl表达式
+ - ignore: one,two   # 忽略one和two字段, 语法规则参考PrimaryKeysRule
 `,
     },
     {
@@ -42,7 +53,7 @@ rules:
         alias: ['group', 'groupBy'],
         code: `\
 rules:
-  - group: id,name #指定id 和 name 分组
+  - group: id,name #指定id 和 name 分组,语法规则参考PrimaryKeysRule
 `,
     },
     {

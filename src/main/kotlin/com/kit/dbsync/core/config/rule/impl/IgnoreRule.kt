@@ -4,26 +4,25 @@ import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.config.rule.RuleName
-import org.springframework.expression.spel.standard.SpelExpressionParser
+import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
 
 /**
- * 在生成脚本时忽略一行数据
+ * 在对比字段时忽略某些字段的差异，生成阶段仍会正常输出
  * ```yml
  * rules:
- *  - ignore: one=123123
+ *  - ignore: id,version
  * ```
  */
 @RuleName(["ignore"])
-class IgnoreRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
-
-    val condition = SpelExpressionParser().parseExpression(expr)
+class IgnoreRule(lowerMountedTableName: String,val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
 
     companion object : RuleHelper<IgnoreRule>(IgnoreRule::class){
         /**
          * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
         override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
-            context.registerRule(IgnoreRule(lowerMountedTableName,param))
+            val viewDevTable = context.sqlTemplate.viewDevTable(lowerMountedTableName)
+            context.registerRule( IgnoreRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param,viewDevTable)))
         }
     }
 }

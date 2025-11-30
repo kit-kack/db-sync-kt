@@ -24,13 +24,27 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
     }
     internal val logicPrimaryKeys = mutableSetOf<String>()
 
-    private val lowerColumnNameLookupSet: Set<String> by lazy {
-        this.columnList.map { it.columnName.lowercase() }.toSet()
+    internal val lowerColumnNameLookupMap: Map<String, String> by lazy {
+        this.columnList.associate {
+            it.columnName.lowercase() to it.columnName
+        }
     }
 
     fun assertColumnExist(columnName: String) {
-        check(this.lowerColumnNameLookupSet.contains(columnName.lowercase())){
+        check(this.lowerColumnNameLookupMap.containsKey(columnName.lowercase())){
             "表${this.tableName}中不存在字段${columnName}"
         }
+    }
+
+
+    fun getOriginColumnName(lowerColumnName: String): String{
+        return this.lowerColumnNameLookupMap[lowerColumnName]!!
+    }
+
+
+    fun getOriginColumnNameList(columnNameList: Collection<String>): Collection<String>{
+        return columnNameList.map {
+            this.getOriginColumnName(it)
+        }.toSet()
     }
 }

@@ -39,7 +39,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 节点状态map
      */
     private val lowerTableNodeStatusMap : Map<String, TableNodeStatus> by lazy {
-        val supportFilterTableSet = ruleResolver.context.attrs.get(RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET)
+        val supportFilterTableSet = ruleResolver.context.attrs[RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET]
         if(supportFilterTableSet.isNullOrEmpty()){
             emptyMap()
         }else{
@@ -70,7 +70,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             val toDeal = sqlType.statementType === StatementType.DML && data is Collection<*>
             if(!toDeal){
                 sqlGenerator.unsafeGenSql(sqlType, data, callback)
-                    .ifPresent(sqlResultList::add)
+                    .ifValid(sqlResultList::add)
             }
             toDeal
         } as TableRowSqlGenList
@@ -101,7 +101,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             // 直接处理
             toDealDataList.forEach { (sqlType, data) ->
                 sqlGenerator.unsafeGenSql(sqlType, data,callback)
-                    .ifPresent(sqlResultList::add)
+                    .ifValid(sqlResultList::add)
             }
         }
         if(sqlResultList.isNotEmpty()){
@@ -124,7 +124,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 最终输出过滤场景下的数据
      */
     internal fun finalOutputFilter(){
-        val graph = ruleResolver.context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH) ?: return
+        val graph = ruleResolver.context.attrs[RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH] ?: return
 
         lowerTableNodeStatusMap.entries.filter {
                 it.value.filterProcessed == false
@@ -175,7 +175,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         val filterRules = ruleResolver.getMatchRules(lowercaseTableName, FilterRule::class)
 
         // 获取所有的入度边
-        val dependGraph = ruleResolver.context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH)
+        val dependGraph = ruleResolver.context.attrs[RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH]
         val outgoingEdges = if(dependGraph?.containsVertex(lowercaseTableName) == true){
             dependGraph.outgoingEdgesOf(lowercaseTableName) ?: emptyList()
         }else{
@@ -279,7 +279,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
      * 确保依赖的表已处理
      */
     private fun RuleContext.ensureDependTableIsProcessed(lowercaseTableName: String): Boolean?{
-        val dependencyGraph = this.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH) ?: return null
+        val dependencyGraph = this.attrs[RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH] ?: return null
         if(!dependencyGraph.containsVertex(lowercaseTableName)){
             return null
         }

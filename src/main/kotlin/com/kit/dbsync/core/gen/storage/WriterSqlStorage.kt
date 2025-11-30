@@ -127,10 +127,10 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
      * 默认的写入表备注信息
      */
     internal open fun doWriteTableCommentInfo(writer: Writer,tableName: String){
-        writer.append("-- ").append(tableName).appendLine()
+        writer.append("-- ").append(tableName)
         val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
         if(tableRef != null && !tableRef.tableComment.isNullOrBlank()){
-            writer.append("-- ").append(tableRef.tableComment)
+            writer.append(": ").append(tableRef.tableComment)
         }
         writer.appendLine()
     }

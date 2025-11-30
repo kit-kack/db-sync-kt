@@ -1,51 +1,81 @@
 package com.kit.dbsync.core.gen.result.builder
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.able.OriginSql
 import com.kit.dbsync.core.gen.result.getColumnValue
+import com.kit.dbsync.core.gen.result.support.GroupifyItem
+import com.kit.dbsync.core.gen.result.support.OriginSql
+import com.kit.dbsync.core.gen.result.support.OriginSqlSupplier
+import com.kit.dbsync.core.gen.result.support.ValueSupplier
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.RowImpl
 import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.utils.None
+import com.kit.dbsync.core.utils.Option
+import com.kit.dbsync.core.utils.Some
 import java.util.*
-import java.util.function.Function
 
 
-
-
+/**
+ * SqlBuilder修改回调
+ */
 typealias SqlBuilderCallback = (SqlBuilder) -> Unit
 
+/**
+ * SQL语句位置
+ */
 enum class Position {
+    /**
+     * 值
+     */
     VALUE,
+
+    /**
+     * set赋值
+     */
     SET_ASSIGN,
-    WHERE_ASSIGN
+
+    /**
+     * where条件
+     */
+    WHERE_CONDITION
 }
 
-
-
-
+/**
+ * 表数据转换为取数源的回调
+ */
 internal typealias MappingToPosRow = (TableRow, Position) -> Row
 
 
-
+/**
+ * 基本的SQL语句构建器
+ */
 abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
-    protected val columnOriginValueMap = mutableMapOf<String, MutableMap<Position, String>>()
-    protected val columnOriginFuncMap = mutableMapOf<String, MutableMap<Position,Function<TableRow, String>>>()
+    protected val lowerColumnContextMap = mutableMapOf<String, MutableMap<Position, Any?>>()
     var prefixBuilder: SqlBuilder? = null
     var suffixBuilder: SqlBuilder? = null
     var delegatedBuilder: SqlBuilder? = null
     var mapToPosRow: MappingToPosRow? = null
 
-
-    fun originSql(pos: Position, column: String, originSql: String){
-        this.columnOriginValueMap.computeIfAbsent(column.lowercase()){
+    fun supplyValue(pos: Position, column: String, value: Any?){
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
             mutableMapOf()
-        }[pos] = originSql
+        }[pos] = value
+    }
+    fun supplyValue(pos: Position, column: String, valueSupplier: ValueSupplier){
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+            mutableMapOf()
+        }[pos] = valueSupplier
+    }
+    fun supplySql(pos: Position, column: String, originSql: String){
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+            mutableMapOf()
+        }[pos] = OriginSql(originSql)
     }
 
-    fun originSql(pos: Position, column: String, originSql: Function<TableRow, String>){
-        this.columnOriginFuncMap.computeIfAbsent(column.lowercase()){
+    fun supplySql(pos: Position, column: String, originSqlSupplier: OriginSqlSupplier){
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
             mutableMapOf()
-        }[pos] = originSql
+        }[pos] = originSqlSupplier
     }
 
 
@@ -64,18 +94,16 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 获取所有列名
      */
-    fun getAllColumnNames(): MutableSet<String> {
-        return sqlGenerator.table.columnList.map {
-            it.columnName
-        }.toMutableSet()
+    fun getAllLowCaseColumnNames(): MutableSet<String> {
+        return sqlGenerator.table.lowerColumnNameLookupMap.keys.toMutableSet()
     }
 
 
-    fun mapToPosRowList(tableRowList: Collection<TableRow>, pos: Position, baseKeys: Collection<String>, allowNonExistedKeyAssign: Boolean = true): List<Row>{
+    fun mapToPosRowList(tableRowList: Collection<TableRow>, pos: Position, lowerBaseKeys: Collection<String>, allowNonExistedKeyAssign: Boolean = true): List<Row>{
         val posRowList = mutableListOf<Row>()
-        val keys = this.getExtraKeys(pos)
+        val lowerExtraKeys = this.getLowerExtraKey(pos)
         tableRowList.forEach { row ->
-            posRowList.add(this.computedPosRow(row,pos,baseKeys,allowNonExistedKeyAssign,keys))
+            posRowList.add(this.computedPosRow(row,pos,lowerBaseKeys,allowNonExistedKeyAssign,lowerExtraKeys))
         }
         return posRowList
     }
@@ -83,7 +111,7 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * tableRow转换为posRow
      */
-    protected fun computedPosRow(tableRow: TableRow, pos: Position,baseKeys: Collection<String>,allowNonExistedKeyAssign: Boolean,extraKeys: Collection<String>): Row {
+    protected fun computedPosRow(tableRow: TableRow, pos: Position,lowerBaseKeys: Collection<String>,allowNonExistedKeyAssign: Boolean,lowerExtraKeys: Collection<String>): Row {
         val posRow = RowImpl()
         val targetRow = if(this.mapToPosRow != null){
             this.mapToPosRow!!.invoke(tableRow,pos)
@@ -91,15 +119,15 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
             tableRow
         }
         // 塞值
-        baseKeys.forEach { key ->
+        lowerBaseKeys.forEach { key ->
             if(allowNonExistedKeyAssign || targetRow.containsKey(key)){
                 posRow[key] = targetRow[key]
             }
         }
-        extraKeys.forEach { key ->
+        lowerExtraKeys.forEach { key ->
             val originSql = this.getOriginSql(tableRow,pos,key)
-            if(originSql != null){
-                posRow[key] = originSql
+            if(originSql is Some){
+                posRow[key] = originSql.get()
             }
         }
         return posRow
@@ -108,17 +136,19 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 获取列值
      */
-    protected fun getOriginSql(tableRow: TableRow, pos: Position, columnName: String): OriginSql?{
+    protected fun getOriginSql(tableRow: TableRow, pos: Position, columnName: String): Option<Any?>{
         val lowerCaseColumnName = columnName.lowercase()
-        val valueMap = this.columnOriginValueMap[lowerCaseColumnName]
-        if(valueMap != null && valueMap.containsKey(pos)){
-            return OriginSql(valueMap[pos] ?: "NULL")
+
+        val contextMap = this.lowerColumnContextMap[lowerCaseColumnName]
+        if(contextMap != null && contextMap.containsKey(pos)){
+            val value = when(val context = contextMap[pos]){
+                is OriginSqlSupplier -> OriginSql(context.supply(tableRow))
+                is ValueSupplier -> context.supply(tableRow)
+                else -> context
+            }
+            return Some(value)
         }
-        val funcMap = this.columnOriginFuncMap[lowerCaseColumnName]
-        if(funcMap != null && funcMap.containsKey(pos)){
-            return OriginSql(funcMap[pos]?.apply(tableRow) ?: "NULL")
-        }
-        return null
+        return None
     }
 
 
@@ -138,12 +168,12 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 生成多个column=value,...拼接的字符串
      */
-    fun computeColumnJoin(row: Map<String, Any?>,columnList: Collection<String>, joiner : String, pos: Position,isOnlyIncludeExist: Boolean = false ): String {
+    fun computeColumnJoin(row: Map<String, Any?>,lowerColumnList: Collection<String>, joiner : String, pos: Position,isOnlyIncludeExist: Boolean = false ): String {
         val sb = StringJoiner(joiner)
-        columnList.forEach {
+        lowerColumnList.forEach {
             if(!isOnlyIncludeExist || row.containsKey(it) ){
                 this.getColumnValue(row,it).apply {
-                    sb.add(if(pos == Position.VALUE) this else "${sqlGenerator.transformIfIsKeyword(it)} = $this")
+                    sb.add(if(pos == Position.VALUE) this else "${sqlGenerator.transformIfIsKeyword(sqlGenerator.table.getOriginColumnName(it))} = $this")
                 }
             }
         }
@@ -154,18 +184,46 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 获取额外设置的key
      */
-    protected fun getExtraKeys(pos: Position): MutableSet<String> {
+    protected fun getLowerExtraKey(pos: Position): MutableSet<String> {
         val extraKeys = mutableSetOf<String>()
-        this.columnOriginValueMap.forEach {
+        this.lowerColumnContextMap.forEach {
             if(it.value.containsKey(pos)){
-                extraKeys.add(it.key)
-            }
-        }
-        this.columnOriginFuncMap.forEach {
-            if(it.value.containsKey(pos)){
+                // 本身key就是小写，所以不用转小写
                 extraKeys.add(it.key)
             }
         }
         return extraKeys
+    }
+
+
+    /**
+     * 覆盖默认小写列set
+     */
+    protected fun overrideLowerColumnSet(lowerColumnSet: MutableSet<String>, columnNames: Array<out String>){
+        columnNames.forEach {
+            sqlGenerator.table.assertColumnExist(it)
+        }
+        lowerColumnSet.clear()
+        lowerColumnSet.addAll(columnNames.map {
+            it.lowercase()
+        })
+    }
+
+
+    /**
+     * 对分组元素拼接行字符串转换
+     */
+    fun List<GroupifyItem>.joinToLineString(lowerAllKeySet: Set<String>, callback: (groupifyItem: GroupifyItem, normal: Boolean, originRemainKey: String?) -> String): String{
+        return this.joinToString("\n") { groupifyItem ->
+            // 如果没有共同项或者组下只有一个元素，将使用普通的方式
+            val normal: Boolean = groupifyItem.commonKeys == null || groupifyItem.tableRowList.size == 1
+            if(!normal){
+                val remainKeySet = lowerAllKeySet.subtract(groupifyItem.commonKeys.toSet())
+                val remainKey = sqlGenerator.table.getOriginColumnName(remainKeySet.first())
+                callback(groupifyItem, false, remainKey)
+            }else{
+                callback(groupifyItem, true,  null)
+            }
+        }
     }
 }

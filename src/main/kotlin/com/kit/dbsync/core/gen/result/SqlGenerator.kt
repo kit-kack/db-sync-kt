@@ -10,7 +10,7 @@ import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.core.utils.asTrue
+import com.kit.dbsync.core.utils.*
 import org.springframework.util.PropertyPlaceholderHelper
 import java.util.*
 
@@ -43,12 +43,14 @@ class SqlGenerator(
     /**
      * 有参数的sql生成
      */
-    internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?,callback: SqlBuilderCallback?): Optional<SqlResult>{
+    internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?,callback: SqlBuilderCallback?): Option<SqlResult>{
         val sql = datasourceHolder.dialectInstance.genSql(sqlType,params)
         if(sql != null){
-            return Optional.of(SqlResult(sqlType,sql))
+            return Some(SqlResult(sqlType,sql))
         }
-        return genDmlSql(sqlType,params,callback) ?: resolveSql(sqlType,params)
+        return genDmlSql(sqlType,params,callback).computedIfNone {
+            resolveSql(sqlType,params)
+        }
     }
 
 
@@ -56,13 +58,13 @@ class SqlGenerator(
      * 如果可以生成dml语句，返回生成的sql语句，否则返回null
      */
     @Suppress("unchecked_cast")
-    internal fun genDmlSql(sqlType: SqlType<*>,params: Any?,callback: SqlBuilderCallback?): Optional<SqlResult>?{
+    internal fun genDmlSql(sqlType: SqlType<*>,params: Any?,callback: SqlBuilderCallback?): Option<SqlResult> {
         if(sqlType.statementType != StatementType.DML || params !is Collection<*>){
-            return null
+            return None
         }
         val tableRowList = params as Collection<TableRow>
         if(tableRowList.isEmpty()){
-            return Optional.empty<SqlResult>()
+            return Empty
         }
 
         val sqlBuilder =  when(sqlType){
@@ -75,16 +77,16 @@ class SqlGenerator(
             SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(this,tableRowList.first().keys,tableRowList)
             SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(this,false,tableRowList)
             SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(this,true,tableRowList)
-            else -> return null
+            else -> return None
         }
         callback?.invoke(sqlBuilder)
-        return Optional.of(SqlResult(sqlType,sqlBuilder.allBuild()))
+        return Some(SqlResult(sqlType,sqlBuilder.allBuild()))
     }
 }
 
 // 提供基本的一些sql参数并解析生成sql
 private val helper = PropertyPlaceholderHelper($$"${", "}")
-private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Optional<SqlResult> {
+private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Option<SqlResult> {
     val properties = Properties()
     properties["tableName"] = if(!this.isIncludeSchema) transformedTableName  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformedTableName}"
     properties["tableComment"] = table.tableComment ?: ""
@@ -96,7 +98,7 @@ private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Optional
     val sql = requireNotNull(datasourceHolder.dialectInstance.sqlGenerateTemplates[sqlType]){
         "Dialect实现类中请配置[${sqlType.sqlKey}]模板"
     }
-    return Optional.of(SqlResult(sqlType,helper.replacePlaceholders(sql,properties)))
+    return Some(SqlResult(sqlType,helper.replacePlaceholders(sql,properties)))
 }
 
 /**
