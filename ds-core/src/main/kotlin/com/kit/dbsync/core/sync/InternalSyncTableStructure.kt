@@ -8,17 +8,16 @@ import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.utils.asTrue
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentSkipListSet
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Consumer
 
 /**
  * 同步配置文件中的表结构和数据
+ * @param interrupt 用于检测中断，快速停止
  */
-internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advancedAction: AdvancedAction){
+internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advancedAction: AdvancedAction,interrupt: Consumer<ConfigFlyweight>){
     val checkInterrupt = {
-        if(Thread.currentThread().isInterrupted || !runningProfileSet.contains(configFlyweight.profile)){
-            error("请求中断")
-        }
+        interrupt.accept(configFlyweight)
     }
     // 全局是否全量生成
     val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]
@@ -72,11 +71,9 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
 }
 
 
-val runningProfileSet = ConcurrentSkipListSet<String>()
 
 private fun multiSync(configFlyweight: ConfigFlyweight,structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
     val asyncEnabled = configFlyweight.genConfig["async-enabled"].asTrue()
-    runningProfileSet.add(configFlyweight.profile)
     if(asyncEnabled){
         CompletableFuture.allOf(
             CompletableFuture.runAsync {
@@ -98,5 +95,4 @@ private fun multiSync(configFlyweight: ConfigFlyweight,structure: (tableName: St
             data(it)
         }
     }
-    runningProfileSet.remove(configFlyweight.profile)
 }

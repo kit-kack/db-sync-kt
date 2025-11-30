@@ -6,8 +6,8 @@ import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
-import com.kit.dbsync.core.sync.runningProfileSet
-import com.kit.dbsync.core.sync.syncStructureAndDataWithFileWriter
+import com.kit.dbsync.core.gen.storage.useFileSqlStorage
+import com.kit.dbsync.core.sync.syncStructureAndData
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.utils.WebMisc
 import org.slf4j.LoggerFactory
@@ -152,7 +152,13 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
         override fun run() {
             try{
                 DbKits.execute(request.name,request.configuration,this@SseEventPublisher.applicationContext,request.runtimeTableRuleList){
-                    it.syncStructureAndDataWithFileWriter()
+                    it.useFileSqlStorage {
+                        syncStructureAndData {
+                            check(!isInterrupted){
+                                "用户中断操作"
+                            }
+                        }
+                    }
                 }
             }catch (e: Exception){
                 log.error("db-sync error",e)
@@ -167,12 +173,12 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
     fun terminate(profile: String){
         if(mainRunningSessionInfoMap.containsKey(profile)){
             log.info("请求终止场景[$profile]")
-            runningProfileSet.remove(profile)
             mainRunningSessionInfoMap.remove(profile)
             sseEmitterConsumerMap.remove(profile)
             // 这里强制终止线程
             try{
-                mainRunningSessionInfoMap[profile]?.dbSyncThread?.stop()
+                val thread = mainRunningSessionInfoMap[profile]?.dbSyncThread
+                thread?.interrupt()
             }catch (e: Exception){
                 log.error("stop db-sync thread error",e)
             }
