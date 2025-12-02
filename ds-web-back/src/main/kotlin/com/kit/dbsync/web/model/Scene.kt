@@ -1,0 +1,90 @@
+// Created by kitkack on 2025/12/2.
+package com.kit.dbsync.web.model
+
+import com.mybatisflex.annotation.Id
+import com.mybatisflex.annotation.Table
+import com.mybatisflex.core.BaseMapper
+import org.apache.ibatis.annotations.Mapper
+import org.apache.ibatis.annotations.Param
+import org.apache.ibatis.annotations.Select
+
+
+@Table("db_sync_scene")
+open class Scene{
+    /**
+     * 主键
+     */
+    @Id
+    var id: String? = null
+
+    /**
+     * 场景名称
+     */
+    var name: String? = null
+
+    /**
+     * 配置信息
+     */
+    var configuration: String? = null
+
+    /**
+     * logo图片资源id
+     */
+    var logoId: String? = null
+
+    /**
+     * 背景图片资源id
+     */
+    var bgId: String? = null
+
+    /**
+     * 排序
+     */
+    var sort: Int? = null
+
+    /**
+     * 访问策略：public-公开 auth-权限访问  draft-草稿
+     */
+    var policy: String? = null
+}
+
+@Mapper
+interface SceneMapper : BaseMapper<Scene>{
+
+    @Select("""
+      select count(1)
+      from db_sync_scene s
+      where s.id = #{sceneId}
+          and (
+             s.policy = 'public' 
+                or ( s.policy = 'auth' and exists( select 1 from db_sync_visit v where v.scene_id = s.id and v.session_id = #{sessionId}) )
+          )
+    """)
+    fun countCurrentScene(@Param("sessionId") sessionId: String, @Param("sceneId") sceneId: String): Int
+
+
+
+    @Select("""
+       select s.*
+       from db_sync_scene s
+       where s.policy = 'public' 
+            or ( s.policy = 'auth' and exists( select 1 from db_sync_visit v where v.scene_id = s.id and v.session_id = #{sessionId}) )
+       order by sort,id
+    """)
+    fun listAllWithPolicy(@Param("sessionId") sessionId: String): List<Scene>
+
+
+    @Select("""
+        select *
+        from db_sync_scene
+        order by sort,id
+    """)
+    fun listAll(): List<Scene>
+
+
+    @Select("""
+       select coalesce(max(sort),0)
+       from db_sync_scene
+    """)
+    fun selectMaxSort(): Int
+}

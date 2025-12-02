@@ -1,0 +1,150 @@
+// Created by kitkack on 2025/11/23.
+package com.kit.dbsync.core.gen.data
+
+import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.rule.impl.IgnoreRule
+import com.kit.dbsync.core.config.rule.impl.PassRule
+import com.kit.dbsync.core.gen.core.Chain
+import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.utils.ifNotEmpty
+
+/**
+ * 内部全量覆盖
+ */
+internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableName: String): Chain{
+    val sqlTemplate = configFlyweight.sqlTemplate
+    val chain = Chain(tableName)
+    // 2-1.先清空表数据
+    chain.collect(SqlType.TRUNCATE)
+    // 2-2.插入所有数据
+    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE,sqlTemplate.queryTableData(Env.DEV,tableName))
+    return chain
+}
+
+
+/**
+ * 内部数据diff实现
+ */
+internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<TableRow>, testData: List<TableRow>, isOnlyUpdateDiffValue: Boolean): Chain{
+    // 生成sql工具
+    val chain = Chain(table.tableName)
+    // 数据分组
+    val devRowMap = convertToRowMapByPrimaryKeys(devData)
+    val testRowMap = convertToRowMapByPrimaryKeys(testData)
+
+    val toInsertMap = mutableMapOf<String, TableRow>()
+    val toUpdateList = mutableListOf<TableRow>()
+
+    val passRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName, PassRule::class)
+    val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight,table)
+
+    // 开始diff
+    devRowMap.forEach { (lookupKey,devRow) ->
+        val testRow = testRowMap.remove(lookupKey)
+        // 判断是否忽略跳过比较一行数据
+        if(!isRowPassed(devRow,passRuleList)){
+            if(testRow == null){
+                // 测试环境没有这条数据，需要插入
+                toInsertMap[lookupKey] = devRow
+            }else{
+                // 需要对两条数据进行对比
+                val diffRow = diffRow(devRow,testRow,table,lowerTableColumnCompareSet)
+                if(diffRow != null){
+                    toUpdateList.add(diffRow)
+                }
+            }
+        }
+    }
+
+    // testMap剩余的数据都将是需要删除的数据
+    val toDeleteList = testRowMap.values.filter {
+        !isRowPassed(it,passRuleList)
+    }.toMutableList()
+    // 处理分组数据
+    handleGroupDataOverride(configFlyweight,toInsertMap,toDeleteList,table,devRowMap,chain)
+
+    // 1.delete
+    toDeleteList.ifNotEmpty {
+        chain.collect(SqlType.BATCH_DELETE,it)
+    }
+
+    // 2.update
+    toUpdateList.ifNotEmpty {
+        chain.collect(
+            if(isOnlyUpdateDiffValue) SqlType.BATCH_UPDATE_DIFF else SqlType.BATCH_UPDATE_ALL,
+            it
+        )
+    }
+    // 3.insert
+    toInsertMap.values.ifNotEmpty {
+        chain.collect(SqlType.BATCH_INSERT,it)
+    }
+    return chain
+}
+
+
+/**
+ * 将数据按主键进行分组
+ */
+private fun convertToRowMapByPrimaryKeys(data: List<TableRow>): MutableMap<String, TableRow> {
+    return data.associateBy { row -> row.mappingKey }.toMutableMap()
+}
+
+/**
+ * 是否忽略行
+ */
+private fun isRowPassed(tableRow: TableRow, passRuleList: List<PassRule>): Boolean{
+    if(passRuleList.isEmpty()){
+        return false
+    }
+    passRuleList.forEach {
+        if(tableRow.computeElResultAsTrue(it.condition)){
+            return true
+        }
+    }
+    return false
+}
+
+private fun getTableLowerCompareColumnList(configFlyweight: ConfigFlyweight,table: Table): Set<String>{
+    val ignoreRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName, IgnoreRule::class)
+    val lowerIgnoreColumnSet = mutableSetOf<String>()
+    ignoreRuleList.ifNotEmpty { ruleList ->
+        ruleList.forEach { rule ->
+            rule.lowercaseColumns.forEach {
+                lowerIgnoreColumnSet.add(it)
+            }
+        }
+    }
+    lowerIgnoreColumnSet.addAll(configFlyweight.lowerIgnoreDiffColumns)
+    return table.lowerColumnNameLookupMap.keys.subtract(lowerIgnoreColumnSet)
+}
+
+/**
+ * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
+ */
+private fun diffRow(
+    devTableRow: TableRow, testTableRow: TableRow, devTable: Table, lowerTableColumnCompareSet: Set<String>): TableRow?{
+    val tableRow = TableRow(devTable,devTableRow)
+    // 根据 要对比的字段 进行比对
+    lowerTableColumnCompareSet.forEach { lowerColumn ->
+        val devValue = devTableRow.getValue(lowerColumn)
+        val testValue = testTableRow.getValue(lowerColumn)
+        if(devValue != testValue){
+            tableRow[lowerColumn] = devValue
+        }
+    }
+    // 差异数据为空，则两条数据一致
+    if(tableRow.isEmpty()){
+        return null
+    }
+
+    // 补充主键数据
+    devTable.logicPrimaryKeys.forEach {
+        val lowerKey = it.lowercase()
+        tableRow[lowerKey] = devTableRow.getValue(lowerKey)
+    }
+    return tableRow
+}
