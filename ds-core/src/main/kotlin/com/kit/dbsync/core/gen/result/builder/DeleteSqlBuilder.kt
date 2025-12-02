@@ -1,0 +1,63 @@
+package com.kit.dbsync.core.gen.result.builder
+
+import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.support.groupify
+import com.kit.dbsync.core.model.TableRow
+
+
+/**
+ * delete数据sql构建器
+ * @param sqlGenerator 内部工具类
+ * @param deleteKeyList 初始传入的delete语句where列，一般情况下为相应表的主键列表
+ * @param tableRowList 数据行列表
+ */
+class DeleteSqlBuilder (sqlGenerator: SqlGenerator,deleteKeyList: Collection<String>,val tableRowList: Collection<TableRow>): SqlBuilder(sqlGenerator) {
+    /**
+     * 内部delete语句where的列，小写存储
+     */
+    internal val lowerInternalDeleteWhereSet = mutableSetOf<String>().also {
+        it.addAll(deleteKeyList.map { key -> key.lowercase() })
+    }
+
+    /**
+     * 覆盖delete的where列
+     */
+    fun where(vararg columns: String){
+        this.overrideLowerColumnSet(lowerInternalDeleteWhereSet,columns)
+    }
+
+
+    override fun build(): String {
+        val whereRowList = this.mapToPosRowList(tableRowList, Position.WHERE_CONDITION,lowerInternalDeleteWhereSet)
+        val prefix = "delete from ${sqlGenerator.transformedTableName} where"
+        // 可以抽取where的相同条件进行分组
+        val groupifyItemList = groupify(whereRowList, lowerInternalDeleteWhereSet.toList())
+
+        return groupifyItemList.joinToLineString(lowerInternalDeleteWhereSet){ groupifyItem, normal, originRemainKey ->
+            if(normal){
+                // 没有分组情况下，使用普通的方式
+                groupifyItem.tableRowList.joinToString("\n") {
+                    "$prefix ${this.computeColumnJoin(it,lowerInternalDeleteWhereSet, " and ", Position.WHERE_CONDITION)};"
+                }
+            }else{
+                val firstRow = groupifyItem.tableRowList.first()
+                val groupPrefix = if(groupifyItem.commonKeys!!.isEmpty()){
+                    ""
+                }else{
+                    this.computeColumnJoin(firstRow, groupifyItem.commonKeys, " and ", Position.WHERE_CONDITION) + " and "
+                }
+
+                // 最后一个不同字段值使用in (...)方法
+                val lastDifferentValueInSql = groupifyItem.tableRowList.joinToString(", ") {
+                    this.getColumnValue(it,originRemainKey!!.lowercase())
+                }
+
+                "$prefix $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} in ( $lastDifferentValueInSql );"
+            }
+
+        }
+
+
+    }
+}
+
