@@ -1,11 +1,11 @@
 // Created by kitkack on 2025/10/25.
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.web.utils.WebMisc
+import com.kit.dbsync.web.model.Resource
+import com.kit.dbsync.web.model.ResourceMapper
+import com.kit.dbsync.web.support.WebMisc
 import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
-import org.springframework.jdbc.core.SingleColumnRowMapper
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
@@ -15,37 +15,29 @@ import java.util.concurrent.TimeUnit
 @RequestMapping("/api/resource")
 @CrossOrigin(origins = ["*"])
 class ResourceApiController(
-    private val jdbcTemplate: NamedParameterJdbcTemplate
+    private val resourceMapper: ResourceMapper
 ) {
 
     @RequestMapping("/upload")
     fun upload(file: MultipartFile, remark: String): String {
         val id = WebMisc.globalId()
-        val insertSql = """
-            insert into db_sync_resources(id,res, remark)
-            values (:id, :res, :remark)
-        """.trimIndent()
-        check(jdbcTemplate.update(insertSql, mapOf(
-            "id" to id,
-            "res" to file.bytes,
-            "remark" to remark
-        )) > 0)
+        val resource = Resource().apply {
+            this.id = id
+            this.res = file.bytes
+            this.remark = remark
+        }
+        check(resourceMapper.insert(resource) > 0)
         return id
     }
 
     @GetMapping("/preview/{id}")
     fun preview(@PathVariable id: String): ResponseEntity<ByteArray> {
-        val selectSql = """
-            select res from db_sync_resources where id = :id
-        """.trimIndent()
-        val res = jdbcTemplate.queryForObject(selectSql,mapOf(
-            "id" to id
-        ), SingleColumnRowMapper<ByteArray>()) ?: throw IllegalArgumentException("Resource not found")
+        val resource = resourceMapper.selectOneById(id)
 
         return ResponseEntity
             .ok()
             .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS))
-            .body(res)
+            .body(resource.res)
     }
 
 
@@ -54,11 +46,6 @@ class ResourceApiController(
      */
     @Scheduled(cron = "0 0 0 * * *")
     fun cleanUnusedResources(){
-        val deleteSql = """
-            delete from db_sync_resources r where not exists (
-                select 1 from db_sync_scene s where s.logo_id = r.id or s.bg_id = r.id
-            )
-        """.trimIndent()
-        jdbcTemplate.update(deleteSql,mapOf<String, Any>())
+        resourceMapper.cleanUnusedResources()
     }
 }

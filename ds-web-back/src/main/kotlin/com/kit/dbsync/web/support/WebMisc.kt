@@ -1,9 +1,9 @@
 // Created by kitkack on 2025/10/25.
-package com.kit.dbsync.web.utils
+package com.kit.dbsync.web.support
 
 
 import com.kit.dbsync.core.utils.requireNotBlank
-import com.kit.dbsync.web.interceptor.DB_SYNC_SESSION_KEY
+import com.kit.dbsync.web.configuration.DB_SYNC_SESSION_KEY
 import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse

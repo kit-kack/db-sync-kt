@@ -9,7 +9,7 @@ import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.sync.syncStructureAndData
 import com.kit.dbsync.web.api.DbSyncSceneRequest
-import com.kit.dbsync.web.utils.WebMisc
+import com.kit.dbsync.web.support.WebMisc
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext

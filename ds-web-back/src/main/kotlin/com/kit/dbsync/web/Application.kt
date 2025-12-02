@@ -1,6 +1,7 @@
 package com.kit.dbsync.web
 
 import com.kit.dbsync.core.CORE_PACKAGE
+import org.mybatis.spring.annotation.MapperScan
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.CommandLineRunner
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -13,6 +14,7 @@ internal const val WEB_PACKAGE = "com.kit.dbsync.web"
 
 @SpringBootApplication(scanBasePackages = [CORE_PACKAGE,WEB_PACKAGE])
 @EnableScheduling
+@MapperScan(WEB_PACKAGE)
 class Application
 
 @Component

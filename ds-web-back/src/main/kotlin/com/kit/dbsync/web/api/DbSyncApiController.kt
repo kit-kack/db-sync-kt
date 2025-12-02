@@ -3,7 +3,7 @@ package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.web.event.SseEventPublisher
-import com.kit.dbsync.web.utils.WebMisc
+import com.kit.dbsync.web.support.WebMisc
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter

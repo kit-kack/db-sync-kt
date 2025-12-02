@@ -1,7 +1,7 @@
-package com.kit.dbsync.web.interceptor
+package com.kit.dbsync.web.configuration
 
-import com.kit.dbsync.web.store.GlobalStore
-import com.kit.dbsync.web.utils.WebMisc
+import com.kit.dbsync.web.support.AdminSessionHolder
+import com.kit.dbsync.web.support.WebMisc
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.stereotype.Component
@@ -12,7 +12,7 @@ internal const val DB_SYNC_SESSION_KEY = "dbsessionid"
 internal const val DB_SYNC_VISIT_KEY = "db-sync-visit"
 @Component
 class SessionIdCookieInterceptor(
-    private val globalStore: GlobalStore
+    private val adminSessionHolder: AdminSessionHolder
 ): HandlerInterceptor {
 
     override fun preHandle(
@@ -27,7 +27,7 @@ class SessionIdCookieInterceptor(
             return false
         }
 
-        if(globalStore.isAdminVisit()){
+        if(adminSessionHolder.isAdminVisit()){
             response.addHeader(DB_SYNC_VISIT_KEY,"admin")
         }else{
             response.addHeader(DB_SYNC_VISIT_KEY,"visitor")
