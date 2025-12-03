@@ -5,7 +5,7 @@ import com.kit.dbsync.dsl.support.DslTable
 import com.kit.dbsync.dsl.support.FuncContextWithParent
 import org.springframework.expression.spel.standard.SpelExpressionParser
 private val parser = SpelExpressionParser()
-fun generateDslSql(tableList: List<DslTable>) =  runUseTable {
+fun RunUseTable.generateDslSql(tableList: List<DslTable>){
     val rootContext = FuncContextWithParent()
     for (table in tableList) {
         recurseMockTable(table,rootContext)

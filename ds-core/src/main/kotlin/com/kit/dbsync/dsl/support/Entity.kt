@@ -16,7 +16,7 @@ data class DslTable(
     /**
      * 子表
      */
-    val children: List<DslTable>?
+    val children: List<DslTable>? = null
 )
 
 /**

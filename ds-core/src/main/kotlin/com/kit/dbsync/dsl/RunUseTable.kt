@@ -1,10 +1,8 @@
 // Created by kitkack on 2025/7/27.
 package com.kit.dbsync.dsl
 
+import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.getSqlGenerator
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.dsl.support.FuncContext
 
@@ -18,35 +16,24 @@ class RunUseTable : FuncContext() {
     }
 }
 
-class TableOperate(private val run: RunUseTable) {
-
-    fun outputSql(sqlTemplate: SqlTemplate,env: Env){
-        if(this.run.data.isEmpty()){
-            return
-        }
-        // 进行分组
-        val group = this.run.data.groupBy {
-            it.tableName
-        }
-        println()
-        group.forEach {
-            val table = sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
-            val tableDataList = it.value.map { t->
-                TableRow(table).apply{
-                    putAll(t.columns)
-                }
-            }
-            val generator = sqlTemplate.configFlyweight.getSqlGenerator(table)
-            generator.unsafeGenSql(SqlType.BATCH_INSERT,tableDataList,null).ifValid {
-                println(it.sql)
-            }
-        }
-        println()
-    }
-}
-
-fun runUseTable(block: RunUseTable.() -> Unit): TableOperate {
+fun AdvancedAction.runUseTable(env: Env = Env.DEV,block: RunUseTable.() -> Unit) {
     val run = RunUseTable()
     run.block()
-    return TableOperate(run)
+
+    if(run.data.isEmpty()){
+        return
+    }
+    // 进行分组
+    val group = run.data.groupBy {
+        it.tableName
+    }
+    group.forEach {
+        val table =  this.configFlyweight.sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
+        val tableDataList = it.value.map { t->
+            TableRow(table).apply{
+                putAll(t.columns)
+            }
+        }
+        this.output(this.manualDiffDataOverride(table,tableDataList))
+    }
 }
