@@ -25,15 +25,15 @@ class InsertSqlBuilder (sqlGenerator: SqlGenerator,val tableRowList: Collection<
     override fun build(): String {
         val valueRowList = this.mapToPosRowList(tableRowList, Position.VALUE,lowerInsertColumnSet)
         val prefix = "insert into ${sqlGenerator.transformedTableName}(${
-            lowerInsertColumnSet.joinToString(",") {
+            lowerInsertColumnSet.joinToString(", ") {
                 sqlGenerator.transformIfIsKeyword(
                     it
                 )
             }
-        })  values("
+        }) values ("
 
         return valueRowList.joinToString("\n"){
-            "$prefix ${this.computeColumnJoin(it,lowerInsertColumnSet,",", Position.VALUE)} );"
+            "$prefix${this.computeColumnJoin(it,lowerInsertColumnSet,", ", Position.VALUE)});"
         }
     }
 
