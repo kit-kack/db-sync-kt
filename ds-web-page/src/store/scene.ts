@@ -35,6 +35,8 @@ export const $scene = ref<SceneInstance>({
     status: null,
 })
 
+export const $module = ref<string>('')
+
 export interface RunningSessionInfo {
     sessionId: string
     execIpAddr: string

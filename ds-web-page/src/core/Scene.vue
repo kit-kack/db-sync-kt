@@ -1,28 +1,37 @@
 <template>
-    <t-layout style="height: 100%; width: 100%" class="scene-container">
-        <t-header
-            style="
-                width: 100%;
-                position: relative;
-                border-bottom: 1px solid #e5e5e5;
-                border-radius: 2px;
-            "
-            class="flex-center"
-        >
-            <t-popup destroy-on-close>
-                <t-button variant="text" style="position: absolute; left: 0">
-                    {{ $scene.name }}
-                    <template #suffix>
-                        <chevron-down-icon
-                            :fill-color="'transparent'"
-                            :stroke-color="'currentColor'"
-                            :stroke-width="2"
-                    /></template>
-                </t-button>
-                <template #content>
-                    <scene-select />
-                </template>
-            </t-popup>
+    <t-layout class="h-full w-full">
+        <t-header class="flex-center relative rounded-xl border-b border-solid border-[#e5e5e5]">
+            <div class="absolute left-0">
+                <t-popup destroy-on-close>
+                    <t-button theme="default">
+                        {{ $scene.name }}
+                        <template #suffix>
+                            <chevron-down-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                        /></template>
+                    </t-button>
+                    <template #content>
+                        <scene-select />
+                    </template>
+                </t-popup>
+                <t-popup destroy-on-close>
+                    <t-button variant="text">
+                        {{ $scene.name }} + 1
+                        <template #suffix>
+                            <chevron-down-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                        /></template>
+                    </t-button>
+                    <template #content>
+                        <scene-select />
+                    </template>
+                </t-popup>
+            </div>
+
             <t-space style="position: absolute; right: 20px">
                 <t-tooltip content="还原配置" v-if="configurationHasChange">
                     <t-button
@@ -65,13 +74,9 @@
                     ></t-button>
                 </t-tooltip>
             </t-space>
-            <t-space
-                align="center"
-                class="db-statistic"
-                style="padding: 2px 4px; border-radius: 4px"
-            >
+            <t-space align="center" class="rounded-sm px-1 py-0.5">
                 <template v-if="$scene.status">
-                    <div class="t-statistic">
+                    <div>
                         <div>数据({{ statistics.data.now }}/{{ statistics.data.total }})</div>
                         <t-progress
                             theme="line"
@@ -79,7 +84,7 @@
                             style="width: 100px; display: inline-block"
                         />
                     </div>
-                    <div class="t-statistic">
+                    <div>
                         <div>
                             结构 ({{ statistics.structure.now }}/{{ statistics.structure.total }})
                         </div>
@@ -90,7 +95,7 @@
                         />
                     </div>
 
-                    <div class="t-statistic" style="min-width: 100px">
+                    <div class="min-w-[100px]">
                         <div>耗时</div>
                         <div>{{ totalElapsedTime }}</div>
                     </div>
@@ -139,7 +144,7 @@
                 background: white;
             "
         >
-            <t-layout style="height: 100%">
+            <t-layout class="h-full w-full">
                 <t-aside
                     :style="{
                         height: '100%',

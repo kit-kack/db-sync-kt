@@ -2,7 +2,7 @@
 import 'tdesign-vue-next/es/style/index.css'
 import 'tdesign-vue-next/dist/reset.css'
 // 引入全局样式
-import './style.scss'
+import './style.css'
 
 import { createApp } from 'vue'
 import App from './App.vue'

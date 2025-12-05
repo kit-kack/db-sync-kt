@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { useSessionStorage } from '@vueuse/core'
 import { computed, onMounted, ref, toValue } from 'vue'
-import { $scene, type SceneInstance, useLocalSceneList } from '@/store/scene'
+import { $module, $scene, type SceneInstance, useLocalSceneList } from '@/store/scene'
 import { $axios } from '@/utils/init-axios'
 import { $isAdminMode } from '@/store/visit.ts'
 import { AddIcon } from 'tdesign-icons-vue-next'
@@ -118,6 +118,8 @@ function clickToSelectScene(scene: SceneInstance) {
         currentScene.value = scene.id
         $scene.value = { ...toValue(scene), status: null, runningSessionKey: {} }
     }
+    // 重置为默认
+    $module.value = ''
 }
 
 function onScenePolicy(

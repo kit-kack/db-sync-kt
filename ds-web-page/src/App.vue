@@ -1,7 +1,9 @@
 <template>
     <main id="outline-container">
         <template v-if="currentScene && $scene.id !== ''">
-            <scene :current-scene-name="currentScene" :key="currentScene" />
+            <modules-gallery :key="currentScene" />
+            <!-- <modules-gallery :current-scene-name="currentScene" :key="currentScene" /> -->
+            <!-- <scene :current-scene-name="currentScene" :key="currentScene" /> -->
         </template>
         <template v-else>
             <t-space size="large" align="center">
@@ -41,6 +43,7 @@ import { useSessionStorage } from '@vueuse/core'
 import { $scene } from '@/store/scene'
 import Scene from '@/core/Scene.vue'
 import SceneSelect from '@/core/SceneSelect.vue'
+import ModulesGallery from '@/modules/ModuleGallery.vue'
 import { ref } from 'vue'
 import { $isAdminMode } from '@/store/visit.ts'
 import ReadMe from '@/core/readme/ReadMe.vue'
