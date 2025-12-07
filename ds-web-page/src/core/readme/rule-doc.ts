@@ -74,7 +74,7 @@ rules:
     {
         name: 'FilterRule',
         description:
-            '使用SpEl表达式对输出结果进行收集（注意不同于IgnoreRule),<br/>借助RelationRule可收集关联表变动数据，最终将筛选结果追加到生成文件的最后区分出来<br/>',
+            '使用SpEl表达式对输出结果进行收集（注意不同于PassRule),<br/>借助RelationRule可收集关联表变动数据，最终将筛选结果追加到生成文件的最后区分出来<br/>',
         alias: ['where', 'filter', 'filtered', 'filterBy', 'on'],
         code: `\
 table_xxx:

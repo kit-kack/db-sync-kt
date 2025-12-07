@@ -26,3 +26,8 @@ body {
     user-select: none;
     -webkit-user-select: none;
 }
+
+.t-layout,
+.t-layout__direction-vertical {
+    background-color: white !important;
+}

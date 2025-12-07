@@ -46,11 +46,7 @@
     <div v-else class="flex-center" style="height: 100%">
         <t-empty title="这个世界貌似很安静唉，不如试试下面的按钮，热闹起来！">
             <template #image>
-                <unhappy-icon
-                    :fill-color="'transparent'"
-                    :stroke-color="'currentColor'"
-                    :stroke-width="2"
-                />
+                <RiSeedlingLine size="48" />
             </template>
             <template #action>
                 <t-button @click="$emit('start')">启动</t-button>
@@ -63,7 +59,8 @@
 import { ref, toValue, useTemplateRef } from 'vue'
 import { type DbEventLog } from '@/store/event'
 import { $scene } from '@/store/scene'
-import { SystemRegulationIcon, UnhappyIcon } from 'tdesign-icons-vue-next'
+import { SystemRegulationIcon } from 'tdesign-icons-vue-next'
+import { RiSeedlingLine } from '@remixicon/vue'
 
 const nowHoverLogGroup = ref<string>('')
 

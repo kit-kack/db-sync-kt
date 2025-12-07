@@ -34,6 +34,13 @@ class RemoteSceneApiController(
         return list
     }
 
+
+    @GetMapping("/detail/{sceneId}")
+    fun detail(@PathVariable sceneId: String): Scene{
+        val scene = sceneMapper.selectOneById(sceneId)
+        return scene
+    }
+
     @GetMapping("/init")
     fun initScene(): Scene {
         val newMaxSort = sceneMapper.selectMaxSort() + 1

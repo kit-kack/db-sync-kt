@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { $visitMode } from '@/store/visit.ts'
+import { $visitMode } from '@/store/visit'
 import { MessagePlugin } from 'tdesign-vue-next'
 
 /**

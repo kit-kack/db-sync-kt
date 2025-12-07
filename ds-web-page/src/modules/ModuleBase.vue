@@ -65,20 +65,8 @@
             <slot name="default" />
         </t-content>
 
-        <div class="fixed bottom-10 left-[50%] translate-x-[-50%]">
-            <t-space
-                align="center"
-                style="
-                    height: calc(100% - 10px);
-                    border-radius: 4px;
-                    padding: 4px;
-                    margin: 5px;
-                    background-color: #fff;
-                    box-shadow:
-                        rgba(50, 50, 105, 0.15) 0 2px 5px 0,
-                        rgba(0, 0, 0, 0.05) 0 1px 1px 0;
-                "
-            >
+        <div class="fixed bottom-10 left-[50%] translate-x-[-50%]" v-if="$slots['float-action']">
+            <t-space align="center" class="magic-btn-group">
                 <slot name="float-action"></slot>
             </t-space>
         </div>
@@ -167,3 +155,23 @@ function switchModule(module: any) {
 // ======================= 标题 =======================
 useTitle(`【${$scene.value.name}】数据库同步工具`)
 </script>
+
+<style scoped lang="scss">
+.magic-btn-group {
+    height: calc(100% - 10px);
+    transition: all 0.2s ease-in-out;
+    border-radius: 24px;
+    padding: 4px;
+    margin: 5px;
+    background-color: #fff;
+    box-shadow:
+        rgba(50, 50, 105, 0.15) 0 2px 5px 0,
+        rgba(0, 0, 0, 0.05) 0 1px 1px 0;
+
+    &:hover {
+        box-shadow:
+            -2px -2px 15px -5px rgba(84, 198, 227, 0.56),
+            2px 2px 15px -5px rgba(200, 85, 238, 0.56);
+    }
+}
+</style>

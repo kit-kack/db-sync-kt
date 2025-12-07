@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/12/2.
 package com.kit.dbsync.web.model
 
+import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
@@ -46,6 +47,10 @@ open class Scene{
      * 访问策略：public-公开 auth-权限访问  draft-草稿
      */
     var policy: String? = null
+
+
+    @Column(ignore = true)
+    var moduleList: List<Module>  = emptyList()
 }
 
 @Mapper

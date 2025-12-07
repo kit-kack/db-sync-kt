@@ -10,6 +10,7 @@ import 'monaco-editor/esm/vs/editor/contrib/folding/browser/folding'
 import 'monaco-editor/esm/vs/editor/contrib/comment/browser/comment'
 import 'monaco-editor/esm/vs/basic-languages/yaml/yaml.contribution'
 import 'monaco-editor/esm/vs/basic-languages/sql/sql.contribution'
+import 'monaco-editor/esm/vs/basic-languages/kotlin/kotlin.contribution'
 
 import { nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
 
