@@ -35,7 +35,7 @@ dependencies {
     implementation("org.jgrapht:jgrapht-core:1.5.2")
 
     // kitool
-    implementation(fileTree("libs"))
+    api(fileTree("libs"))
     implementation("cn.hutool:hutool-core:5.8.41")
 
     // driver

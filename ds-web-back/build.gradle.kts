@@ -33,6 +33,7 @@ repositories {
 dependencies {
     api(project(":ds-core"))
     implementation("com.h2database:h2")
+    implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
@@ -51,5 +52,5 @@ tasks.withType<Test> {
 
 configure<WebResourceEmbedExtension>{
     sourceDir = rootProject.file("ds-web-page")
-//    disabled = true
+    disabled = true
 }

@@ -1,16 +1,80 @@
 // Created by kitkack on 2025/11/30.
 package com.kit.dbsync.web.api
 
-import org.springframework.web.bind.annotation.GetMapping
+import com.kit.dbsync.core.DbKits
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
+import com.kit.dbsync.dsl.script.runScript
+import com.kit.dbsync.web.model.Module
+import com.kit.dbsync.web.model.ModuleService
+import com.kit.dbsync.web.model.Scene
+import com.kit.dbsync.web.model.SceneMapper
+import com.mybatisflex.kotlin.extensions.kproperty.eq
+import com.mybatisflex.kotlin.extensions.mapper.filter
+import org.springframework.context.support.GenericApplicationContext
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/script")
-class ScriptApiController {
+class ScriptApiController(
+    private val moduleService: ModuleService,
+    private val sceneMapper: SceneMapper,
+    private val applicationContext: GenericApplicationContext
+) {
 
-    @GetMapping("/query")
-    fun query(sceneId: String,sql: String){
-
+    @PostMapping("/query")
+    fun query(@RequestBody context: ExecuteContext): List<Map<String, Any?>> {
+        val (scene, code) = getSceneAndModuleCode(context)
+        val env: Env = try {
+             Env.valueOf(context.attrs["env"].toString())
+        }catch (e: Exception){
+             Env.DEV
+        }
+        val result = mutableListOf<Map<String,Any?>>()
+        DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
+            result.addAll(it.querySql(env,code))
+        }
+        return result
     }
+
+
+    @PostMapping("/execute")
+    fun execute(@RequestBody context: ExecuteContext): String? {
+        val (scene, code) = getSceneAndModuleCode(context)
+        var result: String? = null
+        DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
+            result = it.useMemorySqlStorage {
+                runScript(code, context.attrs)
+            }.getFinalContent()
+        }
+        return result
+    }
+
+
+    private fun getSceneAndModuleCode(context: ExecuteContext): Pair<Scene, String> {
+        val scene = requireNotNull(sceneMapper.selectOneById(context.sceneId)){
+            "未找到有效场景"
+        }
+        val moduleList: List<Module> = moduleService.mapper.filter {
+            Module::sceneId eq context.sceneId
+            Module::parentKey eq context.parentKey
+            Module::key eq context.key
+        }
+        check(moduleList.isNotEmpty()){
+            "未找到有效配置"
+        }
+        val code = moduleList.first().code!!
+        return scene to code
+    }
+
+
+    class ExecuteContext(
+        val sceneId: String,
+        val parentKey: String,
+        val key: String,
+        val attrs: Map<String, Any?> = emptyMap()
+    )
 }
