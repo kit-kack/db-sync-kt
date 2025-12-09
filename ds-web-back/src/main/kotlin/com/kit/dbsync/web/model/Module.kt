@@ -4,6 +4,7 @@ package com.kit.dbsync.web.model
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.AdminView
 import com.kit.dbsync.web.configuration.GeneralView
+import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
@@ -28,6 +29,7 @@ open class Module : ModuleTemplate(){
     var sceneId: String? = null
 
     @JsonView(GeneralView::class)
+    @Column(ignore = true)
     var subModuleList: MutableList<Module> = mutableListOf()
 }
 

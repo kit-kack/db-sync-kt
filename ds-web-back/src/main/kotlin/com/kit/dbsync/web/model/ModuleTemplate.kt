@@ -5,6 +5,7 @@ package com.kit.dbsync.web.model
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.AdminView
 import com.kit.dbsync.web.configuration.GeneralView
+import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
@@ -40,6 +41,7 @@ open class ModuleTemplate {
      * 所有配置场景列表
      */
     @JsonView(AdminView::class)
+    @Column(ignore = true)
     var logicProfileList: List<String>? = null
 
 

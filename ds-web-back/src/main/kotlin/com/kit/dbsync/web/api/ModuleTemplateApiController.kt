@@ -10,6 +10,7 @@ import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.ModuleTemplateMapper
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.deleteByQuery
+import com.mybatisflex.kotlin.extensions.mapper.query
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -24,6 +25,20 @@ class ModuleTemplateApiController(
     @JsonView(GeneralView::class)
     fun listAll(): List<ModuleTemplate>{
         return moduleService.listAllRootTemplate()
+    }
+
+    /**
+     * 查看模块代码
+     */
+    @GetMapping("/edit")
+    @AdminVisit
+    fun viewModule(@RequestBody context: ScriptApiController.ExecuteContext): Module? {
+        // 更新
+        return moduleService.mapper.query {
+            Module::sceneId eq context.sceneId
+            Module::parentKey eq context.parentKey
+            Module::key eq context.key
+        }.firstOrNull()
     }
 
 

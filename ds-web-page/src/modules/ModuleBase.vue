@@ -37,7 +37,31 @@
 
             <t-space class="absolute right-5">
                 <slot name="right-action"></slot>
-
+              <t-tooltip content="上传配置" v-if="$isAdminMode && moduleList && moduleList.length > 0">
+                <t-button
+                  theme="default"
+                  variant="text"
+                  shape="circle"
+                  @click="openModuleCodeDialog"
+                >
+                  <template #icon>
+                    <app-icon
+                      :fill-color="'transparent'"
+                      :stroke-color="'currentColor'"
+                      :stroke-width="2"
+                    /> </template
+                  ></t-button>
+                <t-dialog
+                  v-model:visible="showModuleCodeDialog"
+                  width="40vw"
+                  :destroy-on-close="true"
+                  :close-btn="false"
+                  confirm-btn="保存"
+                >
+                  <template #header> 代码实现 </template>
+                  <CodeEditor :language="nowShowModule.language" v-model:value="nowShowModule.code"/>
+                </t-dialog>
+              </t-tooltip>
                 <t-tooltip content="个性化" v-if="$isAdminMode">
                     <t-button
                         theme="default"
@@ -85,16 +109,23 @@
     </t-dialog>
 </template>
 <script setup lang="ts">
-import { $module, $scene, type SceneDetails, type SceneInstance } from '@/store/scene'
-import { computed, ref, toValue } from 'vue'
-import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
-import { $axios } from '@/utils/init-axios'
+import {$module, $scene, type SceneDetails, type SceneInstance} from '@/store/scene'
+import {computed, ref, toValue} from 'vue'
+import {AppIcon, ChevronDownIcon} from 'tdesign-icons-vue-next'
+import {$axios} from '@/utils/init-axios'
 import SceneDetailModal from '@/core/composite/SceneDetailModal.vue'
 import SceneSelect from '@/core/SceneSelect.vue'
-import { $isAdminMode } from '@/store/visit.ts'
-import { useTitle } from '@vueuse/core'
+import {$isAdminMode} from '@/store/visit.ts'
+import {useTitle} from '@vueuse/core'
+import CodeEditor from "@/core/components/CodeEditor.vue";
+import type {ModuleConfig} from "@/modules/type.ts";
 
 const currentSceneName = computed(() => $scene.value.name)
+
+const props = defineProps<{
+  moduleList?: ModuleConfig[]
+}>()
+
 
 // ======================= 场景自定义配置操作 =======================
 const sceneDetails = ref<SceneDetails>({
@@ -133,6 +164,18 @@ function updateScene(scene: Partial<SceneInstance>) {
 }
 
 // ======================= 当前模块 =====================
+const showModuleCodeDialog = ref(false)
+const nowShowModule = ref<ModuleConfig>({
+  code: '',
+  language: '',
+  parentKey: '',
+  key: '',
+})
+
+function openModuleCodeDialog() {
+    nowShowModule.value = props.moduleList![0]!
+    showModuleCodeDialog.value = true
+}
 const mockModuleObj = {
     general: {
         name: '通用同步数据',

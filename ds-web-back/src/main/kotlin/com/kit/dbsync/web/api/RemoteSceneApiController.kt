@@ -1,8 +1,8 @@
 package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.annotation.JsonView
-import com.kit.dbsync.web.configuration.AdminView
 import com.kit.dbsync.web.configuration.AdminVisit
+import com.kit.dbsync.web.configuration.GeneralView
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.AdminSessionHolder
 import com.kit.dbsync.web.support.SceneCheckMisc
@@ -37,8 +37,7 @@ class RemoteSceneApiController(
     }
 
     @GetMapping("/detail/{sceneId}")
-    @JsonView(AdminView::class)
-    @AdminVisit
+    @JsonView(GeneralView::class)
     fun detail(@PathVariable sceneId: String): Scene{
         val scene = sceneMapper.selectOneById(sceneId)
         if(scene != null){
