@@ -1,7 +1,7 @@
 <template>
     <main id="outline-container">
-        <template v-if="currentScene && $scene.id !== ''">
-            <modules-gallery :key="currentScene" />
+        <template v-if="$currentScene && $scene.id !== ''">
+            <modules-gallery :key="$currentScene" />
             <!-- <modules-gallery :current-scene-name="currentScene" :key="currentScene" /> -->
             <!-- <scene :current-scene-name="currentScene" :key="currentScene" /> -->
         </template>
@@ -39,9 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { useSessionStorage } from '@vueuse/core'
-import { $scene } from '@/store/scene'
-import Scene from '@/core/Scene.vue'
+import { $currentScene, $scene } from '@/store/scene'
 import SceneSelect from '@/core/SceneSelect.vue'
 import ModulesGallery from '@/modules/ModuleGallery.vue'
 import { ref } from 'vue'
@@ -49,7 +47,6 @@ import { $isAdminMode } from '@/store/visit.ts'
 import ReadMe from '@/core/readme/ReadMe.vue'
 import { QuestionnaireDoubleIcon } from 'tdesign-icons-vue-next'
 
-const currentScene = useSessionStorage<string>('currentScene', '')
 const manualShowVisitMode = ref<boolean>(true)
 const showReadMe = ref<boolean>(false)
 </script>

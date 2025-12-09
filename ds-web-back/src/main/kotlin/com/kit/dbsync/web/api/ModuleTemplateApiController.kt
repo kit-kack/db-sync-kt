@@ -8,9 +8,11 @@ import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.ModuleTemplateMapper
+import com.mybatisflex.kotlin.extensions.condition.and
 import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.deleteByQuery
+import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
 import com.mybatisflex.kotlin.extensions.mapper.query
+import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -30,15 +32,31 @@ class ModuleTemplateApiController(
     /**
      * 查看模块代码
      */
-    @GetMapping("/edit")
+    @PostMapping("/view")
     @AdminVisit
     fun viewModule(@RequestBody context: ScriptApiController.ExecuteContext): Module? {
         // 更新
         return moduleService.mapper.query {
-            Module::sceneId eq context.sceneId
-            Module::parentKey eq context.parentKey
-            Module::key eq context.key
+            whereWith {
+                (Module::sceneId eq context.sceneId)
+                    .and(Module::parentKey eq context.parentKey)
+                    .and(Module::key eq context.key)
+            }
         }.firstOrNull()
+    }
+
+
+    /**
+     * 编辑模块代码
+     */
+    @PostMapping("/edit")
+    @AdminVisit
+    fun editModule(@RequestBody moduleEntity: Module){
+        // 判断是否已有模块,无则需要创建
+        val hasModule = moduleService.updateById(moduleEntity)
+        if(!hasModule){
+            moduleService.save(moduleEntity)
+        }
     }
 
 
@@ -46,21 +64,21 @@ class ModuleTemplateApiController(
      * 编辑模块代码
      * @param templateProfileToAdd 是否另存为模板时的名称
      */
-    @PostMapping("/edit")
+    @PostMapping("/saveAsProfile")
     @AdminVisit
-    fun editModule(@RequestBody moduleEntity: Module, templateProfileToAdd: String?){
+    fun saveAsProfile(@RequestParam sceneId: String, @RequestParam parentKey: String, templateProfileToAdd: String){
         // 更新
-        moduleService.updateModule(moduleEntity, templateProfileToAdd)
+        moduleService.saveAsProfile(sceneId, parentKey, templateProfileToAdd)
     }
 
     @DeleteMapping("/delete")
     @AdminVisit
     fun deleteTemplate(@RequestParam key: String , @RequestParam profile: String? ){
-        moduleTemplateMapper.deleteByQuery {
-            ModuleTemplate::key eq key
-            if(profile != null){
-                ModuleTemplate::profile eq profile
-            }
+        moduleTemplateMapper.deleteByCondition {
+            (ModuleTemplate::key eq key)
+                .and(profile != null){
+                    ModuleTemplate::profile eq profile
+                }
         }
     }
 

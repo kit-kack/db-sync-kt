@@ -8,7 +8,7 @@ import com.kit.dbsync.web.support.AdminSessionHolder
 import com.kit.dbsync.web.support.SceneCheckMisc
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.deleteByQuery
+import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
 import java.time.LocalDate
@@ -78,10 +78,10 @@ class RemoteSceneApiController(
     fun deleteScene(@PathVariable sceneId: String){
         SceneCheckMisc.INSTANCE.checkSceneOperate(sceneId)
         sceneMapper.deleteById(sceneId)
-        visitMapper.deleteByQuery {
+        visitMapper.deleteByCondition {
             Visit::sceneId eq sceneId
         }
-        moduleService.mapper.deleteByQuery {
+        moduleService.mapper.deleteByCondition {
             Module::sceneId eq sceneId
         }
     }

@@ -25,6 +25,7 @@ $axios.interceptors.response.use(function (res) {
     if (res.status >= 400) {
         const message = res.data?.message || res.statusText
         MessagePlugin.error(`[${res.status}]${message}`)
+        throw new Error(message)
     }
 
     return res

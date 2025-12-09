@@ -53,6 +53,7 @@
         </template>
 
         <template #right-action>
+            {{ currentSceneName }}
             <t-tooltip content="还原配置" v-if="configurationHasChange">
                 <t-button
                     theme="default"
@@ -208,36 +209,38 @@
     </t-dialog>
 </template>
 <script setup lang="ts">
-import {$scene, type RuntimeConfiguration, type SceneInstance} from '@/store/scene'
-import {computed, provide, ref, toValue, useTemplateRef, watch} from 'vue'
+import { $scene, type RuntimeConfiguration, type SceneInstance } from '@/store/scene'
+import { computed, provide, ref, toValue, useTemplateRef, watch } from 'vue'
 import {
-  CloseOctagonIcon,
-  RefreshIcon,
-  ReplayIcon,
-  RollbackIcon,
-  UploadIcon,
-  UserIcon,
-  UserTimeIcon,
+    CloseOctagonIcon,
+    RefreshIcon,
+    ReplayIcon,
+    RollbackIcon,
+    UploadIcon,
+    UserIcon,
+    UserTimeIcon,
 } from 'tdesign-icons-vue-next'
-import {useFileOperation} from '@/store/file'
-import {DbSyncStatus, FileRefreshFlag, useDbSyncOperation} from '@/store/db-sync'
-import {formatDiffTime, formatFileSize, formatTime} from '@/utils/misc'
-import {$axios} from '@/utils/init-axios'
-import {MessagePlugin} from 'tdesign-vue-next'
-import {useLocalStorage} from '@vueuse/core'
-import {$isAdminMode} from '@/store/visit.ts'
+import { useFileOperation } from '@/store/file'
+import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
+import { formatDiffTime, formatFileSize, formatTime } from '@/utils/misc'
+import { $axios } from '@/utils/init-axios'
+import { MessagePlugin } from 'tdesign-vue-next'
+import { useLocalStorage } from '@vueuse/core'
+import { $isAdminMode } from '@/store/visit.ts'
 import SceneFileLookupModal from '@/core/composite/SceneFileLookupModal.vue'
 import SceneLogContainer from '@/core/composite/SceneLogContainer.vue'
 import SceneConfigContainer from '@/core/composite/SceneConfigContainer.vue'
 import SceneFileDownAction from '@/core/composite/SceneFileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
-import type {ModuleConfig} from "@/modules/type.ts";
+import type { ModuleConfig } from '@/modules/type.ts'
 
-const moduleList : ModuleConfig[] = [{
-  parentKey: 'test',
-  key: 'test',
-  language: 'sql'
-}]
+const moduleList: ModuleConfig[] = [
+    {
+        key: 'QL',
+        desc: 'SQL脚本',
+        language: 'sql',
+    },
+]
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
@@ -266,7 +269,7 @@ const sceneLogContainerRef =
 
 // ======================= 文件管理 =======================
 const { fileList, refreshFileList, downloadFile } = useFileOperation({
-    sceneName: currentSceneName.value,
+    sceneName: $scene.value.name,
 })
 const fileQuickLookup = ref<{
     filename: string

@@ -37,31 +37,12 @@
 
             <t-space class="absolute right-5">
                 <slot name="right-action"></slot>
-              <t-tooltip content="上传配置" v-if="$isAdminMode && moduleList && moduleList.length > 0">
-                <t-button
-                  theme="default"
-                  variant="text"
-                  shape="circle"
-                  @click="openModuleCodeDialog"
+                <t-tooltip
+                    content="代码实现"
+                    v-if="$isAdminMode && moduleList && moduleList.length > 0"
                 >
-                  <template #icon>
-                    <app-icon
-                      :fill-color="'transparent'"
-                      :stroke-color="'currentColor'"
-                      :stroke-width="2"
-                    /> </template
-                  ></t-button>
-                <t-dialog
-                  v-model:visible="showModuleCodeDialog"
-                  width="40vw"
-                  :destroy-on-close="true"
-                  :close-btn="false"
-                  confirm-btn="保存"
-                >
-                  <template #header> 代码实现 </template>
-                  <CodeEditor :language="nowShowModule.language" v-model:value="nowShowModule.code"/>
-                </t-dialog>
-              </t-tooltip>
+                    <ModuleCodeButton :moduleList="moduleList" />
+                </t-tooltip>
                 <t-tooltip content="个性化" v-if="$isAdminMode">
                     <t-button
                         theme="default"
@@ -95,37 +76,25 @@
             </t-space>
         </div>
     </t-layout>
-    <t-dialog
-        v-model:visible="sceneDetails.visible"
-        width="40vw"
-        :destroy-on-close="true"
-        :header="false"
-        :close-btn="false"
-        confirm-btn="保存"
-        @confirm="confirmModifyScene"
-    >
-        <template #header> 场景个性化 </template>
-        <SceneDetailModal :detail="sceneDetails" />
-    </t-dialog>
 </template>
 <script setup lang="ts">
-import {$module, $scene, type SceneDetails, type SceneInstance} from '@/store/scene'
-import {computed, ref, toValue} from 'vue'
-import {AppIcon, ChevronDownIcon} from 'tdesign-icons-vue-next'
-import {$axios} from '@/utils/init-axios'
+import { $module, $scene, type SceneDetails, type SceneInstance } from '@/store/scene'
+import { computed, h, ref, toValue } from 'vue'
+import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
+import { $axios } from '@/utils/init-axios'
 import SceneDetailModal from '@/core/composite/SceneDetailModal.vue'
 import SceneSelect from '@/core/SceneSelect.vue'
-import {$isAdminMode} from '@/store/visit.ts'
-import {useTitle} from '@vueuse/core'
-import CodeEditor from "@/core/components/CodeEditor.vue";
-import type {ModuleConfig} from "@/modules/type.ts";
+import { $isAdminMode } from '@/store/visit.ts'
+import { useTitle } from '@vueuse/core'
+import type { ModuleConfig } from '@/modules/type.ts'
+import ModuleCodeButton from './components/ModuleCodeButton.vue'
+import { DialogPlugin } from 'tdesign-vue-next'
 
 const currentSceneName = computed(() => $scene.value.name)
 
-const props = defineProps<{
-  moduleList?: ModuleConfig[]
+defineProps<{
+    moduleList?: ModuleConfig[]
 }>()
-
 
 // ======================= 场景自定义配置操作 =======================
 const sceneDetails = ref<SceneDetails>({
@@ -141,21 +110,28 @@ function openSceneDetails() {
         policy: $scene.value.policy || 'draft',
         visible: true,
     }
-}
-
-function confirmModifyScene() {
-    const obj = {
-        name: sceneDetails.value.name,
-        bgId: sceneDetails.value.bgId,
-        policy: sceneDetails.value.policy || 'draft',
-    }
-    updateScene(obj).then(() => {
-        $scene.value.name = obj.name
-        $scene.value.bgId = obj.bgId
-        $scene.value.policy = obj.policy
-        sceneDetails.value.visible = false
+    const instance = DialogPlugin.confirm({
+        width: '40vw',
+        header: '场景个性化',
+        closeBtn: false,
+        confirmBtn: '保存',
+        onConfirm: () => {
+            const obj = {
+                name: sceneDetails.value.name,
+                bgId: sceneDetails.value.bgId,
+                policy: sceneDetails.value.policy || 'draft',
+            }
+            updateScene(obj).then(() => {
+                $scene.value.name = obj.name
+                $scene.value.bgId = obj.bgId
+                $scene.value.policy = obj.policy
+                instance.destroy()
+            })
+        },
+        body: () => h(SceneDetailModal, { detail: sceneDetails.value }),
     })
 }
+
 function updateScene(scene: Partial<SceneInstance>) {
     return $axios.post('/api/scene', {
         ...scene,
@@ -164,18 +140,6 @@ function updateScene(scene: Partial<SceneInstance>) {
 }
 
 // ======================= 当前模块 =====================
-const showModuleCodeDialog = ref(false)
-const nowShowModule = ref<ModuleConfig>({
-  code: '',
-  language: '',
-  parentKey: '',
-  key: '',
-})
-
-function openModuleCodeDialog() {
-    nowShowModule.value = props.moduleList![0]!
-    showModuleCodeDialog.value = true
-}
 const mockModuleObj = {
     general: {
         name: '通用同步数据',

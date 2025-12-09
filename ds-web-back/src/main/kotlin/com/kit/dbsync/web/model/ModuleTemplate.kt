@@ -58,6 +58,12 @@ open class ModuleTemplate {
     @JsonView(GeneralView::class)
     var desc: String? = null
 
+
+    /**
+     * 语言
+     */
+    @JsonView(AdminView::class)
+    var language: String? = null
     /**
      * 代码实现，只有管理员能够修改访问
      */
@@ -80,14 +86,14 @@ interface ModuleTemplateMapper : BaseMapper<ModuleTemplate>{
     @Select("""
         select *
         from db_sync_module_template dsmt
-        where (dsmt.key = #{key} or dsmt.parent_key = #{key}) and dsmt.profile = #{profile}
+        where ((dsmt.key = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
     """)
-    fun listTemplateAsModule(@Param("key") key: String,@Param("profile") profile: String): List<Module>
+    fun listTemplateAsModule(@Param("parentKey") parentKey: String,@Param("profile") profile: String): List<Module>
 
 
     @Delete("""
         delete from db_sync_module_template dsmt
-        where (dsmt.key = #{key} or dsmt.parent_key = #{key}) and dsmt.profile = #{profile}
+        where ((dsmt.key = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
     """)
-    fun deleteTemplateWith(@Param("key") key: String,@Param("profile") profile: String)
+    fun deleteTemplateWith(@Param("parentKey") parentKey: String,@Param("profile") profile: String)
 }

@@ -1,6 +1,6 @@
-import { createGlobalState, useLocalStorage } from '@vueuse/core'
 import { ref } from 'vue'
 import { DbSyncStatus } from '@/store/db-sync'
+import { useSessionStorage } from '@vueuse/core'
 
 export interface SceneInstance {
     id: string
@@ -23,9 +23,6 @@ export interface SceneDetails {
     policy: string
     visible?: boolean
 }
-export function useLocalSceneList() {
-    return createGlobalState(() => useLocalStorage<SceneInstance[]>('sceneList', []))()
-}
 
 export const $scene = ref<SceneInstance>({
     id: '',
@@ -36,6 +33,8 @@ export const $scene = ref<SceneInstance>({
 })
 
 export const $module = ref<string>('')
+
+export const $currentScene = useSessionStorage<string>('currentScene', '')
 
 export interface RunningSessionInfo {
     sessionId: string

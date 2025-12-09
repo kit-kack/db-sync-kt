@@ -79,8 +79,11 @@ watch(content, (val) => {
             item,
             val.split(item).length,
         ])
-        separator.value =
-            separatorCount.reduce((prev, curr) => (prev[1] > curr[1] ? prev : curr))[0] || ''
+        const maxItem = separatorCount.reduce((prev, curr) => (prev[1] > curr[1] ? prev : curr))
+        if (maxItem[1] < 2) {
+            return
+        }
+        separator.value = maxItem[0]
 
         // 判断内容是否包含码值，并且有合适的分割符则直接切换
         if (!val.includes('\n') && separator.value !== '') {

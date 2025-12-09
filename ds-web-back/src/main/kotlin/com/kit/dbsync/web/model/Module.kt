@@ -11,7 +11,7 @@ import com.mybatisflex.core.BaseMapper
 import com.mybatisflex.core.service.IService
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.kproperty.`in`
-import com.mybatisflex.kotlin.extensions.mapper.deleteByQuery
+import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Param
 import org.apache.ibatis.annotations.Select
@@ -48,16 +48,16 @@ interface ModuleMapper : BaseMapper<Module> {
     @Select("""
         select *
         from db_sync_module dsm
-        where dsm.scene_id = #{sceneId} and (dsm.key = #{key} or dsm.parent_key = #{key}) and dsm.profile = #{profile}
+        where dsm.scene_id = #{sceneId} and ((dsm.key = #{parentKey} and dsm.parent_key = '') or dsm.parent_key = #{parentKey})
     """)
-    fun listAllOfKeyProfile(@Param("sceneId") sceneId: String,@Param("key") key: String, @Param("profile") profile: String): List<Module>
+    fun listAllOfSceneKey(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String): List<Module>
 
 
     @Update("""
         update db_sync_module set profile = #{profile}
-        where scene_id = #{sceneId} and (key = #{key} or parent_key = #{key})
+        where scene_id = #{sceneId} and ((key = #{parentKey} and parent_key = '') or parent_key = #{parentKey})
     """)
-    fun updateProfile(@Param("sceneId") sceneId: String,@Param("key") key: String, @Param("profile") profile: String): List<Module>
+    fun updateProfile(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String, @Param("profile") profile: String): List<Module>
 }
 
 
@@ -110,9 +110,11 @@ class ModuleService(
         // 剩下的都是删除的
         toDeleteRootTemplateKeyList.addAll(oldRootTemplateMap.values.map { it.key!! })
         if(toDeleteRootTemplateKeyList.isNotEmpty()){
-            moduleMapper.deleteByQuery {
-                Module::sceneId eq sceneId
-                Module::key `in` toDeleteRootTemplateKeyList
+            moduleMapper.deleteByCondition {
+                (Module::sceneId eq sceneId)
+                    .and(
+                        Module::key `in` toDeleteRootTemplateKeyList
+                    )
             }
         }
 
@@ -153,26 +155,25 @@ class ModuleService(
      * @param templateProfileToAdd 是否另存为模板时的名称
      */
     @Transactional
-    fun updateModule(moduleEntity: Module, templateProfileToAdd: String?){
-        val noProfileBeforeUpdate = moduleEntity.profile.isEmpty()
-        this.updateById(moduleEntity)
-        if(templateProfileToAdd != null){
-            val currentModuleList = moduleMapper.listAllOfKeyProfile(moduleEntity.sceneId!!, moduleEntity.key!!, moduleEntity.profile)
+    fun saveAsProfile(sceneId: String,parentKey: String, templateProfileToAdd: String){
+        val currentModuleList = moduleMapper.listAllOfSceneKey(sceneId, parentKey)
 
-            // 覆盖一下profile
-            currentModuleList.forEach {
+        // 覆盖一下profile
+        var needUpdateProfile = false
+        currentModuleList.forEach {
+            if(it.profile != templateProfileToAdd){
+                needUpdateProfile = true
                 it.profile = templateProfileToAdd
             }
-
-            if(noProfileBeforeUpdate){
-                // module profile为空的情况将profile设置为templateProfileToAdd
-                moduleMapper.updateProfile(moduleEntity.sceneId!!, moduleEntity.key!!, templateProfileToAdd)
-            }
-            // 直接强制刷新
-            moduleTemplateMapper.deleteTemplateWith(moduleEntity.key!!, templateProfileToAdd)
-            moduleTemplateMapper.insertBatch(currentModuleList)
-
         }
+
+        if(needUpdateProfile){
+            // module profile有不一致的情况将profile设置为templateProfileToAdd
+            moduleMapper.updateProfile(sceneId, parentKey, templateProfileToAdd)
+        }
+        // 直接强制刷新
+        moduleTemplateMapper.deleteTemplateWith(parentKey, templateProfileToAdd)
+        moduleTemplateMapper.insertBatch(currentModuleList)
     }
 
 

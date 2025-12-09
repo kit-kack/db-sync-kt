@@ -1,6 +1,8 @@
 // Created by kitkack on 2025/12/2.
 package com.kit.dbsync.web.model
 
+import com.fasterxml.jackson.annotation.JsonView
+import com.kit.dbsync.web.configuration.GeneralView
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
@@ -16,40 +18,48 @@ open class Scene{
      * 主键
      */
     @Id
+    @JsonView(GeneralView::class)
     var id: String? = null
 
     /**
      * 场景名称
      */
+    @JsonView(GeneralView::class)
     var name: String? = null
 
     /**
      * 配置信息
      */
+    @JsonView(GeneralView::class)
     var configuration: String? = null
 
     /**
      * logo图片资源id
      */
+    @JsonView(GeneralView::class)
     var logoId: String? = null
 
     /**
      * 背景图片资源id
      */
+    @JsonView(GeneralView::class)
     var bgId: String? = null
 
     /**
      * 排序
      */
+    @JsonView(GeneralView::class)
     var sort: Int? = null
 
     /**
      * 访问策略：public-公开 auth-权限访问  draft-草稿
      */
+    @JsonView(GeneralView::class)
     var policy: String? = null
 
 
     @Column(ignore = true)
+    @JsonView(GeneralView::class)
     var moduleList: List<Module>  = emptyList()
 }
 

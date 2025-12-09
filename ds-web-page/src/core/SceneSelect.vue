@@ -9,7 +9,7 @@
                 v-for="scene in allSceneList"
                 :value="scene.id"
                 :key="scene.id"
-                :disabled="!home && currentScene === scene.id"
+                :disabled="!home && $currentScene === scene.id"
                 @click="clickToSelectScene(scene)"
             >
                 <template #icon v-if="scene.id === SYNC_ADD_ID">
@@ -37,9 +37,8 @@
 </template>
 
 <script setup lang="ts">
-import { useSessionStorage } from '@vueuse/core'
 import { computed, onMounted, ref, toValue } from 'vue'
-import { $module, $scene, type SceneInstance, useLocalSceneList } from '@/store/scene'
+import { $currentScene, $module, $scene, type SceneInstance } from '@/store/scene'
 import { $axios } from '@/utils/init-axios'
 import { $isAdminMode } from '@/store/visit.ts'
 import { AddIcon } from 'tdesign-icons-vue-next'
@@ -51,26 +50,11 @@ const props = defineProps<{
 const loading = ref(true)
 const SYNC_ADD_ID = 'db-sync-add'
 
-const currentScene = useSessionStorage<string>('currentScene', '')
-
 // ======================= 场景管理 =======================
 const remoteSceneList = ref<SceneInstance[]>([])
-const localSceneList = useLocalSceneList()
 const allSceneList = computed<SceneInstance[]>(() => {
     const all: SceneInstance[] = []
-    const map: Record<string, SceneInstance> = {}
-
-    remoteSceneList.value.forEach((scene) => {
-        map[scene.name] = scene
-        all.push(scene)
-    })
-
-    localSceneList.value.forEach((scene) => {
-        const existInstance = map[scene.name]
-        if (existInstance) {
-            existInstance.local = scene
-        }
-    })
+    all.push(...remoteSceneList.value)
 
     if ($isAdminMode.value) {
         all.push({
@@ -91,13 +75,13 @@ function requestRemoteSceneList(immediate?: boolean) {
     $axios.get('/api/scene/all').then((res) => {
         remoteSceneList.value = res.data
 
-        if ((props.home && currentScene) || immediate) {
+        if ((props.home && toValue($currentScene)) || immediate) {
             // 直接跳转
-            const scene = remoteSceneList.value.find((s) => s.id === currentScene.value)
+            const scene = remoteSceneList.value.find((s) => s.id === toValue($currentScene))
             if (scene) {
                 clickToSelectScene(scene)
             } else {
-                currentScene.value = ''
+                $currentScene.value = ''
             }
         }
         loading.value = false
@@ -111,12 +95,14 @@ function clickToSelectScene(scene: SceneInstance) {
     if (scene.id === SYNC_ADD_ID) {
         $axios.get('/api/scene/init').then((res) => {
             const newScene = res.data as SceneInstance
-            currentScene.value = newScene.id
+            $currentScene.value = newScene.id
             $scene.value = { ...newScene, status: null, runningSessionKey: {} }
         })
     } else {
-        currentScene.value = scene.id
-        $scene.value = { ...toValue(scene), status: null, runningSessionKey: {} }
+        $axios.get(`/api/scene/detail/${scene.id}`).then((res) => {
+            $scene.value = { ...res.data, status: null, runningSessionKey: {} }
+            $currentScene.value = scene.id
+        })
     }
     // 重置为默认
     $module.value = ''
