@@ -1,5 +1,4 @@
 -- 模块模板
-truncate table db_sync_module_template;
 create table if not exists  `db_sync_module_template` (
     `parent_key` varchar(255),
     `key` varchar(255),

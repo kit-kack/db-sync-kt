@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { DbSyncStatus } from '@/store/db-sync'
 import { useSessionStorage } from '@vueuse/core'
+import type { ModuleRootTemplate } from '@/modules/type'
 
 export interface SceneInstance {
     id: string
@@ -14,14 +15,7 @@ export interface SceneInstance {
     // runtime property
     runningSessionKey: RunningSessionKey
     status: DbSyncStatus | null
-}
-
-export interface SceneDetails {
-    id: string
-    name: string
-    bgId?: string
-    policy: string
-    visible?: boolean
+    moduleList?: ModuleRootTemplate[]
 }
 
 export const $scene = ref<SceneInstance>({

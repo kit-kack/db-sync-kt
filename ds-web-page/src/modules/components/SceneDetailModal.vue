@@ -24,6 +24,23 @@
                             </t-link>
                         </t-radio>
                     </t-radio-group>
+
+                    <t-divider title="模块列表" />
+
+                    <div class="scene-detail-form">
+                        <t-list :split="true">
+                            <t-list-item
+                                v-for="mt in moduleTemplateList"
+                                :key="mt.key"
+                                class="mb-2.5"
+                            >
+                                {{ mt.desc }}
+                                <template #action>
+                                    <t-checkbox v-model="mt.enabled" />
+                                </template>
+                            </t-list-item>
+                        </t-list>
+                    </div>
                 </div>
             </template>
         </t-image>
@@ -31,18 +48,23 @@
 </template>
 
 <script setup lang="ts">
-import { type SceneDetails } from '@/store/scene'
+import { $scene, type SceneInstance } from '@/store/scene'
 import pureImgUrl from '@/asserts/presets/pure.png?url'
 import { $axios, APP_URL } from '@/utils/init-axios'
 import { computed, onMounted, ref, toValue } from 'vue'
 import { useCopyAction } from '@/hooks/useCopyAction.ts'
-import type { ModuleRootTemplate } from '@/modules/type'
+import { useGetModuleTemplateList } from '../hooks/useGetModuleTemplateList'
 
 const props = defineProps<{
-    detail: SceneDetails
+    onConfirm: (callback: () => Promise<void>) => void
 }>()
 
-const inviteUrl = computed(() => `${APP_URL}/invite/${props.detail.id}`)
+const detail = ref<SceneInstance>({
+    ...toValue($scene),
+    policy: $scene.value.policy || 'draft',
+})
+
+const inviteUrl = computed(() => `${APP_URL}/invite/${detail.value.id}`)
 
 const { copy, errorContent } = useCopyAction()
 
@@ -51,12 +73,19 @@ function copyAuthLink() {
 }
 
 // ================================ 模块列表 ================================
-const moduleTemplateList = ref<ModuleRootTemplate[]>([])
+const { moduleTemplateList } = useGetModuleTemplateList()
 
+// ================================ 保存操作 ================================
 onMounted(() => {
-    console.log('onMounted')
-    $axios.get('/api/template/all').then((res) => {
-        moduleTemplateList.value = res.data as ModuleRootTemplate[]
+    props.onConfirm(async () => {
+        const moduleList = moduleTemplateList.value.filter((mt) => mt.enabled)
+        const obj = {
+            ...detail.value,
+            id: $scene.value.id,
+            moduleList,
+        }
+
+        await $axios.post('/api/scene', obj)
     })
 })
 </script>

@@ -16,6 +16,7 @@ import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Param
 import org.apache.ibatis.annotations.Select
 import org.apache.ibatis.annotations.Update
+import org.springframework.beans.BeanUtils
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -48,14 +49,14 @@ interface ModuleMapper : BaseMapper<Module> {
     @Select("""
         select *
         from db_sync_module dsm
-        where dsm.scene_id = #{sceneId} and ((dsm.key = #{parentKey} and dsm.parent_key = '') or dsm.parent_key = #{parentKey})
+        where dsm.scene_id = #{sceneId} and ((dsm.`key` = #{parentKey} and dsm.parent_key = '') or dsm.parent_key = #{parentKey})
     """)
     fun listAllOfSceneKey(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String): List<Module>
 
 
     @Update("""
         update db_sync_module set profile = #{profile}
-        where scene_id = #{sceneId} and ((key = #{parentKey} and parent_key = '') or parent_key = #{parentKey})
+        where scene_id = #{sceneId} and ((`key` = #{parentKey} and parent_key = '') or parent_key = #{parentKey})
     """)
     fun updateProfile(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String, @Param("profile") profile: String): List<Module>
 }
@@ -125,6 +126,13 @@ class ModuleService(
                 val nowModuleList = moduleTemplateMapper.listTemplateAsModule(newRootTemplate.key!!,newRootTemplate.profile)
                 newModuleList.forEach {
                     it.sceneId = sceneId
+                }
+                if(nowModuleList.isNotEmpty()){
+                    newModuleList.addAll(nowModuleList)
+                }else{
+                    val newModule = Module()
+                    BeanUtils.copyProperties(newRootTemplate, newModule)
+                    newModuleList.add(newModule)
                 }
                 newModuleList.addAll(nowModuleList)
             }

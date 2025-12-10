@@ -78,11 +78,10 @@
     </t-layout>
 </template>
 <script setup lang="ts">
-import { $module, $scene, type SceneDetails, type SceneInstance } from '@/store/scene'
-import { computed, h, ref, toValue } from 'vue'
+import { $module, $scene } from '@/store/scene'
+import { computed, h, onMounted } from 'vue'
 import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
-import { $axios } from '@/utils/init-axios'
-import SceneDetailModal from '@/core/composite/SceneDetailModal.vue'
+import SceneDetailModal from '@/modules/components/SceneDetailModal.vue'
 import SceneSelect from '@/core/SceneSelect.vue'
 import { $isAdminMode } from '@/store/visit.ts'
 import { useTitle } from '@vueuse/core'
@@ -90,52 +89,31 @@ import type { ModuleConfig } from '@/modules/type.ts'
 import ModuleCodeButton from './components/ModuleCodeButton.vue'
 import { DialogPlugin } from 'tdesign-vue-next'
 
-const currentSceneName = computed(() => $scene.value.name)
-
 defineProps<{
     moduleList?: ModuleConfig[]
 }>()
 
 // ======================= 场景自定义配置操作 =======================
-const sceneDetails = ref<SceneDetails>({
-    id: $scene.value.id,
-    name: currentSceneName.value,
-    bgId: $scene.value.bgId,
-    policy: $scene.value.policy || 'draft',
-})
 
 function openSceneDetails() {
-    sceneDetails.value = {
-        ...toValue($scene),
-        policy: $scene.value.policy || 'draft',
-        visible: true,
+    let confirmCallback: (() => Promise<void>) | null = null
+
+    function onConfirm(callback: () => Promise<void>) {
+        confirmCallback = callback
     }
+
     const instance = DialogPlugin.confirm({
         width: '40vw',
         header: '场景个性化',
         closeBtn: false,
         confirmBtn: '保存',
-        onConfirm: () => {
-            const obj = {
-                name: sceneDetails.value.name,
-                bgId: sceneDetails.value.bgId,
-                policy: sceneDetails.value.policy || 'draft',
+        onConfirm: async () => {
+            if (confirmCallback) {
+                await confirmCallback()
             }
-            updateScene(obj).then(() => {
-                $scene.value.name = obj.name
-                $scene.value.bgId = obj.bgId
-                $scene.value.policy = obj.policy
-                instance.destroy()
-            })
+            instance.destroy()
         },
-        body: () => h(SceneDetailModal, { detail: sceneDetails.value }),
-    })
-}
-
-function updateScene(scene: Partial<SceneInstance>) {
-    return $axios.post('/api/scene', {
-        ...scene,
-        id: $scene.value.id,
+        body: () => h(SceneDetailModal, { onConfirm }),
     })
 }
 
@@ -161,6 +139,10 @@ function switchModule(module: any) {
 
 // ======================= 标题 =======================
 useTitle(`【${$scene.value.name}】数据库同步工具`)
+
+onMounted(() => {
+    openSceneDetails()
+})
 </script>
 
 <style scoped lang="scss">

@@ -86,14 +86,14 @@ interface ModuleTemplateMapper : BaseMapper<ModuleTemplate>{
     @Select("""
         select *
         from db_sync_module_template dsmt
-        where ((dsmt.key = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
+        where ((dsmt.`key` = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
     """)
     fun listTemplateAsModule(@Param("parentKey") parentKey: String,@Param("profile") profile: String): List<Module>
 
 
     @Delete("""
         delete from db_sync_module_template dsmt
-        where ((dsmt.key = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
+        where ((dsmt.`key` = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
     """)
     fun deleteTemplateWith(@Param("parentKey") parentKey: String,@Param("profile") profile: String)
 }
