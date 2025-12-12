@@ -17,12 +17,12 @@ class TableColumn(val columnName: String, val humanReadableColumnType: String, v
  * @param primaryKeys 主键列表
  */
 class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
-    internal val columnTypeLookupMap : Map<String, String> by lazy {
+    internal val lowerColumnTypeLookupMap : Map<String, String> by lazy {
         this.columnList.associate {
-            it.columnName to it.humanReadableColumnType
+            it.columnName.lowercase() to it.humanReadableColumnType
         }
     }
-    internal val logicPrimaryKeys = mutableSetOf<String>()
+    internal val lowerLogicPrimaryKeys = mutableSetOf<String>()
 
     internal val lowerColumnNameLookupMap: Map<String, String> by lazy {
         this.columnList.associate {

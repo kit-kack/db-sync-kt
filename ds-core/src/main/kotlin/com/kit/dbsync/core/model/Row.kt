@@ -89,7 +89,7 @@ class TableRow(val tableRef: Table, val sourceTableRow: TableRow? = null) : RowI
      * 将数据按主键进行分组
      */
     internal val mappingKey by lazy {
-        val primaryKeys = tableRef.logicPrimaryKeys.also {
+        val primaryKeys = tableRef.lowerLogicPrimaryKeys.also {
             Assert.notEmpty(it,"表${tableRef.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）")
         }
         primaryKeys.joinToString(Char.MAX_VALUE + "") {

@@ -63,7 +63,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      */
     fun viewTable(env: Env, tableName: String): Table?{
         // 获取数据源
-        val holder = if(env === Env.DEV) this.configFlyweight.devDatasourceHolder else this.configFlyweight.testDatasourceHolder
+        val holder = if(env == Env.DEV) this.configFlyweight.devDatasourceHolder else this.configFlyweight.testDatasourceHolder
         return holder.resolveTable(tableName)
     }
 

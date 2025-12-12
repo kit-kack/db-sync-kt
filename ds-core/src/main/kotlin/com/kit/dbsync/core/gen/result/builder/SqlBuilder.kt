@@ -155,12 +155,12 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 获取列值
      */
-    fun getColumnValue(row: Map<String, Any?>, columnName: String): String{
-        val columnValue = row[columnName]
+    fun getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String{
+        val columnValue = row[lowerColumnName]
         if(columnValue is OriginSql){
             return columnValue.originSql
         }
-        return sqlGenerator.getColumnValue(row,columnName)
+        return sqlGenerator.getColumnValue(row,lowerColumnName)
     }
 
 

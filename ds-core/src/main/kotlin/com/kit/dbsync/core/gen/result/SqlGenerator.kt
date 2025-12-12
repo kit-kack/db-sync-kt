@@ -70,10 +70,10 @@ class SqlGenerator(
         val sqlBuilder =  when(sqlType){
             SqlType.BATCH_INSERT,SqlType.BATCH_INSERT_WITHOUT_DELETE  -> InsertSqlBuilder(this,tableRowList).also {
                 if(sqlType == SqlType.BATCH_INSERT){
-                    it.prefixBuilder = DeleteSqlBuilder(this,table.logicPrimaryKeys,tableRowList)
+                    it.prefixBuilder = DeleteSqlBuilder(this,table.lowerLogicPrimaryKeys,tableRowList)
                 }
             }
-            SqlType.BATCH_DELETE -> DeleteSqlBuilder(this,table.logicPrimaryKeys,tableRowList)
+            SqlType.BATCH_DELETE -> DeleteSqlBuilder(this,table.lowerLogicPrimaryKeys,tableRowList)
             SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(this,tableRowList.first().keys,tableRowList)
             SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(this,false,tableRowList)
             SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(this,true,tableRowList)
@@ -104,12 +104,12 @@ private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Option<S
 /**
  * 获取列值
  */
-internal fun SqlGenerator.getColumnValue(row: Map<String,Any?>,columnName: String): String{
-    val value = row[columnName] ?: return "NULL"
+internal fun SqlGenerator.getColumnValue(row: Map<String,Any?>,lowerColumnName: String): String{
+    val value = row[lowerColumnName] ?: return "NULL"
     if(value is Number){
         return value.toString()
     }
-    val columnType = table.columnTypeLookupMap[columnName]!!
+    val columnType = table.lowerColumnTypeLookupMap[lowerColumnName]!!
     // 单引号转义
     return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType)
 }

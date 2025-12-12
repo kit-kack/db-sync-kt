@@ -18,13 +18,13 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
      * 内部update语句set的列，小写存储
      */
     private val lowerUpdateSetColumnSet = this.getAllLowCaseColumnNames().apply {
-        removeAll(sqlGenerator.table.logicPrimaryKeys.map { it.lowercase() }.toSet())
+        removeAll(sqlGenerator.table.lowerLogicPrimaryKeys)
     }
     /**
      * 内部update语句where的列，小写存储
      */
     private val lowerUpdateWhereColumnSet: MutableSet<String> = mutableSetOf<String>().apply {
-        addAll(sqlGenerator.table.logicPrimaryKeys)
+        addAll(sqlGenerator.table.lowerLogicPrimaryKeys)
     }
 
 

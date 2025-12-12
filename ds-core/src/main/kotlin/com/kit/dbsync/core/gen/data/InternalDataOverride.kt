@@ -142,9 +142,8 @@ private fun diffRow(
     }
 
     // 补充主键数据
-    devTable.logicPrimaryKeys.forEach {
-        val lowerKey = it.lowercase()
-        tableRow[lowerKey] = devTableRow.getValue(lowerKey)
+    devTable.lowerLogicPrimaryKeys.forEach {
+        tableRow[it] = devTableRow.getValue(it)
     }
     return tableRow
 }
