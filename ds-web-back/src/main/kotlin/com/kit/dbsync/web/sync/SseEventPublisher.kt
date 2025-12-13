@@ -1,4 +1,4 @@
-package com.kit.dbsync.web.event
+package com.kit.dbsync.web.sync
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.DbKits
@@ -39,7 +39,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
     private fun removeSseEmitter(sessionId: String,profile: String){
         // 会话离开事件
         this.noticeSessionJoinOrLeaveEvent(profile,false)
-        val emitters = sseEmitterConsumerMap.get(profile)
+        val emitters = sseEmitterConsumerMap[profile]
         emitters?.remove(sessionId)
         if(emitters.isNullOrEmpty()){
             sseEmitterConsumerMap.remove(profile)
@@ -51,28 +51,29 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      * 新建一个SseEmitter并新增或加入db-sync
      */
     fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean,SseEmitter> {
-        val profile = request.name
+        val profile = request.sceneId
+        val profileDesc = request.sceneName
         val sessionId = WebMisc.getCurrentSessionId()
         val isNew = !mainRunningSessionInfoMap.containsKey(profile)
-        mainRunningSessionInfoMap.computeIfAbsent(profile){ key ->
+        mainRunningSessionInfoMap.computeIfAbsent(profile){ _ ->
             // 获取当前请求ip地址
             val execIpAddr = WebMisc.getCurrentIpAddr()
             RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request).also {
-                log.info("start a new DbSyncThread for profile: $key")
+                log.info("start a new DbSyncThread for profile: $profileDesc")
                 it.start()
             })
         }
         val sseEmitter = SseEmitter( 0L).apply {
             this.onCompletion {
-                log.info("SseEmitter is removed onCompletion: $profile")
+                log.info("SseEmitter is removed onCompletion: $profileDesc")
                 removeSseEmitter(sessionId, profile)
             }
             this.onError {
-                log.error("SseEmitter is removed onError: $profile", it)
+                log.error("SseEmitter is removed onError: $profileDesc", it)
                 removeSseEmitter(sessionId, profile)
             }
             this.onTimeout {
-                log.error("SseEmitter is removed onTimeout: $profile")
+                log.error("SseEmitter is removed onTimeout: $profileDesc")
                 removeSseEmitter(sessionId, profile)
             }
         }
@@ -147,12 +148,12 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
 
 
 
-    inner class DbSyncThread(private val request: DbSyncSceneRequest) : Thread("sync[${request.name}]"){
+    inner class DbSyncThread(private val request: DbSyncSceneRequest) : Thread("sync[${request.sceneName}]"){
 
         override fun run() {
             try{
-                DbKits.execute(request.name,request.configuration,this@SseEventPublisher.applicationContext,request.runtimeTableRuleList){
-                    it.useFileSqlStorage {
+                DbKits.execute(request.sceneId,request.configuration,this@SseEventPublisher.applicationContext,request.runtimeTableRuleList){
+                    it.useFileSqlStorage{
                         syncStructureAndData {
                             check(!isInterrupted){
                                 "用户中断操作"
@@ -163,7 +164,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
             }catch (e: Exception){
                 log.error("db-sync error",e)
                 this@SseEventPublisher.notifyDbEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e).also {
-                    it.profile = request.name
+                    it.profile = request.sceneId
                 })
             }
         }

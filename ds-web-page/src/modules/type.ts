@@ -1,7 +1,7 @@
 import { type AsyncComponentLoader } from 'vue'
 
 export interface ModuleConfigBase {
-    key: string
+    lookup: string
     language: string
     desc: string
 }
@@ -11,22 +11,17 @@ export interface ModuleConfig extends ModuleConfigBase {
 }
 
 export interface ModuleRootTemplate {
-    key: string
+    domain: string
+    name: string
     desc: string
+    profile?: string
     logicProfileList?: string[] | null
-    component: AsyncComponentLoader
     enabled?: boolean
 }
 
-export const PRESET_TEMPLATE_LIST: ModuleRootTemplate[] = [
-    {
-        key: 'GeneralSync',
-        desc: '通用同步',
-        component: () => import('@/core/GeneralSync.vue'),
-    },
-    {
-        key: 'Dict',
-        desc: '字典操作',
-        component: () => import('@/dict/DictTableModule.vue'),
-    },
-]
+export const GENERAL_SYNC_MODULE = 'GENERAL_SYNC'
+
+export const TEMPLATE_MAPPING: Record<string, AsyncComponentLoader> = {
+    [GENERAL_SYNC_MODULE]: () => import('@/core/GeneralSync.vue'),
+    DICT_GEN: () => import('@/dict/DictTableModule.vue'),
+}

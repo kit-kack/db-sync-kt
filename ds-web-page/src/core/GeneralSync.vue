@@ -53,7 +53,6 @@
         </template>
 
         <template #right-action>
-            {{ currentSceneName }}
             <t-tooltip content="还原配置" v-if="configurationHasChange">
                 <t-button
                     theme="default"
@@ -118,11 +117,13 @@
                                 >
                                     <t-list-item-meta>
                                         <template #title>
-                                            <span
+                                            <t-typography-text
+                                                strong
+                                                ellipsis
                                                 :class="{
                                                     latest: item.filename?.includes('●latest●'),
                                                 }"
-                                                >{{ item.filename }}</span
+                                                >{{ item.filename }}</t-typography-text
                                             >
                                         </template>
                                         <template #description>
@@ -192,6 +193,18 @@
                 /></t-button>
             </t-popup>
         </template>
+
+        <template #corner-action>
+            <t-button @click="showReadMe = true" variant="text" shape="circle">
+                <template #icon
+                    ><questionnaire-double-icon
+                        :fill-color="'transparent'"
+                        :stroke-color="'currentColor'"
+                        :stroke-width="2"
+                    />
+                </template>
+            </t-button>
+        </template>
     </ModuleBase>
 
     <t-dialog
@@ -207,12 +220,16 @@
             :filename="fileQuickLookup.filename"
         />
     </t-dialog>
+    <t-dialog v-model:visible="showReadMe" width="60vw" header="规则语法介绍" :footer="false">
+        <read-me />
+    </t-dialog>
 </template>
 <script setup lang="ts">
 import { $scene, type RuntimeConfiguration, type SceneInstance } from '@/store/scene'
 import { computed, provide, ref, toValue, useTemplateRef, watch } from 'vue'
 import {
     CloseOctagonIcon,
+    QuestionnaireDoubleIcon,
     RefreshIcon,
     ReplayIcon,
     RollbackIcon,
@@ -233,10 +250,11 @@ import SceneConfigContainer from '@/core/composite/SceneConfigContainer.vue'
 import SceneFileDownAction from '@/core/composite/SceneFileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
 import type { ModuleConfig } from '@/modules/type.ts'
+import ReadMe from '@/core/readme/ReadMe.vue'
 
 const moduleList: ModuleConfig[] = [
     {
-        key: 'QL',
+        lookup: 'QL',
         desc: 'SQL脚本',
         language: 'sql',
     },
@@ -269,7 +287,7 @@ const sceneLogContainerRef =
 
 // ======================= 文件管理 =======================
 const { fileList, refreshFileList, downloadFile } = useFileOperation({
-    sceneName: $scene.value.name,
+    sceneId: $scene.value.id,
 })
 const fileQuickLookup = ref<{
     filename: string
@@ -340,6 +358,9 @@ function uploadConfiguration() {
         MessagePlugin.success('上传成功')
     })
 }
+
+// ======================= 文档 =======================
+const showReadMe = ref<boolean>(false)
 </script>
 
 <style scoped lang="scss">
@@ -352,6 +373,10 @@ function uploadConfiguration() {
     :deep(.t-list-item__meta-description) {
         margin: 2px 0;
         font-size: 12px;
+    }
+
+    :deep(.t-typography) {
+        margin: 4px 0 !important;
     }
 
     &:hover {

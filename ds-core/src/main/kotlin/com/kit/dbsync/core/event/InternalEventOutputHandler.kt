@@ -1,8 +1,6 @@
-package com.kit.dbsync.core.adapter
+package com.kit.dbsync.core.event
 
 import com.kit.dbsync.core.config.ConfigFlyweightSpringHolder
-import com.kit.dbsync.core.event.LogEvent
-import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.sync.SyncEvent
 import com.kit.kitool.console.color.Colorful
 import org.springframework.context.annotation.Profile
@@ -22,11 +20,11 @@ fun currentThreadName(): String {
 }
 
 /**
- * 默认的事件处理器：控制台输出
+ * 内部默认的事件处理器：控制台输出
  */
 @Component
 @Profile("core")
-class DefaultConsoleLogHelper(private val configFlyweightSpringHolder: ConfigFlyweightSpringHolder) {
+internal class InternalEventOutputHandler(private val configFlyweightSpringHolder: ConfigFlyweightSpringHolder) {
 
     @EventListener
     fun log(event: LogEvent){

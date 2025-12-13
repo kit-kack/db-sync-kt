@@ -1,4 +1,4 @@
-package com.kit.dbsync.web.event
+package com.kit.dbsync.web.sync
 
 import com.kit.dbsync.core.event.DbEvent
 

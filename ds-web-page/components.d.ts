@@ -15,6 +15,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     TAside: typeof import('tdesign-vue-next')['Aside']
+    TAutoComplete: typeof import('tdesign-vue-next')['AutoComplete']
     TButton: typeof import('tdesign-vue-next')['Button']
     TCheckbox: typeof import('tdesign-vue-next')['Checkbox']
     TCol: typeof import('tdesign-vue-next')['Col']
@@ -43,6 +44,7 @@ declare module 'vue' {
     TRadio: typeof import('tdesign-vue-next')['Radio']
     TRadioGroup: typeof import('tdesign-vue-next')['RadioGroup']
     TRow: typeof import('tdesign-vue-next')['Row']
+    TSelect: typeof import('tdesign-vue-next')['Select']
     TSpace: typeof import('tdesign-vue-next')['Space']
     TTable: typeof import('tdesign-vue-next')['Table']
     TTabPanel: typeof import('tdesign-vue-next')['TabPanel']
@@ -51,6 +53,8 @@ declare module 'vue' {
     TTextarea: typeof import('tdesign-vue-next')['Textarea']
     TTooltip: typeof import('tdesign-vue-next')['Tooltip']
     TTypographyParagraph: typeof import('tdesign-vue-next')['Paragraph']
+    TTypographyText: typeof import('tdesign-vue-next')['Text']
+    TTypographyTitle: typeof import('tdesign-vue-next')['Title']
   }
 }
 
@@ -59,6 +63,7 @@ declare global {
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const TAside: typeof import('tdesign-vue-next')['Aside']
+  const TAutoComplete: typeof import('tdesign-vue-next')['AutoComplete']
   const TButton: typeof import('tdesign-vue-next')['Button']
   const TCheckbox: typeof import('tdesign-vue-next')['Checkbox']
   const TCol: typeof import('tdesign-vue-next')['Col']
@@ -87,6 +92,7 @@ declare global {
   const TRadio: typeof import('tdesign-vue-next')['Radio']
   const TRadioGroup: typeof import('tdesign-vue-next')['RadioGroup']
   const TRow: typeof import('tdesign-vue-next')['Row']
+  const TSelect: typeof import('tdesign-vue-next')['Select']
   const TSpace: typeof import('tdesign-vue-next')['Space']
   const TTable: typeof import('tdesign-vue-next')['Table']
   const TTabPanel: typeof import('tdesign-vue-next')['TabPanel']
@@ -95,4 +101,6 @@ declare global {
   const TTextarea: typeof import('tdesign-vue-next')['Textarea']
   const TTooltip: typeof import('tdesign-vue-next')['Tooltip']
   const TTypographyParagraph: typeof import('tdesign-vue-next')['Paragraph']
+  const TTypographyText: typeof import('tdesign-vue-next')['Text']
+  const TTypographyTitle: typeof import('tdesign-vue-next')['Title']
 }

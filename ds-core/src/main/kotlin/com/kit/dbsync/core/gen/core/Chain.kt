@@ -14,7 +14,7 @@ class Chain(val tableName: String){
      * 有参数的收集数据
      */
     fun <P> collect(sqlType: SqlType<LookupKey<P>>, params: P): Chain{
-        if(sqlType.statementType === StatementType.DML){
+        if(sqlType.statementType == StatementType.DML){
             if(params is Collection<*> && params.isEmpty()){
                 // 跳过添加
                 return this

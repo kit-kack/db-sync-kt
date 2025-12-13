@@ -23,7 +23,7 @@ object WebMisc {
     /**
      * 获取当前请求
      */
-    fun getCurrentRequest() = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
+    fun getCurrentRequest(): HttpServletRequest = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
 
     /**
      * 获取请求session id

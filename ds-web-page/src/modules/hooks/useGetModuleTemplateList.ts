@@ -1,32 +1,27 @@
 import { onMounted, ref } from 'vue'
-import { type ModuleRootTemplate, PRESET_TEMPLATE_LIST } from '../type'
+import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '../type'
 import { $axios } from '@/utils/init-axios'
-import { $scene } from '@/store/scene'
+import { type SceneInstance } from '@/store/scene'
 
-export function useGetModuleTemplateList() {
+export function useGetModuleTemplateList(instance?: SceneInstance) {
     const moduleTemplateList = ref<ModuleRootTemplate[]>([])
 
     onMounted(() => {
-        const currentModuleList = $scene.value.moduleList || []
+        const currentModuleList = instance?.moduleList || []
         $axios.get('/api/template/all').then((res) => {
-            const fullModuleTemplateList: ModuleRootTemplate[] = []
             const remoteModuleTemplateList = res.data as ModuleRootTemplate[]
 
-            for (const moduleRootTemplate of PRESET_TEMPLATE_LIST) {
-                const remoteModuleTemplate = remoteModuleTemplateList.find(
-                    (item) => item.key === moduleRootTemplate.key,
+            for (const moduleRootTemplate of remoteModuleTemplateList) {
+                const currentModule = currentModuleList.find(
+                    (item) => item.domain === moduleRootTemplate.domain,
                 )
-                const newModuleTemplate = {
-                    ...remoteModuleTemplate,
-                    ...moduleRootTemplate,
-                    enabled:
-                        currentModuleList.findIndex(
-                            (item) => item.key === moduleRootTemplate.key,
-                        ) !== -1,
+                moduleRootTemplate.enabled =
+                    moduleRootTemplate.domain === GENERAL_SYNC_MODULE || currentModule !== undefined
+                if (currentModule) {
+                    moduleRootTemplate.profile = currentModule.profile
                 }
-                fullModuleTemplateList.push(newModuleTemplate)
             }
-            moduleTemplateList.value = fullModuleTemplateList
+            moduleTemplateList.value = remoteModuleTemplateList
         })
     })
 

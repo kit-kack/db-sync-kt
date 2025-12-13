@@ -2,8 +2,8 @@ package com.kit.dbsync.web.api
 
 
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
-import com.kit.dbsync.web.event.SseEventPublisher
 import com.kit.dbsync.web.support.WebMisc
+import com.kit.dbsync.web.sync.SseEventPublisher
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -11,7 +11,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 /**
  * 场景配置请求
  */
-data class DbSyncSceneRequest(val name: String, val configuration: String, val runtimeTableRuleList: List<RuntimeTableRule>?)
+data class DbSyncSceneRequest(val sceneId: String,val sceneName: String, val configuration: String, val runtimeTableRuleList: List<RuntimeTableRule>?)
 
 
 @RestController
@@ -28,15 +28,15 @@ class DbSyncApiController(
     @PostMapping("/dbsync")
     fun runDbSync( @RequestBody request: DbSyncSceneRequest): SseEmitter {
         val (isNew, sseEmitter) = sseEventPublisher.newSseEmitter(request)
-        log.info("db sync scene[{}] isNew: {}", request.name, isNew)
+        log.info("db sync scene[{}] isNew: {}", request.sceneId, isNew)
         return sseEmitter
     }
 
 
     @DeleteMapping("/dbsync")
-    fun terminate(@RequestParam scene: String){
-        if(sseEventPublisher.mainRunningSessionInfoMap.containsKey(scene)){
-            sseEventPublisher.terminate(scene)
+    fun terminate(@RequestParam sceneId: String){
+        if(sseEventPublisher.mainRunningSessionInfoMap.containsKey(sceneId)){
+            sseEventPublisher.terminate(sceneId)
         }
     }
 

@@ -1,6 +1,5 @@
-import { type MaybeRefOrGetter, onMounted, ref, toValue } from 'vue'
+import { onMounted, ref } from 'vue'
 import { $axios } from '@/utils/init-axios'
-import { MessagePlugin } from 'tdesign-vue-next'
 
 export interface DbGenFile {
     filename: string
@@ -20,14 +19,14 @@ function triggerBrowserDownload(res: any, filename: string) {
     //   this.$message.success("下载成功");
 }
 
-export function useFileOperation(props: { sceneName: MaybeRefOrGetter<string> }) {
+export function useFileOperation({ sceneId }: { sceneId: string }) {
     const fileList = ref<DbGenFile[]>([])
 
     function refreshFileList() {
         $axios
             .get('/api/file/all', {
                 params: {
-                    scene: toValue(props.sceneName),
+                    sceneId,
                 },
             })
             .then((res) => {
@@ -39,31 +38,13 @@ export function useFileOperation(props: { sceneName: MaybeRefOrGetter<string> })
         $axios
             .get('/api/file/download', {
                 params: {
-                    scene: toValue(props.sceneName),
+                    sceneId,
                     alias,
                     filename,
                 },
             })
             .then((res) => {
                 triggerBrowserDownload(res, alias || filename)
-            })
-    }
-
-    function downloadLatestFile() {
-        $axios
-            .get('/api/file/download/latest', {
-                params: {
-                    scene: toValue(props.sceneName),
-                },
-            })
-            .then((res) => {
-                triggerBrowserDownload(res, res.headers['filename'])
-            })
-            .catch((e) => {
-                const errorText = e.response?.data?.message || e.message
-                console.error(errorText)
-                MessagePlugin.error(errorText)
-                // this.$message.error("下载失败: " + errorText);
             })
     }
 
@@ -75,6 +56,5 @@ export function useFileOperation(props: { sceneName: MaybeRefOrGetter<string> })
         fileList,
         refreshFileList,
         downloadFile,
-        downloadLatestFile,
     }
 }

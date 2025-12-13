@@ -25,7 +25,7 @@
                         :max-height="200"
                         @click="switchModule"
                     >
-                        <t-tag>{{ mockModuleObj[$module]?.name || '通用同步数据' }}</t-tag>
+                        <t-tag>{{ moduleMap[$module]?.name }}</t-tag>
                     </t-dropdown>
                     <t-popup destroy-on-close>
                         <div></div>
@@ -35,14 +35,8 @@
                 </t-space>
             </div>
 
-            <t-space class="absolute right-5">
+            <t-space align="center" class="absolute right-5">
                 <slot name="right-action"></slot>
-                <t-tooltip
-                    content="代码实现"
-                    v-if="$isAdminMode && moduleList && moduleList.length > 0"
-                >
-                    <ModuleCodeButton :moduleList="moduleList" />
-                </t-tooltip>
                 <t-tooltip content="个性化" v-if="$isAdminMode">
                     <t-button
                         theme="default"
@@ -75,19 +69,42 @@
                 <slot name="float-action"></slot>
             </t-space>
         </div>
+
+        <div
+            class="fixed bottom-2.5 right-2.5 inline-block"
+            v-if="$slots['corner-action'] || ($isAdminMode && manualShowVisitMode)"
+        >
+            <t-space align="center">
+                <slot name="corner-action"></slot>
+                <t-tooltip
+                    content="代码实现"
+                    v-if="$isAdminMode && moduleList !== undefined && moduleList !== null"
+                >
+                    <ModuleCodeButton :moduleList="moduleList" />
+                </t-tooltip>
+                <t-tag
+                    theme="warning"
+                    size="large"
+                    variant="light"
+                    closable
+                    v-if="$isAdminMode && manualShowVisitMode"
+                    @close="manualShowVisitMode = false"
+                    >管理员模式
+                </t-tag>
+            </t-space>
+        </div>
     </t-layout>
 </template>
 <script setup lang="ts">
 import { $module, $scene } from '@/store/scene'
-import { computed, h, onMounted } from 'vue'
+import { computed, ref, toRaw } from 'vue'
 import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
-import SceneDetailModal from '@/modules/components/SceneDetailModal.vue'
-import SceneSelect from '@/core/SceneSelect.vue'
+import SceneSelect from '@/modules/components/SceneSelect.vue'
 import { $isAdminMode } from '@/store/visit.ts'
 import { useTitle } from '@vueuse/core'
 import type { ModuleConfig } from '@/modules/type.ts'
 import ModuleCodeButton from './components/ModuleCodeButton.vue'
-import { DialogPlugin } from 'tdesign-vue-next'
+import { showSceneDetailModal } from './utils/showSceneDetailModal'
 
 defineProps<{
     moduleList?: ModuleConfig[]
@@ -96,53 +113,37 @@ defineProps<{
 // ======================= 场景自定义配置操作 =======================
 
 function openSceneDetails() {
-    let confirmCallback: (() => Promise<void>) | null = null
-
-    function onConfirm(callback: () => Promise<void>) {
-        confirmCallback = callback
-    }
-
-    const instance = DialogPlugin.confirm({
-        width: '40vw',
-        header: '场景个性化',
-        closeBtn: false,
-        confirmBtn: '保存',
-        onConfirm: async () => {
-            if (confirmCallback) {
-                await confirmCallback()
-            }
-            instance.destroy()
-        },
-        body: () => h(SceneDetailModal, { onConfirm }),
-    })
+    showSceneDetailModal(toRaw($scene.value))
 }
 
 // ======================= 当前模块 =====================
-const mockModuleObj = {
-    general: {
-        name: '通用同步数据',
-    },
-    test: {
-        name: '测试模块',
-    },
-}
+const moduleMap = computed(() => {
+    return ($scene.value.moduleList || []).reduce((acc, cur) => {
+        acc[cur.domain] = cur
+        return acc
+    }, {})
+})
 const moduleOptions = computed(() => {
-    return Object.keys(mockModuleObj).map((key) => ({
-        content: mockModuleObj[key].name,
-        value: key,
+    return ($scene.value.moduleList || []).map((m) => ({
+        content: m.name,
+        value: m.domain,
+        ...m,
     }))
 })
 
-function switchModule(module: any) {
-    $module.value = module.value
+function switchModule(module: { domain: string }) {
+    $module.value = module.domain
 }
 
 // ======================= 标题 =======================
 useTitle(`【${$scene.value.name}】数据库同步工具`)
 
-onMounted(() => {
-    openSceneDetails()
-})
+// ======================= 管理员模式 =======================
+const manualShowVisitMode = ref<boolean>(true)
+
+// onMounted(() => {
+//     openSceneDetails()
+// })
 </script>
 
 <style scoped lang="scss">

@@ -56,3 +56,8 @@ export interface RuntimeConfiguration {
     // tableName -> ruleName -> ruleConfig
     rules: Record<string, Record<string, FilterRuleConfig & RuleParamConfig>>
 }
+
+export function reloadScene(instance: SceneInstance) {
+    $scene.value = { ...instance, status: null, runningSessionKey: {} }
+    $currentScene.value = instance.id
+}

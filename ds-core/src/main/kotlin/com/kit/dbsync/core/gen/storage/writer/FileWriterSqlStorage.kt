@@ -25,7 +25,7 @@ private val ConfigFlyweight.isSqlFileSplit: Boolean
 private val ConfigFlyweight.retainOldFileCount: Int
     get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
 
-class FileWriterSqlStorage(configFlyweight: ConfigFlyweight)
+class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetDirname: String? = null)
     : WriterSqlStorage(configFlyweight) {
     val sceneFilenameMapping = ConcurrentHashMap<String, String>()
 
@@ -33,7 +33,7 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight)
      * 存放sql文件的目录
      */
     private val sqlDir by lazy {
-        Path(System.getProperty("user.dir"),"sql",configFlyweight.profile)
+        Path(System.getProperty("user.dir"),"sql",targetDirname ?: configFlyweight.profile)
     }
 
     /**

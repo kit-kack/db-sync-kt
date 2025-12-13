@@ -17,18 +17,18 @@ import org.apache.ibatis.annotations.Select
 @Table("db_sync_module_template")
 open class ModuleTemplate {
     /**
-     * 父级key
+     * 模块域
      */
     @Id
     @JsonView(GeneralView::class)
-    var parentKey: String = ""
+    var domain: String = ""
 
     /**
-     * 第一个key
+     * 查找键
      */
     @Id
     @JsonView(GeneralView::class)
-    var key: String? = null
+    var lookup: String = ""
 
     /**
      * 配置场景
@@ -40,7 +40,7 @@ open class ModuleTemplate {
     /**
      * 所有配置场景列表
      */
-    @JsonView(AdminView::class)
+    @JsonView(GeneralView::class)
     @Column(ignore = true)
     var logicProfileList: List<String>? = null
 
@@ -77,7 +77,7 @@ interface ModuleTemplateMapper : BaseMapper<ModuleTemplate>{
     @Select("""
         select *
         from db_sync_module_template dsmt
-        where dsmt.parent_key = ''
+        where dsmt.lookup = 'ROOT'
     """)
     fun listAllRootTemplate(): List<ModuleTemplate>
 
@@ -86,14 +86,14 @@ interface ModuleTemplateMapper : BaseMapper<ModuleTemplate>{
     @Select("""
         select *
         from db_sync_module_template dsmt
-        where ((dsmt.`key` = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
+        where dsmt.domain = #{domain} and dsmt.profile = #{profile}
     """)
-    fun listTemplateAsModule(@Param("parentKey") parentKey: String,@Param("profile") profile: String): List<Module>
+    fun listTemplateAsModule(@Param("domain") domain: String,@Param("profile") profile: String): List<Module>
 
 
     @Delete("""
-        delete from db_sync_module_template dsmt
-        where ((dsmt.`key` = #{parentKey} and dsmt.parent_key = '') or dsmt.parent_key = #{parentKey}) and dsmt.profile = #{profile}
+        delete from db_sync_module_template 
+        where domain = #{domain} and profile = #{profile}
     """)
-    fun deleteTemplateWith(@Param("parentKey") parentKey: String,@Param("profile") profile: String)
+    fun deleteTemplateWith(@Param("domain") domain: String,@Param("profile") profile: String)
 }

@@ -209,7 +209,8 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
                 method: 'POST',
                 body: JSON.stringify({
                     configuration: toValue(options.configuration),
-                    name: currentSceneInstance.name,
+                    sceneId: currentSceneInstance.id,
+                    sceneName: currentSceneInstance.name,
                     runtimeTableRuleList: convertToRuntimeTableRuleList(),
                 }),
             })
@@ -230,7 +231,7 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
             $axios
                 .delete('/api/dbsync', {
                     params: {
-                        scene: toValue($scene).name,
+                        sceneId: toValue($scene).id,
                     },
                 })
                 .then(() => {

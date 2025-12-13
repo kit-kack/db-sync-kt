@@ -8,9 +8,7 @@ import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.ModuleTemplateMapper
-import com.mybatisflex.kotlin.extensions.condition.and
 import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.springframework.web.bind.annotation.*
@@ -39,8 +37,8 @@ class ModuleTemplateApiController(
         return moduleService.mapper.query {
             whereWith {
                 (Module::sceneId eq context.sceneId)
-                    .and(Module::parentKey eq context.parentKey)
-                    .and(Module::key eq context.key)
+                    .and(Module::domain eq context.domain)
+                    .and(Module::lookup eq context.lookup)
             }
         }.firstOrNull()
     }
@@ -59,6 +57,25 @@ class ModuleTemplateApiController(
         }
     }
 
+    /**
+     * 编辑模块代码
+     * @param templateProfileToAdd 是否另存为模板时的名称
+     */
+    @GetMapping("/allProfile")
+    @AdminVisit
+    fun listAllProfile(@RequestParam domain: String): Set<String>{
+        // 更新
+        val list = moduleTemplateMapper.query {
+            select(ModuleTemplate::profile)
+            whereWith {
+                (ModuleTemplate::domain eq domain)
+            }
+        }
+        return list.map {
+            it.profile
+        }.toSet()
+    }
+
 
     /**
      * 编辑模块代码
@@ -66,20 +83,9 @@ class ModuleTemplateApiController(
      */
     @PostMapping("/saveAsProfile")
     @AdminVisit
-    fun saveAsProfile(@RequestParam sceneId: String, @RequestParam parentKey: String, templateProfileToAdd: String){
+    fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
         // 更新
-        moduleService.saveAsProfile(sceneId, parentKey, templateProfileToAdd)
-    }
-
-    @DeleteMapping("/delete")
-    @AdminVisit
-    fun deleteTemplate(@RequestParam key: String , @RequestParam profile: String? ){
-        moduleTemplateMapper.deleteByCondition {
-            (ModuleTemplate::key eq key)
-                .and(profile != null){
-                    ModuleTemplate::profile eq profile
-                }
-        }
+        moduleService.saveAsProfile(sceneId, domain, templateProfileToAdd)
     }
 
 

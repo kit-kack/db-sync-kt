@@ -4,6 +4,7 @@ package com.kit.dbsync.web.model
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.AdminView
 import com.kit.dbsync.web.configuration.GeneralView
+import com.kit.dbsync.web.support.Constants
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
@@ -31,7 +32,7 @@ open class Module : ModuleTemplate(){
 
     @JsonView(GeneralView::class)
     @Column(ignore = true)
-    var subModuleList: MutableList<Module> = mutableListOf()
+    var subModuleList: List<Module> = mutableListOf()
 }
 
 @Mapper
@@ -49,72 +50,75 @@ interface ModuleMapper : BaseMapper<Module> {
     @Select("""
         select *
         from db_sync_module dsm
-        where dsm.scene_id = #{sceneId} and ((dsm.`key` = #{parentKey} and dsm.parent_key = '') or dsm.parent_key = #{parentKey})
+        where dsm.scene_id = #{sceneId} and dsm.domain = #{domain}
     """)
-    fun listAllOfSceneKey(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String): List<Module>
+    fun listAllOfSceneDomain(@Param("sceneId") sceneId: String,@Param("domain") domain: String): List<ModuleTemplate>
 
 
     @Update("""
         update db_sync_module set profile = #{profile}
-        where scene_id = #{sceneId} and ((`key` = #{parentKey} and parent_key = '') or parent_key = #{parentKey})
+        where scene_id = #{sceneId} and domain = #{domain}
     """)
-    fun updateProfile(@Param("sceneId") sceneId: String,@Param("parentKey") parentKey: String, @Param("profile") profile: String): List<Module>
+    fun updateProfile(@Param("sceneId") sceneId: String,@Param("domain") domain: String, @Param("profile") profile: String)
 }
 
 
 @Service
 class ModuleService(
     private val moduleMapper: ModuleMapper,
-    private val moduleTemplateMapper: ModuleTemplateMapper
+    private val moduleTemplateMapper: ModuleTemplateMapper,
+    private val sceneMapper: SceneMapper
 ): IService<Module> {
     override fun getMapper() = moduleMapper
+
+    /**
+     * 列出[sceneId]下的模块树结构
+     */
     fun listAllOfScene(sceneId: String): List<Module> {
         val moduleList = moduleMapper.listAllOfScene(sceneId)
         if(moduleList.isEmpty()){
             return moduleList
         }
-        val rootModuleMap = moduleList.asSequence()
-            .filter { it.parentKey.isEmpty() }
-            .associateBy { it.key!! }
-        // 添加子节点
-        moduleList.forEach {
-            if(it.parentKey.isNotEmpty()){
-                val parentModule = rootModuleMap[it.parentKey]
-                parentModule?.subModuleList?.add(it)
-            }
+        val moduleDomainMap = moduleList.groupBy { it.domain }
+        val rootModuleList = moduleDomainMap.values.map { sameDomainList ->
+            val rootModule = sameDomainList.first { it.lookup == Constants.Modules.ROOT_LOOKUP }
+            // 添加子模块
+            rootModule.subModuleList = sameDomainList.filter { it.lookup != Constants.Modules.ROOT_LOOKUP }
+            rootModule
         }
-        return moduleList
+        return rootModuleList
     }
 
 
+    /**
+     * 保存[sceneId]下的模块配置
+     */
     fun saveModuleListOfScene(sceneId: String,newRootTemplateList: List<ModuleTemplate>){
         val oldModuleList = this.listAllOfScene(sceneId)
         // 判断root template是否变化
-        val oldRootTemplateMap = oldModuleList.filter { it.parentKey.isEmpty() }.associateBy {
-            it.key!!
-        }.toMutableMap()
+        val oldRootTemplateMap = oldModuleList.associateBy { it.domain }.toMutableMap()
 
 
-        val toDeleteRootTemplateKeyList = mutableListOf<String>()
+        val toDeleteModuleDomainList = mutableListOf<String>()
         val toAddRootTemplateList = mutableListOf<ModuleTemplate>()
 
         for(newRootTemplate in newRootTemplateList){
-            val oldRootTemplate = oldRootTemplateMap.remove(newRootTemplate.key!!)
+            val oldRootTemplate = oldRootTemplateMap.remove(newRootTemplate.domain)
             if(oldRootTemplate == null){
                 toAddRootTemplateList.add(newRootTemplate)
             }else if(oldRootTemplate.profile != newRootTemplate.profile){
                 // profile不同，需要删除旧数据，添加新数据
-                toDeleteRootTemplateKeyList.add(oldRootTemplate.key!!)
+                toDeleteModuleDomainList.add(oldRootTemplate.domain)
                 toAddRootTemplateList.add(newRootTemplate)
             }
         }
         // 剩下的都是删除的
-        toDeleteRootTemplateKeyList.addAll(oldRootTemplateMap.values.map { it.key!! })
-        if(toDeleteRootTemplateKeyList.isNotEmpty()){
+        toDeleteModuleDomainList.addAll(oldRootTemplateMap.values.map { it.domain })
+        if(toDeleteModuleDomainList.isNotEmpty()){
             moduleMapper.deleteByCondition {
                 (Module::sceneId eq sceneId)
                     .and(
-                        Module::key `in` toDeleteRootTemplateKeyList
+                        Module::domain `in` toDeleteModuleDomainList
                     )
             }
         }
@@ -123,8 +127,8 @@ class ModuleService(
         if(toAddRootTemplateList.isNotEmpty()){
             val newModuleList = mutableListOf<Module>()
             for(newRootTemplate in toAddRootTemplateList){
-                val nowModuleList = moduleTemplateMapper.listTemplateAsModule(newRootTemplate.key!!,newRootTemplate.profile)
-                newModuleList.forEach {
+                val nowModuleList = moduleTemplateMapper.listTemplateAsModule(newRootTemplate.domain,newRootTemplate.profile)
+                nowModuleList.forEach {
                     it.sceneId = sceneId
                 }
                 if(nowModuleList.isNotEmpty()){
@@ -132,9 +136,9 @@ class ModuleService(
                 }else{
                     val newModule = Module()
                     BeanUtils.copyProperties(newRootTemplate, newModule)
+                    newModule.sceneId = sceneId
                     newModuleList.add(newModule)
                 }
-                newModuleList.addAll(nowModuleList)
             }
             moduleMapper.insertBatch(newModuleList)
         }
@@ -143,12 +147,14 @@ class ModuleService(
     }
 
 
-
+    /**
+     * 列出所有的根模板（其中查询出多个方案）
+     */
     fun listAllRootTemplate(): List<ModuleTemplate>{
         val moduleTemplateList = moduleTemplateMapper.listAllRootTemplate()
         // 合并profile
         val moduleTemplateMap = moduleTemplateList
-            .groupBy { it.key!! }
+            .groupBy { it.domain }
         val rootTemplateList = moduleTemplateMap.values.map { templateList ->
             val moduleTemplate = templateList.first()
             moduleTemplate.logicProfileList = templateList.map { it.profile }
@@ -159,12 +165,11 @@ class ModuleService(
 
 
     /**
-     * 编辑模块代码
-     * @param templateProfileToAdd 是否另存为模板时的名称
+     * 保存[domain]下的模板为[templateProfileToAdd]方案
      */
     @Transactional
-    fun saveAsProfile(sceneId: String,parentKey: String, templateProfileToAdd: String){
-        val currentModuleList = moduleMapper.listAllOfSceneKey(sceneId, parentKey)
+    fun saveAsProfile(sceneId: String,domain: String, templateProfileToAdd: String){
+        val currentModuleList = moduleMapper.listAllOfSceneDomain(sceneId, domain).toMutableList()
 
         // 覆盖一下profile
         var needUpdateProfile = false
@@ -177,10 +182,27 @@ class ModuleService(
 
         if(needUpdateProfile){
             // module profile有不一致的情况将profile设置为templateProfileToAdd
-            moduleMapper.updateProfile(sceneId, parentKey, templateProfileToAdd)
+            moduleMapper.updateProfile(sceneId, domain, templateProfileToAdd)
+        }
+
+        if(domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN){
+            val scene = requireNotNull(sceneMapper.selectOneById(sceneId))
+            currentModuleList.removeIf {
+                it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN
+                 && it.lookup == Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+            }
+            currentModuleList.add(ModuleTemplate().apply {
+                this.domain = Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN
+                lookup = Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+                profile = templateProfileToAdd
+                name = Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+                desc = "通用同步配置"
+                language = "yaml"
+                code = scene.configuration
+            })
         }
         // 直接强制刷新
-        moduleTemplateMapper.deleteTemplateWith(parentKey, templateProfileToAdd)
+        moduleTemplateMapper.deleteTemplateWith(domain, templateProfileToAdd)
         moduleTemplateMapper.insertBatch(currentModuleList)
     }
 

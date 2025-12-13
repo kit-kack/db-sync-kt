@@ -3,13 +3,23 @@ package com.kit.dbsync.web.model
 
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.GeneralView
+import com.kit.dbsync.web.support.AdminSessionHolder
+import com.kit.dbsync.web.support.Constants
+import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
+import com.mybatisflex.core.service.IService
+import com.mybatisflex.kotlin.extensions.kproperty.eq
+import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
+import com.mybatisflex.kotlin.extensions.mapper.query
+import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Param
 import org.apache.ibatis.annotations.Select
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 
 @Table("db_sync_scene")
@@ -102,4 +112,109 @@ interface SceneMapper : BaseMapper<Scene>{
        from db_sync_scene
     """)
     fun selectMaxSort(): Int
+}
+
+@Service
+class SceneService(
+    private val sceneMapper: SceneMapper,
+    private val moduleService: ModuleService,
+    private val moduleTemplateMapper: ModuleTemplateMapper,
+    private val adminSessionHolder: AdminSessionHolder,
+    private val visitMapper: VisitMapper
+) : IService<Scene> {
+    override fun getMapper() = sceneMapper
+
+    /**
+     * 查询初始化的配置文件内容
+     */
+    fun queryInitConfiguration(profile: String): String{
+        val list = moduleTemplateMapper.query {
+            select(ModuleTemplate::code)
+            whereWith {
+                (ModuleTemplate::domain eq Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN)
+                    .and(ModuleTemplate::lookup eq Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP)
+                    .and(ModuleTemplate::profile eq profile)
+            }
+        }
+
+        if(list.isEmpty()){
+            return ""
+        }
+        return list[0].code ?: ""
+    }
+
+
+    /**
+     * 初始化场景
+     */
+    fun initScene(initialScene: Scene): Scene {
+        val newMaxSort = sceneMapper.selectMaxSort() + 1
+        val profile = initialScene.moduleList.firstOrNull { it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN }?.profile ?: Constants.Modules.DEFAULT_PROFILE
+        val scene = Scene()
+        scene.id = WebMisc.globalId()
+        scene.name = initialScene.name
+        scene.configuration = this.queryInitConfiguration(profile)
+        scene.sort = newMaxSort
+        scene.policy = initialScene.policy
+        sceneMapper.insert(scene)
+        return scene
+    }
+
+    /**
+     * 保存场景以及模块
+     */
+    @Transactional
+    fun saveScene(scene: Scene): Scene{
+        val finalScene = if(scene.id == null){
+            this.initScene(scene)
+        }else{
+            sceneMapper.update(scene,true)
+            scene
+        }
+        moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
+        return finalScene
+    }
+
+
+    /**
+     * 查询场景详情
+     */
+    fun detail(sceneId: String): Scene{
+        this.checkSceneOperate(sceneId)
+        val scene = sceneMapper.selectOneById(sceneId)
+        if(scene != null){
+            scene.moduleList = moduleService.listAllOfScene(sceneId)
+        }
+        return scene
+    }
+
+
+    /**
+     * 校验是否能操作场景
+     */
+    private fun checkSceneOperate(sceneId: String){
+        if(adminSessionHolder.isAdminVisit()){
+            return
+        }
+        // 查询是否有权限操作
+        val sessionId = WebMisc.getCurrentSessionId()
+
+        check(sceneMapper.countCurrentScene(sessionId, sceneId) > 0){
+            "无权限操作场景"
+        }
+    }
+
+    /**
+     * 删除场景
+     */
+    @Transactional
+    fun deleteScene(sceneId: String){
+        sceneMapper.deleteById(sceneId)
+        visitMapper.deleteByCondition {
+            Visit::sceneId eq sceneId
+        }
+        moduleService.mapper.deleteByCondition {
+            Module::sceneId eq sceneId
+        }
+    }
 }

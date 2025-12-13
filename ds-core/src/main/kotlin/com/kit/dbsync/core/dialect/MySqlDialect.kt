@@ -18,9 +18,9 @@ class MySqlDialect : Dialect {
     override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {
         if(MAYBE_BOOL_TYPE_PREFIX.any { columnType.startsWith(it) }){
             // 判断是否为true或 false
-            if(value === "true"){
+            if(value == "true"){
                 return "1"
-            }else if(value === "false"){
+            }else if(value == "false"){
                 return "0"
             }
         }

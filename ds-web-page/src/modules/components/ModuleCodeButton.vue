@@ -1,10 +1,5 @@
 <template>
-    <t-dropdown
-        :options="options"
-        :minColumnWidth="280"
-        @click="openModuleCodeDialog"
-        trigger="click"
-    >
+    <t-dropdown :options="options" :minColumnWidth="280" @click="clickDropdownItem" trigger="click">
         <t-button variant="text" shape="circle">
             <template #icon>
                 <RiSpaceShipLine size="16" />
@@ -19,21 +14,33 @@
         confirm-btn="保存"
         @confirm="saveModuleCode"
     >
-        <template #header> {{ nowShowModule.key }} - {{ nowShowModule.desc }} </template>
+        <template #header> {{ nowShowModule.lookup }} - {{ nowShowModule.desc }} </template>
         <CodeEditor
             :language="nowShowModule.language"
             v-model:value="nowShowModule.code"
             class="h-[50vh]!"
         />
     </t-dialog>
+
+    <t-dialog
+        v-model:visible="showModuleProfileSaveDialog"
+        width="40vw"
+        :destroy-on-close="true"
+        :close-btn="false"
+        confirm-btn="确定"
+        @confirm="saveProfile"
+    >
+        <template #header>新建或覆盖方案</template>
+        <t-auto-complete :options="allProfileList" v-model="profileName" />
+    </t-dialog>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, toValue } from 'vue'
+import { computed, h, ref, toValue } from 'vue'
 import type { ModuleConfig } from '../type'
 import type { DropdownOption } from 'tdesign-vue-next'
 import CodeEditor from '@/core/components/CodeEditor.vue'
-import { RiSpaceShipLine } from '@remixicon/vue'
+import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/vue'
 import { $axios } from '@/utils/init-axios'
 import { $module, $scene } from '@/store/scene'
 
@@ -41,19 +48,49 @@ const props = defineProps<{
     moduleList: ModuleConfig[]
 }>()
 
-const options = computed(() => {
-    return props.moduleList.map((module, index) => ({
-        content: module.key + ' - ' + module.desc,
-        value: index,
-    }))
+type ActionItem = DropdownOption & {
+    type: 'config' | 'profile'
+}
+
+const options = computed<ActionItem[]>(() => {
+    const list: ActionItem[] = []
+    list.push(
+        ...props.moduleList.map(
+            (module, index) =>
+                ({
+                    content: module.lookup + ' - ' + module.desc,
+                    value: index,
+                    type: 'config',
+                    prefixIcon: () => h(RiCodepenLine, { size: '16' }),
+                }) as ActionItem,
+        ),
+    )
+    list.push({
+        content: '保存方案',
+        value: -1,
+        type: 'profile',
+        prefixIcon: () => h(RiHeartAdd2Line, { size: '16' }),
+    })
+
+    return list
 })
+
+function clickDropdownItem(item: ActionItem) {
+    if (item.type === 'config') {
+        openModuleCodeDialog(item)
+    } else if (item.type === 'profile') {
+        openModuleProfileSaveDialog()
+    }
+}
+
+// ========================== 保存代码配置 =================================
 
 const showModuleCodeDialog = ref(false)
 const nowShowModule = ref<ModuleConfig>({
     code: '',
     language: '',
     desc: '',
-    key: '',
+    lookup: '',
 })
 
 function openModuleCodeDialog(item: DropdownOption) {
@@ -63,7 +100,7 @@ function openModuleCodeDialog(item: DropdownOption) {
     $axios
         .post('/api/template/view', {
             sceneId: toValue($scene).id,
-            parentKey: toValue($module),
+            domain: toValue($module),
             ...nowShowModule.value,
         })
         .then((res) => {
@@ -73,17 +110,50 @@ function openModuleCodeDialog(item: DropdownOption) {
             showModuleCodeDialog.value = true
         })
 }
-
 function saveModuleCode() {
     $axios
         .post('/api/template/edit', {
             sceneId: toValue($scene).id,
-            parentKey: toValue($module),
+            domain: toValue($module),
             ...nowShowModule.value,
         })
         .then((res) => {
             console.log(res.data, 'xx')
             showModuleCodeDialog.value = false
+        })
+}
+
+// ========================== 保存方案 =================================
+const showModuleProfileSaveDialog = ref(false)
+const allProfileList = ref<string[]>([])
+const profileName = ref('')
+function openModuleProfileSaveDialog() {
+    $axios
+        .get('/api/template/allProfile', {
+            params: {
+                domain: toValue($module),
+            },
+        })
+        .then((res) => {
+            allProfileList.value = res.data
+            const profile = ($scene.value.moduleList || [])[0]?.profile || ''
+            profileName.value = profile
+            showModuleProfileSaveDialog.value = true
+        })
+}
+
+function saveProfile() {
+    $axios
+        .post('/api/template/saveAsProfile', null, {
+            params: {
+                sceneId: toValue($scene).id,
+                domain: toValue($module),
+                templateProfileToAdd: toValue(profileName),
+            },
+        })
+        .then((res) => {
+            console.log(res.data, 'xx')
+            showModuleProfileSaveDialog.value = false
         })
 }
 </script>

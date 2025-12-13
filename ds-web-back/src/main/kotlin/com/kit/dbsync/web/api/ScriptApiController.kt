@@ -60,8 +60,8 @@ class ScriptApiController(
         }
         val moduleList: List<Module> = moduleService.mapper.filter {
             Module::sceneId eq context.sceneId
-            Module::parentKey eq context.parentKey
-            Module::key eq context.key
+            Module::domain eq context.domain
+            Module::lookup eq context.lookup
         }
         check(moduleList.isNotEmpty()){
             "未找到有效配置"
@@ -73,8 +73,8 @@ class ScriptApiController(
 
     class ExecuteContext(
         val sceneId: String,
-        val parentKey: String,
-        val key: String,
+        val domain: String,
+        val lookup: String,
         val attrs: Map<String, Any?> = emptyMap()
     )
 }

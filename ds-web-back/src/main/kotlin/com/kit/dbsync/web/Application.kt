@@ -26,7 +26,6 @@ class MyCommandRunner: CommandLineRunner {
             ---------------------------------------------------------
              Application is running !
                  View:       http://localhost:$port/db-sync
-                 H2 Console: http://localhost:$port/h2-console
             ---------------------------------------------------------
         """.trimIndent())
     }

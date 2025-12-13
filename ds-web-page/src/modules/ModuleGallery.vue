@@ -1,13 +1,17 @@
 <template>
-    <template v-if="$module === 'test'">
-      <DictTableModule />
-    </template>
-    <template v-else>
-      <GeneralSync />
-    </template>
+    <CurrentModule />
 </template>
 <script setup lang="ts">
-import {$module} from '@/store/scene'
-import GeneralSync from '@/core/GeneralSync.vue'
-import DictTableModule from '@/dict/DictTableModule.vue'
+import { $module } from '@/store/scene'
+import { computed, defineAsyncComponent } from 'vue'
+import { TEMPLATE_MAPPING } from './type'
+import InvalidModule from './InvalidModule.vue'
+
+const CurrentModule = computed(() => {
+    const loader = TEMPLATE_MAPPING[$module.value]
+    if (loader) {
+        return defineAsyncComponent(loader)
+    }
+    return InvalidModule
+})
 </script>

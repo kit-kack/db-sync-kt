@@ -67,7 +67,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         val sqlResultList = mutableListOf<SqlResult>()
         @Suppress("UNCHECKED_CAST")
         var toDealDataList = dataList.filter { (sqlType, data) ->
-            val toDeal = sqlType.statementType === StatementType.DML && data is Collection<*>
+            val toDeal = sqlType.statementType == StatementType.DML && data is Collection<*>
             if(!toDeal){
                 sqlGenerator.unsafeGenSql(sqlType, data, callback)
                     .ifValid(sqlResultList::add)
@@ -142,7 +142,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
                 val sqlGenerator = configFlyweight.getSqlGenerator(lowercaseTableName)
                 var hasDml = false
                 val list = tableNodeStatus.toDealDataList!!.mapNotNull { (sqlType, data) ->
-                    if(sqlType.statementType === StatementType.DML){
+                    if(sqlType.statementType == StatementType.DML){
                         hasDml = true
                     }
                     sqlGenerator.unsafeGenSql(sqlType, data, callbackMap[lowercaseTableName]).orElse(null)
