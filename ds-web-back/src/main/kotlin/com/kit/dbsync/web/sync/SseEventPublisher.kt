@@ -163,7 +163,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
                 }
             }catch (e: Exception){
                 log.error("db-sync error",e)
-                this@SseEventPublisher.notifyDbEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e).also {
+                this@SseEventPublisher.notifyDbEvent(ErrorEvent("执行失败，回滚: ${e.message}", throwable = e).also {
                     it.profile = request.sceneId
                 })
             }

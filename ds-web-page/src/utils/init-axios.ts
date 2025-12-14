@@ -18,17 +18,26 @@ export const APP_URL: string = (() => {
 
 const $axios = axios.create()
 
-$axios.interceptors.response.use(function (res) {
-    // 获取session
-    $visitMode.value = res.headers['db-sync-visit']
-    // 错误提示
-    if (res.status >= 400) {
-        const message = res.data?.message || res.statusText
-        MessagePlugin.error(`[${res.status}]${message}`)
-        throw new Error(message)
-    }
+$axios.interceptors.response.use(
+    (res) => {
+        console.log('response', res.status, res)
+        // 获取session
+        $visitMode.value = res.headers['db-sync-visit']
+        // 错误提示
+        if (res.status >= 400) {
+            const message = res.data?.message || res.data || res.statusText
+            MessagePlugin.error(`${message}`)
+            throw new Error(message)
+        }
 
-    return res
-})
+        return res
+    },
+    (error) => {
+        console.log('error', error)
+        const message = error.response?.data || error.message
+        MessagePlugin.error(`${message}`)
+        throw new Error(message)
+    },
+)
 
 export { $axios }

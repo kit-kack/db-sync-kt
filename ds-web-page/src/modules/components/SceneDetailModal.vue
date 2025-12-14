@@ -45,7 +45,15 @@
                         :class="`module-template-item ${mt.enabled ? 'enabled' : 'disabled'}`"
                         @click="toggleModuleSelect($event, mt)"
                     >
-                        <t-list-item-meta :title="mt.name" :description="mt.desc" />
+                        <t-list-item-meta>
+                            <template #title
+                                >{{ mt.name }}
+                                <t-tag v-if="mt.name === '字典生成'" theme="warning" size="small"
+                                    >beta</t-tag
+                                ></template
+                            >
+                            <template #description>{{ mt.desc }}</template>
+                        </t-list-item-meta>
                         <template #action>
                             <t-space align="center">
                                 <t-select
@@ -84,11 +92,13 @@ import { useCopyAction } from '@/hooks/useCopyAction.ts'
 import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '../type'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useGetSceneFormInfo } from '../hooks/useGetSceneFormInfo'
+import { type ModalConfirmOptionsOrProps } from '@/utils/showModal'
 
-const props = defineProps<{
-    onConfirm: (callback: () => Promise<void>) => void
-    instance?: SceneInstance
-}>()
+const props = defineProps<
+    ModalConfirmOptionsOrProps<void> & {
+        instance?: SceneInstance
+    }
+>()
 
 const detail = ref<Partial<SceneInstance>>({
     ...(props.instance || {}),
@@ -120,6 +130,7 @@ onMounted(() => {
         // 校验名称
         if (!detail.value.name) {
             MessagePlugin.warning('场景名称不能为空')
+            throw new Error('场景名称不能为空')
         }
         const moduleList = sceneFormInfo.value.templateList.filter((mt) => mt.enabled)
         const obj = {
@@ -169,14 +180,16 @@ onMounted(() => {
     }
 
     .module-template-item {
-        margin-bottom: 5px;
-        border: 1.5px solid #dfe1e6;
+        margin: 8px;
+        border: 1.5px solid transparent;
         border-radius: 4px;
         background-color: rgba(255, 255, 255, 0.8);
         backdrop-filter: blur(2px);
         transition: all 0.2s;
+        box-shadow: 0 2px 8px 0 rgba(99, 99, 99, 0.2);
         &.enabled {
-            border-color: #409eff;
+            border-color: #bbdafa;
+            box-shadow: 0 2px 8px 0 rgba(2, 158, 255, 0.2);
         }
     }
 }

@@ -1,5 +1,5 @@
 <template>
-    <ModuleBase :module-list="moduleList">
+    <ModuleBase :lookup-list="lookupList">
         <template #center-status>
             <template v-if="$scene.status">
                 <div>
@@ -249,10 +249,10 @@ import SceneLogContainer from '@/core/composite/LogContainer.vue'
 import SceneConfigContainer from '@/core/composite/ConfigContainer.vue'
 import SceneFileDownAction from '@/core/composite/FileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
-import type { ModuleConfig } from '@/modules/type.ts'
+import type { LookupConfig } from '@/modules/type.ts'
 import ReadMe from '@/core/readme/ReadMe.vue'
 
-const moduleList: ModuleConfig[] = []
+const lookupList: LookupConfig[] = []
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)

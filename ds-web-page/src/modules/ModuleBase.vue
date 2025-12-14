@@ -1,7 +1,7 @@
 <template>
     <t-layout class="h-screen w-full">
         <t-header
-            class="flex-center relative rounded-b-xl border-b border-solid border-[#e5e5e5] shadow"
+            :class="`flex-center relative  border-b border-solid border-[#e5e5e5] shadow  ${$module === GENERAL_SYNC_MODULE ? '' : 'rounded-b-xl'}`"
         >
             <div class="absolute left-0">
                 <t-space align="center">
@@ -68,16 +68,16 @@
         </div>
 
         <div
-            class="fixed bottom-2.5 right-2.5 inline-block"
+            class="fixed bottom-2.5 right-2.5 inline-block z-9999!"
             v-if="$slots['corner-action'] || ($isAdminMode && manualShowVisitMode)"
         >
             <t-space align="center">
                 <slot name="corner-action"></slot>
                 <t-tooltip
                     content="代码实现"
-                    v-if="$isAdminMode && moduleList !== undefined && moduleList !== null"
+                    v-if="$isAdminMode && lookupList !== undefined && lookupList !== null"
                 >
-                    <ModuleCodeButton :moduleList="moduleList" />
+                    <ModuleCodeButton :lookupList="lookupList" />
                 </t-tooltip>
                 <t-tag
                     theme="warning"
@@ -99,12 +99,12 @@ import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
 import SceneSelect from '@/modules/components/SceneSelect.vue'
 import { $isAdminMode } from '@/store/visit.ts'
 import { useTitle } from '@vueuse/core'
-import type { ModuleConfig } from '@/modules/type.ts'
+import { GENERAL_SYNC_MODULE, type LookupConfig } from '@/modules/type.ts'
 import ModuleCodeButton from './components/ModuleCodeButton.vue'
 import { showSceneDetailModal } from './utils/showSceneDetailModal'
 
 defineProps<{
-    moduleList?: ModuleConfig[]
+    lookupList?: LookupConfig[]
 }>()
 
 // ======================= 场景自定义配置操作 =======================

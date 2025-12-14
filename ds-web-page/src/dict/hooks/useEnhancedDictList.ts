@@ -1,23 +1,24 @@
 import { computed, ref, toRaw } from 'vue'
-import type { DictGroup, DictItem, EnhancedDictItem } from '../type'
+import type { EnhancedDictItem } from '../type'
 import type { DragSortContext } from 'tdesign-vue-next'
+import type { LocalDictGroup, LocalDictItem } from './useGetDictData'
 
-const EMPTY: DictGroup = { dictName: '', dictCode: '', dictList: [] }
+const EMPTY: LocalDictGroup = { name: '', code: '', children: [] }
 
 export function useEnhancedDictList() {
-    const originDictObj = ref<DictGroup>(EMPTY)
+    const originDictObj = ref<LocalDictGroup>(EMPTY)
 
-    const originDictMap = computed<Record<string, DictItem>>(() => {
-        return originDictObj.value.dictList.reduce((prev, cur) => {
+    const originDictMap = computed<Record<string, LocalDictItem>>(() => {
+        return originDictObj.value.children.reduce((prev, cur) => {
             prev[cur.id] = cur
             return prev
         }, {})
     })
 
-    const nowDictObj = ref<DictGroup>(structuredClone(EMPTY))
+    const nowDictGroup = ref<LocalDictGroup>(structuredClone(EMPTY))
 
     const enhancedDictList = computed<EnhancedDictItem[]>(() => {
-        const dictList = nowDictObj.value.dictList
+        const dictList = nowDictGroup.value.children || []
         return dictList.map((item) => {
             const origin = originDictMap.value[item.id]
             return {
@@ -41,39 +42,43 @@ export function useEnhancedDictList() {
 
     const hasDictGroupChanged = computed(() => {
         return (
-            nowDictObj.value.dictName !== originDictObj.value.dictName ||
-            nowDictObj.value.dictCode !== originDictObj.value.dictCode
+            nowDictGroup.value.name !== originDictObj.value.name ||
+            nowDictGroup.value.code !== originDictObj.value.code
         )
     })
 
-    function switchDictGroupData(DictData: DictGroup) {
-        originDictObj.value = DictData
-        nowDictObj.value = structuredClone(DictData)
+    function switchDictGroupData(groupData: LocalDictGroup) {
+        originDictObj.value = structuredClone(toRaw(groupData))
+        nowDictGroup.value = structuredClone(toRaw(groupData))
     }
 
     function resetAll() {
-        nowDictObj.value = structuredClone(toRaw(originDictObj.value))
+        nowDictGroup.value = structuredClone(toRaw(originDictObj.value))
     }
 
-    function modifyRowValue<T extends keyof DictItem>(
+    function modifyRowValue<T extends keyof LocalDictItem>(
         index: number,
         colKey: T,
-        value: DictItem[T],
+        value: LocalDictItem[T],
     ) {
-        nowDictObj.value.dictList[index]![colKey] = value
+        nowDictGroup.value.children[index]![colKey] = value
     }
 
-    function resetRowValue<T extends keyof DictItem>(index: number, colKey: T, origin: DictItem) {
-        const item = nowDictObj.value.dictList[index]!
+    function resetRowValue<T extends keyof LocalDictItem>(
+        index: number,
+        colKey: T,
+        origin: LocalDictItem,
+    ) {
+        const item = nowDictGroup.value.children[index]!
         item[colKey] = origin[colKey]!
     }
 
     function deleteRow(index: number) {
-        nowDictObj.value.dictList.splice(index, 1)
+        nowDictGroup.value.children.splice(index, 1)
     }
 
-    function handleTableDataChange({ currentIndex, targetIndex }: DragSortContext<DictItem>) {
-        const list = nowDictObj.value.dictList!
+    function handleTableDataChange({ currentIndex, targetIndex }: DragSortContext<LocalDictItem>) {
+        const list = nowDictGroup.value.children!
         const current = list[currentIndex]!
         const target = list[targetIndex]!
         // 交换排序号
@@ -86,7 +91,7 @@ export function useEnhancedDictList() {
     }
 
     return {
-        nowDictObj,
+        nowDictGroup,
         enhancedDictList,
         switchDictGroupData,
         modifyRowValue,

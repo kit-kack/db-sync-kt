@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/script")
+@RequestMapping("/api/script")
 class ScriptApiController(
     private val moduleService: ModuleService,
     private val sceneMapper: SceneMapper,

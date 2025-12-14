@@ -92,7 +92,7 @@ class ConfigFlyweight(
                 this.commit(it)
             }
         } catch (e: Exception) {
-            this.triggerEvent(ErrorEvent("执行失败，回滚: ${e.stackTraceToString()}", throwable = e))
+            this.triggerEvent(ErrorEvent("执行失败，回滚: ${e.message}", throwable = e))
             transactionManager.executeAll(statusHolder){
                 this.rollback(it)
             }

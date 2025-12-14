@@ -31,6 +31,9 @@ export function formatFileSize(size: number) {
  * 格式化时间
  */
 export function formatTime(timestamp: number) {
+    if(timestamp === 0){
+        return ' '
+    }
     const diff = (Date.now() - timestamp) / 1000
     const days = Math.trunc(diff / 86400) // 天  24*60*60*1000
     if (days > 0) {

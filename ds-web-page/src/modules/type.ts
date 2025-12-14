@@ -1,13 +1,9 @@
 import { type AsyncComponentLoader } from 'vue'
 
-export interface ModuleConfigBase {
+export interface LookupConfig {
     lookup: string
     language: string
     desc: string
-}
-
-export interface ModuleConfig extends ModuleConfigBase {
-    code?: string
 }
 
 export interface ModuleRootTemplate {

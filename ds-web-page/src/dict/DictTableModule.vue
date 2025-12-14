@@ -1,5 +1,5 @@
 <template>
-    <ModuleBase>
+    <ModuleBase :lookup-list="DICT_LOOKUP_LIST">
         <template #float-action>
             <t-popup content="重置">
                 <t-button
@@ -20,6 +20,7 @@
                     shape="circle"
                     theme="success"
                     :disabled="!hasDictListChanged"
+                    @click="generateSql"
                 >
                     <template #icon>
                         <RiPlayCircleLine size="16" />
@@ -31,7 +32,7 @@
                     variant="text"
                     shape="circle"
                     theme="primary"
-                    @click="showResolveCopyDictContentDialogVisible = true"
+                    @click="showResolveCopyDictContentDialog"
                 >
                     <template #icon>
                         <RiFileWord2Line size="16" />
@@ -39,25 +40,24 @@
                 </t-button>
             </t-popup>
         </template>
-        <template #center-status>
-            <div>test center status</div>
-        </template>
         <template #default>
             <t-layout class="p-2.5!">
                 <t-header>
                     <t-form>
                         <t-space class="w-full">
+                            <t-form-item label="字典编码">
+                                <t-auto-complete
+                                    :options="localDictCacheGroupOptionList"
+                                    placeholder="请输入字典编码"
+                                    class="w-[50%]"
+                                    v-model="nowDictGroup.code"
+                                    @select="onSelectGroupCode"
+                                />
+                            </t-form-item>
                             <t-form-item label="字典名称">
                                 <t-input
                                     placeholder="请输入字典名称"
-                                    v-model="nowDictObj.dictName"
-                                    class="w-[50%]"
-                                />
-                            </t-form-item>
-                            <t-form-item label="字典编码">
-                                <t-input
-                                    placeholder="请输入字典编码"
-                                    v-model="nowDictObj.dictCode"
+                                    v-model="nowDictGroup.name"
                                     class="w-[50%]"
                                 />
                             </t-form-item>
@@ -80,15 +80,6 @@
                     >
                         <template #drag-handle>
                             <RiDraggable class-name="drag-handle" />
-                        </template>
-                        <template #sort-title>
-                            <div>
-                                排序-
-                                <t-input-number
-                                    theme="column"
-                                    v-model="rule.sort.increment"
-                                ></t-input-number>
-                            </div>
                         </template>
                         <template #action="{ rowIndex }">
                             <t-space align="center">
@@ -114,7 +105,8 @@
                                 :status="row.state[name]"
                                 :type="name === 'sort' ? 'number' : 'text'"
                                 @change="
-                                    (val) => modifyRowValue(rowIndex, name as keyof DictItem, val)
+                                    (val) =>
+                                        modifyRowValue(rowIndex, name as keyof LocalDictItem, val)
                                 "
                                 class="bg-transparent"
                                 input-class="bg-transparent"
@@ -136,7 +128,7 @@
                                         @click="
                                             resetRowValue(
                                                 rowIndex,
-                                                name as keyof DictItem,
+                                                name as keyof LocalDictItem,
                                                 row.origin,
                                             )
                                         "
@@ -149,41 +141,71 @@
                             </t-input>
                         </template>
                     </t-table>
-                    <t-button @click="addNewRow">新增</t-button>
+                    <t-space align="center" class="mt-2">
+                        <t-button @click="addNewRow">新增</t-button>
+                    </t-space>
                 </t-content>
             </t-layout>
         </template>
         <template #right-action>
-            <div>test right action</div>
+            <t-tooltip content="刷新本地字典缓存">
+                <t-button
+                    :loading="dataLoading"
+                    variant="text"
+                    theme="default"
+                    @click="refreshDictData"
+                >
+                    <template #icon>
+                        <RiDownloadCloudLine size="16" />
+                    </template>
+                    &nbsp;{{ formatTime(localDictCacheTime) }}
+                </t-button>
+            </t-tooltip>
         </template>
     </ModuleBase>
-    <t-dialog
-        dialogClassName="w-[30vw]!"
-        v-model:visible="showResolveCopyDictContentDialogVisible"
-        header="解析WORD复制内容"
-        @confirm="handleResolveCopyDictContent"
-    >
-        <ResolveCopyDictContent ref="resolveCopyDictContentRef" />
-    </t-dialog>
 </template>
 
 <script setup lang="ts">
 import ModuleBase from '@/modules/ModuleBase.vue'
-import { type ComponentInstance, onMounted, ref, toValue, useTemplateRef } from 'vue'
+import { computed, h, toRaw } from 'vue'
 import {
     RiArrowGoBackLine,
     RiDeleteBin6Line,
+    RiDownloadCloudLine,
     RiDraggable,
     RiFileWord2Line,
     RiPlayCircleLine,
     RiResetLeftLine,
     RiRestartLine,
 } from '@remixicon/vue'
-import type { DictItem, EnhancedDictItem } from './type.ts'
-import { type PrimaryTableCol } from 'tdesign-vue-next'
+import {
+    DICT_GEN_SQL_LOOKUP,
+    DICT_LOOKUP_LIST,
+    type EnhancedDictItem,
+    type ResolvedDictResult,
+} from './type.ts'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
 import { useDictGenerateRule } from './hooks/useDictGenerate.ts'
 import ResolveCopyDictContent from './components/ResolveCopyDictContent.vue'
+import { type LocalDictItem, useGetDictData } from './hooks/useGetDictData.ts'
+import { formatTime } from '@/utils/misc.ts'
+import { showModal } from '@/utils/showModal.ts'
+import { MessagePlugin, type PrimaryTableCol } from 'tdesign-vue-next'
+import { executeScript } from '@/modules/utils/executeScriptAction.ts'
+import CodeEditor from '@/components/CodeEditor.vue'
+
+// --------------------- 本地或远程字典数据加载 ---------------------
+const { dataLoading, localDictCacheTime, localDictCacheData, refreshDictData } = useGetDictData()
+
+const localDictCacheGroupOptionList = computed(() => {
+    const list = Object.values(localDictCacheData.value).map((group) => ({
+        text: group.code,
+        label: group.code + ' - ' + group.name,
+    }))
+    // 需要按字母排序
+    list.sort((a, b) => (a.text && b.text ? a.text.localeCompare(b.text) : 0))
+    return list
+})
 
 const columns: Array<PrimaryTableCol<EnhancedDictItem>> = [
     {
@@ -194,19 +216,17 @@ const columns: Array<PrimaryTableCol<EnhancedDictItem>> = [
     },
     {
         colKey: 'sort',
-        title: 'sort-title',
-        // type-slot-name 会被用于自定义单元格的插槽名称
-        cell: 'type-slot-name',
+        title: '排序',
         width: 40,
     },
     {
         colKey: 'code',
-        title: 'code-title',
+        title: '码值',
         width: 120,
     },
     {
         colKey: 'text',
-        title: '3',
+        title: '文本',
         width: 120,
     },
     {
@@ -217,7 +237,7 @@ const columns: Array<PrimaryTableCol<EnhancedDictItem>> = [
 ]
 
 const {
-    nowDictObj,
+    nowDictGroup,
     enhancedDictList,
     switchDictGroupData,
     modifyRowValue,
@@ -228,42 +248,55 @@ const {
     hasDictListChanged,
     hasDictGroupChanged,
 } = useEnhancedDictList()
-const { rule, addNewRow, addNewRowList } = useDictGenerateRule(nowDictObj)
+const { rule, addNewRow, addNewRowList } = useDictGenerateRule(nowDictGroup)
 
-// --------------------- 解析WORD复制内容 ---------------------
-const showResolveCopyDictContentDialogVisible = ref(false)
-const resolveCopyDictContentRef = useTemplateRef<ComponentInstance<typeof ResolveCopyDictContent>>(
-    'resolveCopyDictContentRef',
-)
-
-function handleResolveCopyDictContent() {
-    const contentRef = toValue(resolveCopyDictContentRef)
-    if (contentRef) {
-        const list = contentRef.getListItem()
-        addNewRowList(list)
-    }
-    showResolveCopyDictContentDialogVisible.value = false
+function onSelectGroupCode(gcode: string) {
+    const groupData = localDictCacheData.value[gcode]!
+    switchDictGroupData(groupData)
 }
 
-onMounted(() => {
-    const test = {
-        dictName: 'testDict',
-        dictCode: 'testDictCode',
-        dictList: [
-            {
-                id: '1',
-                name: 'one',
-                code: '1',
-                sort: 1,
-            },
-            {
-                id: '2',
-                name: 'two',
-                code: '2',
-                sort: 2,
-            },
-        ],
-    }
-    switchDictGroupData(test)
-})
+// --------------------- 解析WORD复制内容 ---------------------
+function showResolveCopyDictContentDialog() {
+    showModal<ResolvedDictResult>((options) => {
+        return {
+            width: '30vw',
+            header: '解析WORD复制内容',
+            confirmBtn: '确定',
+            onCancel: () => {},
+            body: () =>
+                h(ResolveCopyDictContent, {
+                    ...options,
+                    localDictCacheData: localDictCacheData.value,
+                }),
+        }
+    }).then((result) => {
+        // 没有匹配的字典组时直接添加
+        if (result.group === null) {
+            addNewRowList(result.dictList)
+            return
+        }
+        // 先切换到匹配的字典组
+        onSelectGroupCode(result.group)
+        addNewRowList(result.dictList)
+    })
+}
+
+// --------------------- 生成SQL ---------------------
+function generateSql() {
+    executeScript(DICT_GEN_SQL_LOOKUP.lookup, {
+        data: toRaw(nowDictGroup.value),
+    }).then((result) => {
+        if (!result) {
+            MessagePlugin.warning('生成SQL为空')
+            return
+        }
+        showModal(() => {
+            return {
+                width: '50vw',
+                header: '生成SQL',
+                body: () => h(CodeEditor, { language: 'sql', value: result }),
+            }
+        })
+    })
+}
 </script>

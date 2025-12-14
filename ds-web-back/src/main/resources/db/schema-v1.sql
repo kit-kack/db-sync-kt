@@ -26,7 +26,8 @@ create table if not exists  `db_sync_module` (
 
 
 // 插入数据
-insert ignore into `db_sync_module_template` values ('GENERAL_SYNC','ROOT','DEFAULT','通用同步','通用同步',NULL,NULL);
+insert ignore into `db_sync_module_template` values ('GENERAL_SYNC','ROOT','DEFAULT','通用同步','通过YAML配置形式来控制同步范围及逻辑',NULL,NULL);
+insert ignore into `db_sync_module_template` values ('DICT_GEN','ROOT','DEFAULT','字典生成','帮助生成字典数据',NULL,NULL);
 insert ignore into `db_sync_module_template` values ('GENERAL_SYNC','SYNC-YML','DEFAULT','字典同步','字典同步','yaml','dataSource: # 数据源配置
   base: # 基本参数
     driverClassName: #...
@@ -80,7 +81,7 @@ data: # 表数据同步
 structure: # 表结构同步
   - yyy
 ');
-insert ignore into `db_sync_module_template` values ('DICT_GEN','ROOT','DEFAULT','字典生成','帮助生成字典数据',NULL,NULL);
+
 
 
 // 增加字段

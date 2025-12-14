@@ -21,7 +21,7 @@
             /></t-checkbox>
         </t-form-item>
         <t-textarea
-            placeholder="解析Word复制内容"
+            placeholder="拷贝Word复制内容至此"
             v-model="content"
             autofocus
             :autosize="{ minRows: 5, maxRows: 5 }"
@@ -36,8 +36,12 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
-import type { DictItem } from '../type'
+import { computed, h, onMounted, ref, watch } from 'vue'
+import type { LocalDictGroup, LocalDictItem } from '../hooks/useGetDictData'
+import { type ModalConfirmOptionsOrProps, showModal } from '@/utils/showModal'
+import type { ResolvedDictResult } from '../type'
+import { findSimilarGroupList, MatchMode } from '../utils/findSimilarGroupList'
+import DictMatchTable from './DictMatchTable.vue'
 
 const content = ref<string>('')
 const separatorType = ref<string>('line')
@@ -45,7 +49,13 @@ const separator = ref<string>('')
 const valueSeparator = ref<string>(':')
 const hasValueSeparator = ref<boolean>(false)
 
-type ListItem = Partial<DictItem>
+const props = defineProps<
+    ModalConfirmOptionsOrProps<ResolvedDictResult> & {
+        localDictCacheData: Record<string, LocalDictGroup>
+    }
+>()
+
+type ListItem = Partial<LocalDictItem>
 
 const listItem = computed<ListItem[]>(() => {
     const finalContext = content.value.trim()
@@ -92,12 +102,41 @@ watch(content, (val) => {
     }
 })
 
-function getListItem() {
-    return listItem.value
-}
+onMounted(() => {
+    props.onConfirm(() => {
+        const dictList = listItem.value
+        const result = findSimilarGroupList(props.localDictCacheData, dictList, MatchMode.NonLimit)
 
-defineExpose({
-    getListItem,
+        if (result.length <= 0) {
+            return Promise.resolve({
+                group: null,
+                dictList,
+            })
+        }
+
+        return showModal<ResolvedDictResult>((options) => {
+            return {
+                width: '40vw',
+                header: '字典匹配',
+                cancelBtn: '忽略匹配，直接引入',
+                confirmBtn: null,
+                body: () =>
+                    h(DictMatchTable, {
+                        localDictCacheData: props.localDictCacheData,
+                        toAddDictList: dictList,
+                        ...options,
+                    }),
+            }
+        }).catch((type) => {
+            if (type === 'cancel') {
+                return Promise.resolve({
+                    group: null,
+                    dictList,
+                })
+            }
+            return Promise.reject(type)
+        })
+    })
 })
 </script>
 

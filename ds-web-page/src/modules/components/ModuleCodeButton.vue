@@ -37,7 +37,7 @@
 
 <script lang="ts" setup>
 import { computed, h, ref, toValue } from 'vue'
-import type { ModuleConfig } from '../type'
+import type { LookupConfig } from '../type'
 import type { DropdownOption } from 'tdesign-vue-next'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/vue'
@@ -45,7 +45,7 @@ import { $axios } from '@/utils/init-axios'
 import { $module, $scene } from '@/store/scene'
 
 const props = defineProps<{
-    moduleList: ModuleConfig[]
+    lookupList: LookupConfig[]
 }>()
 
 type ActionItem = DropdownOption & {
@@ -55,7 +55,7 @@ type ActionItem = DropdownOption & {
 const options = computed<ActionItem[]>(() => {
     const list: ActionItem[] = []
     list.push(
-        ...props.moduleList.map(
+        ...props.lookupList.map(
             (module, index) =>
                 ({
                     content: module.lookup + ' - ' + module.desc,
@@ -86,7 +86,7 @@ function clickDropdownItem(item: ActionItem) {
 // ========================== 保存代码配置 =================================
 
 const showModuleCodeDialog = ref(false)
-const nowShowModule = ref<ModuleConfig>({
+const nowShowModule = ref<LookupConfig & { code?: string }>({
     code: '',
     language: '',
     desc: '',
@@ -94,7 +94,7 @@ const nowShowModule = ref<ModuleConfig>({
 })
 
 function openModuleCodeDialog(item: DropdownOption) {
-    nowShowModule.value = props.moduleList[item.value as number]!
+    nowShowModule.value = props.lookupList[item.value as number]!
     nowShowModule.value.code = ''
 
     $axios
@@ -105,7 +105,10 @@ function openModuleCodeDialog(item: DropdownOption) {
         })
         .then((res) => {
             if (res.data) {
-                nowShowModule.value = res.data
+                nowShowModule.value = {
+                    ...res.data,
+                    language: res.data.language || nowShowModule.value.language,
+                }
             }
             showModuleCodeDialog.value = true
         })
@@ -117,8 +120,7 @@ function saveModuleCode() {
             domain: toValue($module),
             ...nowShowModule.value,
         })
-        .then((res) => {
-            console.log(res.data, 'xx')
+        .then(() => {
             showModuleCodeDialog.value = false
         })
 }
