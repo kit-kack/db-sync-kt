@@ -81,3 +81,7 @@ structure: # 表结构同步
   - yyy
 ');
 insert ignore into `db_sync_module_template` values ('DICT_GEN','ROOT','DEFAULT','字典生成','帮助生成字典数据',NULL,NULL);
+
+
+// 增加字段
+alter table `db_sync_scene` add  column if not exists `group_name` varchar(255) default null;

@@ -1,9 +1,7 @@
 // Created by kitkack on 2025/12/8.
 package com.kit.dbsync.web.api
 
-import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.AdminVisit
-import com.kit.dbsync.web.configuration.GeneralView
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.ModuleTemplate
@@ -19,13 +17,6 @@ class ModuleTemplateApiController(
     private val moduleService: ModuleService,
     private val moduleTemplateMapper: ModuleTemplateMapper
 ) {
-
-    @GetMapping("/all")
-    @AdminVisit
-    @JsonView(GeneralView::class)
-    fun listAll(): List<ModuleTemplate>{
-        return moduleService.listAllRootTemplate()
-    }
 
     /**
      * 查看模块代码

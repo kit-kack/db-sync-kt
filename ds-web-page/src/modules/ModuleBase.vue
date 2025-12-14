@@ -5,7 +5,7 @@
         >
             <div class="absolute left-0">
                 <t-space align="center">
-                    <t-popup destroy-on-close>
+                    <t-popup destroy-on-close trigger="click">
                         <t-button variant="text">
                             {{ $scene.name }}
                             <template #suffix>
@@ -24,13 +24,10 @@
                         :max-column-width="120"
                         :max-height="200"
                         @click="switchModule"
+                        trigger="click"
                     >
                         <t-tag>{{ moduleMap[$module]?.name }}</t-tag>
                     </t-dropdown>
-                    <t-popup destroy-on-close>
-                        <div></div>
-                        <template #content> xxx </template>
-                    </t-popup>
                     <slot name="left-switch"></slot>
                 </t-space>
             </div>

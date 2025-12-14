@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { docList } from '@/core/readme/rule-doc'
-import CodeEditor from '@/core/components/CodeEditor.vue'
+import CodeEditor from '@/components/CodeEditor.vue'
 
 const tabIndex = ref<string>(docList[0]!.name)
 </script>

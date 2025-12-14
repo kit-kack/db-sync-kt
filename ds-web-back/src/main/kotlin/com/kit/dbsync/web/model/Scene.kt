@@ -32,6 +32,12 @@ open class Scene{
     var id: String? = null
 
     /**
+     * 分组
+     */
+    @JsonView(GeneralView::class)
+    var groupName: String? = null
+
+    /**
      * 场景名称
      */
     @JsonView(GeneralView::class)
@@ -106,6 +112,13 @@ interface SceneMapper : BaseMapper<Scene>{
     """)
     fun listAll(): List<Scene>
 
+    @Select("""
+        select distinct group_name
+        from db_sync_scene
+        where group_name is not null
+    """)
+    fun listAllValidGroupNameList(): List<String>
+
 
     @Select("""
        select coalesce(max(sort),0)
@@ -156,6 +169,7 @@ class SceneService(
         scene.configuration = this.queryInitConfiguration(profile)
         scene.sort = newMaxSort
         scene.policy = initialScene.policy
+        scene.groupName = initialScene.groupName
         sceneMapper.insert(scene)
         return scene
     }

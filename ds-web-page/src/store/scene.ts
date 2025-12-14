@@ -1,11 +1,18 @@
 import { ref } from 'vue'
 import { DbSyncStatus } from '@/store/db-sync'
 import { useSessionStorage } from '@vueuse/core'
-import type { ModuleRootTemplate } from '@/modules/type'
+import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '@/modules/type'
+
+export interface SceneGroup {
+    name: string
+    type?: string
+    scenes?: SceneInstance[]
+}
 
 export interface SceneInstance {
     id: string
     name: string
+    groupName?: string
     configuration: string
     local?: SceneInstance
     bgId?: string
@@ -60,4 +67,6 @@ export interface RuntimeConfiguration {
 export function reloadScene(instance: SceneInstance) {
     $scene.value = { ...instance, status: null, runningSessionKey: {} }
     $currentScene.value = instance.id
+    // 重置为默认
+    $module.value = GENERAL_SYNC_MODULE
 }

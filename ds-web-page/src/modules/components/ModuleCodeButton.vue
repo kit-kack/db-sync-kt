@@ -39,7 +39,7 @@
 import { computed, h, ref, toValue } from 'vue'
 import type { ModuleConfig } from '../type'
 import type { DropdownOption } from 'tdesign-vue-next'
-import CodeEditor from '@/core/components/CodeEditor.vue'
+import CodeEditor from '@/components/CodeEditor.vue'
 import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/vue'
 import { $axios } from '@/utils/init-axios'
 import { $module, $scene } from '@/store/scene'

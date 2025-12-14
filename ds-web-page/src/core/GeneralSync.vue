@@ -244,21 +244,15 @@ import { $axios } from '@/utils/init-axios'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import { $isAdminMode } from '@/store/visit.ts'
-import SceneFileLookupModal from '@/core/composite/SceneFileLookupModal.vue'
-import SceneLogContainer from '@/core/composite/SceneLogContainer.vue'
-import SceneConfigContainer from '@/core/composite/SceneConfigContainer.vue'
-import SceneFileDownAction from '@/core/composite/SceneFileDownAction.vue'
+import SceneFileLookupModal from '@/core/composite/FileLookupModal.vue'
+import SceneLogContainer from '@/core/composite/LogContainer.vue'
+import SceneConfigContainer from '@/core/composite/ConfigContainer.vue'
+import SceneFileDownAction from '@/core/composite/FileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
 import type { ModuleConfig } from '@/modules/type.ts'
 import ReadMe from '@/core/readme/ReadMe.vue'
 
-const moduleList: ModuleConfig[] = [
-    {
-        lookup: 'QL',
-        desc: 'SQL脚本',
-        language: 'sql',
-    },
-]
+const moduleList: ModuleConfig[] = []
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
