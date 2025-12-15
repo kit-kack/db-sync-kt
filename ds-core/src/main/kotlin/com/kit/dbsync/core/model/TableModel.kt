@@ -40,11 +40,4 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
     fun getOriginColumnName(lowerColumnName: String): String{
         return this.lowerColumnNameLookupMap[lowerColumnName]!!
     }
-
-
-    fun getOriginColumnNameList(columnNameList: Collection<String>): Collection<String>{
-        return columnNameList.map {
-            this.getOriginColumnName(it)
-        }.toSet()
-    }
 }

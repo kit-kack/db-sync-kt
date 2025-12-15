@@ -22,8 +22,8 @@ internal fun initSupportFilterTableSet(context: RuleContext){
         mutableSetOf()
     }
     @Suppress("UNCHECKED_CAST")
-    val filterRules = context.globalTableRules.values.flatten().filter { it is FilterRule } as List<FilterRule>
-    val graph = context.attrs.get(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH)
+    val filterRules = context.globalTableRules.values.flatten().filterIsInstance<FilterRule>()
+    val graph = context.attrs[RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH]
 
     filterRules.forEach { rule ->
         supportFilterTableSet.add(rule.lowerTableName)

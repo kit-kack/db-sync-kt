@@ -11,19 +11,39 @@ class SyncEvent(val tableName: String,val isDataOrElseStructure: Boolean, val is
         /**
          * 数据对比事件开始
          */
-        fun ofDataStart(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,true,true,residueCount,totalCount)
+        fun ofDataStart(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,
+            isDataOrElseStructure = true,
+            isStartOrElseEnd = true,
+            residueCount = residueCount,
+            totalCount = totalCount
+        )
         /**
          * 表结构对比事件开始
          */
-        fun ofStructureStart(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,false,true,residueCount,totalCount)
+        fun ofStructureStart(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,
+            isDataOrElseStructure = false,
+            isStartOrElseEnd = true,
+            residueCount = residueCount,
+            totalCount = totalCount
+        )
         /**
          * 数据对比事件结束
          */
-        fun ofDataEnd(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,true,false,residueCount,totalCount)
+        fun ofDataEnd(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,
+            isDataOrElseStructure = true,
+            isStartOrElseEnd = false,
+            residueCount = residueCount,
+            totalCount = totalCount
+        )
         /**
          * 表结构对比事件结束
          */
-        fun ofStructureEnd(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,false,false,residueCount,totalCount)
+        fun ofStructureEnd(tableName: String,residueCount: Int, totalCount: Int) = SyncEvent(tableName,
+            isDataOrElseStructure = false,
+            isStartOrElseEnd = false,
+            residueCount = residueCount,
+            totalCount = totalCount
+        )
     }
 
 }

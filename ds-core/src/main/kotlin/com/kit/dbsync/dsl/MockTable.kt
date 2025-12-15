@@ -8,6 +8,7 @@ class MockTable internal constructor(
     private val runUseTable: RunUseTable
 ) {
 
+    @Suppress("unused")
     val parent: MockTable?
         get() = runUseTable.runStack.lastOrNull()
 

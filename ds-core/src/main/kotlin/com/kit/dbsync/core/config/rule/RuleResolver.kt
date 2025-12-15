@@ -5,7 +5,6 @@ import com.kit.dbsync.core.utils.isReachable
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.kitool.common.StringUtils
 import org.jgrapht.graph.SimpleDirectedGraph
-import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.context.annotation.DependsOn
 import org.springframework.core.annotation.Order
@@ -24,7 +23,6 @@ val RULE_REGEX = Regex("^@?(\\w+)(\\(.*\\))$")
 class RuleResolver(sqlTemplate: SqlTemplate) {
     companion object {
 
-        private val log = LoggerFactory.getLogger(RuleResolver::class.java)
         /**
          * 全局规则助手lookupMap
          */
@@ -43,9 +41,7 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
          * 全局规则助手列表
          */
         val ruleHelperList by lazy {
-            allRuleMap.second.also {
-                log.info("Rule Helper List: {}", it)
-            }
+            allRuleMap.second
         }
 
     }
@@ -192,17 +188,17 @@ private fun resolveRuleHelper(ruleClass: KClass<*>): RuleHelper<*>{
     val simpleName = StringUtils.toBigCamelCase(ruleClass.simpleName!!)
     val ruleHelper = ruleClass.companionObjectInstance as RuleHelper<*>
 
-    ruleHelper.attrs.set(RULE_HELPER_NAME,simpleName)
+    ruleHelper.attrs[RULE_HELPER_NAME] = simpleName
     // 解析 Spring DependOn 和 Order注解
     val dependsOn = companion.annotations.firstOrNull { it is DependsOn } as DependsOn?
     if(dependsOn != null){
-        ruleHelper.attrs.set(RULE_HELPER_DEPEND_ON,dependsOn.value.map {
-                StringUtils.toBigCamelCase(it)
-        }.toSet())
+        ruleHelper.attrs[RULE_HELPER_DEPEND_ON] = dependsOn.value.map {
+            StringUtils.toBigCamelCase(it)
+        }.toSet()
     }
     val order = companion.annotations.firstOrNull { it is Order } as Order?
     if(order != null){
-        ruleHelper.attrs.set(RULE_HELPER_ORDER,order.value)
+        ruleHelper.attrs[RULE_HELPER_ORDER] = order.value
     }
 
 
@@ -215,13 +211,13 @@ private fun resolveRuleHelper(ruleClass: KClass<*>): RuleHelper<*>{
  */
 private fun resortRuleHelperList(list: MutableList<RuleHelper<*>>){
     // 先根据Order排序,Order值越大,排的越前
-    list.sortByDescending { it.attrs.get(RULE_HELPER_ORDER) ?: 0 }
+    list.sortByDescending { it.attrs[RULE_HELPER_ORDER] ?: 0 }
     // 根据DependOn排序
     val dependGraph = SimpleDirectedGraph<String, String>(String::class.java)
     // 构建依赖图
     list.forEach {
-        val dependsOn = it.attrs.get(RULE_HELPER_DEPEND_ON) ?: return@forEach
-        val helperName = it.attrs.get(RULE_HELPER_NAME)!!
+        val dependsOn = it.attrs[RULE_HELPER_DEPEND_ON] ?: return@forEach
+        val helperName = it.attrs[RULE_HELPER_NAME]!!
         dependGraph.addVertex(helperName)
         dependsOn.forEach { dependOn ->
             dependGraph.addVertex(dependOn)
@@ -231,8 +227,8 @@ private fun resortRuleHelperList(list: MutableList<RuleHelper<*>>){
 
     // 进行排序
     list.sortWith(Comparator { h1, h2 ->
-        val h1Name = h1.attrs.get(RULE_HELPER_NAME)!!
-        val h2Name = h2.attrs.get(RULE_HELPER_NAME)!!
+        val h1Name = h1.attrs[RULE_HELPER_NAME]!!
+        val h2Name = h2.attrs[RULE_HELPER_NAME]!!
         if(dependGraph.isReachable(h1Name,h2Name)){
             1
         }else if(dependGraph.isReachable(h2Name,h1Name)){

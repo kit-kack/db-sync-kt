@@ -80,10 +80,12 @@ class ModuleService(
             return moduleList
         }
         val moduleDomainMap = moduleList.groupBy { it.domain }
-        val rootModuleList = moduleDomainMap.values.map { sameDomainList ->
-            val rootModule = sameDomainList.first { it.lookup == Constants.Modules.ROOT_LOOKUP }
-            // 添加子模块
-            rootModule.subModuleList = sameDomainList.filter { it.lookup != Constants.Modules.ROOT_LOOKUP }
+        val rootModuleList = moduleDomainMap.values.mapNotNull { sameDomainList ->
+            val rootModule = sameDomainList.firstOrNull { it.lookup == Constants.Modules.ROOT_LOOKUP }
+            if(rootModule != null){
+                // 添加子模块
+                rootModule.subModuleList = sameDomainList.filter { it.lookup != Constants.Modules.ROOT_LOOKUP }
+            }
             rootModule
         }
         return rootModuleList

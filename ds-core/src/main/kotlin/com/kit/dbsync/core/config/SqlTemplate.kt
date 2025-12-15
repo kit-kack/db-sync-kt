@@ -11,7 +11,7 @@ import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
-@Suppress("ALL","UNUSED")
+@Suppress("UNUSED", "SqlSourceToSinkFlow")
 @DbSyncDsl
 open class SqlTemplate(val configFlyweight: ConfigFlyweight){
 
@@ -77,16 +77,27 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     }
 }
 
+internal val REPLACE_REGEX = """(\[\[(.*?)]])|(`(.*?)`)|("(.*?)")""".toRegex()
+/**
+ * 替换sql中的
+ * ```txt
+ * `table`
+ * "table"
+ * [[table]]
+ * ```
+ * 为`schema.table`
+ */
 
 internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
     Assert.hasText(sql,"sql can not be empty")
     val holder = if(env == Env.DEV) configFlyweight.devDatasourceHolder else configFlyweight.testDatasourceHolder
     val schema = holder.schema
-    val result = sql.replace(
-        """
-                \[\[(.*?)]]
-            """.trimIndent().toRegex(),
-        if(schema == null) "$1" else "$schema.$1"
-    )
-    return result
+    return REPLACE_REGEX.replace(sql){ matchResult ->
+        val table = matchResult.groupValues.last()
+        if(schema != null){
+            "$schema.$table"
+        }else{
+            table
+        }
+    }
 }

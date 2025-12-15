@@ -123,10 +123,3 @@ internal fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
     return SqlGenerator(this.sqlTemplate.viewDevTable(tableName),this.testDatasourceHolder)
 }
 
-/**
- * 获取sql生成器
- */
-internal fun ConfigFlyweight.getSqlGenerator(table: Table): SqlGenerator{
-    // 这里使用TEST环境的SQL语法生成
-    return SqlGenerator(table,this.testDatasourceHolder)
-}

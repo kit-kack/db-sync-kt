@@ -11,7 +11,7 @@ import java.awt.Color
 /**
  * 简化线程名称
  */
-fun currentThreadName(): String {
+internal fun currentThreadName(): String {
     val threadName = Thread.currentThread().name
     if(threadName.startsWith("ForkJoinPool.commonPool-worker-")){
         return threadName.substring(24)

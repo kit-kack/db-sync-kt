@@ -39,7 +39,7 @@ class LiteRow : Row{
 /**
  * 基本的一行数据
  */
-open class RowImpl() : HashMap<String, Any?>(), Row{
+open class RowImpl : HashMap<String, Any?>(), Row{
     override fun equals(other: Any?): Boolean {
         // 这里使用父级比较，不比较当前类的一些属性
         return super.equals(other)

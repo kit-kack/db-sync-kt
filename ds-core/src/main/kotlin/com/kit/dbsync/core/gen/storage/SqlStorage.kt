@@ -8,7 +8,7 @@ import com.kit.dbsync.core.gen.result.StatementType
 /**
  * sql存储接口
  */
-abstract class SqlStorage() {
+abstract class SqlStorage {
     @Volatile
     internal var isInitTriggered = false
     @Volatile

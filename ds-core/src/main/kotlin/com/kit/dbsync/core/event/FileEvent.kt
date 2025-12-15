@@ -18,4 +18,4 @@ enum class FileEventType{
 /**
  * 文件事件
  */
-class FileEvent(val type: FileEventType,val filename: String? = null) : DbEvent("file")
+class FileEvent(@Suppress("unused") val type: FileEventType,val filename: String? = null) : DbEvent("file")

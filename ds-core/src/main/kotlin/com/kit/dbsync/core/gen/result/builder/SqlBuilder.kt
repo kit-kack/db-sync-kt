@@ -49,6 +49,7 @@ internal typealias MappingToPosRow = (TableRow, Position) -> Row
 /**
  * 基本的SQL语句构建器
  */
+@Suppress("unused")
 abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     protected val lowerColumnContextMap = mutableMapOf<String, MutableMap<Position, Any?>>()
     var prefixBuilder: SqlBuilder? = null
