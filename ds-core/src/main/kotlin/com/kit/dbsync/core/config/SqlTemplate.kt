@@ -77,7 +77,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     }
 }
 
-internal val REPLACE_REGEX = """(\[\[(.*?)]])|(`(.*?)`)|("(.*?)")""".toRegex()
+internal val REPLACE_REGEX = """(?<a>\[\[(.*?)]])|(?<b>`(.*?)`)|(?<c>"(.*?)")""".toRegex()
 /**
  * 替换sql中的
  * ```txt
@@ -93,7 +93,9 @@ internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
     val holder = if(env == Env.DEV) configFlyweight.devDatasourceHolder else configFlyweight.testDatasourceHolder
     val schema = holder.schema
     return REPLACE_REGEX.replace(sql){ matchResult ->
-        val table = matchResult.groupValues.last()
+        val table = matchResult.value.trim {
+            it == '`' || it == '"' || it == '[' || it == ']'
+        }
         if(schema != null){
             "$schema.$table"
         }else{

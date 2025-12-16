@@ -23,7 +23,7 @@
                     />
                 </template>
             </t-button>
-            <scene-file-down-action :filename="props.filename" detail />
+            <scene-file-down-action v-if="props.filename" :filename="props.filename" detail />
         </t-space>
     </div>
 </template>
@@ -37,7 +37,7 @@ import { useCopyAction } from '@/hooks/useCopyAction.ts'
 
 const props = defineProps<{
     content: string
-    filename: string
+    filename?: string
 }>()
 const tabIndex = ref('过滤后')
 

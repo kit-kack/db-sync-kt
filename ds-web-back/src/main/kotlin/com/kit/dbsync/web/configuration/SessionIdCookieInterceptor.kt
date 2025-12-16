@@ -1,3 +1,5 @@
+@file:Suppress("UastIncorrectHttpHeaderInspection")
+
 package com.kit.dbsync.web.configuration
 
 import com.kit.dbsync.web.support.AdminSessionHolder

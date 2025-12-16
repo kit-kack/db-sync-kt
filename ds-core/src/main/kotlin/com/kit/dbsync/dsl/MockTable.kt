@@ -1,56 +1,50 @@
 package com.kit.dbsync.dsl
 
-import java.util.*
-
 class MockTable internal constructor(
     internal val tableName: String,
-    internal val columns : MutableMap<String, Any?> = mutableMapOf(),
-    private val runUseTable: RunUseTable
+    private val runUseTable: RunUseTable,
 ) {
+    internal val internalForceUpdateColumns : MutableMap<String, Any?> = mutableMapOf()
+    internal val internalOnlyDefaultUpdateColumns : MutableMap<String, Any?> = mutableMapOf()
+    internal val internalLookupKeys : MutableMap<String, Any?> = mutableMapOf()
+    internal val internalGroupKeys : MutableMap<String, Any?> = mutableMapOf()
 
-    @Suppress("unused")
-    val parent: MockTable?
-        get() = runUseTable.runStack.lastOrNull()
+    /**
+     * 用于匹配查找 数据库中的 同一条数据
+     */
+    fun lookupKeys(vararg lookupKeys: Pair<String,Any?>): MockTable{
+        this.internalLookupKeys.putAll(lookupKeys)
+        return this
+    }
 
-    fun column(name: String, valueOrElExpression: Any?) : MockTable {
-        columns[name] = valueOrElExpression
+    /**
+     * 用于匹配查找 一组数据
+     */
+    fun groupKeys(vararg groupKeys: Pair<String,Any?>): MockTable{
+        this.internalGroupKeys.putAll(groupKeys)
+        return this
+    }
+
+    /**
+     * 添加列
+     */
+    fun columnsWithForceOverride(vararg columns: Pair<String,Any?>): MockTable{
+        this.internalForceUpdateColumns.putAll(columns)
+        return this
+    }
+
+    /**
+     * 添加列,如果列对应不存在值时进行覆盖
+     */
+    fun columnsWithDefault(vararg columns: Pair<String,Any?>): MockTable{
+        this.internalOnlyDefaultUpdateColumns.putAll(columns)
         return this
     }
 
 
-    operator fun invoke(vararg columns: Pair<String,Any?>) : MockTable {
-        // 拷贝一份
-        val newMap = mutableMapOf<String,Any?>()
-        newMap.putAll(this@MockTable.columns)
-        newMap.putAll(columns)
-        val newMockTable = MockTable(tableName,newMap,runUseTable)
-        runUseTable.data.add(newMockTable)
-        return this
+    fun gen(): MockTable{
+        runUseTable.data.add(this)
+        return  this
     }
 
-    operator fun invoke(vararg columns: Pair<String,Any?>,block: MockTable.() -> Unit) : MockTable {
-        // 拷贝一份
-        val newMap = mutableMapOf<String,Any?>()
-        newMap.putAll(this@MockTable.columns)
-        newMap.putAll(columns)
-        val newMockTable = MockTable(tableName,newMap,runUseTable)
-        runUseTable.runStack.add(newMockTable)
-        block(newMockTable)
-        runUseTable.runStack.removeLast()
-        runUseTable.data.add(newMockTable)
-        return this
-    }
-
-
-    operator fun get(columnName: String): Any? {
-        return columns[columnName]
-    }
-
-    override fun toString(): String {
-        val sj = StringJoiner(",", "$tableName(",")")
-        columns.forEach {
-            sj.add(it.key + "=" + it.value)
-        }
-        return sj.toString()
-    }
 }

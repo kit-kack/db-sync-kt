@@ -176,14 +176,9 @@ import {
     RiFileWord2Line,
     RiPlayCircleLine,
     RiResetLeftLine,
-    RiRestartLine,
+    RiRestartLine
 } from '@remixicon/vue'
-import {
-    DICT_GEN_SQL_LOOKUP,
-    DICT_LOOKUP_LIST,
-    type EnhancedDictItem,
-    type ResolvedDictResult,
-} from './type.ts'
+import { DICT_GEN_SQL_LOOKUP, DICT_LOOKUP_LIST, type EnhancedDictItem, type ResolvedDictResult } from './type.ts'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
 import { useDictGenerateRule } from './hooks/useDictGenerate.ts'
 import ResolveCopyDictContent from './components/ResolveCopyDictContent.vue'
@@ -192,7 +187,7 @@ import { formatTime } from '@/utils/misc.ts'
 import { showModal } from '@/utils/showModal.ts'
 import { MessagePlugin, type PrimaryTableCol } from 'tdesign-vue-next'
 import { executeScript } from '@/modules/utils/executeScriptAction.ts'
-import CodeEditor from '@/components/CodeEditor.vue'
+import SqlLookupModal from '@/core/composite/SqlLookupModal.vue'
 
 // --------------------- 本地或远程字典数据加载 ---------------------
 const { dataLoading, localDictCacheTime, localDictCacheData, refreshDictData } = useGetDictData()
@@ -294,7 +289,11 @@ function generateSql() {
             return {
                 width: '50vw',
                 header: '生成SQL',
-                body: () => h(CodeEditor, { language: 'sql', value: result }),
+                confirmBtn: null,
+                cancelBtn: '关闭',
+                closeOnOverlayClick: false,
+                body: () =>
+                    h(SqlLookupModal, { content: result}),
             }
         })
     })

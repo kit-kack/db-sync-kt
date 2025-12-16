@@ -2,7 +2,6 @@
 package com.kit.dbsync.dsl.support
 
 import cn.hutool.core.lang.generator.SnowflakeGenerator
-import java.sql.Date
 import java.util.*
 import kotlin.random.Random
 
@@ -12,6 +11,7 @@ private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(114514,114514)
 @Suppress("UNUSED")
 open class FuncContext{
     private val random = Random(System.currentTimeMillis())
+    private val _now by lazy { Date() }
 
     /**
      * 生成uuid
@@ -54,6 +54,11 @@ open class FuncContext{
     fun randomDate(): Date {
         return Date(random.nextLong())
     }
+
+    /**
+     * 获取当前时间
+     */
+    fun now() = _now
 }
 
 @Suppress("UNUSED")
