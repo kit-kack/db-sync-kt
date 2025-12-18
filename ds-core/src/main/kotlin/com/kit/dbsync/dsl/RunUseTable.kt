@@ -11,7 +11,10 @@ import com.kit.dbsync.dsl.support.FuncContext
 @Suppress("UNUSED")
 class RunUseTable : FuncContext() {
     internal val runStack = mutableListOf<MockTable>()
-    internal val data = mutableListOf<MockTable>()
+    internal val topMockTable = MockTable("<ROOT>",this)
+    internal val mockTableStack = ArrayDeque<MockTable>().also {
+        it.add(topMockTable)
+    }
 
     fun useTable(tableName: String): MockTable {
         return MockTable(tableName, runUseTable = this)
@@ -21,12 +24,16 @@ class RunUseTable : FuncContext() {
 fun AdvancedAction.runUseTable(env: Env = Env.DEV,mode: GenerateMode = GenerateMode.FULL, block: RunUseTable.() -> Unit) {
     val run = RunUseTable()
     run.block()
+    this.recursiveGenerate(run.topMockTable,env,mode)
+}
 
-    if(run.data.isEmpty()){
-        return
+private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode: GenerateMode){
+    val data = mockTable.children
+    if(data.isEmpty()){
+        return;
     }
     // 进行分组
-    val group = run.data.groupBy {
+    val group = data.groupBy {
         it.tableName
     }
     group.forEach {
@@ -69,7 +76,16 @@ fun AdvancedAction.runUseTable(env: Env = Env.DEV,mode: GenerateMode = GenerateM
                     // 添加到匹配组中
                     matchedMap.add(matchedRow)
                 }
-                toCompareList.add(convertMockTableToTableRow(mockTable,matchedRow,table))
+
+                val finalRow = convertMockTableToTableRow(mockTable, matchedRow, table)
+
+                // 初始化子节点
+                mockTable.internalInitializer.forEach { initializer ->
+                    initializer.accept(finalRow)
+                    // 递归处理
+                    this.recursiveGenerate(mockTable,env,mode)
+                }
+                toCompareList.add(finalRow)
             }
         }
         val testData = if(mode == GenerateMode.FULL){
@@ -107,14 +123,19 @@ private fun matchRowByLookupKeys(mockTable: MockTable, devDataList: List<TableRo
  */
 private fun convertMockTableToTableRow(mockTable: MockTable, devData: TableRow?,tableRef: Table): TableRow{
     val newRow = TableRow(tableRef)
-    newRow.putAll(mockTable.internalGroupKeys)
-    newRow.putAll(mockTable.internalLookupKeys)
+    addLowercaseColumnValue(newRow,mockTable.internalGroupKeys)
+    addLowercaseColumnValue(newRow,mockTable.internalLookupKeys)
     if(devData == null){
-        newRow.putAll(mockTable.internalOnlyDefaultUpdateColumns)
+        addLowercaseColumnValue(newRow,mockTable.internalOnlyDefaultUpdateColumns)
     }else{
         newRow.putAll(devData)
     }
-
-    newRow.putAll(mockTable.internalForceUpdateColumns)
+    addLowercaseColumnValue(newRow,mockTable.internalForceUpdateColumns)
     return newRow
+}
+
+private fun addLowercaseColumnValue(row: TableRow,columns: MutableMap<String, Any?>){
+    columns.forEach {
+        row[it.key.lowercase()] = it.value
+    }
 }

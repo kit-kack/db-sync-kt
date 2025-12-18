@@ -47,7 +47,7 @@ class DatasourceHolder(
     fun resolveTable(tableName: String): Table?{
         val lowercaseTableName = tableName.lowercase()
         if (this.lowerTableCache.containsKey(lowercaseTableName)) {
-            return this.lowerTableCache[tableName]
+            return this.lowerTableCache[lowercaseTableName]
         }
         if(this.configFlyweight.configLoaded){
             val loadingTable = this.lowerLoadingTableCache.remove(lowercaseTableName)
