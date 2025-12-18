@@ -25,6 +25,7 @@
                         :max-height="200"
                         @click="switchModule"
                         trigger="click"
+                        v-if="Object.keys(moduleMap).length > 0"
                     >
                         <t-tag>{{ moduleMap[$module]?.name }}</t-tag>
                     </t-dropdown>

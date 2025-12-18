@@ -235,7 +235,7 @@ import {
     RollbackIcon,
     UploadIcon,
     UserIcon,
-    UserTimeIcon,
+    UserTimeIcon
 } from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
@@ -271,8 +271,6 @@ const configurationHasChange = computed(
     () => localSceneConfiguration.value !== initConfiguration.value,
 )
 
-const currentSceneName = computed(() => $scene.value.name)
-
 const currentSceneRunningKey = computed(() => $scene.value.runningSessionKey)
 
 // ======================= 日志列表 =======================
@@ -303,7 +301,7 @@ function clickToLookupFileContent(filename: string, event: PointerEvent) {
     $axios
         .get('/api/file/content', {
             params: {
-                scene: currentSceneName.value,
+                sceneId: $scene.value.id,
                 filename,
             },
         })
