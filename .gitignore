@@ -42,3 +42,9 @@ application-local.yml
 pnpm-lock.yaml
 node_modules/
 /h2/
+
+# env
+.env.*
+
+# test files
+**/test/**
