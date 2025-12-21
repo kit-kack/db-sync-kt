@@ -1,6 +1,6 @@
 <template>
     <t-dropdown :options="options" :minColumnWidth="280" @click="clickDropdownItem" trigger="click">
-        <t-button variant="text" shape="circle">
+        <t-button variant="text" shape="circle" class="admin-btn">
             <template #icon>
                 <RiSpaceShipLine size="16" />
             </template>
@@ -14,7 +14,12 @@
         confirm-btn="保存"
         @confirm="saveModuleCode"
     >
-        <template #header> {{ nowShowModule.lookup }} - {{ nowShowModule.desc }} </template>
+        <template #header>
+            <t-space align="center">
+                {{ nowShowModule.lookup }} - {{ nowShowModule.desc }}
+                <t-tag size="small">{{ nowShowModule.language }}</t-tag>
+            </t-space>
+        </template>
         <CodeEditor
             :language="nowShowModule.language"
             v-model:value="nowShowModule.code"
@@ -37,7 +42,7 @@
 
 <script lang="ts" setup>
 import { computed, h, ref, toValue } from 'vue'
-import type { LookupConfig } from '../type'
+import type { LookupConfig, LookupGroup } from '../type'
 import type { DropdownOption } from 'tdesign-vue-next'
 import CodeEditor from '@/components/CodeEditor.vue'
 import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/vue'
@@ -45,7 +50,7 @@ import { $axios } from '@/utils/init-axios'
 import { $module, $scene } from '@/store/scene'
 
 const props = defineProps<{
-    lookupList: LookupConfig[]
+    group: LookupGroup<string>
 }>()
 
 type ActionItem = DropdownOption & {
@@ -55,11 +60,11 @@ type ActionItem = DropdownOption & {
 const options = computed<ActionItem[]>(() => {
     const list: ActionItem[] = []
     list.push(
-        ...props.lookupList.map(
-            (module, index) =>
+        ...Object.values(props.group.lookups).map(
+            (module) =>
                 ({
                     content: module.lookup + ' - ' + module.desc,
-                    value: index,
+                    value: module.lookup,
                     type: 'config',
                     prefixIcon: () => h(RiCodepenLine, { size: '16' }),
                 }) as ActionItem,
@@ -94,7 +99,7 @@ const nowShowModule = ref<LookupConfig & { code?: string }>({
 })
 
 function openModuleCodeDialog(item: DropdownOption) {
-    nowShowModule.value = props.lookupList[item.value as number]!
+    nowShowModule.value = props.group.lookups[item.value as string]!
     nowShowModule.value.code = ''
 
     $axios
@@ -119,6 +124,7 @@ function saveModuleCode() {
             sceneId: toValue($scene).id,
             domain: toValue($module),
             ...nowShowModule.value,
+            language: nowShowModule.value.language,
         })
         .then(() => {
             showModuleCodeDialog.value = false

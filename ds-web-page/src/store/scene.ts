@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import { DbSyncStatus } from '@/store/db-sync'
 import { useSessionStorage } from '@vueuse/core'
-import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '@/modules/type'
+import { ALL_GROUPS } from '@/modules/all-groups'
+import type { ModuleRootTemplate } from '@/modules/type'
 
 export interface SceneGroup {
     name: string
@@ -68,5 +69,5 @@ export function reloadScene(instance: SceneInstance) {
     $scene.value = { ...instance, status: null, runningSessionKey: {} }
     $currentScene.value = instance.id
     // 重置为默认
-    $module.value = GENERAL_SYNC_MODULE
+    $module.value = ALL_GROUPS.GENERAL_SYNC.group
 }

@@ -225,7 +225,9 @@ export function useDbSyncOperation(options: UseDbSyncOperationOptions) {
         try {
             fetchEventSource?.abort()
             fetchEventSource = null
-        } catch (ignored) {}
+        } catch (ignored) {
+            console.error(ignored)
+        }
 
         if (toValue($scene).runningSessionKey?.type === 'self') {
             $axios

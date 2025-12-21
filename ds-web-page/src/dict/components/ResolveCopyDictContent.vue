@@ -116,7 +116,7 @@ onMounted(() => {
 
         return showModal<ResolvedDictResult>((options) => {
             return {
-                width: '40vw',
+                width: 'max(40vw, 600px)',
                 header: '字典匹配',
                 cancelBtn: '忽略匹配，直接引入',
                 confirmBtn: null,

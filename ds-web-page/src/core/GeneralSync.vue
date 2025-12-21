@@ -1,5 +1,5 @@
 <template>
-    <ModuleBase :lookup-list="lookupList">
+    <ModuleBase :group="ALL_GROUPS.GENERAL_SYNC">
         <template #center-status>
             <template v-if="$scene.status">
                 <div>
@@ -68,7 +68,12 @@
                 ></t-button>
             </t-tooltip>
             <t-tooltip content="上传配置" v-if="$isAdminMode && configurationHasChange">
-                <t-button theme="default" shape="circle" @click="uploadConfiguration">
+                <t-button
+                    class="admin-btn"
+                    theme="default"
+                    shape="circle"
+                    @click="uploadConfiguration"
+                >
                     <template #icon>
                         <upload-icon
                             :fill-color="'transparent'"
@@ -120,9 +125,7 @@
                                             <t-typography-text
                                                 strong
                                                 ellipsis
-                                                :class="{
-                                                    latest: item.filename?.includes('●latest●'),
-                                                }"
+                                                :class="`${item.filename?.includes('●latest●') ? 'latest' : ''} sm:text-[10px]! md:text-[12px]! lg:text-[14px]!`"
                                                 >{{ item.filename }}</t-typography-text
                                             >
                                         </template>
@@ -209,7 +212,7 @@
 
     <t-dialog
         v-model:visible="fileQuickLookup.visible"
-        width="60vw"
+        width="max(50vw,600px)"
         :destroy-on-close="true"
         :footer="false"
         :close-btn="false"
@@ -235,7 +238,7 @@ import {
     RollbackIcon,
     UploadIcon,
     UserIcon,
-    UserTimeIcon
+    UserTimeIcon,
 } from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
@@ -249,10 +252,8 @@ import SceneLogContainer from '@/core/composite/LogContainer.vue'
 import SceneConfigContainer from '@/core/composite/ConfigContainer.vue'
 import SceneFileDownAction from '@/core/composite/FileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
-import type { LookupConfig } from '@/modules/type.ts'
 import ReadMe from '@/core/readme/ReadMe.vue'
-
-const lookupList: LookupConfig[] = []
+import { ALL_GROUPS } from '@/modules/all-groups'
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)

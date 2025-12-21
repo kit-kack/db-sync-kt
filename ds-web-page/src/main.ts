@@ -14,18 +14,68 @@ function enterApp() {
     app.mount('#app')
 }
 
-if (import.meta.env.DEV) {
-    // 获取搜索参数
-    const params = new URLSearchParams(window.location.search)
-    $axios
-        .get('/api/policy', {
-            params: {
-                sceneId: params.get('sceneId'),
-            },
-        })
-        .finally(() => {
+try {
+    if (import.meta.env.MODE === 'development') {
+        // 获取搜索参数
+        const params = new URLSearchParams(window.location.search)
+        const isAdminRequest = params.get('sceneId') === 'admin'
+        const url = isAdminRequest ? import.meta.env.VITE_ADMIN_URL : '/db-sync'
+        $axios
+            .get(url, {
+                headers: {
+                    'ds-ignore-redirect': 'on',
+                },
+            })
+            .finally(() => {
+                enterApp()
+            })
+    } else if (import.meta.env.MODE === 'isolate' || import.meta.env.MODE === 'utools') {
+        let appUrl, adminVisitUrl, adminAccount, adminPassword
+        if (import.meta.env.MODE === 'isolate') {
+            appUrl = localStorage.getItem('appUrl')
+            adminVisitUrl = localStorage.getItem('adminVisitUrl')
+            adminAccount = localStorage.getItem('adminAccount')
+            adminPassword = localStorage.getItem('adminPassword')
+        } else if (import.meta.env.MODE === 'utools') {
+            appUrl = utools.dbStorage.getItem('appUrl')
+            adminVisitUrl = utools.dbCryptoStorage.getItem('adminVisitUrl')
+            adminAccount = utools.dbCryptoStorage.getItem('adminAccount')
+            adminPassword = utools.dbCryptoStorage.getItem('adminPassword')
+        }
+
+        const isAdminEnabled = appUrl && adminVisitUrl && adminAccount && adminPassword
+
+        try {
+            if (isAdminEnabled) {
+                $axios
+                    .get(adminVisitUrl, {
+                        headers: {
+                            'ds-ignore-redirect': 'on',
+                            Authorization: `Basic ${window.btoa(`${adminAccount}:${adminPassword}`)}`,
+                        },
+                    })
+                    .finally(() => {
+                        enterApp()
+                    })
+            } else {
+                $axios
+                    .get('/db-sync', {
+                        headers: {
+                            'ds-ignore-redirect': 'on',
+                        },
+                    })
+                    .finally(() => {
+                        enterApp()
+                    })
+            }
+        } catch (error) {
+            console.error('Error during admin check:', error)
             enterApp()
-        })
-} else {
-    enterApp()
+        }
+    } else {
+        enterApp()
+    }
+} catch (error) {
+    console.error('Error during app initialization:', error)
+    document.body.innerHTML = '<div>Error during app initialization</div>' + error
 }

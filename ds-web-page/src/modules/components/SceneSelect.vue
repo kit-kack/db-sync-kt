@@ -1,7 +1,7 @@
 <template>
     <t-loading v-if="loading" />
     <div :class="home ? 'home' : 'default'" v-else>
-        <t-menu theme="light" :width="home ? '30vw' : void 0" class="scene-menu">
+        <t-menu theme="light" :width="home ? 'max(30vw,400px)' : void 0" class="scene-menu">
             <template #logo v-if="home">
                 <h3 class="scene-menu-header">数据库同步场景</h3>
             </template>

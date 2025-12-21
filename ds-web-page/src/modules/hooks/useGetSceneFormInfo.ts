@@ -1,7 +1,8 @@
 import { onMounted, ref } from 'vue'
-import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '../type'
 import { $axios } from '@/utils/init-axios'
 import { type SceneInstance } from '@/store/scene'
+import { ALL_GROUPS } from '../all-groups'
+import type { ModuleRootTemplate } from '../type'
 
 export interface SceneFormInfo {
     templateList: ModuleRootTemplate[]
@@ -22,7 +23,8 @@ export function useGetSceneFormInfo(instance?: SceneInstance) {
                     (item) => item.domain === moduleRootTemplate.domain,
                 )
                 moduleRootTemplate.enabled =
-                    moduleRootTemplate.domain === GENERAL_SYNC_MODULE || currentModule !== undefined
+                    moduleRootTemplate.domain === ALL_GROUPS.GENERAL_SYNC.group ||
+                    currentModule !== undefined
                 if (currentModule) {
                     moduleRootTemplate.profile = currentModule.profile
                 }

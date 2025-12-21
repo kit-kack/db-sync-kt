@@ -6,7 +6,7 @@ import { showModal } from '@/utils/showModal'
 export function showSceneDetailModal(scene?: SceneInstance) {
     showModal((options) => {
         return {
-            width: '40vw',
+            width: 'max(40vw, 600px)',
             header: false,
             closeBtn: false,
             body: () => h(SceneDetailModal, { ...options, instance: scene }),

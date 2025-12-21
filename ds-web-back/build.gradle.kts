@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer
 import com.kit.kitool.web.resource.embed.WebResourceEmbedExtension
 
 buildscript {
@@ -11,6 +12,8 @@ plugins {
     kotlin("plugin.spring") version "2.1.20"
     id("org.springframework.boot") version "3.5.4"
     id("io.spring.dependency-management") version "1.1.7"
+    id("com.gradleup.shadow") version "9.3.0"
+    application
 }
 
 
@@ -38,11 +41,40 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
+
+
+
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:2.1.20")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:2.1.20")
+    implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:2.1.20")
 }
 
 kotlin {
     compilerOptions {
         freeCompilerArgs.addAll("-Xjsr305=strict","-Xmulti-dollar-interpolation")
+    }
+}
+
+application{
+    mainClass = "com.kit.dbsync.web.ApplicationKt"
+}
+tasks.shadowJar{
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
+    val appendMergeResources = arrayOf(
+        "META-INF/spring.handlers",
+        "META-INF/spring.factories",
+        "META-INF/spring.schemas",
+        "META-INF/spring/aot.factories",
+        "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+    )
+
+    appendMergeResources.forEach { res ->
+        transform<AppendingTransformer> {
+            resource = res
+        }
     }
 }
 

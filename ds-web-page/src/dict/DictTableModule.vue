@@ -1,5 +1,5 @@
 <template>
-    <ModuleBase :lookup-list="DICT_LOOKUP_LIST">
+    <ModuleBase :group="ALL_GROUPS.DICT_GEN">
         <template #float-action>
             <t-popup content="重置">
                 <t-button
@@ -19,7 +19,8 @@
                     variant="text"
                     shape="circle"
                     theme="success"
-                    :disabled="!hasDictListChanged"
+                    :disabled="!hasDictData || generateLoading"
+                    :loading="generateLoading"
                     @click="generateSql"
                 >
                     <template #icon>
@@ -176,9 +177,9 @@ import {
     RiFileWord2Line,
     RiPlayCircleLine,
     RiResetLeftLine,
-    RiRestartLine
+    RiRestartLine,
 } from '@remixicon/vue'
-import { DICT_GEN_SQL_LOOKUP, DICT_LOOKUP_LIST, type EnhancedDictItem, type ResolvedDictResult } from './type.ts'
+import { type EnhancedDictItem, type ResolvedDictResult } from './type.ts'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
 import { useDictGenerateRule } from './hooks/useDictGenerate.ts'
 import ResolveCopyDictContent from './components/ResolveCopyDictContent.vue'
@@ -186,8 +187,9 @@ import { type LocalDictItem, useGetDictData } from './hooks/useGetDictData.ts'
 import { formatTime } from '@/utils/misc.ts'
 import { showModal } from '@/utils/showModal.ts'
 import { MessagePlugin, type PrimaryTableCol } from 'tdesign-vue-next'
-import { executeScript } from '@/modules/utils/executeScriptAction.ts'
 import SqlLookupModal from '@/core/composite/SqlLookupModal.vue'
+import { useScriptAction } from '@/modules/hooks/useScriptAction.ts'
+import { ALL_GROUPS } from '@/modules/all-groups.ts'
 
 // --------------------- 本地或远程字典数据加载 ---------------------
 const { dataLoading, localDictCacheTime, localDictCacheData, refreshDictData } = useGetDictData()
@@ -243,7 +245,14 @@ const {
     hasDictListChanged,
     hasDictGroupChanged,
 } = useEnhancedDictList()
-const { rule, addNewRow, addNewRowList } = useDictGenerateRule(nowDictGroup)
+const { addNewRow, addNewRowList } = useDictGenerateRule(nowDictGroup)
+const hasDictData = computed(() => {
+    return (
+        nowDictGroup.value.name !== '' &&
+        nowDictGroup.value.code !== '' &&
+        enhancedDictList.value.length > 0
+    )
+})
 
 function onSelectGroupCode(gcode: string) {
     const groupData = localDictCacheData.value[gcode]!
@@ -277,8 +286,9 @@ function showResolveCopyDictContentDialog() {
 }
 
 // --------------------- 生成SQL ---------------------
+const { loading: generateLoading, execute } = useScriptAction(ALL_GROUPS.DICT_GEN.lookups.GEN_SQL)
 function generateSql() {
-    executeScript(DICT_GEN_SQL_LOOKUP.lookup, {
+    execute({
         data: toRaw(nowDictGroup.value),
     }).then((result) => {
         if (!result) {
@@ -287,13 +297,12 @@ function generateSql() {
         }
         showModal(() => {
             return {
-                width: '50vw',
+                width: 'max(50vw, 600px)',
                 header: '生成SQL',
                 confirmBtn: null,
                 cancelBtn: '关闭',
                 closeOnOverlayClick: false,
-                body: () =>
-                    h(SqlLookupModal, { content: result}),
+                body: () => h(SqlLookupModal, { content: result }),
             }
         })
     })

@@ -6,6 +6,17 @@ export interface LookupConfig {
     desc: string
 }
 
+export interface LookupGroup<T extends string> {
+    group: string
+    component: AsyncComponentLoader
+    lookups: Record<T, LookupConfig>
+}
+
+interface InternalLookupGroup<T extends string> {
+    component: AsyncComponentLoader
+    lookups?: Record<T, Omit<LookupConfig, 'lookup'>>
+}
+
 export interface ModuleRootTemplate {
     domain: string
     name: string
@@ -15,9 +26,26 @@ export interface ModuleRootTemplate {
     enabled?: boolean
 }
 
-export const GENERAL_SYNC_MODULE = 'GENERAL_SYNC'
+type Convert<T> =
+    T extends Record<any, any>
+        ? {
+              [K in keyof T]: LookupGroup<T[K] extends InternalLookupGroup<infer Z> ? Z : never>
+          }
+        : never
 
-export const TEMPLATE_MAPPING: Record<string, AsyncComponentLoader> = {
-    [GENERAL_SYNC_MODULE]: () => import('@/core/GeneralSync.vue'),
-    DICT_GEN: () => import('@/dict/DictTableModule.vue'),
+export function initAllGroup<T extends Record<string, InternalLookupGroup<any>>>(
+    allGroup: T,
+): Convert<typeof allGroup> {
+    const finalAllGroup = {} as Convert<typeof allGroup>
+    Object.keys(allGroup).forEach((key) => {
+        const group = allGroup[key]!
+        const lookups = { ...group.lookups }
+        Object.keys(lookups).forEach((lookup) => {
+            // @ts-expect-error - lookup is a valid key
+            lookups[lookup] = { ...lookups[lookup], lookup }
+        })
+        // @ts-expect-error - group is a valid key
+        finalAllGroup[key] = { ...group, lookups, group: key }
+    })
+    return finalAllGroup
 }

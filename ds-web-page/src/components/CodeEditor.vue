@@ -1,5 +1,5 @@
 <template>
-    <div ref="editor" style="width: 100%; height: 100%"></div>
+    <div ref="editor" class="w-full h-full"></div>
 </template>
 
 <script setup lang="ts">
@@ -44,7 +44,7 @@ onMounted(() => {
             language: props.language,
             theme: 'vs-light',
             readOnly: props.readonly,
-            fontSize: 16,
+            fontSize: window.innerWidth < 1024 ? 14 : 16,
             minimap: { enabled: false },
             automaticLayout: true,
         })

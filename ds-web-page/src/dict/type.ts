@@ -1,5 +1,4 @@
-import type { LookupConfig } from '@/modules/type'
-import { DICT_GEN_FETCH_DATA_LOOKUP, type LocalDictItem } from './hooks/useGetDictData'
+import { type LocalDictItem } from './hooks/useGetDictData'
 
 export interface EnhancedDictItem extends LocalDictItem {
     origin?: LocalDictItem
@@ -45,11 +44,3 @@ export type ResolvedDictResult = {
     group: string | null
     dictList: Partial<LocalDictItem>[]
 }
-
-export const DICT_GEN_SQL_LOOKUP: LookupConfig = {
-    lookup: 'GEN_SQL',
-    language: 'kotlin',
-    desc: '生成字典SQL',
-}
-
-export const DICT_LOOKUP_LIST = [DICT_GEN_FETCH_DATA_LOOKUP, DICT_GEN_SQL_LOOKUP]

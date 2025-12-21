@@ -13,6 +13,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     CodeEditor: typeof import('./src/components/CodeEditor.vue')['default']
+    IsolateConfig: typeof import('./src/components/IsolateConfig.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     TAside: typeof import('tdesign-vue-next')['Aside']
@@ -58,6 +59,7 @@ declare module 'vue' {
 // For TSX support
 declare global {
   const CodeEditor: typeof import('./src/components/CodeEditor.vue')['default']
+  const IsolateConfig: typeof import('./src/components/IsolateConfig.vue')['default']
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const TAside: typeof import('tdesign-vue-next')['Aside']

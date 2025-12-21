@@ -3,28 +3,38 @@
 > 下面介绍运行本项目的几种方式
 
 ### 1.无web界面
-- 在`resources`新建一个`sync-xxx.yml`配置文件
+> 🎯 在`ds-core`目录下新建测试配置类即可
+
+- 在测试目录下`resources`新建一个`sync-xxx.yml`配置文件
 - 新建一个测试类运行下面代码即可
 ```kotlin
 DbKits.execute("xxx") {  // xxx 为对应的上述配置文件的后缀部分
-    it.syncStructureAndData()
+    it.useFileSqlStorage{
+        syncStructureAndData()
+    }
 }
 ```
 
 
 
-### 2.web界面（一体化运行）
+### 2.web界面（前后端一体化运行）
+> 🎯 在`ds-web-back`目录下新建本地配置文件，并进行后续运行及打包
+> 
+> 注意：打包请使用`gradle :ds-web-back:shadowJar`进行打包，对应IDEA gradle工具右侧的`ds-web-back`>`build`>`shadowJar`命令
 - 新建`application-local.yml`文件配置管理员访问url
 ```yaml
 db-sync:
-  admin-url: /xxx
+  admin-url: /xxx   # 管理员访问界面（此管理员非数据库层面用户，而是本web应用认证用户）
+  username: xxx     # 管理员用户名
+  password: xxx     # 管理员认证密码
 ```
 - 直接点击运行`Application`类即可
 > 项目会自动打包编译前端web项目，将产物复制至后端项目的`resources/static`运行时目录
 
 
 
-### 3.web界面（分开单独运行）
+### 3.web界面（前后端分开单独运行）
+> 🎯 在`ds-web-back`目录下新建本地配置文件，并进行后续运行及打包
 - 编辑`build.gradle.kts`文件来禁用插件
 ```kotlin
 configure<WebResourceEmbedExtension>{
@@ -32,7 +42,10 @@ configure<WebResourceEmbedExtension>{
 }
 ```
 - 后端运行同上面不分离形式
-- 前端web项目：需要创建一个`.env.development`文件来指定后端项目地址
+- 前端web项目：需要创建一个`.env.development`文件
 ```properties
+# 指定后端服务地址
 VITE_APP_URL=http://localhost:8080
+# isolate mode下需要指定管理员访问地址(可选)
+VITE_ADMIN_URL=/xxx
 ```

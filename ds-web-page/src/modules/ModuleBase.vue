@@ -1,7 +1,7 @@
 <template>
     <t-layout class="h-screen w-full">
         <t-header
-            :class="`flex-center relative  border-b border-solid border-[#e5e5e5] shadow  ${$module === GENERAL_SYNC_MODULE ? '' : 'rounded-b-xl'}`"
+            :class="`flex-center relative  border-b border-solid border-[#e5e5e5] shadow  ${$module === ALL_GROUPS.GENERAL_SYNC.group ? '' : 'rounded-b-xl'}`"
         >
             <div class="absolute left-0">
                 <t-space align="center">
@@ -40,6 +40,7 @@
                         theme="default"
                         variant="text"
                         shape="circle"
+                        class="admin-btn"
                         @click="openSceneDetails"
                     >
                         <template #icon>
@@ -69,43 +70,37 @@
         </div>
 
         <div
-            class="fixed bottom-2.5 right-2.5 inline-block z-9999!"
-            v-if="$slots['corner-action'] || ($isAdminMode && manualShowVisitMode)"
+            class="fixed bottom-2.5 right-2.5 inline-block z-50!"
+            v-if="
+                $slots['corner-action'] || ($isAdminMode && group !== undefined && group !== null)
+            "
         >
             <t-space align="center">
                 <slot name="corner-action"></slot>
                 <t-tooltip
                     content="代码实现"
-                    v-if="$isAdminMode && lookupList !== undefined && lookupList !== null"
+                    v-if="$isAdminMode && group !== undefined && group !== null"
                 >
-                    <ModuleCodeButton :lookupList="lookupList" />
+                    <ModuleCodeButton :group="group" />
                 </t-tooltip>
-                <t-tag
-                    theme="warning"
-                    size="large"
-                    variant="light"
-                    closable
-                    v-if="$isAdminMode && manualShowVisitMode"
-                    @close="manualShowVisitMode = false"
-                    >管理员模式
-                </t-tag>
             </t-space>
         </div>
     </t-layout>
 </template>
 <script setup lang="ts">
 import { $module, $scene } from '@/store/scene'
-import { computed, ref, toRaw } from 'vue'
+import { computed, toRaw } from 'vue'
 import { AppIcon, ChevronDownIcon } from 'tdesign-icons-vue-next'
 import SceneSelect from '@/modules/components/SceneSelect.vue'
 import { $isAdminMode } from '@/store/visit.ts'
 import { useTitle } from '@vueuse/core'
-import { GENERAL_SYNC_MODULE, type LookupConfig } from '@/modules/type.ts'
+import { type LookupGroup } from '@/modules/type.ts'
 import ModuleCodeButton from './components/ModuleCodeButton.vue'
 import { showSceneDetailModal } from './utils/showSceneDetailModal'
+import { ALL_GROUPS } from './all-groups'
 
 defineProps<{
-    lookupList?: LookupConfig[]
+    group?: LookupGroup<string>
 }>()
 
 // ======================= 场景自定义配置操作 =======================
@@ -135,13 +130,6 @@ function switchModule(module: { domain: string }) {
 
 // ======================= 标题 =======================
 useTitle(`【${$scene.value.name}】数据库同步工具`)
-
-// ======================= 管理员模式 =======================
-const manualShowVisitMode = ref<boolean>(true)
-
-// onMounted(() => {
-//     openSceneDetails()
-// })
 </script>
 
 <style scoped lang="scss">

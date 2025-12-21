@@ -51,6 +51,12 @@ export default defineConfig(({ mode }) => {
                 '/api': {
                     target: env.VITE_APP_URL,
                 },
+                [env.VITE_ADMIN_URL]: {
+                    target: env.VITE_APP_URL,
+                },
+                '/db-sync': {
+                    target: env.VITE_APP_URL,
+                },
             },
         },
         build: {

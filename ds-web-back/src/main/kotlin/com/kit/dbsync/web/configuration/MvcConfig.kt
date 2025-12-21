@@ -12,6 +12,6 @@ class MvcConfig(
 ) : WebMvcConfigurer {
     override fun addInterceptors(registry: InterceptorRegistry) {
         registry.addInterceptor(sessionIdCookieInterceptor).addPathPatterns("/**")
-            .excludePathPatterns("/db-sync","/api/policy",adminUrl)
+            .excludePathPatterns("/db-sync",adminUrl)
     }
 }

@@ -1,14 +1,8 @@
-import type { LookupConfig } from '@/modules/type'
-import { executeQuery } from '@/modules/utils/executeScriptAction'
+import { ALL_GROUPS } from '@/modules/all-groups'
+import { useScriptAction } from '@/modules/hooks/useScriptAction'
 import { $scene } from '@/store/scene'
 import { useLocalStorage } from '@vueuse/core'
-import { onMounted, ref, toValue } from 'vue'
-
-export const DICT_GEN_FETCH_DATA_LOOKUP: LookupConfig = {
-    lookup: 'FETCH_DATA',
-    language: 'sql',
-    desc: '拉取字典数据',
-}
+import { onMounted, toValue } from 'vue'
 
 interface RemoteDictList {
     id?: string
@@ -37,6 +31,7 @@ export interface LocalDictGroup {
  * 优先从缓存（时效30分钟）中取字典数据，如果没有则去数据库中取
  */
 export function useGetDictData() {
+    const { loading, query } = useScriptAction(ALL_GROUPS.DICT_GEN.lookups.FETCH_DATA)
     const sceneId = toValue($scene).id
     const localDictCacheTimeKey = `${sceneId}-dict-cache-time`
     const localDictCacheDataKey = `${sceneId}-dict-cache-data`
@@ -45,48 +40,42 @@ export function useGetDictData() {
         {},
     )
     const localDictCacheTime = useLocalStorage(localDictCacheTimeKey, 0)
-    const dataLoading = ref(false)
 
     function refreshDictData() {
-        dataLoading.value = true
-        executeQuery(DICT_GEN_FETCH_DATA_LOOKUP.lookup)
-            .then((data) => {
-                const list = (data || []) as RemoteDictList[]
-                const now = Date.now()
-                let count = 0
-                // 转换数据结构
-                const dictData = list.reduce(
-                    (acc, cur) => {
-                        const group = acc[cur.gcode] || {
-                            name: cur.gname,
-                            code: cur.gcode,
-                            children: [],
-                        }
-
-                        group.children.push({
-                            ...cur,
-                            id: cur.id || `local-${now}-${count++}`,
-                        })
-                        acc[cur.gcode] = group
-                        return acc
-                    },
-                    {} as Record<string, LocalDictGroup>,
-                )
-
-                // 排序列表
-                Object.values(dictData).forEach((group) => {
-                    if (group.children) {
-                        group.children.sort((a, b) => a.sort - b.sort)
-                    } else {
-                        group.children = []
+        query().then((data) => {
+            const list = (data || []) as RemoteDictList[]
+            const now = Date.now()
+            let count = 0
+            // 转换数据结构
+            const dictData = list.reduce(
+                (acc, cur) => {
+                    const group = acc[cur.gcode] || {
+                        name: cur.gname,
+                        code: cur.gcode,
+                        children: [],
                     }
-                })
-                localDictCacheData.value = dictData
-                localDictCacheTime.value = Date.now()
+
+                    group.children.push({
+                        ...cur,
+                        id: cur.id || `local-${now}-${count++}`,
+                    })
+                    acc[cur.gcode] = group
+                    return acc
+                },
+                {} as Record<string, LocalDictGroup>,
+            )
+
+            // 排序列表
+            Object.values(dictData).forEach((group) => {
+                if (group.children) {
+                    group.children.sort((a, b) => a.sort - b.sort)
+                } else {
+                    group.children = []
+                }
             })
-            .finally(() => {
-                dataLoading.value = false
-            })
+            localDictCacheData.value = dictData
+            localDictCacheTime.value = Date.now()
+        })
     }
 
     function isExpired() {
@@ -104,7 +93,7 @@ export function useGetDictData() {
     return {
         localDictCacheData,
         localDictCacheTime,
-        dataLoading,
+        dataLoading: loading,
         refreshDictData,
         isExpired,
     }

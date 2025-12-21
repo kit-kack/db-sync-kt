@@ -48,7 +48,11 @@
                         <t-list-item-meta>
                             <template #title
                                 >{{ mt.name }}
-                                <t-tag v-if="mt.name === '字典生成'" theme="warning" size="small"
+                                <t-tag
+                                    v-if="mt.name === '字典生成'"
+                                    theme="warning"
+                                    size="small"
+                                    variant="light"
                                     >beta</t-tag
                                 ></template
                             >
@@ -67,13 +71,14 @@
                                     size="small"
                                     class="w-[120px]! module-profile-select"
                                     :disabled="
-                                        !mt.enabled || (isEdit && mt.domain === GENERAL_SYNC_MODULE)
+                                        !mt.enabled ||
+                                        (isEdit && mt.domain === ALL_GROUPS.GENERAL_SYNC.group)
                                     "
                                 />
                                 <t-checkbox
                                     v-model="mt.enabled"
                                     size="small"
-                                    :disabled="mt.domain === GENERAL_SYNC_MODULE"
+                                    :disabled="mt.domain === ALL_GROUPS.GENERAL_SYNC.group"
                                 />
                             </t-space>
                         </template>
@@ -89,10 +94,11 @@ import { reloadScene, type SceneInstance } from '@/store/scene'
 import { $axios, APP_URL } from '@/utils/init-axios'
 import { computed, onMounted, ref, toValue } from 'vue'
 import { useCopyAction } from '@/hooks/useCopyAction.ts'
-import { GENERAL_SYNC_MODULE, type ModuleRootTemplate } from '../type'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useGetSceneFormInfo } from '../hooks/useGetSceneFormInfo'
 import { type ModalConfirmOptionsOrProps } from '@/utils/showModal'
+import { ALL_GROUPS } from '../all-groups'
+import type { ModuleRootTemplate } from '../type'
 
 const props = defineProps<
     ModalConfirmOptionsOrProps<void> & {
@@ -118,7 +124,10 @@ function copyAuthLink() {
 const { sceneFormInfo } = useGetSceneFormInfo(props.instance)
 function toggleModuleSelect(e: MouseEvent, mt: ModuleRootTemplate) {
     const el = e.target as HTMLElement
-    if (el.closest('.module-profile-select,.t-checkbox') || mt.domain === GENERAL_SYNC_MODULE) {
+    if (
+        el.closest('.module-profile-select,.t-checkbox') ||
+        mt.domain === ALL_GROUPS.GENERAL_SYNC.group
+    ) {
         return
     }
     mt.enabled = !mt.enabled
@@ -188,8 +197,8 @@ onMounted(() => {
         transition: all 0.2s;
         box-shadow: 0 2px 8px 0 rgba(99, 99, 99, 0.2);
         &.enabled {
-            border-color: #bbdafa;
-            box-shadow: 0 2px 8px 0 rgba(2, 158, 255, 0.2);
+            border-color: #0052d9;
+            box-shadow: 0 2px 8px 0 #0052d950;
         }
     }
 }
