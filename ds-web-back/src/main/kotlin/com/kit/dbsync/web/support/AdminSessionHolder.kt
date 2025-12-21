@@ -9,7 +9,7 @@ class AdminSessionHolder {
 
     val isAdminSessionMap = CacheBuilder.newBuilder()
         .maximumSize(100)
-        .expireAfterAccess(Duration.ofDays(1))
+        .expireAfterAccess(Duration.ofDays(7))
         .build<String, String>()
 
 
