@@ -31,7 +31,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:2.1.20")
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:2.1.20")
-
+    testImplementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
+    developmentOnly("org.springframework.boot:spring-boot-devtools")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

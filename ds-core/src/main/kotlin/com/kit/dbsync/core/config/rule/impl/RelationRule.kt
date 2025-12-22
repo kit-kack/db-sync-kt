@@ -52,10 +52,12 @@ class TableColumnRela(
  *  - ref: $.a1 <- b.b1
  *    # 可以多个字段关联
  *  - ref: a.a1 -> b.b1 && a.a2 -> b.b2 && a.a3 = 'xxx'
+ *    # 树层级结构表一般是关联自身
+ *  - ref: $.parent_id -> $.id
  * ```
  *
  * 注意点：
- *  1. 目前不支持关联自身表
+ *  1. 只能最多两张表进行关联
  *  2. 字段关联只能是单向的，不能双向关联
  *
  */
@@ -159,9 +161,9 @@ class RelationRule(
                     }
                 }
 
-                check(lowerSourceTableName != lowerTargetTableName){
-                    "${lowerTableName}表${friendlyRuleName}关联规则中不能关联自身表字段"
-                }
+//                check(lowerSourceTableName != lowerTargetTableName){
+//                    "${lowerTableName}表${friendlyRuleName}关联规则中不能关联自身表字段"
+//                }
 
                 lowerColumnRelationMap[source.lowerColumn!!] = TableColumnRela(
                     lowerLinkColumn = target.lowerColumn,

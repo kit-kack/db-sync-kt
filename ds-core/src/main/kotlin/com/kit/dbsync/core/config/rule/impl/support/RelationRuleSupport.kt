@@ -38,6 +38,12 @@ internal fun buildDependTableGraph(context: RuleContext) {
         val sourceTable = rule.lowerTableName.lowercase()
         val targetTable = (rule.lowerTargetTableName ?: return@forEach).lowercase()
 
+        if(sourceTable == targetTable){
+            // 自关联表不进行处理
+            return@forEach
+        }
+
+
         graph.addVertex(sourceTable)
         graph.addVertex(targetTable)
         var edge = graph.getEdge(sourceTable,targetTable)

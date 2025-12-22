@@ -5,7 +5,7 @@ import cn.hutool.core.lang.generator.SnowflakeGenerator
 import java.util.*
 import kotlin.random.Random
 
-private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(114514,114514)
+private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(13,14)
 
 
 @Suppress("UNUSED")
@@ -23,8 +23,8 @@ open class FuncContext{
     /**
      * 生成雪花算法id
      */
-    fun snowflake(): Long {
-        return SNOWFLAKE_GENERATOR.next()
+    fun snowflake(): String {
+        return SNOWFLAKE_GENERATOR.next().toString()
     }
 
     /**

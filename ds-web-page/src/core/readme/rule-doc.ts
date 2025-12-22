@@ -69,6 +69,8 @@ rules:
   - ref: $.a1 <- b.b1
     # 可以多个字段关联
   - ref: a.a1 -> b.b1 && a.a2 -> b.b2 && a.a3 = 'xxx'
+    # 支持树形结构表关联自身
+  - ref: $.parent_id -> $.id
 `,
     },
     {
