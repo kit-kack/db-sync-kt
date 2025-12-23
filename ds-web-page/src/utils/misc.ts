@@ -45,9 +45,9 @@ export function formatTime(timestamp: number) {
     const baseTimeStr = date.toLocaleTimeString()
     // 相差天数
     const days = Math.trunc(diff / 86400)
-    if (days > 10) {
+    if (days > 3) {
         return date.toLocaleDateString() + ' ' + baseTimeStr
-    } else if (days === 1) {
+    } else if (days <= 1) {
         return '昨天' + baseTimeStr
     } else if (days === 2) {
         return '前天' + baseTimeStr

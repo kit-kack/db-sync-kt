@@ -131,15 +131,12 @@
                                         </template>
                                         <template #description>
                                             <div class="file-meta">
+                                                <RiFocusLine size="12" />
                                                 <span> {{ formatFileSize(item.size) }}</span>
                                             </div>
-                                            <t-divider layout="vertical" />
+                                            <t-divider layout="vertical" class="mb-[4px]!" />
                                             <div class="file-meta">
-                                                <user-time-icon
-                                                    :fill-color="'transparent'"
-                                                    :stroke-color="'currentColor'"
-                                                    :stroke-width="2"
-                                                />
+                                                <RiUserAddLine size="12" />
                                                 <span> {{ formatTime(item.time) }}</span>
                                             </div>
                                         </template>
@@ -237,8 +234,7 @@ import {
     ReplayIcon,
     RollbackIcon,
     UploadIcon,
-    UserIcon,
-    UserTimeIcon,
+    UserIcon
 } from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'
@@ -254,6 +250,7 @@ import SceneFileDownAction from '@/core/composite/FileDownAction.vue'
 import ModuleBase from '@/modules/ModuleBase.vue'
 import ReadMe from '@/core/readme/ReadMe.vue'
 import { ALL_GROUPS } from '@/modules/all-groups'
+import { RiFocusLine, RiUserAddLine } from '@remixicon/vue'
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
@@ -383,14 +380,11 @@ const showReadMe = ref<boolean>(false)
 }
 
 .file-meta {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
 
     > svg {
         margin-right: 2px;
-    }
-
-    > * {
-        vertical-align: middle;
     }
 }
 

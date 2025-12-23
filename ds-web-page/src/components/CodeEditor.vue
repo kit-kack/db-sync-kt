@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api'
 import 'monaco-editor/esm/vs/editor/contrib/find/browser/findController'
-import 'monaco-editor/esm/vs/editor/contrib/folding/browser/folding'
+// import 'monaco-editor/esm/vs/editor/contrib/folding/browser/folding'
 // import 'monaco-editor/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollContribution'
 import 'monaco-editor/esm/vs/editor/contrib/comment/browser/comment'
 import 'monaco-editor/esm/vs/basic-languages/yaml/yaml.contribution'
@@ -41,7 +41,7 @@ onMounted(() => {
     nextTick(() => {
         editorInstance = monaco.editor.create(editorRef.value!, {
             value: content.value,
-            language: props.language,
+            language: props.language.toLowerCase(),
             theme: 'vs-light',
             readOnly: props.readonly,
             fontSize: window.innerWidth < 1024 ? 14 : 16,
