@@ -21,6 +21,7 @@ create table if not exists  `db_sync_module` (
     `desc` varchar(255),
     `language` varchar(255),
     `code` longtext,
+    `disabled` boolean,
     primary key(`domain`,`lookup`,`profile`,`scene_id`)
 );
 

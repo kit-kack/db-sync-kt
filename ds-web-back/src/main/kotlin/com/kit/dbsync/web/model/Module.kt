@@ -10,9 +10,11 @@ import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
 import com.mybatisflex.core.service.IService
+import com.mybatisflex.core.update.UpdateChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.kproperty.`in`
 import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
+import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Param
 import org.apache.ibatis.annotations.Select
@@ -33,6 +35,9 @@ open class Module : ModuleTemplate(){
     @JsonView(GeneralView::class)
     @Column(ignore = true)
     var subModuleList: List<Module> = mutableListOf()
+
+    @JsonView(AdminView::class)
+    var disabled: Boolean = false
 }
 
 @Mapper
@@ -74,12 +79,12 @@ class ModuleService(
     /**
      * 列出[sceneId]下的模块树结构
      */
-    fun listAllOfScene(sceneId: String): List<Module> {
+    fun listAllOfScene(sceneId: String,selectDisabled: Boolean = false): List<Module> {
         val moduleList = moduleMapper.listAllOfScene(sceneId)
         if(moduleList.isEmpty()){
             return moduleList
         }
-        val moduleDomainMap = moduleList.groupBy { it.domain }
+        val moduleDomainMap = moduleList.filter { !it.disabled || selectDisabled }.groupBy { it.domain }
         val rootModuleList = moduleDomainMap.values.mapNotNull { sameDomainList ->
             val rootModule = sameDomainList.firstOrNull { it.lookup == Constants.Modules.ROOT_LOOKUP }
             if(rootModule != null){
@@ -96,13 +101,14 @@ class ModuleService(
      * 保存[sceneId]下的模块配置
      */
     fun saveModuleListOfScene(sceneId: String,newRootTemplateList: List<ModuleTemplate>){
-        val oldModuleList = this.listAllOfScene(sceneId)
+        val oldModuleList = this.listAllOfScene(sceneId,true)
         // 判断root template是否变化
         val oldRootTemplateMap = oldModuleList.associateBy { it.domain }.toMutableMap()
 
 
         val toDeleteModuleDomainList = mutableListOf<String>()
         val toAddRootTemplateList = mutableListOf<ModuleTemplate>()
+        val toEnableModuleList = mutableListOf<String>()
 
         for(newRootTemplate in newRootTemplateList){
             val oldRootTemplate = oldRootTemplateMap.remove(newRootTemplate.domain)
@@ -112,10 +118,23 @@ class ModuleService(
                 // profile不同，需要删除旧数据，添加新数据
                 toDeleteModuleDomainList.add(oldRootTemplate.domain)
                 toAddRootTemplateList.add(newRootTemplate)
+            }else if(oldRootTemplate.disabled){
+                toEnableModuleList.add(oldRootTemplate.domain)
             }
         }
-        // 剩下的都是删除的
-        toDeleteModuleDomainList.addAll(oldRootTemplateMap.values.map { it.domain })
+        // 剩下的置为无效，避免前端不小心保存丢失
+        val toDisableModuleList = oldRootTemplateMap.values.map { it.domain }
+        if(toDisableModuleList.isNotEmpty()){
+            UpdateChain.of(moduleMapper)
+                .set(Module::disabled,true)
+                .whereWith {
+                    (Module::sceneId eq sceneId)
+                        .and(
+                            Module::domain `in` toDisableModuleList
+                        )
+                }.update()
+        }
+        // 删除旧profile数据
         if(toDeleteModuleDomainList.isNotEmpty()){
             moduleMapper.deleteByCondition {
                 (Module::sceneId eq sceneId)
@@ -123,6 +142,17 @@ class ModuleService(
                         Module::domain `in` toDeleteModuleDomainList
                     )
             }
+        }
+        // 激活
+        if(toEnableModuleList.isNotEmpty()){
+            UpdateChain.of(moduleMapper)
+                .set(Module::disabled,false)
+                .whereWith {
+                    (Module::sceneId eq sceneId)
+                        .and(
+                            Module::domain `in` toEnableModuleList
+                        )
+                }.update()
         }
 
         // 开始拷贝数据
