@@ -2,17 +2,15 @@
 package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.gen.result.builder.DeleteSqlBuilder
-import com.kit.dbsync.core.gen.result.builder.InsertSqlBuilder
-import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
-import com.kit.dbsync.core.gen.result.builder.UpdateSqlBuilder
+import com.kit.dbsync.core.gen.result.builder.*
+import com.kit.dbsync.core.gen.result.support.GenContext
+import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.*
-import org.springframework.util.PropertyPlaceholderHelper
-import java.util.*
+
+typealias KeywordHandleFunc = (lowerKeywords: String) -> String
 
 /**
  * sql生成器
@@ -21,36 +19,45 @@ class SqlGenerator(
     internal val table: Table,
     internal val datasourceHolder: DatasourceHolder
 ){
+    private val sqlOutputStyle = datasourceHolder.configFlyweight.sqlOutputStyle
+    val style: KeywordHandleFunc = { lowerKeywords ->
+        if(this.sqlOutputStyle == SqlOutputStyle.UPPERCASE){
+            lowerKeywords.uppercase()
+        }else{
+            lowerKeywords
+        }
+    }
 
     /**
      * 如果是SQL关键字,则添加反引号
      */
-    fun transformIfIsKeyword(keyword: String): String{
-        return if(this.datasourceHolder.sqlKeywordSet.contains(keyword.lowercase())){
+    val transformIfIsKeyword : KeywordHandleFunc = { keyword ->
+        if(this.datasourceHolder.sqlKeywordSet.contains(keyword.lowercase())){
             this.datasourceHolder.dialectInstance.translateIfIsKeyword(keyword)
         } else {
             keyword
         }
     }
-    val transformedTableName = transformIfIsKeyword(table.tableName)
     /**
      * 生成SQL中是否包含schema
      */
     val isIncludeSchema =
         datasourceHolder.configFlyweight.genConfig["includeSchema"].asTrue()
-            && !datasourceHolder.schema.isNullOrBlank()
+                && !datasourceHolder.schema.isNullOrBlank()
+
+    val transformedTableName = if(!this.isIncludeSchema) transformIfIsKeyword(table.tableName)  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformIfIsKeyword(table.tableName)}"
+
+    val genContext = GenContext(datasourceHolder.configFlyweight, table,transformedTableName,transformIfIsKeyword,style)
 
     /**
      * 有参数的sql生成
      */
     internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?,callback: SqlBuilderCallback?): Option<SqlResult>{
-        val sql = datasourceHolder.dialectInstance.genSql(sqlType,params)
-        if(sql != null){
-            return Some(SqlResult(sqlType,sql))
+        if(sqlType.statementType == StatementType.DML){
+            return genDmlSql(sqlType,params,callback)
         }
-        return genDmlSql(sqlType,params,callback).computedIfNone {
-            resolveSql(sqlType,params)
-        }
+        val genParam = GenParams(params)
+        return Some(SqlResult(sqlType,datasourceHolder.dialectInstance.genDdlSql(sqlType,genContext,genParam)))
     }
 
 
@@ -59,7 +66,12 @@ class SqlGenerator(
      */
     @Suppress("unchecked_cast")
     internal fun genDmlSql(sqlType: SqlType<*>,params: Any?,callback: SqlBuilderCallback?): Option<SqlResult> {
-        if(sqlType.statementType != StatementType.DML || params !is Collection<*>){
+        if(sqlType === SqlType.TRUNCATE){
+            val sqlBuilder = TruncateSqlBuilder(this)
+            callback?.invoke(sqlBuilder)
+            return Some(SqlResult(sqlType, sqlBuilder.allBuild()))
+        }
+        if(params !is Collection<*>){
             return None
         }
         val tableRowList = params as Collection<TableRow>
@@ -84,22 +96,6 @@ class SqlGenerator(
     }
 }
 
-// 提供基本的一些sql参数并解析生成sql
-private val helper = PropertyPlaceholderHelper($$"${", "}")
-private fun SqlGenerator.resolveSql(sqlType: SqlType<*>, params: Any?): Option<SqlResult> {
-    val properties = Properties()
-    properties["tableName"] = if(!this.isIncludeSchema) transformedTableName  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformedTableName}"
-    properties["tableComment"] = table.tableComment ?: ""
-    if(params != null && params is TableColumn){
-        properties["columnName"] = transformIfIsKeyword(params.columnName)
-        properties["columnType"] = params.humanReadableColumnType
-        properties["columnComment"] = params.remarks ?: ""
-    }
-    val sql = requireNotNull(datasourceHolder.dialectInstance.sqlGenerateTemplates[sqlType]){
-        "Dialect实现类中请配置[${sqlType.sqlKey}]模板"
-    }
-    return Some(SqlResult(sqlType,helper.replacePlaceholders(sql,properties)))
-}
 
 /**
  * 获取列值
@@ -111,7 +107,7 @@ internal fun SqlGenerator.getColumnValue(row: Map<String,Any?>,lowerColumnName: 
     }
     val columnType = table.lowerColumnTypeLookupMap[lowerColumnName]!!
     // 单引号转义
-    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType)
+    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType,this.genContext)
 }
 
 

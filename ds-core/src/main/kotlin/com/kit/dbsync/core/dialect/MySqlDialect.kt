@@ -2,6 +2,8 @@
 package com.kit.dbsync.core.dialect
 
 import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.support.GenContext
+import com.kit.dbsync.core.gen.result.support.GenParams
 
 private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
 
@@ -15,7 +17,7 @@ class MySqlDialect : Dialect {
     /**
      * 处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {
+    override fun translateEscapeCharsWhenStorage(value: String,columnType: String,context: GenContext): String {
         if(MAYBE_BOOL_TYPE_PREFIX.any { columnType.startsWith(it) }){
             // 判断是否为true或 false
             if(value == "true"){
@@ -40,15 +42,31 @@ class MySqlDialect : Dialect {
     }
 
     /**
-     * 优先使用genSql方法，如果返回null则寻找对应模板去生成sql
+     * 生成ddl语句
+     * @param sqlType sql类型
+     * @param params 参数
      */
-    override val sqlGenerateTemplates: Map<SqlType<*>, String> = mapOf(
-        *Dialect.BASE_SQL_GENERATE_TEMPLATES,
-        SqlType.MODIFY_TABLE_COMMENT to
-                $$"alter table ${tableName} comment '${tableComment}';",
-        SqlType.MODIFY_COLUMN to
-                $$"alter table ${tableName} modify ${columnName} ${columnType} comment '${columnComment}';",
-        SqlType.ADD_COLUMN to
-                $$"alter table ${tableName} add ${columnName} ${columnType} comment '${columnComment}';"
-    )
+    override fun genDdlSql(
+        sqlType: SqlType<*>,
+        context: GenContext,
+        params: GenParams
+    ): String {
+
+       val style = context.style
+       val transformIfIsKeyword = context.transformIfIsKeyword
+        val prefix = "${style("alter table")} ${context.transformedTableName}"
+        return when(sqlType){
+            SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
+            SqlType.MODIFY_TABLE_COMMENT -> {
+                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),"",context)
+                "$prefix ${style("comment")} $tableComment;"
+            }
+            SqlType.MODIFY_COLUMN,SqlType.ADD_COLUMN -> {
+                val column = params.getChangedItem(sqlType)
+                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "","",context)
+                "$prefix ${style(if(sqlType == SqlType.MODIFY_COLUMN) "modify" else "add")} ${transformIfIsKeyword(column.columnName)} ${column.humanReadableColumnType} comment $columnComment;"
+            }
+            else -> error("not support sqlType: $sqlType")
+        }
+    }
 }

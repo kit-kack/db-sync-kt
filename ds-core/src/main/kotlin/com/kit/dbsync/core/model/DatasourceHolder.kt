@@ -129,7 +129,7 @@ class DatasourceHolder(
     ): MutableList<TableColumn> {
         try {
             connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
-                return COLUMN_ROW_EXTRACTOR.extractData(tables)
+                return COLUMN_ROW_EXTRACTOR.extractData(tables)!!
             }
         } catch (e: SQLException) {
             throw RuntimeException(e)
@@ -144,7 +144,7 @@ class DatasourceHolder(
     private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String?): MutableSet<String> {
         try {
             connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables).toMutableSet()
+                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!.toMutableSet()
             }
         } catch (e: SQLException) {
             throw RuntimeException(e)

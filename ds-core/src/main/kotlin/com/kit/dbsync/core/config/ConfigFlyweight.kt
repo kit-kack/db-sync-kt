@@ -8,6 +8,7 @@ import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.gen.result.SqlOutputStyle
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.utils.SceneHolder
@@ -68,7 +69,13 @@ class ConfigFlyweight(
 
     val genConfig = config["generate"] as Map<String, Any>
     val lowerIgnoreDiffColumns = readDiffIgnoreColumns()
-
+    val sqlOutputStyle by lazy {
+        val style = this.genConfig["sql-output-style"]
+        when(style){
+            "uppercase","upper" -> SqlOutputStyle.UPPERCASE
+            else -> SqlOutputStyle.LOWERCASE
+        }
+    }
 
 
     fun execute(command: RunSqlCommand){

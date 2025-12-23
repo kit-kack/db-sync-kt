@@ -28,7 +28,7 @@ internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableNam
 /**
  * 内部数据diff实现
  */
-internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<TableRow>, testData: List<TableRow>, isOnlyUpdateDiffValue: Boolean): Chain{
+internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, table: Table, devData: List<TableRow>, testData: List<TableRow>, isConvertToInsertForUpdateSt: Boolean): Chain{
     // 生成sql工具
     val chain = Chain(table.tableName)
     // 数据分组
@@ -53,7 +53,11 @@ internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, ta
                 // 需要对两条数据进行对比
                 val diffRow = diffRow(devRow,testRow,table,lowerTableColumnCompareSet)
                 if(diffRow != null){
-                    toUpdateList.add(diffRow)
+                    if(isConvertToInsertForUpdateSt){
+                        toInsertMap[lookupKey] = devRow
+                    }else{
+                        toUpdateList.add(diffRow)
+                    }
                 }
             }
         }
@@ -73,10 +77,7 @@ internal fun internalManualDiffDataOverride(configFlyweight: ConfigFlyweight, ta
 
     // 2.update
     toUpdateList.ifNotEmpty {
-        chain.collect(
-            if(isOnlyUpdateDiffValue) SqlType.BATCH_UPDATE_DIFF else SqlType.BATCH_UPDATE_ALL,
-            it
-        )
+        chain.collect(SqlType.BATCH_UPDATE_DIFF, it)
     }
     // 3.insert
     toInsertMap.values.ifNotEmpty {

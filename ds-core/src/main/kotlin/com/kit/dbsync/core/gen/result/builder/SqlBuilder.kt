@@ -227,4 +227,9 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
             }
         }
     }
+
+    /**
+     * 转换keyword样式
+     */
+    fun style(lowerKeywords: String) = sqlGenerator.style(lowerKeywords)
 }

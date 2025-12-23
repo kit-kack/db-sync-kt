@@ -48,8 +48,8 @@ generate: # 生成配置
   async-enabled: true # 是否并发生成sql
   console-theme: dark # 控制台输出主题 dark: 深色 light: 浅色
   include-schema: false # 生成的sql是否包含schema
-  sql-output-style: origin # origin:原始  upper: 大写 lower: 小写
-  update-statement: diff # diff: 更新语句中仅包含有差异的列，all: 所有列
+  sql-output-style: lowercase # sql关键字输出样式： lowercase:小写  uppercase: 大写
+  update-statement: update # 对于更新语句如何处理： update: update语句  insert: 转换为delete+insert语句
   diff-ignore-columns: # 差异忽略的列
     - update_time
     - update_by

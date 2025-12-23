@@ -44,11 +44,11 @@ internal class AdvancedActionImpl internal constructor(
 
     /**
      * 查询表数据，进行差异数据覆盖
-     * @param isOnlyUpdateDiffValue 是否只更新差异值
+     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
      */
     override fun diffDataOverride(
         tableName: String,
-        isOnlyUpdateDiffValue: Boolean
+        isConvertToInsertForUpdateSt: Boolean
     ): Chain {
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(tableName)
@@ -59,7 +59,7 @@ internal class AdvancedActionImpl internal constructor(
         val devData = sqlTemplate.queryTableData(Env.DEV,tableName)
         val testData = sqlTemplate.queryTableData(Env.TEST,tableName)
         // 上面已经是小写字段名的数据,无需再转换
-        return internalManualDiffDataOverride(this.configFlyweight,devTable,devData,testData,isOnlyUpdateDiffValue)
+        return internalManualDiffDataOverride(this.configFlyweight,devTable,devData,testData,isConvertToInsertForUpdateSt)
     }
 
     /**
@@ -74,17 +74,17 @@ internal class AdvancedActionImpl internal constructor(
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
-     * @param isOnlyUpdateDiffValue 是否只更新差异值
+     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
      */
     override fun manualDiffDataOverride(
         table: Table,
         devData: List<TableRow>,
         testData: List<TableRow>,
-        isOnlyUpdateDiffValue: Boolean
+        isConvertToInsertForUpdateSt: Boolean
     ): Chain {
         return internalManualDiffDataOverride(this.configFlyweight,table,
             convertDataRowFieldToLower(devData),
-            convertDataRowFieldToLower(testData),isOnlyUpdateDiffValue)
+            convertDataRowFieldToLower(testData),isConvertToInsertForUpdateSt)
     }
 
     /**

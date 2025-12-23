@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.config
 
+import org.springframework.beans.factory.getBean
 import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Component
 
@@ -18,7 +19,7 @@ class ConfigFlyweightSpringHolder(private val applicationContext: ApplicationCon
         if(this.configFlyweightId !=  configFlyweightId){
             synchronized(this){
                 if(this.configFlyweightId != configFlyweightId){
-                    this.configFlyweight = applicationContext.getBean(ConfigFlyweight::class.java)
+                    this.configFlyweight = applicationContext.getBean<ConfigFlyweight>()
                     this.configFlyweightId = configFlyweightId
                 }
             }

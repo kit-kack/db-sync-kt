@@ -104,7 +104,8 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
         }
 
 
-        val prefix = "update ${sqlGenerator.transformedTableName} set "
+        val prefix = "${style("update")} ${sqlGenerator.transformedTableName} ${style("set")} "
+        val andLinkStr = style(" and ")
 
         return whereRowGroupifyItemList.joinToLineString(lowerFinalUpdateWhereColumnSet){ groupifyItem, normal, originRemainKey ->
             if(normal){
@@ -113,14 +114,14 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
                     val outerRow = it.attrs[ROW_UPDATE_OUTER_ROW]!!
                     prefix +
                             this.computeColumnJoin(outerRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",Position.SET_ASSIGN,isOnlyUpdateDiffColumn) +
-                            " where ${computeColumnJoin(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!,lowerFinalUpdateWhereColumnSet," and ",Position.WHERE_CONDITION)};"
+                            " ${style("where")} ${computeColumnJoin(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!,lowerFinalUpdateWhereColumnSet,andLinkStr,Position.WHERE_CONDITION)};"
                 }
             }else{
                 val firstOuterRow = groupifyItem.tableRowList.first().attrs[ROW_UPDATE_OUTER_ROW]!!
                 val groupPrefix = if(groupifyItem.commonKeys!!.isEmpty()){
                     ""
                 }else{
-                    this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_WHERE_ROW]!!, groupifyItem.commonKeys, " and ", Position.WHERE_CONDITION) + " and "
+                    this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_WHERE_ROW]!!, groupifyItem.commonKeys, andLinkStr, Position.WHERE_CONDITION) + andLinkStr
                 }
                 val baseSetMiddle =
                     this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",Position.SET_ASSIGN,isOnlyUpdateDiffColumn)
@@ -130,7 +131,7 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
                     this.getColumnValue(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!,originRemainKey!!.lowercase())
                 }
 
-                "$prefix$baseSetMiddle where $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} in ( $lastDifferentValueInSql );"
+                "$prefix$baseSetMiddle ${style("where")} $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} ${style("in")} ( $lastDifferentValueInSql );"
             }
         }
 

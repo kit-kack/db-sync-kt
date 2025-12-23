@@ -29,22 +29,23 @@ class DeleteSqlBuilder (sqlGenerator: SqlGenerator,deleteKeyList: Collection<Str
 
     override fun build(): String {
         val whereRowList = this.mapToPosRowList(tableRowList, Position.WHERE_CONDITION,lowerInternalDeleteWhereSet)
-        val prefix = "delete from ${sqlGenerator.transformedTableName} where"
+        val prefix = "${style("delete from ")}${sqlGenerator.transformedTableName} ${style("where")}"
         // 可以抽取where的相同条件进行分组
         val groupifyItemList = groupify(whereRowList, lowerInternalDeleteWhereSet.toList())
+        val andLinkStr = style(" and ")
 
         return groupifyItemList.joinToLineString(lowerInternalDeleteWhereSet){ groupifyItem, normal, originRemainKey ->
             if(normal){
                 // 没有分组情况下，使用普通的方式
                 groupifyItem.tableRowList.joinToString("\n") {
-                    "$prefix ${this.computeColumnJoin(it,lowerInternalDeleteWhereSet, " and ", Position.WHERE_CONDITION)};"
+                    "$prefix ${this.computeColumnJoin(it,lowerInternalDeleteWhereSet, andLinkStr, Position.WHERE_CONDITION)};"
                 }
             }else{
                 val firstRow = groupifyItem.tableRowList.first()
                 val groupPrefix = if(groupifyItem.commonKeys!!.isEmpty()){
                     ""
                 }else{
-                    this.computeColumnJoin(firstRow, groupifyItem.commonKeys, " and ", Position.WHERE_CONDITION) + " and "
+                    this.computeColumnJoin(firstRow, groupifyItem.commonKeys, andLinkStr, Position.WHERE_CONDITION) + andLinkStr
                 }
 
                 // 最后一个不同字段值使用in (...)方法
@@ -52,7 +53,7 @@ class DeleteSqlBuilder (sqlGenerator: SqlGenerator,deleteKeyList: Collection<Str
                     this.getColumnValue(it,originRemainKey!!.lowercase())
                 }
 
-                "$prefix $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} in ( $lastDifferentValueInSql );"
+                "$prefix $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} ${style("in")} ( $lastDifferentValueInSql );"
             }
 
         }

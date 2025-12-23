@@ -2,6 +2,8 @@
 package com.kit.dbsync.core.dialect
 
 import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.support.GenContext
+import com.kit.dbsync.core.gen.result.support.GenParams
 
 @Suppress("unused")
 class PostgreSqlDialect : Dialect{
@@ -13,7 +15,7 @@ class PostgreSqlDialect : Dialect{
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String,columnType: String): String {
+    override fun translateEscapeCharsWhenStorage(value: String,columnType: String,context: GenContext): String {
         val isNeedEPrefix = value.contains("[\r\n]".toRegex())
         val str = value.replace(
             "[\r\n'\\\\]".toRegex()
@@ -28,27 +30,48 @@ class PostgreSqlDialect : Dialect{
         }
 
         if(isNeedEPrefix){
-            return "E'${str}'"
+            return "${context.style("e")}'${str}'"
         }
         return "'${str}'"
     }
 
     /**
-     * 优先使用genSql方法，如果返回null则寻找对应模板去生成sql
+     * 生成ddl语句
+     * @param sqlType sql类型
+     * @param params 参数
      */
-    override val sqlGenerateTemplates: Map<SqlType<*>, String> = mapOf(
-        *Dialect.BASE_SQL_GENERATE_TEMPLATES,
-        SqlType.MODIFY_TABLE_COMMENT to
-                $$"comment on table ${tableName} is '${tableComment}';",
-        SqlType.MODIFY_COLUMN to
-                $$"""
-                     alter table ${tableName} alter column ${columnName} type ${columnType};
-                     comment on column ${tableName}.${columnName} is '${columnComment}';
-                """.trimIndent(),
-        SqlType.ADD_COLUMN to
-                $$"""
-                    alter table ${tableName} add column ${columnName} ${columnType};
-                    comment on column ${tableName}.${columnName} is '${columnComment}';
+    override fun genDdlSql(
+        sqlType: SqlType<*>,
+        context: GenContext,
+        params: GenParams
+    ): String {
+
+        val style = context.style
+        val transformIfIsKeyword = context.transformIfIsKeyword
+        val prefix = "${style("alter table")} ${context.transformedTableName}"
+        return when(sqlType){
+            SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
+            SqlType.MODIFY_TABLE_COMMENT -> {
+                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),"",context)
+                "${style("comment on table")} ${context.transformedTableName} is $tableComment;"
+            }
+            SqlType.MODIFY_COLUMN -> {
+                val column = params.getChangedItem(sqlType)
+                val columnComment = "'${column.remarks ?: ""}'"
+                """
+                    $prefix ${style("alter column")} ${transformIfIsKeyword(column.columnName)} type ${column.humanReadableColumnType};
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
                 """.trimIndent()
-    )
+            }
+            SqlType.MODIFY_COLUMN,SqlType.ADD_COLUMN -> {
+                val column = params.getChangedItem(sqlType)
+                val columnComment = "'${column.remarks ?: ""}'"
+                """
+                    $prefix ${style("add column")} ${transformIfIsKeyword(column.columnName)} ${column.humanReadableColumnType};
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
+                """.trimIndent()
+            }
+            else -> error("not support sqlType: $sqlType")
+        }
+    }
 }

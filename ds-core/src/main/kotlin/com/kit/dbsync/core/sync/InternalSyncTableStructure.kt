@@ -22,7 +22,7 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
     // 全局是否全量生成
     val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]
     // 是否只更新差异列数据
-    val isOnlyUpdateDiffValue = "diff" == configFlyweight.genConfig["update-statement"]
+    val isConvertToInsertForUpdateSt = "insert" == configFlyweight.genConfig["update-statement"]
 
     val totalDataCount = configFlyweight.dataTableList.size
     val totalStructureCount = configFlyweight.structTableList.size
@@ -60,7 +60,7 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
                 if (finalFullTableDataSync) {
                     advancedAction.fullDataOverride(tableName)
                 } else {
-                    advancedAction.diffDataOverride(tableName, isOnlyUpdateDiffValue)
+                    advancedAction.diffDataOverride(tableName, isConvertToInsertForUpdateSt)
                 }
             )
             checkInterrupt()
