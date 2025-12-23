@@ -11,6 +11,7 @@ import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.filter
+import kotlinx.coroutines.runBlocking
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -47,7 +48,9 @@ class ScriptApiController(
         var result: String? = null
         DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
             result = it.useMemorySqlStorage {
-                runScript(code, context.attrs)
+                runBlocking {
+                    runScript(code,context.attrs, uniqueId = "${scene.id}:${context.domain}:${context.lookup}")
+                }
             }.getFinalContent()
         }
         return result

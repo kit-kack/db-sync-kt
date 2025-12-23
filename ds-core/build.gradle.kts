@@ -39,6 +39,10 @@ dependencies {
     api("com.google.guava:guava:33.2.0-jre")
     implementation("org.jgrapht:jgrapht-core:1.5.2")
 
+    // Kotlin Coroutines
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.0")
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:1.10.0")
+
     // kitool
     api(fileTree("libs"))
     implementation("cn.hutool:hutool-core:5.8.41")

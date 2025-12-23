@@ -1,11 +1,13 @@
 // Created by kitkack on 2025/12/8.
 package com.kit.dbsync.web.api
 
+import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.web.configuration.AdminVisit
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.ModuleTemplateMapper
+import com.kit.dbsync.web.support.genUniqueId
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
@@ -46,6 +48,13 @@ class ModuleTemplateApiController(
         if(!hasModule){
             moduleService.save(moduleEntity)
         }
+        // 清除编译缓存
+        val uniqueId = ScriptManager.genUniqueId(
+            sceneId = moduleEntity.sceneId!!,
+            domain = moduleEntity.domain,
+            lookup = moduleEntity.lookup
+        )
+        ScriptManager.deleteScriptCachePrefix(uniqueId)
     }
 
     /**
@@ -77,6 +86,12 @@ class ModuleTemplateApiController(
     fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
         // 更新
         moduleService.saveAsProfile(sceneId, domain, templateProfileToAdd)
+        // 清除编译缓存
+        val uniqueId = ScriptManager.genUniqueId(
+            sceneId = sceneId,
+            domain = domain,
+        )
+        ScriptManager.deleteScriptCachePrefix(uniqueId)
     }
 
 
