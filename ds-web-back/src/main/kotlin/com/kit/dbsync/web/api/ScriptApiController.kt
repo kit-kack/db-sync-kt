@@ -4,11 +4,13 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.core.DbKits
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
+import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.dsl.script.runScript
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
+import com.kit.dbsync.web.support.genUniqueId
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.filter
 import kotlinx.coroutines.runBlocking
@@ -49,7 +51,11 @@ class ScriptApiController(
         DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
             result = it.useMemorySqlStorage {
                 runBlocking {
-                    runScript(code,context.attrs, uniqueId = "${scene.id}:${context.domain}:${context.lookup}")
+                    runScript(code,context.attrs, uniqueId = ScriptManager.genUniqueId(
+                        sceneId = context.sceneId,
+                        domain = context.domain,
+                        lookup = context.lookup)
+                    )
                 }
             }.getFinalContent()
         }
