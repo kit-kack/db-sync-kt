@@ -30,7 +30,7 @@ rules:
     {
         name: 'IgnoreRule',
         description:
-            '对比数据时忽略比较一些字段，后续相关字段可能不生成在脚本中(update-statement: diff情况下不会生成在update语句中)。 <br />另外该规则继承全局的diff-ignore-columns属性',
+            '对比数据时忽略比较一些字段，但其他字段存在差异时这些字段也会相应覆盖生成。 <br />另外该规则继承全局的diff-ignore-columns属性',
         alias: ['ignore'],
         code: `\
 rules:
@@ -59,7 +59,7 @@ rules:
     {
         name: 'RelationRule',
         description:
-            '指定两张表之间的关联关系<br/>注意点：<br/> 1. 目前不支持关联自身表<br/>  2. 字段关联只能是单向的，不能双向关联<br/>正常情况下效果等同于GroupRule,但本规则可为FilterRule提供辅助分析',
+            '指定两张表之间的关联关系<br/>注意点：<br/> 字段关联只能是单向的，不能双向关联<br/>正常情况下效果等同于GroupRule,但本规则支持树型结构优化输出，且可为FilterRule提供辅助分析',
         alias: ['ref', 'relation'],
         code: `\
 rules:
