@@ -234,7 +234,7 @@ import {
     ReplayIcon,
     RollbackIcon,
     UploadIcon,
-    UserIcon
+    UserIcon,
 } from 'tdesign-icons-vue-next'
 import { useFileOperation } from '@/store/file'
 import { DbSyncStatus, FileRefreshFlag, useDbSyncOperation } from '@/store/db-sync'

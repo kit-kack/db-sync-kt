@@ -143,7 +143,8 @@
                         </template>
                     </t-table>
                     <t-space align="center" class="mt-2">
-                        <t-button @click="addNewRow">新增</t-button>
+                        <t-button theme="default" @click="addNewRow">新增</t-button>
+                        <AiRedirectButton v-bind="aiPrompt" />
                     </t-space>
                 </t-content>
             </t-layout>
@@ -163,6 +164,9 @@
                 </t-button>
             </t-tooltip>
         </template>
+        <template #corner-action>
+            <AiConfigButton v-bind="aiPrompt" />
+        </template>
     </ModuleBase>
 </template>
 
@@ -177,7 +181,7 @@ import {
     RiFileWord2Line,
     RiPlayCircleLine,
     RiResetLeftLine,
-    RiRestartLine,
+    RiRestartLine
 } from '@remixicon/vue'
 import { type EnhancedDictItem, type ResolvedDictResult } from './type.ts'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
@@ -190,6 +194,10 @@ import { MessagePlugin, type PrimaryTableCol } from 'tdesign-vue-next'
 import SqlLookupModal from '@/core/composite/SqlLookupModal.vue'
 import { useScriptAction } from '@/modules/hooks/useScriptAction.ts'
 import { ALL_GROUPS } from '@/modules/all-groups.ts'
+import DEFAULT_GEN_DIC_CODE_PROMPT from './prompt.txt?raw'
+import AiConfigButton from '@/ai/AiConfigButton.vue'
+import AiRedirectButton from '@/ai/AiRedirectButton.vue'
+import type { AiPromptProps } from '@/ai/store.ts'
 
 // --------------------- 本地或远程字典数据加载 ---------------------
 const { dataLoading, localDictCacheTime, localDictCacheData, refreshDictData } = useGetDictData()
@@ -306,5 +314,36 @@ function generateSql() {
             }
         })
     })
+}
+
+// --------------------- AI提示 ---------------------
+const aiPrompt: AiPromptProps = {
+    feature: 'AI生成码值',
+    prompt: {
+        default: DEFAULT_GEN_DIC_CODE_PROMPT,
+        tips: '内置变量：{{DICT_LIST}} - 码值列表',
+    },
+    produce(promptTemplate) {
+        // 获取所有的中文字典项列表
+        const dictList = enhancedDictList.value.map((item) => item.text)
+        return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
+    },
+    process(result) {
+        // 解析结果
+        try {
+            const dictObj = JSON.parse(result)
+            console.log(dictObj)
+            const newList = [...nowDictGroup.value.children]
+            for (const item of newList) {
+                if (dictObj[item.text]) {
+                    item.code = dictObj[item.text]
+                }
+            }
+            nowDictGroup.value.children = newList
+        } catch (e) {
+            console.error(e)
+            MessagePlugin.error('解析结果失败' + e)
+        }
+    },
 }
 </script>
