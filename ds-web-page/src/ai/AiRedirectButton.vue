@@ -10,7 +10,7 @@
         <t-dropdown-menu>
             <t-dropdown-item @click="editAiConfig">
                 <template #prefix-icon> <RiAiGenerate2Line size="16" /> </template>
-                跳转AI平台
+                跳转至AI平台
             </t-dropdown-item>
             <t-dropdown-item @click="resolve">
                 <template #prefix-icon> <RiQuillPenAiLine size="16" /> </template>
@@ -59,7 +59,7 @@ function editAiConfig() {
             placement: 'bottom-right',
         })
     } else {
-        finalUrl = url.replace('{{prompt}}', finalPrompt)
+        finalUrl = url.replace('{{prompt}}', encodeURIComponent(finalPrompt))
         if (url.length > 1000) {
             NotifyPlugin.info({
                 title: '提示词已复制',
