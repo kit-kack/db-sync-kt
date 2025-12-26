@@ -9,7 +9,11 @@
         </t-button>
         <t-dropdown-menu>
             <t-dropdown-item @click="editAiConfig">
-                <template #prefix-icon> <RiAiGenerate2Line size="16" /> </template>
+                <template #prefix-icon>
+                    <CacheableIco :url="$ai.url">
+                        <RiAiGenerate2Line size="16" />
+                    </CacheableIco>
+                </template>
                 跳转至AI平台
             </t-dropdown-item>
             <t-dropdown-item @click="resolve">
@@ -33,6 +37,7 @@ import { $ai, type AiPromptProps } from './store'
 import { ref } from 'vue'
 import { useCopyAction } from '@/hooks/useCopyAction'
 import { NotifyPlugin } from 'tdesign-vue-next/es/notification/plugin'
+import CacheableIco from '@/components/CacheableIco.vue'
 
 const props = defineProps<AiPromptProps>()
 

@@ -22,7 +22,7 @@ import { showModal } from '@/utils/showModal'
 import { h } from 'vue'
 import AiConfigModal from './AiConfigModal.vue'
 import { RiMessageAi3Line } from '@remixicon/vue'
-import type { AiPromptProps } from './store'
+import { type AiPromptProps } from './store'
 
 const props = defineProps<AiPromptProps>()
 

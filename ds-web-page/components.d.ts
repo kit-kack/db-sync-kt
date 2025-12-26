@@ -12,6 +12,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    CacheableIco: typeof import('./src/components/CacheableIco.vue')['default']
     CodeEditor: typeof import('./src/components/CodeEditor.vue')['default']
     IsolateConfig: typeof import('./src/components/IsolateConfig.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
@@ -31,6 +32,7 @@ declare module 'vue' {
     TForm: typeof import('tdesign-vue-next')['Form']
     TFormItem: typeof import('tdesign-vue-next')['FormItem']
     THeader: typeof import('tdesign-vue-next')['Header']
+    THighlightOption: typeof import('tdesign-vue-next')['HighlightOption']
     TIcon: typeof import('tdesign-vue-next')['Icon']
     TInput: typeof import('tdesign-vue-next')['Input']
     TInputGroup: typeof import('tdesign-vue-next')['InputGroup']
@@ -53,6 +55,7 @@ declare module 'vue' {
     TTabPanel: typeof import('tdesign-vue-next')['TabPanel']
     TTabs: typeof import('tdesign-vue-next')['Tabs']
     TTag: typeof import('tdesign-vue-next')['Tag']
+    TText: typeof import('tdesign-vue-next')['Text']
     TTextarea: typeof import('tdesign-vue-next')['Textarea']
     TTooltip: typeof import('tdesign-vue-next')['Tooltip']
     TTypographyParagraph: typeof import('tdesign-vue-next')['Paragraph']
@@ -62,6 +65,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const CacheableIco: typeof import('./src/components/CacheableIco.vue')['default']
   const CodeEditor: typeof import('./src/components/CodeEditor.vue')['default']
   const IsolateConfig: typeof import('./src/components/IsolateConfig.vue')['default']
   const RouterLink: typeof import('vue-router')['RouterLink']
@@ -81,6 +85,7 @@ declare global {
   const TForm: typeof import('tdesign-vue-next')['Form']
   const TFormItem: typeof import('tdesign-vue-next')['FormItem']
   const THeader: typeof import('tdesign-vue-next')['Header']
+  const THighlightOption: typeof import('tdesign-vue-next')['HighlightOption']
   const TIcon: typeof import('tdesign-vue-next')['Icon']
   const TInput: typeof import('tdesign-vue-next')['Input']
   const TInputGroup: typeof import('tdesign-vue-next')['InputGroup']
@@ -103,6 +108,7 @@ declare global {
   const TTabPanel: typeof import('tdesign-vue-next')['TabPanel']
   const TTabs: typeof import('tdesign-vue-next')['Tabs']
   const TTag: typeof import('tdesign-vue-next')['Tag']
+  const TText: typeof import('tdesign-vue-next')['Text']
   const TTextarea: typeof import('tdesign-vue-next')['Textarea']
   const TTooltip: typeof import('tdesign-vue-next')['Tooltip']
   const TTypographyParagraph: typeof import('tdesign-vue-next')['Paragraph']

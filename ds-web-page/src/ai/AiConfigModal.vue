@@ -5,11 +5,36 @@
                 :options="aiUrlList"
                 v-model="localAiUrl"
                 placeholder="AI URL"
+                @blur="freshKeyWhenBlurOrSelect"
+                @select="freshKeyWhenBlurOrSelect"
                 tips="如果该AI平台支持地址传参，请使用内置变量{{prompt}}"
-            />
+            >
+                <template #prefix-icon>
+                    <CacheableIco :url="localAiUrl" :key="key">
+                        <RiMessageAi3Line size="16" />
+                    </CacheableIco>
+                </template>
+                <template #option="{ option }">
+                    <t-space align="center">
+                        <CacheableIco :url="option.text">
+                            <RiMessageAi3Line size="16" />
+                        </CacheableIco>
+                        {{ option.text }}
+                    </t-space>
+                </template>
+            </t-auto-complete>
         </t-form-item>
 
-        <t-form-item :label="'Prompt：' + props.feature">
+        <t-form-item>
+            <template #label>
+                Prompt：{{ props.feature }}
+                <t-button
+                    variant="text"
+                    theme="danger"
+                    @click="localFeaturePrompt = props.prompt.default"
+                    >重置</t-button
+                >
+            </template>
             <t-textarea
                 v-model="localFeaturePrompt"
                 placeholder="Prompt"
@@ -24,11 +49,18 @@
 import type { ModalConfirmOptionsOrProps } from '@/utils/showModal'
 import { onMounted, ref } from 'vue'
 import { $ai, type AiPromptProps } from './store'
+import { RiMessageAi3Line } from '@remixicon/vue'
+import CacheableIco from '@/components/CacheableIco.vue'
 
 const props = defineProps<AiPromptProps & ModalConfirmOptionsOrProps<void>>()
 
 const localAiUrl = ref($ai.value.url)
 const localFeaturePrompt = ref($ai.value.prompt[props.feature] || props.prompt.default)
+const key = ref('')
+
+function freshKeyWhenBlurOrSelect() {
+    key.value = localAiUrl.value
+}
 
 const aiUrlList = [
     'https://www.qianwen.com?q={{prompt}}',
@@ -36,7 +68,8 @@ const aiUrlList = [
     'https://chat.deepseek.com',
     'https://copilot.microsoft.com',
     'https://yuanbao.tencent.com/chat',
-    'https://openai.com/',
+    'https://chatgpt.com?q={{prompt}}',
+    'https://chat.z.ai?q={{prompt}}',
 ]
 
 onMounted(() => {
