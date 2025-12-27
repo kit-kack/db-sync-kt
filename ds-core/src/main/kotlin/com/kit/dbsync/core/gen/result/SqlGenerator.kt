@@ -42,7 +42,7 @@ class SqlGenerator(
      * 生成SQL中是否包含schema
      */
     val isIncludeSchema =
-        datasourceHolder.configFlyweight.genConfig["includeSchema"].asTrue()
+        datasourceHolder.configFlyweight.genConfig["include-schema"].asTrue()
                 && !datasourceHolder.schema.isNullOrBlank()
 
     val transformedTableName = if(!this.isIncludeSchema) transformIfIsKeyword(table.tableName)  else "${transformIfIsKeyword(datasourceHolder.schema!!)}.${transformIfIsKeyword(table.tableName)}"

@@ -33,8 +33,8 @@ export interface LocalDictGroup {
 export function useGetDictData() {
     const { loading, query } = useScriptAction(ALL_GROUPS.DICT_GEN.lookups.FETCH_DATA)
     const sceneId = toValue($scene).id
-    const localDictCacheTimeKey = `${sceneId}-dict-cache-time`
-    const localDictCacheDataKey = `${sceneId}-dict-cache-data`
+    const localDictCacheTimeKey = `db[${sceneId}]:dict-gen-cache-time`
+    const localDictCacheDataKey = `db[${sceneId}]:dict-gen-cache-data`
     const localDictCacheData = useLocalStorage<Record<string, LocalDictGroup>>(
         localDictCacheDataKey,
         {},

@@ -84,6 +84,9 @@ class ModuleTemplateApiController(
     @PostMapping("/saveAsProfile")
     @AdminVisit
     fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
+        check(templateProfileToAdd.isNotBlank() && "DEFAULT".equals(templateProfileToAdd)){
+            "方案名称非法使用"
+        }
         // 更新
         moduleService.saveAsProfile(sceneId, domain, templateProfileToAdd)
         // 清除编译缓存

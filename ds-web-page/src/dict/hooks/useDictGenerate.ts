@@ -16,14 +16,19 @@ export function useDictGenerateRule(dictGroupRef: Ref<LocalDictGroup>) {
     })
     let count = 0
 
-    function generateSort(dictList: LocalDictItem[]): number {
+    function generateSort(dictList: LocalDictItem[], rowIndex?: number): number {
         if (dictList.length <= 0) {
             return 1
         }
+        if (rowIndex !== void 0 && rowIndex <= 0) {
+            return 1
+        }
+        const lastIndex = rowIndex !== void 0 ? rowIndex - 1 : dictList.length - 1
+
         // 如果指定了排序增量
-        const lastSort: number = dictList[dictList.length - 1]!.sort
+        const lastSort: number = dictList[lastIndex]!.sort
         const lastTwoSort: number | undefined =
-            dictList.length > 1 ? dictList[dictList.length - 2]!.sort : void 0
+            dictList.length > 1 && lastIndex > 0 ? dictList[lastIndex - 1]!.sort : void 0
         if (lastTwoSort !== void 0) {
             if (lastSort > lastTwoSort) {
                 return lastSort + (lastSort - lastTwoSort)
@@ -32,15 +37,19 @@ export function useDictGenerateRule(dictGroupRef: Ref<LocalDictGroup>) {
         return lastSort + rule.value.sort.increment
     }
 
-    function addNewRow(row?: Partial<LocalDictItem>): LocalDictItem {
+    function addNewRow(row?: Partial<LocalDictItem> | null, rowIndex?: number): LocalDictItem {
         const id = Date.now() + '-' + count++
-        const newSort = generateSort(dictGroupRef.value.children)
+        const newSort = generateSort(dictGroupRef.value.children, rowIndex)
 
         const newRow: LocalDictItem = {
             id: id,
             text: row?.text || '',
             code: row?.code || '',
             sort: newSort,
+        }
+        if (rowIndex !== undefined) {
+            dictGroupRef.value.children.splice(rowIndex, 0, newRow)
+            return newRow
         }
 
         dictGroupRef.value.children.push(newRow)

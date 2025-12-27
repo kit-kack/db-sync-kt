@@ -68,19 +68,16 @@
                 ></t-button>
             </t-tooltip>
             <t-tooltip content="上传配置" v-if="$isAdminMode && configurationHasChange">
-                <t-button
-                    class="admin-btn"
-                    theme="default"
-                    shape="circle"
-                    @click="uploadConfiguration"
-                >
-                    <template #icon>
-                        <upload-icon
-                            :fill-color="'transparent'"
-                            :stroke-color="'currentColor'"
-                            :stroke-width="2"
-                        /> </template
-                ></t-button>
+                <AdminAction>
+                    <t-button theme="default" shape="circle" @click="uploadConfiguration">
+                        <template #icon>
+                            <upload-icon
+                                :fill-color="'transparent'"
+                                :stroke-color="'currentColor'"
+                                :stroke-width="2"
+                            /> </template
+                    ></t-button>
+                </AdminAction>
             </t-tooltip>
         </template>
 
@@ -251,12 +248,13 @@ import ModuleBase from '@/modules/ModuleBase.vue'
 import ReadMe from '@/core/readme/ReadMe.vue'
 import { ALL_GROUPS } from '@/modules/all-groups'
 import { RiFocusLine, RiUserAddLine } from '@remixicon/vue'
+import AdminAction from '@/components/AdminAction.vue'
 
 const emit = defineEmits(['run-trigger'])
 const initConfiguration = ref($scene.value.configuration)
 const localSceneConfiguration = ref($scene.value.configuration)
 const runtimeSceneConfiguration = useLocalStorage<RuntimeConfiguration>(
-    `local-runtime-conf-${toValue($scene).id}`,
+    `db[${toValue($scene).id}]:local-runtime-conf`,
     {
         enabled: false,
         rules: {},

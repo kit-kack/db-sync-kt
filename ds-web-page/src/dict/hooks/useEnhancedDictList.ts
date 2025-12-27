@@ -53,7 +53,8 @@ export function useEnhancedDictList() {
     }
 
     function resetAll() {
-        nowDictGroup.value = structuredClone(toRaw(originDictObj.value))
+        switchDictGroupData(EMPTY)
+        // nowDictGroup.value = structuredClone(toRaw(originDictObj.value))
     }
 
     function modifyRowValue<T extends keyof LocalDictItem>(

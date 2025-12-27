@@ -4,23 +4,6 @@ body {
     background-size: cover;
     background: url('asserts/presets/pure.png') repeat 0 0;
 }
-.admin-btn::after {
-    content: 'v';
-    position: absolute;
-    bottom: 2px;
-    right: 4px;
-    width: 10px;
-    height: 10px;
-    text-align: center;
-    line-height: 10px;
-    font-size: 10px;
-    transform: scale(0.8);
-    background-color: #fdcb6e;
-    border-radius: 50%;
-    z-index: 20;
-    color: white;
-    box-shadow: rgba(0, 0, 0, 0.16) 0 1px 4px;
-}
 
 .ai-btn {
     background: linear-gradient(135deg, #69eacb 0%, #eaccf8 48%, #6654f1 100%);
@@ -39,7 +22,6 @@ body {
         background-position: 10% 50%;
     }
 }
-
 
 .flex-center {
     @apply flex w-full items-center justify-center;

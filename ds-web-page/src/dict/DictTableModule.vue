@@ -2,13 +2,7 @@
     <ModuleBase :group="ALL_GROUPS.DICT_GEN">
         <template #float-action>
             <t-popup content="重置">
-                <t-button
-                    variant="text"
-                    shape="circle"
-                    theme="danger"
-                    :disabled="!(hasDictListChanged || hasDictGroupChanged)"
-                    @click="resetAll"
-                >
+                <t-button variant="text" shape="circle" theme="danger" @click="resetAll">
                     <template #icon>
                         <RiResetLeftLine size="16" />
                     </template>
@@ -42,7 +36,7 @@
             </t-popup>
         </template>
         <template #default>
-            <t-layout class="p-2.5!">
+            <t-layout class="p-2.5! dict-table-container">
                 <t-header>
                     <t-form>
                         <t-space class="w-full">
@@ -71,19 +65,77 @@
                         row-key="id"
                         :data="enhancedDictList"
                         dragSort="row"
-                        activeRowType="single"
                         :dragSortOptions="{
                             handle: '.drag-handle',
                         }"
                         @drag-sort="handleTableDataChange"
                         cell-empty-content="-"
                         maxHeight="60vh"
+                        footerAffixedBottom="true"
                     >
                         <template #drag-handle>
                             <RiDraggable class-name="drag-handle" />
                         </template>
+
+                        <template #title-sort>
+                            <span>排序</span>
+                            <t-button variant="text" size="small" @click="genSortAsc">
+                                <template #icon>
+                                    <RiSortNumberAsc size="16" color="#929292" />
+                                </template>
+                            </t-button>
+                        </template>
+
+                        <template #title-code>
+                            <span>码值</span>
+
+                            <t-dropdown max-column-width="200" trigger="click">
+                                <t-button theme="default" variant="text" size="small">
+                                    <template #icon>
+                                        <RiMessageAi3Line size="16" />
+                                    </template>
+                                    &nbsp;{{ aiPrompt.feature }}
+                                    <template #suffix>
+                                        <t-icon name="chevron-down" size="16"
+                                    /></template>
+                                </t-button>
+
+                                <t-dropdown-menu>
+                                    <t-dropdown-item @click="genNumCodeAsc" divider>
+                                        <template #prefix-icon>
+                                            <RiSortNumberAsc size="16" />
+                                        </template>
+                                        数字递增
+                                    </t-dropdown-item>
+                                    <t-dropdown-item @click="openAiWindow" :disabled="!$ai.url">
+                                        <template #prefix-icon>
+                                            <CacheableIco :url="$ai.url">
+                                                <RiAiGenerate2Line size="16" />
+                                            </CacheableIco>
+                                        </template>
+                                        AI{{ aiPrompt.feature }}
+                                    </t-dropdown-item>
+                                    <t-dropdown-item @click="openResolveAiResultModal">
+                                        <template #prefix-icon>
+                                            <RiQuillPenAiLine size="16" />
+                                        </template>
+                                        解析AI结果
+                                    </t-dropdown-item>
+                                </t-dropdown-menu>
+                            </t-dropdown>
+                        </template>
+
                         <template #action="{ rowIndex }">
                             <t-space align="center">
+                                <t-button
+                                    shape="circle"
+                                    variant="text"
+                                    @click="() => addNewRow(null, rowIndex + 1)"
+                                >
+                                    <template #icon>
+                                        <RiAddLine size="16" />
+                                    </template>
+                                </t-button>
                                 <t-button
                                     variant="text"
                                     shape="circle"
@@ -104,6 +156,7 @@
                                 :key="name + '_' + rowIndex"
                                 :value="row[name]"
                                 :status="row.state[name]"
+                                borderless
                                 :type="name === 'sort' ? 'number' : 'text'"
                                 @change="
                                     (val) =>
@@ -141,11 +194,22 @@
                                 </template>
                             </t-input>
                         </template>
+
+                        <template #empty>
+                            <t-button
+                                theme="default"
+                                variant="text"
+                                class="h-[50px]!"
+                                @click="addNewRow"
+                                block
+                            >
+                                <template #icon>
+                                    <RiAddLine size="16" />
+                                </template>
+                                新增一行数据
+                            </t-button>
+                        </template>
                     </t-table>
-                    <t-space align="center" class="mt-2">
-                        <t-button theme="default" @click="addNewRow">新增</t-button>
-                        <AiRedirectButton v-bind="aiPrompt" />
-                    </t-space>
                 </t-content>
             </t-layout>
         </template>
@@ -174,14 +238,19 @@
 import ModuleBase from '@/modules/ModuleBase.vue'
 import { computed, h, toRaw } from 'vue'
 import {
+    RiAddLine,
+    RiAiGenerate2Line,
     RiArrowGoBackLine,
     RiDeleteBin6Line,
     RiDownloadCloudLine,
     RiDraggable,
     RiFileWord2Line,
+    RiMessageAi3Line,
     RiPlayCircleLine,
+    RiQuillPenAiLine,
     RiResetLeftLine,
-    RiRestartLine
+    RiRestartLine,
+    RiSortNumberAsc,
 } from '@remixicon/vue'
 import { type EnhancedDictItem, type ResolvedDictResult } from './type.ts'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
@@ -196,8 +265,8 @@ import { useScriptAction } from '@/modules/hooks/useScriptAction.ts'
 import { ALL_GROUPS } from '@/modules/all-groups.ts'
 import DEFAULT_GEN_DIC_CODE_PROMPT from './prompt.txt?raw'
 import AiConfigButton from '@/ai/AiConfigButton.vue'
-import AiRedirectButton from '@/ai/AiRedirectButton.vue'
-import type { AiPromptProps } from '@/ai/store.ts'
+import { $ai, type AiPromptProps } from '@/ai/store.ts'
+import { useAiAction } from '@/ai/hooks/useAiAction.ts'
 
 // --------------------- 本地或远程字典数据加载 ---------------------
 const { dataLoading, localDictCacheTime, localDictCacheData, refreshDictData } = useGetDictData()
@@ -221,12 +290,12 @@ const columns: Array<PrimaryTableCol<EnhancedDictItem>> = [
     },
     {
         colKey: 'sort',
-        title: '排序',
+        title: 'title-sort',
         width: 40,
     },
     {
         colKey: 'code',
-        title: '码值',
+        title: 'title-code',
         width: 120,
     },
     {
@@ -237,7 +306,7 @@ const columns: Array<PrimaryTableCol<EnhancedDictItem>> = [
     {
         colKey: 'action',
         title: '操作',
-        width: 20,
+        width: 30,
     },
 ]
 
@@ -316,9 +385,22 @@ function generateSql() {
     })
 }
 
+function genNumCodeAsc() {
+    const size = Math.max(nowDictGroup.value.children.length / 10, 2)
+    nowDictGroup.value.children.forEach((item, index) => {
+        item.code = (index + 1).toString().padStart(size, '0')
+    })
+}
+
+function genSortAsc() {
+    nowDictGroup.value.children.forEach((item, index) => {
+        item.sort = index + 1
+    })
+}
+
 // --------------------- AI提示 ---------------------
 const aiPrompt: AiPromptProps = {
-    feature: 'AI生成码值',
+    feature: '生成码值',
     prompt: {
         default: DEFAULT_GEN_DIC_CODE_PROMPT,
         tips: '内置变量：{{DICT_LIST}} - 码值列表',
@@ -346,4 +428,13 @@ const aiPrompt: AiPromptProps = {
         }
     },
 }
+const { openAiWindow, openResolveAiResultModal } = useAiAction(aiPrompt)
 </script>
+
+<style scoped lang="scss">
+.dict-table-container {
+    :deep(.t-table__empty) {
+        align-items: flex-start;
+    }
+}
+</style>

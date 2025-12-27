@@ -141,6 +141,23 @@ function requestRemoteSceneList(immediate?: boolean) {
             {} as Record<string, SceneGroup>,
         )
         remoteSceneGroupList.value = Object.values(sceneGroupMap)
+        const confPrefixList = list.map((scene) => `db[${scene.id}]:`)
+
+        const toDeleteLocalKey: string[] = []
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i)
+            if (key == null || !key.startsWith('db[')) {
+                continue
+            }
+            if (!confPrefixList.some((prefix) => key.startsWith(prefix))) {
+                toDeleteLocalKey.push(key)
+            }
+        }
+
+        // 删除本地无用配置
+        toDeleteLocalKey.forEach((key) => {
+            localStorage.removeItem(key)
+        })
 
         if ((props.home && toValue($currentScene)) || immediate) {
             // 直接跳转

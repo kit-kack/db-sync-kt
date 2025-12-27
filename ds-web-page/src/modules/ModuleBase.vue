@@ -7,7 +7,7 @@
                 <t-space align="center">
                     <t-popup destroy-on-close trigger="click">
                         <t-button variant="text">
-                            {{ $scene.name }}
+                            {{ $scene.groupName ? $scene.groupName + ' / ' : '' }}{{ $scene.name }}
                             <template #suffix>
                                 <chevron-down-icon
                                     :fill-color="'transparent'"
@@ -36,20 +36,21 @@
             <t-space align="center" class="absolute right-5">
                 <slot name="right-action"></slot>
                 <t-tooltip content="个性化" v-if="$isAdminMode">
-                    <t-button
-                        theme="default"
-                        variant="text"
-                        shape="circle"
-                        class="admin-btn"
-                        @click="openSceneDetails"
-                    >
-                        <template #icon>
-                            <app-icon
-                                :fill-color="'transparent'"
-                                :stroke-color="'currentColor'"
-                                :stroke-width="2"
-                            /> </template
-                    ></t-button>
+                    <AdminAction>
+                        <t-button
+                            theme="default"
+                            variant="text"
+                            shape="circle"
+                            @click="openSceneDetails"
+                        >
+                            <template #icon>
+                                <app-icon
+                                    :fill-color="'transparent'"
+                                    :stroke-color="'currentColor'"
+                                    :stroke-width="2"
+                                /> </template
+                        ></t-button>
+                    </AdminAction>
                 </t-tooltip>
             </t-space>
             <t-space align="center" class="rounded-sm px-1 py-0.5">
@@ -98,6 +99,7 @@ import { type LookupGroup } from '@/modules/type.ts'
 import ModuleCodeButton from './components/ModuleCodeButton.vue'
 import { showSceneDetailModal } from './utils/showSceneDetailModal'
 import { ALL_GROUPS } from './all-groups'
+import AdminAction from '@/components/AdminAction.vue'
 
 defineProps<{
     group?: LookupGroup<string>

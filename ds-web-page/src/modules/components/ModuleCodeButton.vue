@@ -1,10 +1,12 @@
 <template>
     <t-dropdown :options="options" :minColumnWidth="280" @click="clickDropdownItem" trigger="click">
-        <t-button variant="text" shape="circle" class="admin-btn">
-            <template #icon>
-                <RiSpaceShipLine size="16" />
-            </template>
-        </t-button>
+        <AdminAction>
+            <t-button variant="text" shape="circle">
+                <template #icon>
+                    <RiSpaceShipLine size="16" />
+                </template>
+            </t-button>
+        </AdminAction>
     </t-dropdown>
     <t-dialog
         v-model:visible="showModuleCodeDialog"
@@ -48,6 +50,8 @@ import CodeEditor from '@/components/CodeEditor.vue'
 import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/vue'
 import { $axios } from '@/utils/init-axios'
 import { $module, $scene } from '@/store/scene'
+import AdminAction from '@/components/AdminAction.vue'
+import NotificationPlugin from 'tdesign-vue-next/es/notification/plugin'
 
 const props = defineProps<{
     group: LookupGroup<string>
@@ -151,12 +155,31 @@ function openModuleProfileSaveDialog() {
 }
 
 function saveProfile() {
+    const profile = toValue(profileName).trim()
+    if (profile === 'DEFAULT') {
+        NotificationPlugin.warning({
+            title: '校验方案名称',
+            content: '方案名称不能为DEFAULT（内置默认方案，后续版本升级内容可能被覆盖）',
+            placement: 'bottom-right',
+        })
+
+        return
+    }
+    if (profile === '') {
+        NotificationPlugin.warning({
+            title: '校验方案名称',
+            content: '方案名称不能为空',
+            placement: 'bottom-right',
+        })
+
+        return
+    }
     $axios
         .post('/api/template/saveAsProfile', null, {
             params: {
                 sceneId: toValue($scene).id,
                 domain: toValue($module),
-                templateProfileToAdd: toValue(profileName),
+                templateProfileToAdd: profile,
             },
         })
         .then((res) => {
