@@ -6,7 +6,6 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.triggerEvent
-import com.kit.dbsync.core.utils.asTrue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Consumer
@@ -73,26 +72,16 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
 
 
 private fun multiSync(configFlyweight: ConfigFlyweight,structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
-    val asyncEnabled = configFlyweight.genConfig["async-enabled"].asTrue()
-    if(asyncEnabled){
-        CompletableFuture.allOf(
-            CompletableFuture.runAsync {
-                configFlyweight.structTableList.parallelStream().forEach {
-                    structure(it)
-                }
-            },
-            CompletableFuture.runAsync {
-                configFlyweight.dataTableList.parallelStream().forEach {
-                    data(it)
-                }
+    CompletableFuture.allOf(
+        CompletableFuture.runAsync {
+            configFlyweight.structTableList.parallelStream().forEach {
+                structure(it)
             }
-        ).join()
-    }else{
-        configFlyweight.structTableList.forEach {
-            structure(it)
+        },
+        CompletableFuture.runAsync {
+            configFlyweight.dataTableList.parallelStream().forEach {
+                data(it)
+            }
         }
-        configFlyweight.dataTableList.forEach {
-            data(it)
-        }
-    }
+    ).join()
 }

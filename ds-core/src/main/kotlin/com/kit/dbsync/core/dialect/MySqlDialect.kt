@@ -1,11 +1,12 @@
 // Created by kitkack on 2025/7/13.
 package com.kit.dbsync.core.dialect
 
+import cn.hutool.core.date.DateTime
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
+import java.util.*
 
-private val MAYBE_BOOL_TYPE_PREFIX = listOf("numeric", "decimal","bit")
 
 @Suppress("unused")
 class MySqlDialect : Dialect {
@@ -17,17 +18,27 @@ class MySqlDialect : Dialect {
     /**
      * 处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String,columnType: String,context: GenContext): String {
-        if(MAYBE_BOOL_TYPE_PREFIX.any { columnType.startsWith(it) }){
-            // 判断是否为true或 false
-            if(value == "true"){
-                return "1"
-            }else if(value == "false"){
-                return "0"
+    override fun translateEscapeCharsWhenStorage(value: Any,columnType: String,context: GenContext): String {
+        if(value is Number){
+            return value.toString()
+        }
+        if(value is Boolean){
+            return if(value){
+                "1"
+            }else{
+                "0"
             }
         }
+        if(value is ByteArray){
+            return  "0x" + value.joinToString("") { "%02X".format(it) }
+        }
+        if(value is Date && columnType.equals("year",true)){
+            return "'${DateTime.of(value).year()}'"
+        }
 
-        val str = value.replace(
+        val valueStr = value.toString()
+
+        val str = valueStr.replace(
             "[\r\n'\\\\]".toRegex()
         ) {
             when (it.value) {

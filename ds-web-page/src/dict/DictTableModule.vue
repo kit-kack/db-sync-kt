@@ -319,8 +319,6 @@ const {
     deleteRow,
     resetAll,
     handleTableDataChange,
-    hasDictListChanged,
-    hasDictGroupChanged,
 } = useEnhancedDictList()
 const { addNewRow, addNewRowList } = useDictGenerateRule(nowDictGroup)
 const hasDictData = computed(() => {

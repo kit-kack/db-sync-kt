@@ -131,7 +131,7 @@
                                                 <RiFocusLine size="12" />
                                                 <span> {{ formatFileSize(item.size) }}</span>
                                             </div>
-                                            <t-divider layout="vertical" class="mb-[4px]!" />
+                                            <t-divider layout="vertical" class="mb-1!" />
                                             <div class="file-meta">
                                                 <RiUserAddLine size="12" />
                                                 <span> {{ formatTime(item.time) }}</span>

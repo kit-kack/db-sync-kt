@@ -20,12 +20,10 @@ class SqlGenerator(
     internal val datasourceHolder: DatasourceHolder
 ){
     private val sqlOutputStyle = datasourceHolder.configFlyweight.sqlOutputStyle
-    val style: KeywordHandleFunc = { lowerKeywords ->
-        if(this.sqlOutputStyle == SqlOutputStyle.UPPERCASE){
-            lowerKeywords.uppercase()
-        }else{
-            lowerKeywords
-        }
+    val style: KeywordHandleFunc = if(this.sqlOutputStyle == SqlOutputStyle.UPPERCASE){
+        { lowerKeywords -> lowerKeywords.uppercase() }
+    }else {
+        { lowerKeywords -> lowerKeywords }
     }
 
     /**
@@ -102,12 +100,9 @@ class SqlGenerator(
  */
 internal fun SqlGenerator.getColumnValue(row: Map<String,Any?>,lowerColumnName: String): String{
     val value = row[lowerColumnName] ?: return "NULL"
-    if(value is Number){
-        return value.toString()
-    }
     val columnType = table.lowerColumnTypeLookupMap[lowerColumnName]!!
     // 单引号转义
-    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value.toString(),columnType,this.genContext)
+    return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value,columnType,this.genContext)
 }
 
 

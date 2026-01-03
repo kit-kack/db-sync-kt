@@ -15,9 +15,20 @@ class PostgreSqlDialect : Dialect{
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: String,columnType: String,context: GenContext): String {
-        val isNeedEPrefix = value.contains("[\r\n]".toRegex())
-        val str = value.replace(
+    override fun translateEscapeCharsWhenStorage(value: Any,columnType: String,context: GenContext): String {
+        if(value is Number){
+            return value.toString()
+        }
+        if(value is Boolean){
+            return if(value) "true" else "false"
+        }
+        if(value is ByteArray){
+            return "'\\x${value.joinToString("") { "%02X".format(it) }}'"
+        }
+
+        val valueStr = value.toString()
+        val isNeedEPrefix = valueStr.contains("[\r\n]".toRegex())
+        val str = valueStr.replace(
             "[\r\n'\\\\]".toRegex()
         ) {
             when (it.value) {
