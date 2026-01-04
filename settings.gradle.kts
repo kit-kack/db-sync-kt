@@ -12,3 +12,6 @@ pluginManagement {
 }
 include("ds-core")
 include("ds-web-back")
+if(File(rootDir, "ds-joyin-conf").exists()){
+    include("ds-joyin-conf")
+}
