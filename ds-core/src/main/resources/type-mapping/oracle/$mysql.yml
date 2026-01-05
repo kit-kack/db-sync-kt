@@ -1,0 +1,59 @@
+# value 内置变量
+# ${size_precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# *:*
+# 剩余类型不支持
+# *:<NOT_SUPPORT>
+
+# 整数
+'INT'                            : INT
+'INTEGER'                        : INT
+'SMALLINT'                       : SMALLINT
+
+
+# 浮点数
+'FLOAT'                          : DOUBLE
+'BINARY_FLOAT'                   : FLOAT
+'BINARY_DOUBLE'                  : DOUBLE
+'REAL'                           : FLOAT(63)
+'DOUBLE PRECISION'               : FLOAT(126)
+'NUMBER'                         : DECIMAL(${size_precision}, ${scale})
+
+# 日期
+'DATE'                           : DATETIME
+'TIMESTAMP'                      : TIMESTAMP(${size_precision})
+'TIMESTAMP WITH LOCAL TIME ZONE' : TIMESTAMP(${size_precision})
+'TIMESTAMP WITH TIME ZONE'       : TIMESTAMP(${size_precision})
+
+# 字节数据
+'BLOB'                           : BLOB
+'RAW'                            : VARBINARY(${size_precision})
+'LONG RAW'                       : LONGBLOB
+
+
+# 文本数据
+'CHAR'                           : CHAR(${size_precision})
+'NCHAR'                          : CHAR(${size_precision})
+'NCHAR2'                         : CHAR(${size_precision})
+'VARCHAR'                        : VARCHAR(${size_precision})
+'VARCHAR2'                       : VARCHAR(${size_precision})
+'NVARCHAR'                       : VARCHAR(${size_precision})
+'NVARCHAR2'                      : VARCHAR(${size_precision})
+'CLOB'                           : LONGTEXT
+
+# 其他类型数据
+'BOOL'                           : BOOLEAN
+'BOOLEAN'                        : BOOLEAN
+'JSON'                           : JSON
+'JSONB'                          : JSON
+'UUID'                           : VARCHAR(36)
+'XML'                            : TEXT
+'SERIAL'                         : INT AUTO_INCREMENT
+'SERIAL4'                        : INT AUTO_INCREMENT
+'BIGSERIAL'                      : INT AUTO_INCREMENT
+'SERIAL8'                        : INT AUTO_INCREMENT
+'SMALLSERIAL'                    : SMALLINT AUTO_INCREMENT
+'SERIAL2'                        : SMALLINT AUTO_INCREMENT
+'*'                              : <NOT_SUPPORT>
+
