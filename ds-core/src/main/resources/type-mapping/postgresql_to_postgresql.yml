@@ -1,0 +1,17 @@
+# value 内置变量
+# ${size_precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 另外支持对其他字段原封不动返回
+# *:*
+# 类型不支持
+# *:<NOT_SUPPORT>
+
+# 整数
+'INT'                         : INT
+'INTEGER'                     : INT
+'SMALLINT'                    : SMALLINT
+'BIGINT'                      : BIGINT
+
+
+
+

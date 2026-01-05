@@ -1,0 +1,62 @@
+# value \u5185\u7F6E\u53D8\u91CF
+# ${size_precision}: \u5B57\u6BB5\u957F\u5EA6\u6216\u7CBE\u5EA6\uFF0C\u9002\u7528\u4E8E char decimal
+# ${scale} \u5C0F\u6570\u4F4D\u6570
+# \u53E6\u5916\u652F\u6301\u5BF9\u5176\u4ED6\u5B57\u6BB5\u539F\u5C01\u4E0D\u52A8\u8FD4\u56DE
+# *:*
+# \u7C7B\u578B\u4E0D\u652F\u6301
+# *:<NOT_SUPPORT>
+
+# \u6574\u6570
+'INT'                         : INT
+'INTEGER'                     : INT
+'INT UNSIGNED'                : BIGINT
+'INTEGER UNSIGNED'            : BIGINT
+'TINYINT'                     : SMALLINT
+'TINYINT UNSIGNED'            : SMALLINT
+'SMALLINT'                    : SMALLINT
+'SMALLINT UNSIGNED'           : INTEGER
+'MEDIUMINT'                   : INTEGER
+'MEDIUMINT UNSIGNED'          : BIGINT
+'BIGINT'                      : BIGINT
+'BIGINT UNSIGNED'             : NUMERIC(20)
+
+# \u6D6E\u70B9\u6570
+'FLOAT'                       : REAL
+'DOUBLE'                      : DOUBLE PRECISION
+'DECIMAL'                     : DECIMAL(${size_precision}, ${scale})
+'NUMERIC'                     : DECIMAL(${size_precision}, ${scale})
+
+# \u65E5\u671F
+'DATE'                        : DATE
+'TIME'                        : TIME
+'YEAR'                        : VARCHAR(4)
+'TIMESTAMP'                   : TIMESTAMP(${size_precision})
+'DATETIME'                    : TIMESTAMP(${size_precision})
+
+
+# \u5B57\u8282\u6570\u636E
+'BIT'                         : BIT(${size_precision})
+'BINARY'                      : BYTEA
+'VARBINARY'                   : BYTEA
+'TINYBLOB'                    : BYTEA
+'BLOB'                        : BYTEA
+'MEDIUMBLOB'                  : BYTEA
+'LONGBLOB'                    : BYTEA
+
+
+# \u6587\u672C\u6570\u636E
+'CHAR'                        : VARCHAR(${size_precision})
+'VARCHAR'                     : VARCHAR(${size_precision})
+'TINYTEXT'                    : TEXT
+'TEXT'                        : TEXT
+'MEDIUMTEXT'                  : TEXT
+'LONGTEXT'                    : TEXT
+
+
+# \u5176\u4ED6\u7C7B\u578B\u6570\u636E
+'BOOL'                        : BOOLEAN
+'BOOLEAN'                     : BOOLEAN
+'JSON'                        : JSON
+'*'                           : <NOT_SUPPORT>
+
+

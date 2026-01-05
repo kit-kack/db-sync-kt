@@ -1,0 +1,31 @@
+# value 内置变量
+# ${size_precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 另外支持对其他字段原封不动返回
+# *:*
+# 类型不支持
+# *:<NOT_SUPPORT>
+
+# 整数
+'INTEGER'                         : INT
+
+# 浮点数
+'DECIMAL'                     : DECIMAL(${size_precision}, ${scale})
+'NUMERIC'                     : DECIMAL(${size_precision}, ${scale})
+
+# 日期
+'TIMESTAMP'                   : TIMESTAMP(${size_precision})
+'DATETIME'                    : DATETIME(${size_precision})
+
+# 字节数据
+'BIT'                         : BIT(${size_precision})
+
+# 文本数据
+'CHAR'                        : CHAR(${size_precision})
+'VARCHAR'                     : VARCHAR(${size_precision})
+
+# 其他类型数据
+'BOOL'                        : BOOLEAN
+'*'                           : *
+
+

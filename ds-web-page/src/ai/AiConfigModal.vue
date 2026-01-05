@@ -46,10 +46,10 @@
 </template>
 
 <script lang="ts" setup>
-import type { ModalConfirmOptionsOrProps } from '@/utils/showModal'
-import { onMounted, ref } from 'vue'
-import { $ai, type AiPromptProps } from './store'
-import { RiMessageAi3Line } from '@remixicon/vue'
+import type {ModalConfirmOptionsOrProps} from '@/utils/showModal'
+import {onMounted, ref} from 'vue'
+import {$ai, type AiPromptProps} from './store'
+import {RiMessageAi3Line} from '@remixicon/vue'
 import CacheableIco from '@/components/CacheableIco.vue'
 
 const props = defineProps<AiPromptProps & ModalConfirmOptionsOrProps<void>>()
@@ -66,10 +66,11 @@ const aiUrlList = [
     'https://www.qianwen.com?q={{prompt}}',
     'https://www.doubao.com/chat',
     'https://chat.deepseek.com',
-    'https://copilot.microsoft.com',
     'https://yuanbao.tencent.com/chat',
-    'https://chatgpt.com?q={{prompt}}',
     'https://chat.z.ai?q={{prompt}}',
+    'https://copilot.microsoft.com',
+    'https://gemini.google.com/app?hl=zh-CN',
+    'https://chatgpt.com?q={{prompt}}'
 ]
 
 onMounted(() => {
