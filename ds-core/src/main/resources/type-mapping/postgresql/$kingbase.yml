@@ -1,63 +1,9 @@
 # value 内置变量
-# ${size_precision}: 字段长度或精度，适用于 char decimal
+# ${columnSize}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # *:*
 # 剩余类型不支持
 # *:<NOT_SUPPORT>
 
-'@extend@'                    : 'postgresql/$postgresql.yml'
-
-# 整数
-'INT'                         : INT
-'INTEGER'                     : INT
-'INT4'                        : INT
-'SMALLINT'                    : SMALLINT
-'INT2'                        : SMALLINT
-'BIGINT'                      : BIGINT
-'INT8'                        : BIGINT
-
-
-# 浮点数
-'REAL'                        : REAL
-'FLOAT4'                      : REAL
-'DOUBLE PRECISION'            : DOUBLE PRECISION
-'FLOAT8'                      : DOUBLE PRECISION
-'DECIMAL'                     : DECIMAL(${size_precision}, ${scale})
-'NUMERIC'                     : DECIMAL(${size_precision}, ${scale})
-
-# 日期
-'TIME'                        : TIME(${size_precision})
-'TIME WITHOUT TIME ZONE'      : TIME(${size_precision})
-'TIME WITH TIME ZONE'         : TIME(${size_precision}) WITH TIME ZONE
-'TIMETZ'                      : TIME(${size_precision}) WITH TIME ZONE
-'TIMESTAMP'                   : TIMESTAMP(${size_precision})
-'TIMESTAMP WITHOUT TIME ZONE' : TIMESTAMP(${size_precision})
-'TIMESTAMP WITH TIME ZONE'    : TIMESTAMP(${size_precision}) WITH TIME ZONE
-'TIMESTAMPTZ'                 : TIMESTAMP(${size_precision}) WITH TIME ZONE
-
-# 字节数据
-'BIT'                         : BIT(${size_precision})
-'BIT VARYING'                 : BIT(${size_precision}) VARYING
-'VARBIT'                      : BIT(${size_precision}) VARYING
-
-
-# 文本数据
-'CHAR'                        : CHAR(${size_precision})
-'CHARACTER'                   : CHAR(${size_precision})
-'BPCHAR'                      : BPCHAR(${size_precision})
-'CHARACTER VARYING'           : VARCHAR(${size_precision})
-'VARCHAR'                     : VARCHAR(${size_precision})
-'TEXT'                        : TEXT
-
-# 其他类型数据
-'BOOL'                        : BOOLEAN
-'BOOLEAN'                     : BOOLEAN
-'SERIAL'                      : SERIAL
-'SERIAL4'                     : SERIAL
-'BIGSERIAL'                   : BIGSERIAL
-'SERIAL8'                     : BIGSERIAL
-'SMALLSERIAL'                 : SMALLSERIAL
-'SERIAL2'                     : SMALLSERIAL
-'*'                           : *
-
+'@extend@'                    : ['postgresql/$postgresql.yml']

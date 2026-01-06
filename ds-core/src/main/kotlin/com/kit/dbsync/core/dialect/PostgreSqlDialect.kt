@@ -4,9 +4,10 @@ package com.kit.dbsync.core.dialect
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
+import com.kit.dbsync.core.model.TableColumnType
 
 @Suppress("unused")
-class PostgreSqlDialect : Dialect{
+open class PostgreSqlDialect : Dialect{
     /**
      * 处理SQL关键字
      */
@@ -15,7 +16,7 @@ class PostgreSqlDialect : Dialect{
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: Any,columnType: String,context: GenContext): String {
+    override fun translateEscapeCharsWhenStorage(value: Any,columnType: TableColumnType,context: GenContext): String {
         if(value is Number){
             return value.toString()
         }
@@ -63,14 +64,14 @@ class PostgreSqlDialect : Dialect{
         return when(sqlType){
             SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
             SqlType.MODIFY_TABLE_COMMENT -> {
-                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),"",context)
+                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),TableColumnType.TEXT_TYPE,context)
                 "${style("comment on table")} ${context.transformedTableName} is $tableComment;"
             }
             SqlType.MODIFY_COLUMN -> {
                 val column = params.getChangedItem(sqlType)
                 val columnComment = "'${column.remarks ?: ""}'"
                 """
-                    $prefix ${style("alter column")} ${transformIfIsKeyword(column.columnName)} type ${column.humanReadableColumnType};
+                    $prefix ${style("alter column")} ${transformIfIsKeyword(column.columnName)} type ${column.columnType.getSafeHumanReadableType()};
                     ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
                 """.trimIndent()
             }
@@ -78,7 +79,7 @@ class PostgreSqlDialect : Dialect{
                 val column = params.getChangedItem(sqlType)
                 val columnComment = "'${column.remarks ?: ""}'"
                 """
-                    $prefix ${style("add column")} ${transformIfIsKeyword(column.columnName)} ${column.humanReadableColumnType};
+                    $prefix ${style("add column")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()};
                     ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
                 """.trimIndent()
             }

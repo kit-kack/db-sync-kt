@@ -1,13 +1,51 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+
+
+class TableColumnType(
+    val name: String,
+    val nonNull: Boolean,
+    /**
+     * 字段长度，适用于 char decimal
+     */
+    val columnSize: Int,
+    /**
+     * 小数位数，适用于 decimal以及timestamp
+     */
+    val scale: Int,
+
+
+){
+    /**
+     * human-readable column type
+     */
+    var humanReadableType: String? = NOT_SUPPORT
+
+    companion object Constants {
+        val TEXT_TYPE = TableColumnType("text",false,0,0)
+
+        val NOT_SUPPORT: String? = null
+    }
+
+
+    fun getSafeHumanReadableType(): String {
+        checkNotNull(humanReadableType){
+            "当前dialect不支持处理SQL类型: $name"
+        }
+        return humanReadableType!!
+    }
+}
+
+
+
 /**
  * 表字段信息
  * @param columnName 字段名
- * @param humanReadableColumnType 类型
+ * @param columnType 字段类型
  * @param remarks 备注
  */
-class TableColumn(val columnName: String, val humanReadableColumnType: String, val remarks: String?)
+class TableColumn(val columnName: String, val columnType: TableColumnType, val remarks: String?)
 
 /**
  * 表信息
@@ -17,9 +55,9 @@ class TableColumn(val columnName: String, val humanReadableColumnType: String, v
  * @param primaryKeys 主键列表
  */
 class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
-    internal val lowerColumnTypeLookupMap : Map<String, String> by lazy {
+    internal val lowerColumnTypeLookupMap : Map<String, TableColumnType> by lazy {
         this.columnList.associate {
-            it.columnName.lowercase() to it.humanReadableColumnType
+            it.columnName.lowercase() to it.columnType
         }
     }
     internal val lowerLogicPrimaryKeys = mutableSetOf<String>()

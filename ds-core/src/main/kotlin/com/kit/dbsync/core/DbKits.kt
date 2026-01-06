@@ -4,9 +4,9 @@ package com.kit.dbsync.core
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
+import com.kit.dbsync.core.utils.parseSyncYml
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.support.GenericApplicationContext
-import org.yaml.snakeyaml.Yaml
 import java.util.function.Supplier
 
 fun interface RunSqlCommand {
@@ -89,7 +89,4 @@ private fun createConfigFlyweight(profile: String,applicationContext: GenericApp
     return configFlyweight
 }
 
-/**
- * 解析配置内容
- */
-private fun parseSyncYml(configuration: String) = Yaml().load<Map<String, Any>>(configuration)
+

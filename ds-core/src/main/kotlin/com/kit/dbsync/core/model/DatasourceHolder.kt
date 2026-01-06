@@ -3,9 +3,7 @@ package com.kit.dbsync.core.model
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
-import com.kit.dbsync.core.dialect.Dialect
-import com.kit.dbsync.core.dialect.MySqlDialect
-import com.kit.dbsync.core.dialect.PostgreSqlDialect
+import com.kit.dbsync.core.dialect.*
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import org.springframework.util.Assert
@@ -15,10 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.full.createInstance
 import kotlin.reflect.full.isSubclassOf
 
-/**
- * 解析表字段
- */
-private val COLUMN_ROW_EXTRACTOR = RowMapperResultSetExtractor(TableColumnRowMapper())
+
 /**
  * 解析表主键
  */
@@ -28,12 +23,15 @@ class DatasourceHolder(
     val datasource: DriverDataSource,
     val schema: String?,
     val jdbcUrl: String,
-    private val dialect: String,
+    val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
 ){
 
-
+    /**
+     * 解析表字段
+     */
+    private val columnRowExtractor = RowMapperResultSetExtractor(TableColumnRowMapper(configFlyweight,dialect))
 
     /**
      * Dialect实例
@@ -129,7 +127,7 @@ class DatasourceHolder(
     ): MutableList<TableColumn> {
         try {
             connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
-                return COLUMN_ROW_EXTRACTOR.extractData(tables)!!
+                return columnRowExtractor.extractData(tables)
             }
         } catch (e: SQLException) {
             throw RuntimeException(e)
@@ -144,7 +142,7 @@ class DatasourceHolder(
     private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String?): MutableSet<String> {
         try {
             connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!.toMutableSet()
+                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables).toMutableSet()
             }
         } catch (e: SQLException) {
             throw RuntimeException(e)
@@ -177,7 +175,9 @@ class DatasourceHolder(
 
 internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
     "mysql" to MySqlDialect(),
-    "postgresql" to PostgreSqlDialect()
+    "postgresql" to PostgreSqlDialect(),
+    "kingbase" to KingbaseDialect(),
+    "oracle" to OracleDialect(),
 )
 /**
  * 加载Dialect实例

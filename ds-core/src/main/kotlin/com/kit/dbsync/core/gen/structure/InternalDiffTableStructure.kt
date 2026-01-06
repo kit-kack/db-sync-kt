@@ -30,7 +30,7 @@ internal fun internalDiffTableStructure(configFlyweight: ConfigFlyweight,devTabl
             // 测试环境没有该字段，需要新增字段
             // 新增字段
             chain.collect(SqlType.ADD_COLUMN, it)
-        }else if(testTableColumn.humanReadableColumnType != it.humanReadableColumnType){
+        }else if(it.columnType.humanReadableType != testTableColumn.columnType.humanReadableType){
             // 字段类型不一致，需要修改字段类型
             chain.collect(SqlType.MODIFY_COLUMN, it)
         }

@@ -1,32 +1,62 @@
 # value 内置变量
-# ${size_precision}: 字段长度或精度，适用于 char decimal
+# ${columnSize}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
-# *:*
+# <ANY>:<ANY>
 # 剩余类型不支持
-# *:<NOT_SUPPORT>
+# <ANY>:<NOT_SUPPORT>
 
 # 整数
+'INT'                         : INT
 'INTEGER'                     : INT
+'INT UNSIGNED'                : INT UNSIGNED
+'INTEGER UNSIGNED'            : INT UNSIGNED
+'TINYINT'                     : TINYINT
+'TINYINT UNSIGNED'            : TINYINT UNSIGNED
+'SMALLINT'                    : SMALLINT
+'SMALLINT UNSIGNED'           : SMALLINT UNSIGNED
+'MEDIUMINT'                   : MEDIUMINT
+'MEDIUMINT UNSIGNED'          : MEDIUMINT UNSIGNED
+'BIGINT'                      : BIGINT
+'BIGINT UNSIGNED'             : BIGINT UNSIGNED
 
 # 浮点数
-'DECIMAL'                     : DECIMAL(${size_precision}, ${scale})
-'NUMERIC'                     : DECIMAL(${size_precision}, ${scale})
+'FLOAT'                       : FLOAT
+'DOUBLE'                      : DOUBLE
+'DECIMAL'                     : DECIMAL(${columnSize}, ${scale})
+'NUMERIC'                     : DECIMAL(${columnSize}, ${scale})
 
 # 日期
-'TIME'                        : TIME(${size_precision})
-'TIMESTAMP'                   : TIMESTAMP(${size_precision})
-'DATETIME'                    : DATETIME(${size_precision})
+'DATE'                        : DATE
+'TIME'                        : TIME(${columnSize})
+'YEAR'                        : YEAR
+'TIMESTAMP'                   : TIMESTAMP(${columnSize})
+'DATETIME'                    : DATETIME(${columnSize})
+
 
 # 字节数据
-'BIT'                         : BIT(${size_precision})
+'BIT'                         : BIT(${columnSize})
+'BINARY'                      : BINARY(${columnSize})
+'VARBINARY'                   : VARBINARY(${columnSize})
+'TINYBLOB'                    : TINYBLOB
+'BLOB'                        : BLOB
+'MEDIUMBLOB'                  : MEDIUMBLOB
+'LONGBLOB'                    : LONGBLOB
+
 
 # 文本数据
-'CHAR'                        : CHAR(${size_precision})
-'VARCHAR'                     : VARCHAR(${size_precision})
+'CHAR'                        : CHAR(${columnSize})
+'VARCHAR'                     : VARCHAR(${columnSize})
+'TINYTEXT'                    : TINYTEXT
+'TEXT'                        : TEXT
+'MEDIUMTEXT'                  : MEDIUMTEXT
+'LONGTEXT'                    : LONGTEXT
+
 
 # 其他类型数据
 'BOOL'                        : BOOLEAN
-'*'                           : *
+'BOOLEAN'                     : BOOLEAN
+'JSON'                        : JSON
+'<ANY>'                       : <ANY>
 
 

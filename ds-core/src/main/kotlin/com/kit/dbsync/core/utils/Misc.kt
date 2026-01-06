@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.utils
 
 import org.springframework.util.StringUtils
+import org.yaml.snakeyaml.Yaml
 
 /**
  * 转换为布尔值
@@ -42,3 +43,9 @@ inline fun requireNotBlank(str: String?): String {
     }
     return str!!
 }
+
+
+/**
+ * 解析YAML内容
+ */
+fun parseSyncYml(configuration: String): Map<String, Any> = Yaml().load(configuration)

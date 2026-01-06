@@ -11,6 +11,7 @@ import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.result.SqlOutputStyle
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.utils.SceneHolder
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
@@ -55,6 +56,7 @@ class ConfigFlyweight(
     // utils
     val sqlTemplate = SqlTemplate(this)
     val ruleResolver = RuleResolver(sqlTemplate)
+    val typeMappingHelper = TypeMappingHelper(this)
     @Volatile
     var sqlStorageDeque = ArrayDeque<SqlStorage>()
 

@@ -5,6 +5,7 @@ package com.kit.dbsync.core.dialect
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
+import com.kit.dbsync.core.model.TableColumnType
 
 interface Dialect {
     /**
@@ -14,7 +15,7 @@ interface Dialect {
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    fun translateEscapeCharsWhenStorage(value: Any, columnType: String,context: GenContext): String
+    fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType,context: GenContext): String
 
 
     /**

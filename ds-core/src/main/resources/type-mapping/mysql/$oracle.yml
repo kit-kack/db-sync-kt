@@ -1,0 +1,62 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <ANY>:<ANY>
+# 剩余类型不支持
+# <ANY>:<NOT_SUPPORT>
+
+# 整数
+'INT'                         : INT
+'INTEGER'                     : INT
+'INT UNSIGNED'                : INT
+'INTEGER UNSIGNED'            : INT
+'TINYINT'                     : NUMBER(3)
+'TINYINT UNSIGNED'            : NUMBER(4)
+'SMALLINT'                    : SMALLINT
+'SMALLINT UNSIGNED'           : SMALLINT
+'MEDIUMINT'                   : NUMBER(7)
+'MEDIUMINT UNSIGNED'          : NUMBER(8)
+'BIGINT'                      : NUMERIC(19)
+'BIGINT UNSIGNED'             : NUMERIC(20)
+
+# 浮点数
+'FLOAT'                       : REAL
+'DOUBLE'                      : BINARY_DOUBLE
+'DECIMAL'                     : DECIMAL(${columnSize}, ${scale})
+'NUMERIC'                     : DECIMAL(${columnSize}, ${scale})
+
+# 日期
+'DATE'                        : DATE
+'TIME'                        : TIMESTAMP(${columnSize})
+'YEAR'                        : VARCHAR(4)
+'TIMESTAMP'                   : TIMESTAMP(${columnSize})
+'DATETIME'                    : TIMESTAMP(${columnSize})
+
+
+# 字节数据
+'BIT'                         : RAW(${columnSize})
+'BINARY'                      : RAW(${columnSize})
+'VARBINARY'                   : RAW(${columnSize})
+'TINYBLOB'                    : BLOB
+'BLOB'                        : BLOB
+'MEDIUMBLOB'                  : BLOB
+'LONGBLOB'                    : BLOB
+
+
+# 文本数据
+'CHAR'                        : CHAR(${columnSize} CHAR)
+'VARCHAR'                     : VARCHAR2(${columnSize} CHAR)
+'TINYTEXT'                    : CLOB
+'TEXT'                        : CLOB
+'MEDIUMTEXT'                  : CLOB
+'LONGTEXT'                    : CLOB
+
+
+# 其他类型数据
+'BOOL'                        : BOOLEAN
+'BOOLEAN'                     : BOOLEAN
+'JSON'                        : JSON
+'<ANY>'                       : <NOT_SUPPORT>
+
+

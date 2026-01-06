@@ -1,0 +1,67 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <ANY>:<ANY>
+# 剩余类型不支持
+# <ANY>:<NOT_SUPPORT>
+
+# 整数
+'INT'                         : INT
+'INTEGER'                     : INT
+'INT4'                        : INT
+'SMALLINT'                    : SMALLINT
+'INT2'                        : SMALLINT
+'BIGINT'                      : DECIMAL(20, 0)
+'INT8'                        : DECIMAL(20, 0)
+
+
+# 浮点数
+'REAL'                        : REAL
+'FLOAT4'                      : REAL
+'DOUBLE PRECISION'            : DOUBLE PRECISION
+'FLOAT8'                      : DOUBLE PRECISION
+'DECIMAL'                     : DECIMAL(${columnSize}, ${scale})
+'NUMERIC'                     : DECIMAL(${columnSize}, ${scale})
+
+# 日期
+'DATE'                        : DATE
+'TIME'                        : TIMESTAMP(${columnSize})
+'TIME WITHOUT TIME ZONE'      : TIMESTAMP(${columnSize})
+'TIME WITH TIME ZONE'         : TIMESTAMP(${columnSize}) WITH TIME ZONE
+'TIMETZ'                      : TIMESTAMP(${columnSize}) WITH TIME ZONE
+'TIMESTAMP'                   : TIMESTAMP(${columnSize})
+'TIMESTAMP WITHOUT TIME ZONE' : TIMESTAMP(${columnSize})
+'TIMESTAMP WITH TIME ZONE'    : TIMESTAMP(${columnSize}) WITH TIME ZONE
+'TIMESTAMPTZ'                 : TIMESTAMP(${columnSize}) WITH TIME ZONE
+
+# 字节数据
+'BIT'                         : RAW(${columnSize})
+'BIT VARYING'                 : RAW(${columnSize})
+'VARBIT'                      : RAW(${columnSize})
+'BYTEA'                       : BLOB
+
+
+# 文本数据
+'CHAR'                        : CHAR(${columnSize} CHAR)
+'CHARACTER'                   : CHAR(${columnSize} CHAR)
+'BPCHAR'                      : CHAR(${columnSize} CHAR)
+'CHARACTER VARYING'           : VARCHAR2(${columnSize} CHAR)
+'VARCHAR'                     : VARCHAR2(${columnSize} CHAR)
+'TEXT'                        : CLOB
+
+# 其他类型数据
+'BOOL'                        : BOOLEAN
+'BOOLEAN'                     : BOOLEAN
+'JSON'                        : JSON
+'JSONB'                       : JSON
+'UUID'                        : VARCHAR2(36)
+'XML'                         : XMLTYPE
+'SERIAL'                      : <NOT_SUPPORT>
+'SERIAL4'                     : <NOT_SUPPORT>
+'BIGSERIAL'                   : <NOT_SUPPORT>
+'SERIAL8'                     : <NOT_SUPPORT>
+'SMALLSERIAL'                 : <NOT_SUPPORT>
+'SERIAL2'                     : <NOT_SUPPORT>
+'<ANY>'                       : <NOT_SUPPORT>
+

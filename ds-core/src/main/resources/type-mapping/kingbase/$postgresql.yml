@@ -1,0 +1,22 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <ANY>:<ANY>
+# 剩余类型不支持
+# <ANY>:<NOT_SUPPORT>
+
+'@extend@'                    : ['oracle/$postgresql.yml','postgresql/$postgresql.yml']
+
+# 文本数据
+'CHARBYTE'                    : CHAR(${columnSize})
+'NCHARBYTE'                   : CHAR(${columnSize})
+'NCHAR2BYTE'                  : CHAR(${columnSize})
+'VARCHARBYTE'                 : VARCHAR(${columnSize})
+'VARCHAR2BYTE'                : VARCHAR(${columnSize})
+'NVARCHARBYTE'                : VARCHAR(${columnSize})
+'NVARCHAR2BYTE'               : VARCHAR(${columnSize})
+'BPCHARBYTE'                  : BPCHAR(${columnSize})
+'BPCHAR2'                     : BPCHAR(${columnSize})
+'BPCHAR2BYTE'                 : BPCHAR(${columnSize})
+

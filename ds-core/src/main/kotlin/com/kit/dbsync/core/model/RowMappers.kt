@@ -1,41 +1,38 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import com.kit.dbsync.core.config.ConfigFlyweight
 import org.springframework.jdbc.core.ColumnMapRowMapper
 import org.springframework.jdbc.core.RowMapper
+import java.sql.DatabaseMetaData
 import java.sql.ResultSet
 import java.sql.SQLException
-import java.util.*
 
 /**
  * 行数据解析
  */
-internal class TableColumnRowMapper : RowMapper<TableColumn> {
+internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight, private val sourceDialect: String) : RowMapper<TableColumn> {
     /**
      * 映射转换
      */
     @Throws(SQLException::class)
     override fun mapRow(rs: ResultSet, rowNum: Int): TableColumn {
         val columnName = rs.getString("COLUMN_NAME")
-        val typeName = rs.getString("TYPE_NAME")
-        val decimalDigits = rs.getInt("DECIMAL_DIGITS")
         val remarks = rs.getString("REMARKS")
-        val columnSize = rs.getInt("COLUMN_SIZE")
+
+        val columnType = TableColumnType(
+            rs.getString("TYPE_NAME"),
+            rs.getInt("NULLABLE") == DatabaseMetaData.typeNoNulls,
+            rs.getInt("COLUMN_SIZE"),
+            rs.getInt("DECIMAL_DIGITS")
+        )
+        columnType.humanReadableType = configFlyweight.typeMappingHelper.convertType(columnType, sourceDialect)
+
         return TableColumn(
             columnName,
-            getHumanReadableColumnType(typeName, columnSize, decimalDigits),
+            columnType,
             remarks
         )
-    }
-
-    private fun getHumanReadableColumnType(typeName: String, columnSize: Int, decimalDigits: Int): String {
-        return when (val lowerTypeName = typeName.lowercase(Locale.getDefault())) {
-            "numeric", "decimal" -> "decimal($columnSize,$decimalDigits)"
-            "date" -> "date"
-            "timestamp" -> "timestamp($decimalDigits)"
-            "char", "varchar", "bpchar", "varchar2", "char2", "bpchar2", "nchar", "nvarchar", "nchar2", "nvarchar2","bit" -> "$lowerTypeName($columnSize)"
-            else -> lowerTypeName
-        }
     }
 }
 
