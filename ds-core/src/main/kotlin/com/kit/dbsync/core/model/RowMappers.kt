@@ -39,10 +39,10 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
 /**
  * 主键转换
  */
-internal class TablePrimaryKeyRowMapper : RowMapper<String> {
+internal class TablePrimaryKeyRowMapper : RowMapper<Pair<String, String>> {
     @Throws(SQLException::class)
-    override fun mapRow(rs: ResultSet, rowNum: Int): String {
-        return rs.getString("COLUMN_NAME")
+    override fun mapRow(rs: ResultSet, rowNum: Int): Pair<String, String> {
+        return rs.getString("COLUMN_NAME") to rs.getString("PK_NAME")
     }
 }
 

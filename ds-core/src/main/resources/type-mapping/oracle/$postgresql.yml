@@ -24,9 +24,9 @@
 
 # 日期
 'DATE'                           : DATE
-'TIMESTAMP'                      : TIMESTAMP(${columnSize})
-'TIMESTAMP WITH LOCAL TIME ZONE' : TIMESTAMP(${columnSize}) WITH TIME ZONE
-'TIMESTAMP WITH TIME ZONE'       : TIMESTAMP(${columnSize}) WITH TIME ZONE
+'TIMESTAMP'                      : TIMESTAMP(${scale})
+'TIMESTAMP WITH LOCAL TIME ZONE' : TIMESTAMP(${scale}) WITH TIME ZONE
+'TIMESTAMP WITH TIME ZONE'       : TIMESTAMP(${scale}) WITH TIME ZONE
 
 # 字节数据
 'BLOB'                           : BYTEA

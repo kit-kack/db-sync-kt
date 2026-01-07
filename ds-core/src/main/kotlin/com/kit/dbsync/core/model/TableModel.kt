@@ -2,7 +2,9 @@
 package com.kit.dbsync.core.model
 
 
-
+/**
+ * 表字段类型
+ */
 class TableColumnType(
     val name: String,
     val nonNull: Boolean,
@@ -45,7 +47,31 @@ class TableColumnType(
  * @param columnType 字段类型
  * @param remarks 备注
  */
-class TableColumn(val columnName: String, val columnType: TableColumnType, val remarks: String?)
+class TableColumn(val columnName: String, val columnType: TableColumnType, val remarks: String?){
+
+    override fun toString(): String {
+        return "TableColumn($columnName,${columnType.humanReadableType ?: columnType.name}, $remarks)"
+    }
+}
+
+class TableIndex(
+    /**
+     * 索引名
+     */
+    val indexName: String,
+    /**
+     * 索引类型
+     */
+    val type: String,
+    /**
+     * 列（可能是列名，也有可能是表达式）
+     */
+    val columnOrElList: List<String>,
+    /**
+     * 过滤条件
+     */
+    val filterCondition: String?
+)
 
 /**
  * 表信息
@@ -54,7 +80,7 @@ class TableColumn(val columnName: String, val columnType: TableColumnType, val r
  * @param columnList 字段列表
  * @param primaryKeys 主键列表
  */
-class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
+class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>,indexList: List<TableIndex>){
     internal val lowerColumnTypeLookupMap : Map<String, TableColumnType> by lazy {
         this.columnList.associate {
             it.columnName.lowercase() to it.columnType

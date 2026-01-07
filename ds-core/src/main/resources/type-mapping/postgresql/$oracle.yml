@@ -26,14 +26,14 @@
 
 # 日期
 'DATE'                        : DATE
-'TIME'                        : TIMESTAMP(${columnSize})
-'TIME WITHOUT TIME ZONE'      : TIMESTAMP(${columnSize})
-'TIME WITH TIME ZONE'         : TIMESTAMP(${columnSize}) WITH TIME ZONE
-'TIMETZ'                      : TIMESTAMP(${columnSize}) WITH TIME ZONE
-'TIMESTAMP'                   : TIMESTAMP(${columnSize})
-'TIMESTAMP WITHOUT TIME ZONE' : TIMESTAMP(${columnSize})
-'TIMESTAMP WITH TIME ZONE'    : TIMESTAMP(${columnSize}) WITH TIME ZONE
-'TIMESTAMPTZ'                 : TIMESTAMP(${columnSize}) WITH TIME ZONE
+'TIME'                        : TIMESTAMP(${scale})
+'TIME WITHOUT TIME ZONE'      : TIMESTAMP(${scale})
+'TIME WITH TIME ZONE'         : TIMESTAMP(${scale}) WITH TIME ZONE
+'TIMETZ'                      : TIMESTAMP(${scale}) WITH TIME ZONE
+'TIMESTAMP'                   : TIMESTAMP(${scale})
+'TIMESTAMP WITHOUT TIME ZONE' : TIMESTAMP(${scale})
+'TIMESTAMP WITH TIME ZONE'    : TIMESTAMP(${scale}) WITH TIME ZONE
+'TIMESTAMPTZ'                 : TIMESTAMP(${scale}) WITH TIME ZONE
 
 # 字节数据
 'BIT'                         : RAW(${columnSize})

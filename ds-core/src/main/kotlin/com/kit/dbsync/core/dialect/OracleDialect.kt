@@ -5,12 +5,15 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.TableColumnType
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.*
 
 private const val DATE_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS"
 private const val DATE_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
-private const val TIMESTAMP_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS.FF3"
-private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss.SSS"
+private const val TIMESTAMP_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS"
+private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
 class OracleDialect : Dialect {
     /**
@@ -44,7 +47,8 @@ class OracleDialect : Dialect {
                 return "TO_DATE('${DateTime.of(value).toString(DATE_FORMAT_PATTERN_FOR_JAVA)}','${DATE_FORMAT_PATTERN_FOR_SQL}')"
             }
             if(columnType.name.contains("timestamp",true)){
-                return "TO_TIMESTAMP('${DateTime.of(value).toString(TIMESTAMP_FORMAT_PATTERN_FOR_JAVA)}','${TIMESTAMP_FORMAT_PATTERN_FOR_SQL}')"
+                val (timestampFormatForJava,timestampFormatForSql) = genTimestampFormatByScale(columnType.scale)
+                return "TO_TIMESTAMP('${DateTimeFormatter.ofPattern(timestampFormatForJava).format(LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault()))}','${timestampFormatForSql}')"
             }
         }
 
@@ -74,6 +78,41 @@ class OracleDialect : Dialect {
         context: GenContext,
         params: GenParams
     ): String {
-        TODO("Not yet implemented")
+        val style = context.style
+        val transformIfIsKeyword = context.transformIfIsKeyword
+        val prefix = "${style("alter table")} ${context.transformedTableName}"
+        return when(sqlType){
+            SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
+            SqlType.MODIFY_TABLE_COMMENT -> {
+                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),TableColumnType.TEXT_TYPE,context)
+                "${style("comment on table")} ${context.transformedTableName} ${style("is")} $tableComment;"
+            }
+            SqlType.MODIFY_COLUMN -> {
+                val column = params.getChangedItem(sqlType)
+                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
+                """
+                    $prefix ${style("modify")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()};
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} ${style("is")} $columnComment;
+                """.trimIndent()
+            }
+            SqlType.ADD_COLUMN -> {
+                val column = params.getChangedItem(sqlType)
+                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
+                """
+                    $prefix ${style("add")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()};
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} ${style("is")} $columnComment;
+                """.trimIndent()
+            }
+            else -> error("not support sqlType: $sqlType")
+        }
+    }
+
+
+
+    private fun genTimestampFormatByScale(scale: Int): Pair<String,String>{
+        if( scale == 0){
+            return TIMESTAMP_FORMAT_PATTERN_FOR_JAVA to TIMESTAMP_FORMAT_PATTERN_FOR_SQL
+        }
+        return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "n".repeat(scale)) to ("$TIMESTAMP_FORMAT_PATTERN_FOR_SQL.FF$scale")
     }
 }

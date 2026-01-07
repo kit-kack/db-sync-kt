@@ -65,22 +65,22 @@ open class PostgreSqlDialect : Dialect{
             SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
             SqlType.MODIFY_TABLE_COMMENT -> {
                 val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType),TableColumnType.TEXT_TYPE,context)
-                "${style("comment on table")} ${context.transformedTableName} is $tableComment;"
+                "${style("comment on table")} ${context.transformedTableName} ${style("is")} $tableComment;"
             }
             SqlType.MODIFY_COLUMN -> {
                 val column = params.getChangedItem(sqlType)
-                val columnComment = "'${column.remarks ?: ""}'"
+                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
                 """
                     $prefix ${style("alter column")} ${transformIfIsKeyword(column.columnName)} type ${column.columnType.getSafeHumanReadableType()};
-                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} ${style("is")} $columnComment;
                 """.trimIndent()
             }
-            SqlType.MODIFY_COLUMN,SqlType.ADD_COLUMN -> {
+            SqlType.ADD_COLUMN -> {
                 val column = params.getChangedItem(sqlType)
-                val columnComment = "'${column.remarks ?: ""}'"
+                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
                 """
                     $prefix ${style("add column")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()};
-                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} is $columnComment;
+                    ${style("comment on column")} ${context.transformedTableName}.${transformIfIsKeyword(column.columnName)} ${style("is")} $columnComment;
                 """.trimIndent()
             }
             else -> error("not support sqlType: $sqlType")

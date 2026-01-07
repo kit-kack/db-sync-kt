@@ -28,10 +28,10 @@
 
 # 日期
 'DATE'                        : DATE
-'TIME'                        : TIME(${columnSize})
+'TIME'                        : TIME(${scale})
 'YEAR'                        : YEAR
-'TIMESTAMP'                   : TIMESTAMP(${columnSize})
-'DATETIME'                    : DATETIME(${columnSize})
+'TIMESTAMP'                   : TIMESTAMP(${scale})
+'DATETIME'                    : DATETIME(${scale})
 
 
 # 字节数据

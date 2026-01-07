@@ -95,7 +95,7 @@ class DatasourceHolder(
     /**
      * 解析表
      */
-    private fun resolveTable(connection: Connection, schemaName: String?, tableName: String?): Table? {
+    private fun resolveTable(connection: Connection, schemaName: String?, tableName: String): Table? {
         try {
             connection.metaData.getTables(connection.catalog, schemaName, tableName, arrayOf("TABLE"))
                 .use { tables ->
@@ -105,7 +105,8 @@ class DatasourceHolder(
                             tables.getString("TABLE_NAME"),
                             remarks,
                             resolveTableColumnList(connection, schemaName, tableName),
-                            resolvePrimaryKey(connection, schemaName, tableName)
+                            resolvePrimaryKey(connection, schemaName, tableName),
+                            resolveIndex(connection,schemaName,tableName)
                         )
                     }
                     return null
@@ -139,11 +140,48 @@ class DatasourceHolder(
      * 解析主键
      */
     @Throws(SQLException::class)
-    private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String?): MutableSet<String> {
+    private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): MutableSet<String> {
         try {
-            connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                return PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables).toMutableSet()
+            val pairList: List<Pair<String, String>> = connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
+                PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)
             }
+            return pairList.map { it.first }.toMutableSet()
+        } catch (e: SQLException) {
+            throw RuntimeException(e)
+        }
+    }
+
+    /**
+     * 解析索引
+     */
+    @Throws(SQLException::class)
+    private fun resolveIndex(connection: Connection, schemaName: String?, tableName: String): List<TableIndex> {
+        try {
+            val map = connection.metaData.getIndexInfo(connection.catalog, schemaName, tableName,false,false).use { tables ->
+                RowMapperResultSetExtractor(LowercaseColumnMapRowMapper.INSTANCE).extractData(tables)
+            }
+            return map.groupBy { it["index_name"] as String }
+                .map {
+                    // TODO: 使用dialect生成index
+                    val indexName = it.key
+                    val columnOrElList = it.value.map { item ->
+                        val columnName = item["column_name"] as String
+                        val isDesc = item["asc_or_desc"]  == "D"
+                        if(isDesc){
+                            "$columnName desc"
+                        }else{
+                            columnName
+                        }
+                    }
+                    val isUnique = it.value.first()["non_unique"] == "false"
+                    val filterCondition = it.value.first()["filter_condition"]?.toString()
+                    TableIndex(
+                        indexName,
+                        if(isUnique) "unique" else "",
+                        columnOrElList,
+                        filterCondition
+                    )
+                }
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }
