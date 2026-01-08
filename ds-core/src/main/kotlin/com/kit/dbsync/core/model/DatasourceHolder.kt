@@ -70,6 +70,9 @@ class DatasourceHolder(
             }else{
                 this.lowerLoadingTableCache[lowercaseTableName] = table
             }
+            // 解析索引
+            this.dialectInstance.queryIndex(this.configFlyweight.sqlTemplate,table,this.schema,this.env)
+
             return table
         }
     }
@@ -101,12 +104,12 @@ class DatasourceHolder(
                 .use { tables ->
                     if (tables != null && tables.next()) {
                         val remarks = tables.getString("REMARKS")
+                        val originTableName = tables.getString("TABLE_NAME")
                         return Table(
-                            tables.getString("TABLE_NAME"),
+                            originTableName,
                             remarks,
-                            resolveTableColumnList(connection, schemaName, tableName),
-                            resolvePrimaryKey(connection, schemaName, tableName),
-                            resolveIndex(connection,schemaName,tableName)
+                            resolveTableColumnList(connection, schemaName, originTableName),
+                            resolvePrimaryKey(connection, schemaName, originTableName)
                         )
                     }
                     return null
@@ -146,42 +149,6 @@ class DatasourceHolder(
                 PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)
             }
             return pairList.map { it.first }.toMutableSet()
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
-    }
-
-    /**
-     * 解析索引
-     */
-    @Throws(SQLException::class)
-    private fun resolveIndex(connection: Connection, schemaName: String?, tableName: String): List<TableIndex> {
-        try {
-            val map = connection.metaData.getIndexInfo(connection.catalog, schemaName, tableName,false,false).use { tables ->
-                RowMapperResultSetExtractor(LowercaseColumnMapRowMapper.INSTANCE).extractData(tables)
-            }
-            return map.groupBy { it["index_name"] as String }
-                .map {
-                    // TODO: 使用dialect生成index
-                    val indexName = it.key
-                    val columnOrElList = it.value.map { item ->
-                        val columnName = item["column_name"] as String
-                        val isDesc = item["asc_or_desc"]  == "D"
-                        if(isDesc){
-                            "$columnName desc"
-                        }else{
-                            columnName
-                        }
-                    }
-                    val isUnique = it.value.first()["non_unique"] == "false"
-                    val filterCondition = it.value.first()["filter_condition"]?.toString()
-                    TableIndex(
-                        indexName,
-                        if(isUnique) "unique" else "",
-                        columnOrElList,
-                        filterCondition
-                    )
-                }
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }

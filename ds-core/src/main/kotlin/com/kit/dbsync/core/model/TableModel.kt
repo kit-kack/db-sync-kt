@@ -62,7 +62,7 @@ class TableIndex(
     /**
      * 索引类型
      */
-    val type: String,
+    val type: IndexType,
     /**
      * 列（可能是列名，也有可能是表达式）
      */
@@ -70,7 +70,11 @@ class TableIndex(
     /**
      * 过滤条件
      */
-    val filterCondition: String?
+    val filterCondition: String?,
+    /**
+     * 备注
+     */
+    val remarks: String?
 )
 
 /**
@@ -80,7 +84,8 @@ class TableIndex(
  * @param columnList 字段列表
  * @param primaryKeys 主键列表
  */
-class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>,indexList: List<TableIndex>){
+class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
+    val indexList: MutableList<TableIndex> = mutableListOf()
     internal val lowerColumnTypeLookupMap : Map<String, TableColumnType> by lazy {
         this.columnList.associate {
             it.columnName.lowercase() to it.columnType

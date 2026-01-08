@@ -2,10 +2,14 @@
 package com.kit.dbsync.core.dialect
 
 
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
+import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableIndex
 
 interface Dialect {
     /**
@@ -24,4 +28,12 @@ interface Dialect {
      * @param params 参数
      */
     fun genDdlSql(sqlType: SqlType<*>, context: GenContext ,params: GenParams): String
+
+
+    /**
+     * 查询索引
+     */
+    fun queryIndex(sqlTemplate: SqlTemplate,table: Table,schemaName: String?, env: Env): List<TableIndex>{
+        return emptyList()
+    }
 }
