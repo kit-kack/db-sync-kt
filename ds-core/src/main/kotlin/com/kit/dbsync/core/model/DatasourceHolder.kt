@@ -131,7 +131,7 @@ class DatasourceHolder(
     ): MutableList<TableColumn> {
         try {
             connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
-                return columnRowExtractor.extractData(tables)
+                return columnRowExtractor.extractData(tables)!!
             }
         } catch (e: SQLException) {
             throw RuntimeException(e)
@@ -146,7 +146,7 @@ class DatasourceHolder(
     private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): MutableSet<String> {
         try {
             val pairList: List<Pair<String, String>> = connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)
+                PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!
             }
             return pairList.map { it.first }.toMutableSet()
         } catch (e: SQLException) {

@@ -19,6 +19,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
+import org.springframework.util.ObjectUtils
+import org.springframework.util.StringUtils
 import java.util.Properties
 import java.util.UUID
 import kotlin.collections.ArrayDeque
@@ -165,8 +167,8 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any
 
 
 private fun readDataSourceProperties(key: String,required: Boolean,target: Map<String,Any>, base: Map<String,Any>): String? {
-    val result = target[key] as? String ?: base[key] as? String
-    check(!required || org.springframework.util.StringUtils.hasText(result)){
+    val result = ObjectUtils.getDisplayString((target[key] ?: base[key]))
+    check(!required || StringUtils.hasText(result)){
         "dataSource配置文件中缺少$key"
     }
     return result

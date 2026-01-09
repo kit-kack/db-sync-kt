@@ -164,9 +164,9 @@ internal fun scanAllRules(): Pair<Map<String, RuleHelper<*>>, List<RuleHelper<*>
             // 转小写
             lookupMap[it.lowercase()] = ruleHelper
             // 转下划线
-            lookupMap[StringUtils.toUnderlineCase(it).lowercase()] = ruleHelper
+            lookupMap[StringUtils.toLowerUnderlineCase(it)] = ruleHelper
             // 转短横线
-            lookupMap[StringUtils.toStrikeThroughCase(it).lowercase()] = ruleHelper
+            lookupMap[StringUtils.toLowerStrikeThroughCase(it)] = ruleHelper
         }
     }
     resortRuleHelperList(list)
