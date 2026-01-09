@@ -84,6 +84,24 @@ class MySqlDialect : Dialect {
                 val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
                 "$prefix ${style(if(sqlType == SqlType.MODIFY_COLUMN) "modify" else "add")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()} comment $columnComment;"
             }
+            SqlType.DROP_INDEX -> {
+                val index = params.getChangedItem(sqlType)
+                if(index.isType(IndexType.PRIMARY)){
+                    return "$prefix ${style("drop primary key")};"
+                }
+                "${style("drop index")} ${transformIfIsKeyword(index.indexName)} ${style("on")} ${context.transformedTableName};"
+            }
+            SqlType.ADD_INDEX -> {
+                val index = params.getChangedItem(sqlType)
+                index.checkSupport(listOf(TableIndex.TABLE_INDEX_HAS_EXPRESSION, TableIndex.TABLE_INDEX_MYSQL_IS_PREFIX),"mysql")
+                val bracketContent = index.columnOrElList.joinToString(", ")
+                if(index.isType(IndexType.PRIMARY)){
+                    return "$prefix ${style("add primary key")} ($bracketContent);"
+                }
+                val keyword = if(index.type.isKeyword) " "+style(index.type.keyword.lowercase()) else ""
+                val suffix =  if(index.isType(IndexType.HASH)) " "+style("using hash") else ""
+                "${style("create")}${keyword} ${style("index")} ${transformIfIsKeyword(index.indexName)} ${style("on")} ${context.transformedTableName} ($bracketContent)${suffix};"
+            }
             else -> error("not support sqlType: $sqlType")
         }
     }
@@ -112,17 +130,43 @@ class MySqlDialect : Dialect {
         // index_comment: 索引注释
         // expression: 索引字段表达式,表明为函数索引
         return list.groupBy { it["key_name"].toString() }
-            .map {
-                val indexName = it.key
-                val indexType =  resolveIndexType(it.value.first())
-                val sameIndexList = it.value
+            .map { group ->
+                val indexName = group.key
+                val first = group.value.first()
+                val indexType =  resolveIndexType(first)
+                val sameIndexList = group.value
+
+                var hasExpression = false
+                var hasPrefixIndex = false
+                val columnOrElList = group.value.sortedBy { it["seq_in_index"].toString() }
+                    .map {
+                        val prefix = if(!ObjectUtils.isEmpty(it["expression"])){
+                            hasExpression = true
+                            it["expression"]
+                        }else{
+                            it["column_name"]
+                        }
+                        val subpart = if(!ObjectUtils.isEmpty(it["sub_part"])) {
+                            hasPrefixIndex = true
+                            "(${it["sub_part"]})"
+                        } else ""
+                        "${prefix}${subpart}${if(it["collation"] == "D" ) " DESC" else ""}"
+                    }
+
                 TableIndex(
                     indexName = indexName,
                     type = indexType,
-                    columnOrElList =  resolveColumnOrElList(sameIndexList,indexType),
-                    filterCondition = sameIndexList.first()["index_comment"].toString(),
+                    columnOrElList =  columnOrElList,
                     remarks = sameIndexList.first()["index_comment"].toString(),
-                )
+                ).also {
+                    if(hasExpression){
+                        it.attrs[TableIndex.TABLE_INDEX_HAS_EXPRESSION] = true
+                    }
+
+                    if(hasPrefixIndex){
+                        it.attrs[TableIndex.TABLE_INDEX_MYSQL_IS_PREFIX] = true
+                    }
+                }
             }
     }
 
@@ -134,35 +178,11 @@ class MySqlDialect : Dialect {
         if("PRIMARY" == item["key_name"]){
             return IndexType.PRIMARY
         }
-        if(!ObjectUtils.isEmpty(item["expression"])){
-            return IndexType.FUNCTION
-        }
-        if(!ObjectUtils.isEmpty(item["sub_part"])){
-            return IndexType.MYSQL_PREFIX
-        }
-
-
         return when(item["index_type"]){
             "HASH" -> IndexType.HASH
             "FULLTEXT" -> IndexType.MYSQL_FULLTEXT
             "RTREE" -> IndexType.MYSQL_SPATIAL
             else -> if(item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
         }
-    }
-
-    /**
-     * 解析索引字段列表
-     */
-    private fun resolveColumnOrElList(itemList: List<Map<String,Any?>>,indexType: IndexType): List<String>{
-        if(indexType == IndexType.FUNCTION){
-            return listOf("${itemList[0]["expression"]}")
-        }
-        if(indexType == IndexType.MYSQL_PREFIX){
-            return listOf("${itemList[0]["column_name"]}(${itemList[0]["sub_part"]})")
-        }
-        return itemList.sortedBy { it["seq_in_index"].toString() }
-            .map {
-                "${it["column_name"]}${if(it["collation"] == "D" ) " DESC" else ""}"
-            }
     }
 }

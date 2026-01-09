@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.LookupKey
 import org.intellij.lang.annotations.Language
@@ -48,6 +49,10 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
         val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("modifyColumnSql", "修改列", StatementType.DDL)
         // 删除列
         val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("dropColumnSql", "删除列", StatementType.DDL)
+        // 删除索引
+        val DROP_INDEX = SqlType<LookupKey<TableIndex>>("dropIndexSql", "删除索引", StatementType.DDL)
+        // 创建索引
+        val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
     }
 }
 

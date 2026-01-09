@@ -85,7 +85,7 @@ internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
         """
                 \[\[(.*?)]]
             """.trimIndent().toRegex(),
-        if(schema == null) "$1" else "$schema.$1"
+        if(schema.isNullOrBlank()) "$1" else "$schema.$1"
     )
     return result
 }

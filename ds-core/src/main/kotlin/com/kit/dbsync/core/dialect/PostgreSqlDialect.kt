@@ -10,10 +10,12 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.utils.asTrue
 import com.kit.kitool.common.syntax.SyntaxTokenizer
 import org.springframework.util.ObjectUtils
 import java.io.IOException
 import java.io.StringReader
+
 
 @Suppress("unused")
 open class PostgreSqlDialect : Dialect{
@@ -108,68 +110,64 @@ open class PostgreSqlDialect : Dialect{
     ): List<TableIndex> {
 
         val sql = """
-            SELECT
-                t.relname AS "Table",
-                CASE WHEN ix.indisunique THEN 0 ELSE 1 END AS "Non_unique",
-                i.relname AS "Key_name",
-                k.n AS "Seq_in_index",
-                COALESCE(a.attname, '(expression)') AS "Column_name",
-                CASE
-                    WHEN am.amname = 'btree' THEN
-                        CASE WHEN (ix.indoption[k.n - 1] & 1) = 1 THEN 'D' ELSE 'A' END
-                    ELSE NULL
-                    END AS "Collation",
-                i.reltuples::bigint AS "Cardinality",
-                NULL AS "Sub_part",
-                NULL AS "Packed",
-                CASE WHEN a.attnotnull THEN '' ELSE 'YES' END AS "Null",
-                UPPER(am.amname) AS "Index_type",
-            
-                -- 反显完整的 USING 声明到 Comment 列
-                'USING ' || am.amname || ' (' ||
-                pg_get_indexdef(i.oid, k.n::int, false) ||
-                ')' AS "Comment",
-            
-                CASE
-                    WHEN (ix.indoption[k.n - 1] & 2) = 2 THEN 'NULLS FIRST'
-                    ELSE 'NULLS LAST'
-                    END AS "Index_comment",
-                CASE WHEN ix.indisvalid THEN 'YES' ELSE 'NO' END AS "Visible",
-            
-                -- 索引定义的表达式（如果是函数索引）
-                pg_get_expr(ix.indexprs, ix.indrelid) AS "Expression",
-            
-                -- 新增列：部分索引的过滤条件 (WHERE 子句内容)
-                pg_get_expr(ix.indpred, ix.indrelid) AS "filter_condition"
-            
-            FROM
-                pg_class t
-                    JOIN pg_index ix ON t.oid = ix.indrelid
-                    JOIN pg_class i ON i.oid = ix.indexrelid
-                    JOIN pg_am am ON i.relam = am.oid
-                    JOIN pg_namespace ns ON i.relnamespace = ns.oid
-                    CROSS JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, n)
-                    LEFT JOIN pg_attribute a ON a.attnum = k.attnum AND a.attrelid = t.oid
-            WHERE
-                ns.nspname = '${schemaName ?: "public"}'
-              AND t.relname = '${table.tableName}' -- 替换为你的表名
-            ORDER BY
-                t.relname, i.relname, k.n;
+                SELECT
+                    n.nspname AS schema_name,           -- 模式名 (Schema)
+                    t.relname AS table_name,            -- 表名
+                    i.relname AS index_name,            -- 索引名
+                    upper(am.amname) AS index_type,     -- 索引类型 (BTREE, GIN, GIST, etc.)
+                    ix.indisunique AS is_unique,        -- 是否唯一索引
+                    ix.indisprimary AS is_primary,      -- 是否主键
+                    pg_get_indexdef(ix.indexrelid, k + 1, true) as index_column,  -- 索引列/表达式
+                    CASE WHEN (ix.indoption[k] & 1) = 1 THEN 'D' ELSE 'A' END as index_order, -- 索引列顺序 (A: ASC, D: DESC)
+                    ix.indkey[k] = 0 AS is_expression, -- 是否索引列是表达式
+                    -- 索引存储参数 (WITH 部分，如 fillfactor)
+                    array_to_string(i.reloptions, ', ') AS index_options,
+                    -- 部分索引的条件表达式 (WHERE 部分)
+                    pg_get_expr(ix.indpred, ix.indrelid) AS index_predicate,
+                    -- 完整的创建语句 (作为参考)
+                    pg_get_indexdef(i.oid) AS index_definition
+                FROM pg_index ix
+                         JOIN pg_class i ON ix.indexrelid = i.oid
+                         JOIN pg_class t ON ix.indrelid = t.oid
+                         JOIN pg_namespace n ON i.relnamespace = n.oid
+                         JOIN pg_am am ON i.relam = am.oid
+                         JOIN generate_subscripts(ix.indkey, 1) as k ON TRUE
+                WHERE
+                    n.nspname = '${schemaName ?: "public"}' -- schema
+                    AND t.relname = '${table.tableName}' -- 表名
+                    ORDER BY n.nspname, t.relname, i.relname;
         """.trimIndent()
 
         val list = sqlTemplate.querySql(env, sql)
-        return list.groupBy { it["key_name"].toString() }
-            .map {
-                val indexName = it.key
-                val indexType =  resolveIndexType(it.value,table)
-                val sameIndexList = it.value
+        return list.groupBy { it["index_name"].toString() }.map { group ->
+                val indexName = group.key
+                val first = group.value.first()
+                val indexType =  resolveIndexType(first)
+
+                var hasExpression = false
+                val columnOrElList = group.value.map {
+                    if(it["is_expression"].asTrue()){
+                        hasExpression = true
+                    }
+                    val prefix = PostgreExplicitTypeRemover.removeExplicitType(it["index_column"].toString())
+                    "${prefix}${if(it["index_order"] == "D" ) " DESC" else ""}"
+                }
                 TableIndex(
                     indexName = indexName,
                     type = indexType,
-                    columnOrElList =  resolveColumnOrElList(sameIndexList,indexType),
-                    filterCondition = sameIndexList.first()["filter_condition"].toString(),
+                    columnOrElList =  columnOrElList,
                     remarks = null
-                )
+                ).also {
+                    if(hasExpression){
+                        it.attrs[TableIndex.TABLE_INDEX_HAS_EXPRESSION] = true
+                    }
+                    if(!ObjectUtils.isEmpty(first["index_options"])){
+                        it.attrs[TableIndex.TABLE_INDEX_PG_WITH_PARAMS] = PostgreExplicitTypeRemover.removeExplicitType(first["index_options"].toString())
+                    }
+                    if(!ObjectUtils.isEmpty(first["index_predicate"])){
+                        it.attrs[TableIndex.TABLE_INDEX_FILTER_CONDITION] = PostgreExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString())
+                    }
+                }
             }
     }
 
@@ -178,31 +176,15 @@ open class PostgreSqlDialect : Dialect{
     /**
      * 解析索引类型
      */
-    private fun resolveIndexType(itemList: List<Map<String,Any?>>,table: Table): IndexType{
-        val item = itemList.first()
-        if(!ObjectUtils.isEmpty(item["expression"])){
-            return IndexType.FUNCTION
+    private fun resolveIndexType(item: Map<String,Any?>): IndexType{
+        if(item["is_primary"].asTrue()){
+            return IndexType.PRIMARY
         }
-
         return when(val str =  item["index_type"]){
             "HASH" -> IndexType.HASH
-            "BTREE" -> if(item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
+            "BTREE" -> if(item["indisunique"].asTrue()) IndexType.UNIQUE else IndexType.NORMAL
             else -> IndexType(keyword = str as String,supportDialect = listOf("postgresql"))
         }
-    }
-
-    /**
-     * 解析索引字段列表
-     */
-    private fun resolveColumnOrElList(itemList: List<Map<String,Any?>>,indexType: IndexType): List<String>{
-        val item = itemList.first()
-        if(indexType == IndexType.FUNCTION){
-            return listOf(PostgreExplicitTypeRemover.removeExplicitType(item["expression"].toString()))
-        }
-        return itemList.sortedBy { it["seq_in_index"].toString() }
-            .map {
-                "${it["column_name"]}${if(it["collation"] == "D" ) " DESC" else ""}"
-            }
     }
 }
 
@@ -263,7 +245,7 @@ object PostgreExplicitTypeRemover {
                 return null
             }
             if (size == 1) {
-                val nestedChild: ObjectContainer = newChildrenList.get(0)
+                val nestedChild: ObjectContainer = newChildrenList[0]
                 if ("bracket" == nestedChild.property) {
                     // 双层括号，直接使用内部括号
                     return nestedChild

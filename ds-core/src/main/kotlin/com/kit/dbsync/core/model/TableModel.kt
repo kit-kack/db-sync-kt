@@ -1,6 +1,9 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import com.kit.dbsync.core.utils.AttrHolder
+import com.kit.dbsync.core.utils.Lookup
+
 
 /**
  * 表字段类型
@@ -68,17 +71,68 @@ class TableIndex(
      */
     val columnOrElList: List<String>,
     /**
-     * 过滤条件
-     */
-    val filterCondition: String?,
-    /**
      * 备注
      */
     val remarks: String?
-)
+){
+    val attrs = AttrHolder<TableIndex>()
+
+    override fun equals(other: Any?): Boolean {
+        return when (other) {
+            is TableIndex -> {
+                this.indexName == other.indexName
+                        && this.type.keyword == other.type.keyword
+                        && this.columnOrElList == other.columnOrElList
+                        && this.remarks == other.remarks
+                        && this.attrs[TABLE_INDEX_FILTER_CONDITION] == other.attrs[TABLE_INDEX_FILTER_CONDITION]
+                        && this.attrs[TABLE_INDEX_PG_WITH_PARAMS] == other.attrs[TABLE_INDEX_PG_WITH_PARAMS]
+            }
+            else -> false
+        }
+    }
+
+    companion object {
+        /**
+         * 过滤条件
+         */
+        val TABLE_INDEX_FILTER_CONDITION = Lookup<TableIndex, String>("索引过滤条件")
+
+        /**
+         * pg with(...)参数
+         */
+        val TABLE_INDEX_PG_WITH_PARAMS = Lookup<TableIndex, String>("WITH参数")
+
+
+        /**
+         * 是否包含表达式
+         */
+        val TABLE_INDEX_HAS_EXPRESSION = Lookup<TableIndex, Boolean>("索引表达式")
+
+        /**
+         * 是否为前缀索引
+         */
+        val TABLE_INDEX_MYSQL_IS_PREFIX = Lookup<TableIndex, Boolean>("前缀索引")
+    }
+
+
+    fun checkSupport(lookups: List<Lookup<TableIndex, *>>,dialect: String){
+        check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialect)){
+            "当前dialect不支持索引类型: ${this.type.keyword} (${indexName})"
+        }
+        this.attrs.attrs.keys.forEach { lookup ->
+            check(lookups.indexOfFirst { it.key == lookup } >= 0){
+                "当前dialect不支持索引属性: $lookup (${indexName})"
+            }
+        }
+    }
+
+    fun isType(indexType: IndexType): Boolean {
+        return this.type.keyword == indexType.keyword
+    }
+}
 
 /**
- * 表信息
+* 表信息
  * @param tableName 表名
  * @param tableComment 表注释
  * @param columnList 字段列表

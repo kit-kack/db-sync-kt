@@ -1,6 +1,6 @@
 package com.kit.dbsync.core.model
 
-class IndexType(val keyword: String,val supportDialect: List<String> = emptyList()) {
+class IndexType(val keyword: String,val isKeyword: Boolean = false,val supportDialect: List<String> = emptyList()) {
 
     companion object {
         /**
@@ -11,12 +11,8 @@ class IndexType(val keyword: String,val supportDialect: List<String> = emptyList
         /**
          * 唯一索引
          */
-        val UNIQUE = IndexType("UNIQUE")
+        val UNIQUE = IndexType("UNIQUE", true)
 
-        /**
-         * 函数索引
-         */
-        val FUNCTION = IndexType("FUNCTION")
 
         /**
          * 普通索引
@@ -26,17 +22,12 @@ class IndexType(val keyword: String,val supportDialect: List<String> = emptyList
         /**
          * MySQL全文索引
          */
-        val MYSQL_FULLTEXT = IndexType("FULLTEXT", supportDialect = listOf("mysql"))
+        val MYSQL_FULLTEXT = IndexType("FULLTEXT",true, supportDialect = listOf("mysql"))
 
         /**
          * MySQL空间索引
          */
-        val MYSQL_SPATIAL = IndexType("SPATIAL")
-
-        /**
-         * MySQL前缀索引
-         */
-        val MYSQL_PREFIX = IndexType("MYSQL_PREFIX", supportDialect = listOf("mysql"))
+        val MYSQL_SPATIAL = IndexType("SPATIAL",true,supportDialect = listOf("mysql"))
 
         /**
          * Hash索引

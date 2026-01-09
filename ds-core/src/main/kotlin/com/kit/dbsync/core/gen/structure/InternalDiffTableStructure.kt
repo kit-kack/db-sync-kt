@@ -4,8 +4,10 @@ package com.kit.dbsync.core.gen.structure
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableIndex
 
 
 /**
@@ -41,6 +43,29 @@ internal fun internalDiffTableStructure(configFlyweight: ConfigFlyweight,devTabl
         chain.collect(SqlType.DROP_COLUMN, it)
     }
 
+
+    // 3.对比表索引
+    val testIndexMap = convertIndexListToMap(testTable.indexList)
+    // 遍历开发环境所有的索引
+    devTable.indexList.forEach {
+        val testTableIndex = testIndexMap.remove(getIndexName(it))
+
+        if(testTableIndex == null){
+            // 测试环境没有该索引，需要新增索引
+            chain.collect(SqlType.ADD_INDEX, it)
+        }else if(it != testTableIndex){
+            // 索引类型不一致，需要修改索引类型
+            chain.collect(SqlType.DROP_INDEX, testTableIndex)
+            chain.collect(SqlType.ADD_INDEX, it)
+        }
+    }
+
+    // 测试环境剩余的索引在开发环境中没有，所以需要进行删除
+    testIndexMap.values.forEach {
+        chain.collect(SqlType.DROP_INDEX, it)
+    }
+
+
     return chain
 }
 
@@ -51,4 +76,20 @@ private fun convertColumnListToMap(columnList: List<TableColumn>): MutableMap<St
     return columnList.associateByTo(mutableMapOf()) {
         it.columnName
     }
+}
+
+/**
+ * 将表字段列表转换为map
+ */
+private fun convertIndexListToMap(indexList: List<TableIndex>): MutableMap<String, TableIndex> {
+    return indexList.associateByTo(mutableMapOf()) {
+        getIndexName(it)
+    }
+}
+
+private fun getIndexName(index: TableIndex): String {
+    if(index.isType(IndexType.PRIMARY)){
+        return IndexType.PRIMARY.keyword
+    }
+    return index.indexName
 }

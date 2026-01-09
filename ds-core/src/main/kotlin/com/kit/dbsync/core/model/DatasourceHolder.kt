@@ -71,7 +71,9 @@ class DatasourceHolder(
                 this.lowerLoadingTableCache[lowercaseTableName] = table
             }
             // 解析索引
-            this.dialectInstance.queryIndex(this.configFlyweight.sqlTemplate,table,this.schema,this.env)
+            val indexList =
+                this.dialectInstance.queryIndex(this.configFlyweight.sqlTemplate, table, this.schema, this.env)
+            table.indexList.addAll(indexList)
 
             return table
         }
