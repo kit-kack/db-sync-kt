@@ -50,7 +50,7 @@ interface AdvancedAction{
     /**
      * 手动提供表结构，差异生成ddl语句
      */
-    fun manualDiffTableStructure(devTable: Table, testTable: Table) : Chain
+    fun manualDiffTableStructure(devTable: Table, testTable: Table?) : Chain
 }
 
 

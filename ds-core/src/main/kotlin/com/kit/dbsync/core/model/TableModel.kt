@@ -23,6 +23,10 @@ class TableColumnType(
      *  字段真实长度
      */
     val charOctetLength: Int,
+    /**
+     * 默认值
+     */
+    val defaultEl: String?,
 
 ){
     /**
@@ -31,7 +35,7 @@ class TableColumnType(
     var humanReadableType: String? = NOT_SUPPORT
 
     companion object Constants {
-        val TEXT_TYPE = TableColumnType("text",false,0,0,0)
+        val TEXT_TYPE = TableColumnType("text",false,0,0,0,null)
 
         val NOT_SUPPORT: String? = null
     }

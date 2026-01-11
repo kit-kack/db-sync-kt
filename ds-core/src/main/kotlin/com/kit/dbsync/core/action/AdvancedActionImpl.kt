@@ -2,8 +2,6 @@ package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.triggerEvent
-import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
 import com.kit.dbsync.core.gen.data.internalFullDataOverride
@@ -95,12 +93,7 @@ internal class AdvancedActionImpl internal constructor(
         val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV,tableName)){
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
-        val testTable = sqlTemplate.viewTable(Env.TEST,tableName).also {
-            if(it == null){
-                this.configFlyweight.triggerEvent(LogEvent("[${this.configFlyweight.profile}] 测试环境不存在${tableName}表，请手动创建!"))
-                return Chain.EMPTY_CHAIN
-            }
-        }!!
+        val testTable = sqlTemplate.viewTable(Env.TEST,tableName)
         return this.manualDiffTableStructure(devTable,testTable)
     }
 
@@ -109,9 +102,9 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun manualDiffTableStructure(
         devTable: Table,
-        testTable: Table
+        testTable: Table?
     ): Chain {
-        return internalDiffTableStructure(this.configFlyweight,devTable,testTable)
+        return internalDiffTableStructure(devTable,testTable)
     }
 }
 

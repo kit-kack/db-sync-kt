@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.config.ConfigFlyweight
 import org.springframework.jdbc.core.ColumnMapRowMapper
 import org.springframework.jdbc.core.RowMapper
@@ -18,15 +19,16 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
     @Throws(SQLException::class)
     override fun mapRow(rs: ResultSet, rowNum: Int): TableColumn {
         val allMap = LowercaseColumnMapRowMapper.INSTANCE.mapRow(rs, rowNum)
-        val columnName = rs.getString("COLUMN_NAME")
-        val remarks = rs.getString("REMARKS")
+        val columnName = MapUtil.getStr(allMap,"column_name")
+        val remarks = MapUtil.getStr(allMap,"remarks")
 
         val columnType = TableColumnType(
-            rs.getString("TYPE_NAME"),
-            rs.getInt("NULLABLE") == DatabaseMetaData.typeNoNulls,
-            rs.getInt("COLUMN_SIZE"),
-            rs.getInt("DECIMAL_DIGITS"),
-            rs.getInt("CHAR_OCTET_LENGTH")
+            MapUtil.getStr(allMap,"type_name"),
+            MapUtil.getInt(allMap,"nullable",-1) == DatabaseMetaData.typeNoNulls,
+            MapUtil.getInt(allMap,"column_size",-1),
+            MapUtil.getInt(allMap,"decimal_digits",-1),
+            MapUtil.getInt(allMap,"char_octet_length",-1),
+            MapUtil.getStr(allMap,"column_def"),
         )
         columnType.humanReadableType = configFlyweight.typeMappingHelper.convertType(columnType, sourceDialect)
 

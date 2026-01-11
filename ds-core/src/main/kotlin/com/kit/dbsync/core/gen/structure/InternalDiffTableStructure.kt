@@ -1,7 +1,6 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.structure
 
-import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Table
@@ -12,8 +11,14 @@ import com.kit.dbsync.core.model.TableIndex
 /**
  * 对比表结构差异生成ddl语句
  */
-internal fun internalDiffTableStructure(configFlyweight: ConfigFlyweight,devTable: Table,testTable: Table): Chain{
+internal fun internalDiffTableStructure(devTable: Table,testTable: Table?): Chain{
     val chain = Chain(devTable.tableName)
+    // 0.表不存在进行创建
+    if(testTable == null){
+        chain.collect(SqlType.CREATE_TABLE)
+        return chain
+    }
+
     // 1.对比表注释
     if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
         chain.collect(SqlType.MODIFY_TABLE_COMMENT,devTable.tableComment)
