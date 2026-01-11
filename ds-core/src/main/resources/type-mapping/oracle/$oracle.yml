@@ -35,13 +35,13 @@
 
 
 # 文本数据
-'CHAR'                           : CHAR(${columnSize} CHAR)
-'NCHAR'                          : NCHAR(${columnSize} CHAR)
-'NCHAR2'                         : NCHAR2(${columnSize} CHAR)
-'VARCHAR'                        : VARCHAR2(${columnSize} CHAR)
-'VARCHAR2'                       : VARCHAR2(${columnSize} CHAR)
-'NVARCHAR'                       : NVARCHAR2(${columnSize} CHAR)
-'NVARCHAR2'                      : NVARCHAR2(${columnSize} CHAR)
+'CHAR'                           : "CHAR(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'NCHAR'                          : "NCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'NCHAR2'                         : "NCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'VARCHAR'                        : "VARCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'VARCHAR2'                       : "VARCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'NVARCHAR'                       : "NVARCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
+'NVARCHAR2'                      : "NVARCHAR2(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
 'CLOB'                           : CLOB
 'NCLOB'                          : NCLOB
 

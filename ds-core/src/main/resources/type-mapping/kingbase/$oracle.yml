@@ -17,6 +17,6 @@
 'NVARCHARBYTE'                : NVARCHAR2(${columnSize} BYTE)
 'NVARCHAR2BYTE'               : NVARCHAR2(${columnSize} BYTE)
 'BPCHARBYTE'                  : BPCHAR(${columnSize} BYTE)
-'BPCHAR2'                     : BPCHAR(${columnSize} CHAR)
+'BPCHAR2'                     : "BPCHAR(${columnSize} ${columnSize eq charOctetLength ? 'BYTE' : 'CHAR'})"
 'BPCHAR2BYTE'                 : BPCHAR(${columnSize} BYTE)
 

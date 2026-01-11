@@ -2,13 +2,16 @@
 package com.kit.dbsync.core.gen.result
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.gen.result.builder.*
+import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.core.utils.*
+import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.utils.None
+import com.kit.dbsync.core.utils.Option
+import com.kit.dbsync.core.utils.Some
+import com.kit.dbsync.core.utils.asTrue
 
 typealias KeywordHandleFunc = (lowerKeywords: String) -> String
 
@@ -48,50 +51,30 @@ class SqlGenerator(
     val genContext = GenContext(datasourceHolder.configFlyweight, table,transformedTableName,transformIfIsKeyword,style)
 
     /**
+     * 保存到本地文件内容时处理转义字符
+     */
+    fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType): String{
+        return datasourceHolder.dialectInstance.translateEscapeCharsWhenStorage(value, columnType,this.genContext)
+    }
+
+    /**
      * 有参数的sql生成
      */
     internal fun unsafeGenSql(sqlType: SqlType<*>, params: Any?,callback: SqlBuilderCallback?): Option<SqlResult>{
-        if(sqlType.statementType == StatementType.DML){
-            return genDmlSql(sqlType,params,callback)
-        }
-        val genParam = GenParams(params)
-        return Some(SqlResult(sqlType,datasourceHolder.dialectInstance.genDdlSql(sqlType,genContext,genParam)))
-    }
+        val sqlBuilderOption = datasourceHolder.dialectInstance.genSql(sqlType,this,GenParams(params))
 
-
-    /**
-     * 如果可以生成dml语句，返回生成的sql语句，否则返回null
-     */
-    @Suppress("unchecked_cast")
-    internal fun genDmlSql(sqlType: SqlType<*>,params: Any?,callback: SqlBuilderCallback?): Option<SqlResult> {
-        if(sqlType === SqlType.TRUNCATE){
-            val sqlBuilder = TruncateSqlBuilder(this)
-            callback?.invoke(sqlBuilder)
-            return Some(SqlResult(sqlType, sqlBuilder.allBuild()))
-        }
-        if(params !is Collection<*>){
-            return None
-        }
-        val tableRowList = params as Collection<TableRow>
-        if(tableRowList.isEmpty()){
-            return Empty
-        }
-
-        val sqlBuilder =  when(sqlType){
-            SqlType.BATCH_INSERT,SqlType.BATCH_INSERT_WITHOUT_DELETE  -> InsertSqlBuilder(this,tableRowList).also {
-                if(sqlType == SqlType.BATCH_INSERT){
-                    it.prefixBuilder = DeleteSqlBuilder(this,table.lowerLogicPrimaryKeys,tableRowList)
-                }
+        if(sqlBuilderOption !is Some){
+            // TODO: 拦截错误事件，而不是直接错误
+            check(sqlBuilderOption is None){
+                "not support sqlType: ${sqlType.remark}"
             }
-            SqlType.BATCH_DELETE -> DeleteSqlBuilder(this,table.lowerLogicPrimaryKeys,tableRowList)
-            SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(this,tableRowList.first().keys,tableRowList)
-            SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(this,false,tableRowList)
-            SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(this,true,tableRowList)
-            else -> return None
+            return sqlBuilderOption
         }
+        val sqlBuilder = sqlBuilderOption.get()
         callback?.invoke(sqlBuilder)
         return Some(SqlResult(sqlType,sqlBuilder.allBuild()))
     }
+
 }
 
 

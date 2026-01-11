@@ -61,8 +61,15 @@ class DatasourceHolder(
         }
         // 创建connection
         this.datasource.connection.use {
+            val finalTableName = if(it.metaData.storesUpperCaseIdentifiers()){
+                tableName.uppercase()
+            }else if(it.metaData.storesLowerCaseIdentifiers()){
+                lowercaseTableName
+            } else{
+                tableName
+            }
             // 解析表
-            val table = resolveTable(it, this.schema,tableName) ?: return null
+            val table = resolveTable(it, this.schema,finalTableName) ?: return null
             if(this.configFlyweight.configLoaded){
                 supplyLogicPrimaryKeys(table)
                 // 缓存表结构

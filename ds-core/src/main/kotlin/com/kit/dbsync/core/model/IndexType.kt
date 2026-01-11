@@ -20,16 +20,6 @@ class IndexType(val keyword: String,val isKeyword: Boolean = false,val supportDi
         val NORMAL = IndexType("NORMAL")
 
         /**
-         * MySQL全文索引
-         */
-        val MYSQL_FULLTEXT = IndexType("FULLTEXT",true, supportDialect = listOf("mysql"))
-
-        /**
-         * MySQL空间索引
-         */
-        val MYSQL_SPATIAL = IndexType("SPATIAL",true,supportDialect = listOf("mysql"))
-
-        /**
          * Hash索引
          */
         val HASH = IndexType("HASH", supportDialect = listOf("mysql","postgresql"))

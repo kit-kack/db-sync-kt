@@ -4,7 +4,6 @@ package com.kit.dbsync.core.gen.structure
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableIndex
@@ -48,7 +47,7 @@ internal fun internalDiffTableStructure(configFlyweight: ConfigFlyweight,devTabl
     val testIndexMap = convertIndexListToMap(testTable.indexList)
     // 遍历开发环境所有的索引
     devTable.indexList.forEach {
-        val testTableIndex = testIndexMap.remove(getIndexName(it))
+        val testTableIndex = testIndexMap.remove(it.internalCompareIndexName)
 
         if(testTableIndex == null){
             // 测试环境没有该索引，需要新增索引
@@ -83,13 +82,7 @@ private fun convertColumnListToMap(columnList: List<TableColumn>): MutableMap<St
  */
 private fun convertIndexListToMap(indexList: List<TableIndex>): MutableMap<String, TableIndex> {
     return indexList.associateByTo(mutableMapOf()) {
-        getIndexName(it)
+        it.internalCompareIndexName
     }
 }
 
-private fun getIndexName(index: TableIndex): String {
-    if(index.isType(IndexType.PRIMARY)){
-        return IndexType.PRIMARY.keyword
-    }
-    return index.indexName
-}

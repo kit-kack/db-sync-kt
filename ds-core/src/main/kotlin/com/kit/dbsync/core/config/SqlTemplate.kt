@@ -11,7 +11,7 @@ import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
-@Suppress("UNUSED", "SqlSourceToSinkFlow")
+@Suppress("UNUSED")
 @DbSyncDsl
 open class SqlTemplate(val configFlyweight: ConfigFlyweight){
 
@@ -77,14 +77,14 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     }
 }
 
+private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
+
 internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
     Assert.hasText(sql,"sql can not be empty")
     val holder = if(env == Env.DEV) configFlyweight.devDatasourceHolder else configFlyweight.testDatasourceHolder
     val schema = holder.schema
     val result = sql.replace(
-        """
-                \[\[(.*?)]]
-            """.trimIndent().toRegex(),
+        TABLE_FILL_SCHEMA_REGEX,
         if(schema.isNullOrBlank()) "$1" else "$schema.$1"
     )
     return result

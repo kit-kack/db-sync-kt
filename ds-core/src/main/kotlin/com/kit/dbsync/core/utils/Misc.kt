@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.utils
 
+import com.kit.dbsync.core.gen.result.SqlOutputStyle
 import org.springframework.util.StringUtils
 import org.yaml.snakeyaml.Yaml
 
@@ -7,8 +8,13 @@ import org.yaml.snakeyaml.Yaml
  * 转换为布尔值
  */
 fun Any?.asTrue(): Boolean{
-    return when(this){
-        is Boolean -> this
+    if(this is Boolean){
+        return this
+    }
+    if(this == null){
+        return false
+    }
+    return when(this.toString()){
         "true","on","yes","1" -> true
         else -> false
     }
@@ -49,3 +55,23 @@ inline fun requireNotBlank(str: String?): String {
  * 解析YAML内容
  */
 fun parseSyncYml(configuration: String): Map<String, Any> = Yaml().load(configuration)
+
+
+
+private val HEX_CHARS_FOR_LOWER = "0123456789abcdef".toCharArray()
+private val HEX_CHARS_FOR_UPPER = "0123456789ABCDEF".toCharArray()
+
+/**
+ * 字节数组转16进制字符串
+ */
+fun ByteArray.toHexStringFast(sqlOutputStyle: SqlOutputStyle): String {
+    val chars = CharArray(size * 2)
+    val hexChars = if(sqlOutputStyle == SqlOutputStyle.UPPERCASE) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
+    var j = 0
+    for (byte in this) {
+        val v = byte.toInt() and 0xFF
+        chars[j++] = hexChars[v ushr 4]
+        chars[j++] = hexChars[v and 0x0F]
+    }
+    return String(chars)
+}

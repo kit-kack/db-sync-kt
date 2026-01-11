@@ -18,8 +18,8 @@ open class Lookup<BASE,N>(val key: String = UUID.randomUUID().toString())
 /**
  * 搭配[Lookup]使用的属性管理类
  */
-class AttrHolder<BASE>{
-    val attrs = mutableMapOf<String, Any?>()
+data class AttrHolder<BASE>(val attrs: MutableMap<String, Any?> = mutableMapOf<String, Any?>()){
+
 
     @Suppress("UNCHECKED_CAST")
     operator fun <N> get(key: Lookup<BASE,N>): N?{

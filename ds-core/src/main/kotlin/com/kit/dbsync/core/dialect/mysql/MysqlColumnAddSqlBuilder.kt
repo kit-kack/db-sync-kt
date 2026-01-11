@@ -1,0 +1,20 @@
+// Created by kitkack on 2026/1/10.
+package com.kit.dbsync.core.dialect.mysql
+
+import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.builder.SqlBuilder
+import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableColumnType
+
+/**
+ * mysql添加字段SQL
+ */
+class MysqlColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn): SqlBuilder(sqlGenerator)  {
+    override fun build(): String {
+        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
+        val commentBlock = column.remarks?.let {
+            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks,TableColumnType.TEXT_TYPE)
+        } ?: ""
+        return "$prefix ${style("add")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${style(column.columnType.getSafeHumanReadableType().lowercase())}${commentBlock};"
+    }
+}

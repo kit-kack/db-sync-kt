@@ -1,6 +1,7 @@
-package com.kit.dbsync.core.gen.result.builder
+package com.kit.dbsync.core.dialect._common
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 
 /**
  * truncate语句生成器

@@ -4,13 +4,19 @@ package com.kit.dbsync.core.dialect
 import cn.hutool.core.date.DateTime
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.dialect.mysql.*
+import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.SqlType
+import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.utils.Option
+import com.kit.dbsync.core.utils.Some
+import com.kit.dbsync.core.utils.toHexStringFast
 import org.springframework.util.ObjectUtils
 import java.util.*
 
@@ -30,14 +36,10 @@ class MySqlDialect : Dialect {
             return value.toString()
         }
         if(value is Boolean){
-            return if(value){
-                "1"
-            }else{
-                "0"
-            }
+            return if(value) "1" else "0"
         }
         if(value is ByteArray){
-            return  "0x" + value.joinToString("") { "%02X".format(it) }
+            return  "0x" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle)
         }
         if(value is Date && "year".equals(columnType.name,true)){
             return "'${DateTime.of(value).year()}'"
@@ -60,50 +62,23 @@ class MySqlDialect : Dialect {
     }
 
     /**
-     * 生成ddl语句
+     * 生成sql语句
      * @param sqlType sql类型
      * @param params 参数
      */
-    override fun genDdlSql(
+    override fun genSql(
         sqlType: SqlType<*>,
-        context: GenContext,
+        sqlGenerator: SqlGenerator,
         params: GenParams
-    ): String {
-
-       val style = context.style
-       val transformIfIsKeyword = context.transformIfIsKeyword
-        val prefix = "${style("alter table")} ${context.transformedTableName}"
+    ): Option<SqlBuilder> {
         return when(sqlType){
-            SqlType.DROP_COLUMN -> "$prefix ${style("drop column")} ${transformIfIsKeyword(params.getChangedItem(sqlType).columnName)};"
-            SqlType.MODIFY_TABLE_COMMENT -> {
-                val tableComment = this.translateEscapeCharsWhenStorage(params.getChangedItem(sqlType), TableColumnType.TEXT_TYPE,context)
-                "$prefix ${style("comment")} $tableComment;"
-            }
-            SqlType.MODIFY_COLUMN,SqlType.ADD_COLUMN -> {
-                val column = params.getChangedItem(sqlType)
-                val columnComment = this.translateEscapeCharsWhenStorage(column.remarks ?: "",TableColumnType.TEXT_TYPE,context)
-                "$prefix ${style(if(sqlType == SqlType.MODIFY_COLUMN) "modify" else "add")} ${transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()} comment $columnComment;"
-            }
-            SqlType.DROP_INDEX -> {
-                val index = params.getChangedItem(sqlType)
-                if(index.isType(IndexType.PRIMARY)){
-                    return "$prefix ${style("drop primary key")};"
-                }
-                "${style("drop index")} ${transformIfIsKeyword(index.indexName)} ${style("on")} ${context.transformedTableName};"
-            }
-            SqlType.ADD_INDEX -> {
-                val index = params.getChangedItem(sqlType)
-                index.checkSupport(listOf(TableIndex.TABLE_INDEX_HAS_EXPRESSION, TableIndex.TABLE_INDEX_MYSQL_IS_PREFIX),"mysql")
-                val bracketContent = index.columnOrElList.joinToString(", ")
-                if(index.isType(IndexType.PRIMARY)){
-                    return "$prefix ${style("add primary key")} ($bracketContent);"
-                }
-                val keyword = if(index.type.isKeyword) " "+style(index.type.keyword.lowercase()) else ""
-                val suffix =  if(index.isType(IndexType.HASH)) " "+style("using hash") else ""
-                "${style("create")}${keyword} ${style("index")} ${transformIfIsKeyword(index.indexName)} ${style("on")} ${context.transformedTableName} ($bracketContent)${suffix};"
-            }
-            else -> error("not support sqlType: $sqlType")
-        }
+            SqlType.ADD_COLUMN -> MysqlColumnAddSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            SqlType.MODIFY_COLUMN -> MysqlColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_INDEX -> MysqlIndexCreateSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            SqlType.DROP_INDEX -> MysqlIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_TABLE_COMMENT -> MysqlTableCommentModifySqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            else -> return super.genSql(sqlType, sqlGenerator, params)
+        }.let { Some(it) }
     }
 
     /**
@@ -157,14 +132,17 @@ class MySqlDialect : Dialect {
                     indexName = indexName,
                     type = indexType,
                     columnOrElList =  columnOrElList,
-                    remarks = sameIndexList.first()["index_comment"].toString(),
                 ).also {
                     if(hasExpression){
-                        it.attrs[TableIndex.TABLE_INDEX_HAS_EXPRESSION] = true
+                        it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
                     }
 
                     if(hasPrefixIndex){
-                        it.attrs[TableIndex.TABLE_INDEX_MYSQL_IS_PREFIX] = true
+                        it.attrs[TableIndex.MYSQL_IS_PREFIX] = true
+                    }
+                    val comment = sameIndexList.first()["index_comment"].toString()
+                    if(ObjectUtils.isEmpty(comment)){
+                        it.attrs[TableIndex.COMMON_REMARKS] = comment
                     }
                 }
             }
@@ -178,11 +156,10 @@ class MySqlDialect : Dialect {
         if("PRIMARY" == item["key_name"]){
             return IndexType.PRIMARY
         }
-        return when(item["index_type"]){
+        return when(val str = item["index_type"]){
             "HASH" -> IndexType.HASH
-            "FULLTEXT" -> IndexType.MYSQL_FULLTEXT
-            "RTREE" -> IndexType.MYSQL_SPATIAL
-            else -> if(item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
+            "BTREE" -> if(item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
+            else -> IndexType(str.toString(),isKeyword = true,supportDialect = listOf("mysql"))
         }
     }
 }

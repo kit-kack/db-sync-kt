@@ -19,7 +19,10 @@ class TableColumnType(
      * 小数位数，适用于 decimal以及timestamp
      */
     val scale: Int,
-
+    /**
+     *  字段真实长度
+     */
+    val charOctetLength: Int,
 
 ){
     /**
@@ -28,7 +31,7 @@ class TableColumnType(
     var humanReadableType: String? = NOT_SUPPORT
 
     companion object Constants {
-        val TEXT_TYPE = TableColumnType("text",false,0,0)
+        val TEXT_TYPE = TableColumnType("text",false,0,0,0)
 
         val NOT_SUPPORT: String? = null
     }
@@ -70,48 +73,75 @@ class TableIndex(
      * 列（可能是列名，也有可能是表达式）
      */
     val columnOrElList: List<String>,
-    /**
-     * 备注
-     */
-    val remarks: String?
 ){
     val attrs = AttrHolder<TableIndex>()
+
+    /**
+     * 主键索引名称不比较，统一为PRIMARY
+     */
+    internal val internalCompareIndexName: String  =
+        if(this.isType(IndexType.PRIMARY)){
+            IndexType.PRIMARY.keyword
+        }else{
+            this.indexName
+        }
 
     override fun equals(other: Any?): Boolean {
         return when (other) {
             is TableIndex -> {
-                this.indexName == other.indexName
+                this.internalCompareIndexName == other.internalCompareIndexName
                         && this.type.keyword == other.type.keyword
                         && this.columnOrElList == other.columnOrElList
-                        && this.remarks == other.remarks
-                        && this.attrs[TABLE_INDEX_FILTER_CONDITION] == other.attrs[TABLE_INDEX_FILTER_CONDITION]
-                        && this.attrs[TABLE_INDEX_PG_WITH_PARAMS] == other.attrs[TABLE_INDEX_PG_WITH_PARAMS]
+                        && this.attrs == other.attrs
             }
             else -> false
         }
+    }
+
+
+    override fun hashCode(): Int {
+        var result = this.internalCompareIndexName.hashCode()
+        result = 31 * result + type.keyword.hashCode()
+        result = 31 * result + columnOrElList.hashCode()
+        result = 31 * result + attrs.hashCode()
+        return result
     }
 
     companion object {
         /**
          * 过滤条件
          */
-        val TABLE_INDEX_FILTER_CONDITION = Lookup<TableIndex, String>("索引过滤条件")
+        val COMMON_FILTER_CONDITION = Lookup<TableIndex, String>("索引过滤条件")
 
         /**
-         * pg with(...)参数
+         * 索引备注
          */
-        val TABLE_INDEX_PG_WITH_PARAMS = Lookup<TableIndex, String>("WITH参数")
-
+        val COMMON_REMARKS = Lookup<TableIndex, String>("索引备注")
 
         /**
          * 是否包含表达式
          */
-        val TABLE_INDEX_HAS_EXPRESSION = Lookup<TableIndex, Boolean>("索引表达式")
+        val COMMON_HAS_EXPRESSION = Lookup<TableIndex, Boolean>("索引表达式")
 
         /**
-         * 是否为前缀索引
+         * mysql:是否为前缀索引
          */
-        val TABLE_INDEX_MYSQL_IS_PREFIX = Lookup<TableIndex, Boolean>("前缀索引")
+        val MYSQL_IS_PREFIX = Lookup<TableIndex, Boolean>("前缀索引")
+
+        /**
+         * pg with(...)参数
+         */
+        val PG_WITH_PARAMS = Lookup<TableIndex, String>("WITH参数")
+
+        /**
+         * pg 字段比较参数
+         */
+        val PG_HAS_OPS = Lookup<TableIndex, Boolean>("字段比较参数")
+
+        /**
+         * oracle尾部指定索引参数
+         */
+        val ORACLE_SUFFIX_PARAMS = Lookup<TableIndex, String>("索引参数")
     }
 
 

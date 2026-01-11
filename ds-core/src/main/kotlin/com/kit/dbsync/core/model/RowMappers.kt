@@ -17,6 +17,7 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
      */
     @Throws(SQLException::class)
     override fun mapRow(rs: ResultSet, rowNum: Int): TableColumn {
+        val allMap = LowercaseColumnMapRowMapper.INSTANCE.mapRow(rs, rowNum)
         val columnName = rs.getString("COLUMN_NAME")
         val remarks = rs.getString("REMARKS")
 
@@ -24,7 +25,8 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
             rs.getString("TYPE_NAME"),
             rs.getInt("NULLABLE") == DatabaseMetaData.typeNoNulls,
             rs.getInt("COLUMN_SIZE"),
-            rs.getInt("DECIMAL_DIGITS")
+            rs.getInt("DECIMAL_DIGITS"),
+            rs.getInt("CHAR_OCTET_LENGTH")
         )
         columnType.humanReadableType = configFlyweight.typeMappingHelper.convertType(columnType, sourceDialect)
 

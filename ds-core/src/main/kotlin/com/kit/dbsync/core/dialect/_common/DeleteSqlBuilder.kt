@@ -1,9 +1,10 @@
-package com.kit.dbsync.core.gen.result.builder
+package com.kit.dbsync.core.dialect._common
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.builder.DmlSqlBuilder
+import com.kit.dbsync.core.gen.result.builder.Position
 import com.kit.dbsync.core.gen.result.support.groupify
 import com.kit.dbsync.core.model.TableRow
-
 
 /**
  * delete数据sql构建器
@@ -11,7 +12,7 @@ import com.kit.dbsync.core.model.TableRow
  * @param deleteKeyList 初始传入的delete语句where列，一般情况下为相应表的主键列表
  * @param tableRowList 数据行列表
  */
-class DeleteSqlBuilder (sqlGenerator: SqlGenerator,deleteKeyList: Collection<String>,val tableRowList: Collection<TableRow>): SqlBuilder(sqlGenerator) {
+class DeleteSqlBuilder (sqlGenerator: SqlGenerator, deleteKeyList: Collection<String>, val tableRowList: Collection<TableRow>): DmlSqlBuilder(sqlGenerator) {
     /**
      * 内部delete语句where的列，小写存储
      */
@@ -61,4 +62,3 @@ class DeleteSqlBuilder (sqlGenerator: SqlGenerator,deleteKeyList: Collection<Str
 
     }
 }
-

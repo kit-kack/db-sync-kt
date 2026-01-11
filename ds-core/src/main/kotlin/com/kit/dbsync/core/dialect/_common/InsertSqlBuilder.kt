@@ -1,6 +1,8 @@
-package com.kit.dbsync.core.gen.result.builder
+package com.kit.dbsync.core.dialect._common
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.builder.DmlSqlBuilder
+import com.kit.dbsync.core.gen.result.builder.Position
 import com.kit.dbsync.core.model.TableRow
 
 /**
@@ -8,7 +10,7 @@ import com.kit.dbsync.core.model.TableRow
  * @param sqlGenerator 内部工具类
  * @param tableRowList 数据行列表
  */
-class InsertSqlBuilder (sqlGenerator: SqlGenerator,val tableRowList: Collection<TableRow>): SqlBuilder(sqlGenerator) {
+class InsertSqlBuilder (sqlGenerator: SqlGenerator, val tableRowList: Collection<TableRow>): DmlSqlBuilder(sqlGenerator) {
     /**
      * 内部insert语句的列，小写存储
      */

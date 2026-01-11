@@ -1,6 +1,8 @@
-package com.kit.dbsync.core.gen.result.builder
+package com.kit.dbsync.core.dialect._common
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.gen.result.builder.DmlSqlBuilder
+import com.kit.dbsync.core.gen.result.builder.Position
 import com.kit.dbsync.core.gen.result.support.GroupifyItem
 import com.kit.dbsync.core.gen.result.support.groupify
 import com.kit.dbsync.core.model.LiteRow
@@ -13,7 +15,10 @@ private val ROW_UPDATE_WHERE_ROW = Lookup<Row, Row>()
 private val ROW_UPDATE_SET_ROW = Lookup<Row, Row>()
 private val ROW_UPDATE_OUTER_ROW = Lookup<Row, Row>()
 
-class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffColumn: Boolean = false,val tableRowList: Collection<TableRow>): SqlBuilder(sqlGenerator) {
+/**
+ * update数据sql构建器
+ */
+class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffColumn: Boolean = false,val tableRowList: Collection<TableRow>): DmlSqlBuilder(sqlGenerator) {
     /**
      * 内部update语句set的列，小写存储
      */
@@ -113,8 +118,10 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
                 groupifyItem.tableRowList.joinToString("\n") {
                     val outerRow = it.attrs[ROW_UPDATE_OUTER_ROW]!!
                     prefix +
-                            this.computeColumnJoin(outerRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",Position.SET_ASSIGN,isOnlyUpdateDiffColumn) +
-                            " ${style("where")} ${computeColumnJoin(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!,lowerFinalUpdateWhereColumnSet,andLinkStr,Position.WHERE_CONDITION)};"
+                            this.computeColumnJoin(outerRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",
+                                Position.SET_ASSIGN,isOnlyUpdateDiffColumn) +
+                            " ${style("where")} ${computeColumnJoin(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!,lowerFinalUpdateWhereColumnSet,andLinkStr,
+                                Position.WHERE_CONDITION)};"
                 }
             }else{
                 val firstOuterRow = groupifyItem.tableRowList.first().attrs[ROW_UPDATE_OUTER_ROW]!!
@@ -124,7 +131,8 @@ class UpdateSqlBuilder (sqlGenerator: SqlGenerator,private val isOnlyUpdateDiffC
                     this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_WHERE_ROW]!!, groupifyItem.commonKeys, andLinkStr, Position.WHERE_CONDITION) + andLinkStr
                 }
                 val baseSetMiddle =
-                    this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",Position.SET_ASSIGN,isOnlyUpdateDiffColumn)
+                    this.computeColumnJoin(firstOuterRow.attrs[ROW_UPDATE_SET_ROW]!!,lowerFinalUpdateSetColumnSet,", ",
+                        Position.SET_ASSIGN,isOnlyUpdateDiffColumn)
                 // 最后一个不同字段值使用in (...)方法
                 val lastDifferentValueInSql = groupifyItem.tableRowList.joinToString(", ") {
                     val outerRow = it.attrs[ROW_UPDATE_OUTER_ROW]!!
