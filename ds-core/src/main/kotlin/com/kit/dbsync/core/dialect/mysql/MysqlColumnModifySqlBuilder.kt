@@ -5,16 +5,34 @@ import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
+import org.springframework.util.StringUtils
 
 /**
  * mysql修改字段SQL
  */
 class MysqlColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn): SqlBuilder(sqlGenerator){
     override fun build(): String {
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val commentBlock = column.remarks?.let {
-            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks,TableColumnType.TEXT_TYPE)
+        // mysql comment默认为空（不为null）
+        val commentBlock = if(StringUtils.hasLength(column.remarks)) {
+            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!,TableColumnType.TEXT_TYPE)
+        } else  ""
+        val nonNullBlock = if(column.nonNull) {
+            " " + style("not null")
+        } else {
+            ""
+        }
+        val defaultBlock = column.defaultEl?.let {
+            " " + style("default") + " " + column.defaultEl
         } ?: ""
-        return "$prefix ${style("modify")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()}${commentBlock};"
+
+        return style("alter table") +
+                " " + sqlGenerator.transformedTableName +
+                " " + style("modify") +
+                " " + sqlGenerator.transformIfIsKeyword(column.columnName) +
+                " " + column.columnType.getSafeHumanReadableType().lowercase() +
+                nonNullBlock +
+                defaultBlock +
+                commentBlock +
+                ";"
     }
 }

@@ -12,7 +12,15 @@ import com.kit.dbsync.core.model.TableColumnType
 class PgColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn): SqlBuilder(sqlGenerator) {
     override fun build(): String {
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val alterSql = "$prefix ${style("add column")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${style(column.columnType.getSafeHumanReadableType().lowercase())};"
+        val nonNullBlock = if(column.nonNull) {
+            " " + style("not null")
+        } else {
+            ""
+        }
+        val defaultBlock = column.defaultEl?.let {
+            " " + style("default") + " " + column.defaultEl
+        } ?: ""
+        val alterSql = "$prefix ${style("add column")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${style(column.columnType.getSafeHumanReadableType().lowercase())}$nonNullBlock$defaultBlock;"
         val commentBlock = column.remarks?.let {
             val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks,TableColumnType.TEXT_TYPE)
             "\n${style("comment on column")} ${sqlGenerator.transformedTableName}.${sqlGenerator.transformIfIsKeyword(column.columnName)} ${style("is")} $comment;"

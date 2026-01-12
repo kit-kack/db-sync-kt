@@ -10,7 +10,6 @@ import com.kit.dbsync.core.utils.Lookup
  */
 class TableColumnType(
     val name: String,
-    val nonNull: Boolean,
     /**
      * 字段长度，适用于 char decimal
      */
@@ -22,11 +21,7 @@ class TableColumnType(
     /**
      *  字段真实长度
      */
-    val charOctetLength: Int,
-    /**
-     * 默认值
-     */
-    val defaultEl: String?,
+    val charOctetLength: Int
 
 ){
     /**
@@ -35,7 +30,7 @@ class TableColumnType(
     var humanReadableType: String? = NOT_SUPPORT
 
     companion object Constants {
-        val TEXT_TYPE = TableColumnType("text",false,0,0,0,null)
+        val TEXT_TYPE = TableColumnType("text",0,0,0,)
 
         val NOT_SUPPORT: String? = null
     }
@@ -56,8 +51,10 @@ class TableColumnType(
  * @param columnName 字段名
  * @param columnType 字段类型
  * @param remarks 备注
+ * @param defaultEl 默认值
+ * @param nonNull 是否非空
  */
-class TableColumn(val columnName: String, val columnType: TableColumnType, val remarks: String?){
+class TableColumn(val columnName: String, val columnType: TableColumnType,val nonNull: Boolean, val defaultEl: String?, val remarks: String?){
 
     override fun toString(): String {
         return "TableColumn($columnName,${columnType.humanReadableType ?: columnType.name}, $remarks)"

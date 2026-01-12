@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.RowMapper
 import java.sql.DatabaseMetaData
 import java.sql.ResultSet
 import java.sql.SQLException
+import java.sql.Types
 
 /**
  * 行数据解析
@@ -24,17 +25,35 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
 
         val columnType = TableColumnType(
             MapUtil.getStr(allMap,"type_name"),
-            MapUtil.getInt(allMap,"nullable",-1) == DatabaseMetaData.typeNoNulls,
             MapUtil.getInt(allMap,"column_size",-1),
             MapUtil.getInt(allMap,"decimal_digits",-1),
             MapUtil.getInt(allMap,"char_octet_length",-1),
-            MapUtil.getStr(allMap,"column_def"),
         )
         columnType.humanReadableType = configFlyweight.typeMappingHelper.convertType(columnType, sourceDialect)
+
+
+
+        val defaultEl = MapUtil.getStr(allMap,"column_def")?.let {
+            if(it.startsWith("'") && it.endsWith("'")){
+                it
+            }else{
+                // 判断数据类型是否为数字
+                val sqlType = MapUtil.getInt(allMap,"data_type",-999999)
+                when(sqlType){
+                    Types.BIT, Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT, Types.FLOAT, Types.REAL, Types.DOUBLE, Types.NUMERIC, Types.DECIMAL -> {
+                        it
+                    }
+                    else -> "'$it'"
+                }
+
+            }
+        }
 
         return TableColumn(
             columnName,
             columnType,
+            MapUtil.getInt(allMap,"nullable",-1) == DatabaseMetaData.typeNoNulls,
+            defaultEl,
             remarks
         )
     }

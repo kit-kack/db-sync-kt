@@ -18,6 +18,7 @@ import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
 import org.springframework.util.ObjectUtils
+import org.springframework.util.StringUtils
 import java.util.*
 
 
@@ -117,6 +118,7 @@ class MySqlDialect : Dialect {
                     .map {
                         val prefix = if(!ObjectUtils.isEmpty(it["expression"])){
                             hasExpression = true
+                            // TODO: 如何处理表达式中的`...`符号，后续能转为其他数据库的转义符号
                             it["expression"]
                         }else{
                             it["column_name"]
@@ -140,9 +142,9 @@ class MySqlDialect : Dialect {
                     if(hasPrefixIndex){
                         it.attrs[TableIndex.MYSQL_IS_PREFIX] = true
                     }
-                    val comment = sameIndexList.first()["index_comment"].toString()
-                    if(ObjectUtils.isEmpty(comment)){
-                        it.attrs[TableIndex.COMMON_REMARKS] = comment
+                    val comment = sameIndexList.first()["index_comment"]?.toString()
+                    if(StringUtils.hasLength(comment)){
+                        it.attrs[TableIndex.COMMON_REMARKS] = comment!!
                     }
                 }
             }

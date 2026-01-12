@@ -12,7 +12,15 @@ import com.kit.dbsync.core.model.TableColumnType
 class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn): SqlBuilder(sqlGenerator)  {
     override fun build(): String {
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val alterSql = "$prefix ${style("add")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()};"
+        val nonNullBlock = if(column.nonNull) {
+            " " + style("not null")
+        } else {
+            ""
+        }
+        val defaultBlock = column.defaultEl?.let {
+            " " + style("default") + " " + column.defaultEl
+        } ?: ""
+        val alterSql = "$prefix ${style("add")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()}$defaultBlock$nonNullBlock;"
         val commentBlock = column.remarks?.let {
             val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks,TableColumnType.TEXT_TYPE)
             "\n${style("comment on column")} ${sqlGenerator.transformedTableName}.${sqlGenerator.transformIfIsKeyword(column.columnName)} ${style("is")} $comment;"
