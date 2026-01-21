@@ -21,9 +21,9 @@ import com.kit.dbsync.core.utils.Some
 
 interface Dialect {
     /**
-     * 处理SQL关键字
+     * SQL关键字转义符号
      */
-    fun translateIfIsKeyword(mayBeKeywordWord: String): String
+    val keywordQuote: Pair<Char, Char>
     /**
      * 保存到本地文件内容时处理转义字符
      */

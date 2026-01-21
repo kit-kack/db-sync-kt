@@ -13,6 +13,7 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.asTrue
@@ -22,9 +23,9 @@ import org.springframework.util.ObjectUtils
 @Suppress("unused")
 open class PostgreSqlDialect : Dialect{
     /**
-     * 处理SQL关键字
+     * SQL关键字转义符号
      */
-    override fun translateIfIsKeyword(mayBeKeywordWord: String) = "\"${mayBeKeywordWord}\""
+    override val keywordQuote = '"' to '"'
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -146,7 +147,8 @@ open class PostgreSqlDialect : Dialect{
                     }else{
                          ""
                     }
-                    "${prefix}${opsclass}${order}"
+                    QuoteStr.newQuoteStr("${prefix}${opsclass}${order}",this)
+
                 }
                 TableIndex(
                     indexName = indexName,
@@ -160,10 +162,10 @@ open class PostgreSqlDialect : Dialect{
                         it.attrs[TableIndex.PG_HAS_OPS] = true
                     }
                     if(!ObjectUtils.isEmpty(first["index_options"])){
-                        it.attrs[TableIndex.PG_WITH_PARAMS] = PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString())
+                        it.attrs[TableIndex.PG_WITH_PARAMS] = QuoteStr.newQuoteStr(PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString()),this)
                     }
                     if(!ObjectUtils.isEmpty(first["index_predicate"])){
-                        it.attrs[TableIndex.COMMON_FILTER_CONDITION] = PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString())
+                        it.attrs[TableIndex.COMMON_FILTER_CONDITION] = QuoteStr.newQuoteStr(PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString()),this)
                     }
                 }
             }

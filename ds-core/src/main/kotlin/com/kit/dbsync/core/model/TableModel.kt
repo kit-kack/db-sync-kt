@@ -1,6 +1,8 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import com.kit.dbsync.core.gen.result.SqlGenerator
+import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.AttrHolder
 import com.kit.dbsync.core.utils.Lookup
 
@@ -73,7 +75,7 @@ class TableIndex(
     /**
      * 列（可能是列名，也有可能是表达式）
      */
-    val columnOrElList: List<String>,
+    val columnOrElList: List<QuoteStr>,
 ){
     val attrs = AttrHolder<TableIndex>()
 
@@ -112,7 +114,7 @@ class TableIndex(
         /**
          * 过滤条件
          */
-        val COMMON_FILTER_CONDITION = Lookup<TableIndex, String>("索引过滤条件")
+        val COMMON_FILTER_CONDITION = Lookup<TableIndex, QuoteStr>("索引过滤条件")
 
         /**
          * 索引备注
@@ -132,7 +134,7 @@ class TableIndex(
         /**
          * pg with(...)参数
          */
-        val PG_WITH_PARAMS = Lookup<TableIndex, String>("WITH参数")
+        val PG_WITH_PARAMS = Lookup<TableIndex, QuoteStr>("WITH参数")
 
         /**
          * pg 字段比较参数
@@ -142,7 +144,7 @@ class TableIndex(
         /**
          * oracle尾部指定索引参数
          */
-        val ORACLE_SUFFIX_PARAMS = Lookup<TableIndex, String>("索引参数")
+        val ORACLE_SUFFIX_PARAMS = Lookup<TableIndex, QuoteStr>("索引参数")
     }
 
 
@@ -159,6 +161,12 @@ class TableIndex(
 
     fun isType(indexType: IndexType): Boolean {
         return this.type.keyword == indexType.keyword
+    }
+
+    fun joinColumnOrElList(sqlGenerator: SqlGenerator,separator: String = ", "): String{
+        return this.columnOrElList.joinToString(separator) {
+            it.buildStr(sqlGenerator)
+        }
     }
 }
 

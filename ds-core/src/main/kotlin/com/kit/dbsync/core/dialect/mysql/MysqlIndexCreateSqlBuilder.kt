@@ -19,7 +19,7 @@ class MysqlIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableInd
         val indexComment = index.attrs[TableIndex.COMMON_REMARKS]?.let{
             style(" comment ")+sqlGenerator.translateEscapeCharsWhenStorage(it,TableColumnType.TEXT_TYPE)
         } ?: ""
-        val bracketContent = index.columnOrElList.joinToString(", ")
+        val bracketContent = index.joinColumnOrElList(sqlGenerator)
         if(index.isType(IndexType.PRIMARY)){
             return "$prefix ${style("add primary key")} ($bracketContent)$indexComment;"
         }

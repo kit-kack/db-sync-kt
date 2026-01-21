@@ -15,13 +15,13 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
         index.checkSupport(listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),"oracle")
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
-        val bracketContent = index.columnOrElList.joinToString(", ")
+        val bracketContent = index.joinColumnOrElList(sqlGenerator)
         if(index.isType(IndexType.PRIMARY)){
             return "$prefix ${style("add constraint")} $indexName ${style("primary key")}($bracketContent);"
         }
         val keyword = if(index.type.isKeyword) " "+style(index.type.keyword.lowercase()) else ""
         val suffix =  index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] ?.let {
-            " ${style(it.lowercase())}"
+            " ${style(it.buildStr(sqlGenerator).lowercase())}"
         } ?: ""
         return "${style("create")}${keyword} ${style("index")} $indexName ${style("on")} ${sqlGenerator.transformedTableName} ($bracketContent)${suffix};"
     }

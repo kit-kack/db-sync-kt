@@ -14,6 +14,7 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
@@ -25,9 +26,9 @@ import java.util.*
 @Suppress("unused")
 class MySqlDialect : Dialect {
     /**
-     * 处理SQL关键字
+     * SQL关键字转义符号
      */
-    override fun translateIfIsKeyword(mayBeKeywordWord: String) = "`${mayBeKeywordWord}`"
+    override val keywordQuote = '`' to '`'
 
     /**
      * 处理转义字符
@@ -118,7 +119,6 @@ class MySqlDialect : Dialect {
                     .map {
                         val prefix = if(!ObjectUtils.isEmpty(it["expression"])){
                             hasExpression = true
-                            // TODO: 如何处理表达式中的`...`符号，后续能转为其他数据库的转义符号
                             it["expression"]
                         }else{
                             it["column_name"]
@@ -127,7 +127,7 @@ class MySqlDialect : Dialect {
                             hasPrefixIndex = true
                             "(${it["sub_part"]})"
                         } else ""
-                        "${prefix}${subpart}${if(it["collation"] == "D" ) " DESC" else ""}"
+                        QuoteStr.newQuoteStr("${prefix}${subpart}${if(it["collation"] == "D" ) " DESC" else ""}",this)
                     }
 
                 TableIndex(

@@ -13,6 +13,7 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.asTrue
@@ -30,9 +31,9 @@ private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
 class OracleDialect : Dialect {
     /**
-     * 处理SQL关键字
+     * SQL关键字转义符号
      */
-    override fun translateIfIsKeyword(mayBeKeywordWord: String) = "\"${mayBeKeywordWord}\""
+    override val keywordQuote = '"' to '"'
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -175,7 +176,7 @@ class OracleDialect : Dialect {
                 }else{
                     ""
                 }
-                "${columnNameOrEl}${order}"
+                QuoteStr.newQuoteStr("${columnNameOrEl}${order}",this)
             }
             TableIndex(
                 indexName = indexName,
@@ -186,7 +187,7 @@ class OracleDialect : Dialect {
                     it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
                 }
                 if(!ObjectUtils.isEmpty(first["suffix"])){
-                    it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] = first["suffix"].toString()
+                    it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] = QuoteStr.newQuoteStr(first["suffix"].toString(),this)
                 }
             }
         }

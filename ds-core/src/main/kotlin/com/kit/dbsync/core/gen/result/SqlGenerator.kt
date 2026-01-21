@@ -34,7 +34,8 @@ class SqlGenerator(
      */
     val transformIfIsKeyword : KeywordHandleFunc = { keyword ->
         if(this.datasourceHolder.sqlKeywordSet.contains(keyword.lowercase())){
-            this.datasourceHolder.dialectInstance.translateIfIsKeyword(keyword)
+            val quote = datasourceHolder.dialectInstance.keywordQuote
+            quote.first + keyword + quote.second
         } else {
             keyword
         }
@@ -96,4 +97,3 @@ internal fun ConfigFlyweight.getSqlGenerator(tableName: String): SqlGenerator{
     // 这里使用TEST环境的SQL语法生成
     return SqlGenerator(this.sqlTemplate.viewDevTable(tableName),this.testDatasourceHolder)
 }
-

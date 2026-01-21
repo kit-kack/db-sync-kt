@@ -15,7 +15,7 @@ class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex)
         index.checkSupport(listOf(
             TableIndex.COMMON_HAS_EXPRESSION, TableIndex.COMMON_FILTER_CONDITION,
             TableIndex.PG_WITH_PARAMS, TableIndex.PG_HAS_OPS),"postgresql")
-        val bracketContent = index.columnOrElList.joinToString(", ")
+        val bracketContent = index.joinColumnOrElList(sqlGenerator)
         if(index.isType(IndexType.PRIMARY)){
             val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
             return "$prefix ${style("add primary key")} ($bracketContent);"
