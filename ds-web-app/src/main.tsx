@@ -11,13 +11,17 @@ import { shadcnTheme } from '@assets/shadcn-theme/theme.ts'
 import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { ModalsProvider } from '@mantine/modals'
+import { Provider } from 'jotai'
+import { store } from './store/index.ts'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <MantineProvider theme={shadcnTheme} cssVariablesResolver={shadcnCssVariableResolver}>
             <Notifications />
             <ModalsProvider>
-                <App />
+                <Provider store={store}>
+                    <App />
+                </Provider>
             </ModalsProvider>
         </MantineProvider>
     </StrictMode>,
