@@ -42,11 +42,7 @@ export function useEventLogOperation({ logContainerRef }: UseEventLogOperationOp
             case 'running':
                 return '正在运行...'
             case 'sql-gen':
-                let message = ''
-                for (const item of event.result) {
-                    message += `-- ${event.tableName} : ${item.sqlType.remark}\n${item.sql}`
-                }
-                return message
+                return `-- ${event.tableName} : ${event.result.sqlType.remark}\n${event.result.sql}`
             case 'file':
                 switch (event.type) {
                     case 'REFRESH':

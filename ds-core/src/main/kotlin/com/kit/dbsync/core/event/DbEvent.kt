@@ -13,6 +13,9 @@ abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"
     var configFlyweightId: String = ""
     @JvmField
     var profile: String = ""
+
+
+    abstract fun log(): String
 }
 
 /**
@@ -20,24 +23,36 @@ abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"
  * @param content 日志内容
  * @param env 环境
  */
-class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log")
+class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log"){
+    override fun log() = content
+}
 
 /**
  * 错误事件
  * @param content 错误内容
  * @param env 环境
  */
-class ErrorEvent(val content: String, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error")
+class ErrorEvent(val content: String, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error"){
+    override fun log() = content
+}
 
 /**
  * SQL生成事件
  * @param tableName 表名
  * @param result 多条SQL语句
  */
-class SqlGenEvent(val tableName: String, val result: List<SqlResult>) : DbEvent("sql-gen")
+class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-gen"){
+    override fun log(): String {
+        return "-- $tableName : ${result.sqlType.remark}\n${result.sql}"
+    }
+}
 
 
 /**
  * 完成事件
  */
-class FinishEvent: DbEvent("finish")
+class FinishEvent: DbEvent("finish"){
+    override fun log(): String {
+        return "完成"
+    }
+}

@@ -46,4 +46,9 @@ class SyncEvent(val tableName: String,val isDataOrElseStructure: Boolean, val is
         )
     }
 
+    override fun log(): String {
+        val prefix = if(isDataOrElseStructure) "比较表数据" else "比较表结构"
+        val suffix = if(isStartOrElseEnd) "开始" else "结束"
+        return "$prefix[${residueCount}/${totalCount}]$suffix: $tableName"
+    }
 }

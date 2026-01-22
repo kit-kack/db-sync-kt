@@ -70,7 +70,10 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             val toDeal = sqlType.statementType == StatementType.DML && data is Collection<*>
             if(!toDeal){
                 sqlGenerator.unsafeGenSql(sqlType, data, callback)
-                    .ifValid(sqlResultList::add)
+                    .ifValid{
+                        sqlResultList.add(it)
+                        configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+                    }
             }
             toDeal
         } as TableRowSqlGenList
@@ -101,11 +104,11 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             // 直接处理
             toDealDataList.forEach { (sqlType, data) ->
                 sqlGenerator.unsafeGenSql(sqlType, data,callback)
-                    .ifValid(sqlResultList::add)
+                    .ifValid{
+                        sqlResultList.add(it)
+                        configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+                    }
             }
-        }
-        if(sqlResultList.isNotEmpty()){
-            configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, sqlResultList))
         }
         this.writeSqlResult(lowercaseTableName, sqlResultList)
     }
@@ -145,7 +148,11 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
                     if(sqlType.statementType == StatementType.DML){
                         hasDml = true
                     }
-                    sqlGenerator.unsafeGenSql(sqlType, data, callbackMap[lowercaseTableName]).orElse(null)
+                    sqlGenerator.unsafeGenSql(sqlType, data, callbackMap[lowercaseTableName]).orElse(null).also {
+                        if(it != null){
+                            configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+                        }
+                    }
                 }
                 if(hasDml && !alreadyOutputFirstRemark){
                     alreadyOutputFirstRemark = true
@@ -269,7 +276,11 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         if(toFilterDataList.isNotEmpty()){
             val sqlGenerator = this.configFlyweight.getSqlGenerator(lowercaseTableName)
             this.writeSqlResult(lowercaseTableName,toDirectDealList.mapNotNull { (sqlType, data) ->
-                sqlGenerator.unsafeGenSql(sqlType,data,callbackMap[lowercaseTableName]).orElse(null)
+                sqlGenerator.unsafeGenSql(sqlType,data,callbackMap[lowercaseTableName]).orElse(null).also {
+                    if(it != null){
+                        configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+                    }
+                }
             })
         }
     }
@@ -336,5 +347,3 @@ private fun isRowMatchChange(tableRow: TableRow, tableLink: TableLink, targetTab
     }
     return false
 }
-
-
