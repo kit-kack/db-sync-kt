@@ -46,7 +46,6 @@ insert ignore into `db_sync_module_template` values ('GENERAL_SYNC','SYNC-YML','
     # ...
 
 generate: # 生成配置
-  console-theme: dark # 控制台输出主题 dark: 深色 light: 浅色
   include-schema: false # 生成的sql是否包含schema
   sql-output-style: lowercase # sql关键字输出样式： lowercase:小写  uppercase: 大写
   update-statement: update # 对于更新语句如何处理： update: update语句  insert: 转换为delete+insert语句

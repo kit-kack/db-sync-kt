@@ -17,6 +17,7 @@ import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.asTrue
+import com.kit.dbsync.core.utils.toHexStringFast
 import org.springframework.util.ObjectUtils
 
 
@@ -38,7 +39,7 @@ open class PostgreSqlDialect : Dialect{
             return context.style(if(value) "true" else "false")
         }
         if(value is ByteArray){
-            return "'\\x${value.joinToString("") { "%02X".format(it) }}'"
+            return "'\\x${value.toHexStringFast(context.configFlyweight.sqlOutputStyle)}'"
         }
 
         val valueStr = value.toString()
@@ -187,5 +188,3 @@ open class PostgreSqlDialect : Dialect{
         }
     }
 }
-
-
