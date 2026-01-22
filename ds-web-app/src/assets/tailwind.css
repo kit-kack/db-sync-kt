@@ -1,0 +1,6 @@
+@import 'tailwind-preset-mantine';
+
+body {
+    background-size: cover;
+    background: url('./background.png') repeat 0 0;
+}
