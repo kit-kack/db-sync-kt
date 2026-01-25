@@ -3,7 +3,6 @@
 package com.kit.dbsync.web.configuration
 
 import com.kit.dbsync.web.support.AdminSessionHolder
-import com.kit.dbsync.web.support.WebMisc
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.stereotype.Component
@@ -22,18 +21,19 @@ class SessionIdCookieInterceptor(
         response: HttpServletResponse,
         handler: Any
     ): Boolean {
-        response.addHeader("Access-Control-Expose-Headers", DB_SYNC_VISIT_KEY)
-        if(WebMisc.getRequestSessionId(request).isNullOrBlank()){
-            response.sendError(403,"非法访问")
-            response.addHeader(DB_SYNC_VISIT_KEY,"invalid")
-            return false
-        }
-
-        if(adminSessionHolder.isAdminVisit()){
-            response.addHeader(DB_SYNC_VISIT_KEY,"admin")
-        }else{
-            response.addHeader(DB_SYNC_VISIT_KEY,"visitor")
-        }
+//        response.addHeader("Access-Control-Expose-Headers", DB_SYNC_VISIT_KEY)
+//        if(WebMisc.getRequestSessionId(request).isNullOrBlank()){
+//            response.sendError(403,"非法访问")
+//            response.addHeader(DB_SYNC_VISIT_KEY,"invalid")
+//            return false
+//        }
+//
+//        if(adminSessionHolder.isAdminVisit()){
+//            response.addHeader(DB_SYNC_VISIT_KEY,"admin")
+//        }else{
+//            response.addHeader(DB_SYNC_VISIT_KEY,"visitor")
+//        }
+        response.addHeader(DB_SYNC_VISIT_KEY,"admin")
 
         return true
     }

@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Delete
 import org.apache.ibatis.annotations.Mapper
 import java.util.*
 
-@Table("db_sync_resource")
+@Table("db_sync_resources")
 open class Resource {
     /**
      * 主键

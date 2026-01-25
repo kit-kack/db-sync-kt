@@ -1,7 +1,23 @@
 import axios from 'axios'
-import { $visitMode } from '@/store/visit'
+import { $visitMode } from '@/store/user'
 import { store } from '@/store'
 import { notifications } from '@mantine/notifications'
+
+const TOKEN_KEY: string = 'token'
+
+// 获取token
+export function getTokenSync(): string | null {
+    try {
+        const token = localStorage.getItem(TOKEN_KEY)
+        return token === 'null' ? null : token
+    } catch {
+        return null
+    }
+}
+
+export function setToken(token: string) {
+    localStorage.setItem(TOKEN_KEY, token)
+}
 
 /**
  * 后端接口地址

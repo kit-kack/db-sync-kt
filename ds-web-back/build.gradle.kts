@@ -38,6 +38,7 @@ dependencies {
     implementation("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
@@ -49,6 +50,9 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:2.1.20")
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:2.1.20")
+
+
+    implementation("cn.dev33:sa-token-spring-boot3-starter:1.44.0")
 }
 
 kotlin {

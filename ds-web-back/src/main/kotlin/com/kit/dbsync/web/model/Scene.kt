@@ -207,15 +207,15 @@ class SceneService(
      * 校验是否能操作场景
      */
     private fun checkSceneOperate(sceneId: String){
-        if(adminSessionHolder.isAdminVisit()){
-            return
-        }
-        // 查询是否有权限操作
-        val sessionId = WebMisc.getCurrentSessionId()
-
-        check(sceneMapper.countCurrentScene(sessionId, sceneId) > 0){
-            "无权限操作场景"
-        }
+//        if(adminSessionHolder.isAdminVisit()){
+//            return
+//        }
+//        // 查询是否有权限操作
+//        val sessionId = WebMisc.getCurrentSessionId()
+//
+//        check(sceneMapper.countCurrentScene(sessionId, sceneId) > 0){
+//            "无权限操作场景"
+//        }
     }
 
     /**

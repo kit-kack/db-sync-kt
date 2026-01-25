@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>OAuth登录</title>
+</head>
+<body style="display: flex;justify-content: center;align-items: center;height: 100vh">
+  <div>
+      <h1>登录成功</h1>
+      <p>[(${token})]</p>
+  </div>
+  <script>
+      window.onload = function(){
+          setTimeout(()=>{
+              const message = {
+                  type: 'dbsync-oauth-success',
+                  token: '[(${token})]',
+                  user: [(${user})]
+              }
+              window.opener.postMessage(message,'*')
+              window.close()
+          },1000)
+      }
+  </script>
+</body>
+</html>

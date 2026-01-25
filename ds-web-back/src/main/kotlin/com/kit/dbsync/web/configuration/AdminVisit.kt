@@ -2,8 +2,6 @@
 package com.kit.dbsync.web.configuration
 
 import com.kit.dbsync.web.support.AdminSessionHolder
-import org.aspectj.lang.ProceedingJoinPoint
-import org.aspectj.lang.annotation.Around
 import org.aspectj.lang.annotation.Aspect
 
 @Target(AnnotationTarget.FUNCTION)
@@ -14,13 +12,13 @@ annotation class AdminVisit
 class AdminVisitAspect(
     private val adminSessionHolder: AdminSessionHolder
 ) {
-    @Around("@annotation(com.kit.dbsync.web.configuration.AdminVisit)")
-    fun adminVisit(point: ProceedingJoinPoint){
-        check(adminSessionHolder.isAdminVisit()){
-            "无权限访问"
-        }
-        point.proceed()
-    }
+//    @Around("@annotation(com.kit.dbsync.web.configuration.AdminVisit)")
+//    fun adminVisit(point: ProceedingJoinPoint){
+//        check(adminSessionHolder.isAdminVisit()){
+//            "无权限访问"
+//        }
+//        point.proceed()
+//    }
 }
 
 
