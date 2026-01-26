@@ -14,6 +14,7 @@ import { Provider } from 'jotai'
 import { store } from './store/index'
 import { RouterProvider } from 'react-router'
 import { router } from './routes'
+import '@utils/initMonacoEditor'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

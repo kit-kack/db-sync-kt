@@ -1,13 +1,15 @@
 import { sceneApis } from '@/api/scene'
 import { $bannerUi } from '@/store/ui'
-import { AppShell, Center, Group } from '@mantine/core'
-import { RiArrowRightDoubleLine } from '@remixicon/react'
+import { AppShell, Center, Group, SegmentedControl, Text } from '@mantine/core'
+import { RiArrowRightDoubleLine, RiCodeAiLine, RiEye2Line } from '@remixicon/react'
 import { useMount } from 'ahooks'
 import { useSetAtom } from 'jotai'
-import { type ClientLoaderFunctionArgs, useLoaderData } from 'react-router'
+import { type LoaderFunctionArgs, useLoaderData } from 'react-router'
 import { DatabaseCard } from './database'
+import { Editor } from '@monaco-editor/react'
+import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
 
-export async function sceneClientLoader(loader: ClientLoaderFunctionArgs) {
+export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
     if (!sceneId) {
         throw new Error('Scene ID is required')
@@ -18,6 +20,7 @@ export async function sceneClientLoader(loader: ClientLoaderFunctionArgs) {
 
 export function ScenePage() {
     const { scene } = useLoaderData<GetLoaderData<typeof sceneClientLoader>>()
+    const { test, dev } = scene.conf
     const setBannerUi = useSetAtom($bannerUi)
 
     useMount(() => {
@@ -28,22 +31,54 @@ export function ScenePage() {
 
     return (
         <AppShell
-            layout="alt"
             header={{ height: 60 }}
             aside={{ width: 300, breakpoint: 'md', collapsed: { desktop: false, mobile: true } }}
-            padding="md"
         >
             <AppShell.Header>
-                <Center className="h-full">
+                <Center className="h-full w-full! relative">
                     <Group>
-                        <DatabaseCard host="localhost" type="mysql" schema="test" />
-                        <RiArrowRightDoubleLine />
-                        <DatabaseCard host="localhost" type="mysql" schema="test" />
+                        <DatabaseCard {...dev} />
+                        <Text c="dimmed" size="xs">
+                            <RiArrowRightDoubleLine />
+                        </Text>
+
+                        <DatabaseCard {...test} />
                     </Group>
+
+                    <SegmentedControl
+                        size="xs"
+                        className="absolute! right-4"
+                        data={[
+                            {
+                                value: 'preview',
+                                label: <RiEye2Line size={16} />,
+                            },
+                            {
+                                value: 'code',
+                                label: <RiCodeAiLine size={16} />,
+                            },
+                        ]}
+                    />
                 </Center>
             </AppShell.Header>
-            <AppShell.Main>
-                <DatabaseCard host="localhost" type="mysql" schema="test" />
+            <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! ">
+                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  rounded-lg">
+                    <div className="size-full rounded-lg  overflow-hidden">
+                        <Editor
+                            height="100%"
+                            width="100%"
+                            className="rounded-lg  overflow-hidden"
+                            defaultLanguage="yaml"
+                            defaultValue={scene.configuration}
+                            onMount={(editor) => {
+                                editor.updateOptions({
+                                    fontSize: window.innerWidth < 768 ? 14 : 16,
+                                    minimap: { enabled: false },
+                                })
+                            }}
+                        />
+                    </div>
+                </BackgroundBeamsWithCollision>
             </AppShell.Main>
             <AppShell.Aside>xxx</AppShell.Aside>
         </AppShell>

@@ -14,8 +14,34 @@ export interface SceneInstance {
     policy?: string
     logoId?: string
     sort?: number
+    conf: SceneConfiguration
     // runtime property
     // runningSessionKey: RunningSessionKey
     // status: DbSyncStatus | null
     // moduleList?: ModuleRootTemplate[]
+}
+
+export interface Database {
+    host: string
+    port: string
+    user: string
+    password?: string
+    dialect: string
+    schema?: string
+    catalog?: string
+    jdbcUrl?: string
+    driverClassName?: string
+}
+
+export interface TableItem{
+    tableName: string
+    supportData: boolean
+    supportStructure: boolean
+    rules: any
+}
+
+export interface SceneConfiguration {
+    test: Database
+    dev: Database
+    tables: TableItem[]
 }

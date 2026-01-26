@@ -25,6 +25,33 @@ export const sceneApis = {
 
     /**获取详情 */
     async details(id: string) {
-        return (await $axios.get<SceneInstance>(`/api/scene/detail/${id}`)).data
+        const scene = (await $axios.get<SceneInstance>(`/api/scene/detail/${id}`)).data
+        // mock
+        return {
+            ...scene,
+            conf: {
+                test: {
+                    host: '192.168.1.100',
+                    port: '3306',
+                    user: 'root',
+                    password: '123456',
+                    dialect: 'mysql',
+                    schema: 'test',
+                },
+                dev: {
+                    host: '192.168.1.100',
+                    port: '3306',
+                    user: 'root',
+                    password: '123456',
+                    dialect: 'postgresql',
+                    catalog: 'V3',
+                    schema: 'test',
+                },
+                tables: [
+                    { tableName: 'test', supportData: true, supportStructure: true, rules: {} },
+                    { tableName: 'test2', supportData: true, supportStructure: true, rules: {} },
+                ],
+            },
+        }
     },
 }

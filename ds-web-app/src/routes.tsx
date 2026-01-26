@@ -11,6 +11,10 @@ export const router = createHashRouter([
         Component: RootLayout,
         children: [
             {
+                index: true,
+                middleware: [indexMiddleware],
+            },
+            {
                 path: 'dashboard',
                 middleware: [authMiddleware],
                 loader: dashboardClientLoader,
@@ -32,6 +36,13 @@ export const router = createHashRouter([
         ],
     },
 ])
+
+async function indexMiddleware() {
+    if (getTokenSync()) {
+        return replace('/dashboard')
+    }
+    return replace('/login')
+}
 
 async function authMiddleware() {
     if (!getTokenSync()) {
