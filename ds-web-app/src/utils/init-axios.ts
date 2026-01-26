@@ -1,6 +1,4 @@
 import axios from 'axios'
-import { $visitMode } from '@/store/user'
-import { store } from '@/store'
 import { notifications } from '@mantine/notifications'
 
 const TOKEN_KEY: string = 'token'
@@ -60,16 +58,11 @@ const $axios = axios.create({
 
 $axios.interceptors.response.use(
     (res) => {
-        // 获取session
-        const visitMode = store.get($visitMode)
-        const newVisitMode = res.headers['db-sync-visit']
-        if (newVisitMode && newVisitMode !== visitMode) {
-            store.set($visitMode, newVisitMode)
-        }
         // 错误提示
         if (res.status >= 400) {
             const message = res.data?.message || res.data || res.statusText
             notifications.show({
+                color: 'red',
                 title: '请求失败',
                 message: `${message}`,
             })
@@ -82,6 +75,7 @@ $axios.interceptors.response.use(
     (error) => {
         const message = error.response?.data || error.message
         notifications.show({
+            color: 'red',
             title: '请求失败',
             message: `${message}`,
         })

@@ -23,11 +23,13 @@ import {
     RiMoreLine,
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
-import { $user } from '@/store/user'
+import { $isAdminMode, $isSuperAdminMode, $user } from '@/store/user'
 import { APP_URL } from '@/utils/init-axios'
 import { getGitPlatformConfig } from '../login/route'
 import { modals } from '@mantine/modals'
 import { useState } from 'react'
+import { $bannerUi } from '@/store/ui'
+import DbSvg from 'public/db.svg?react'
 
 export async function dashboardClientLoader() {
     const sceneGroupList = await sceneApis.getAllGroupList()
@@ -36,12 +38,9 @@ export async function dashboardClientLoader() {
 
 function UserButton() {
     const user = useAtomValue($user)
+    const isAdminMode = useAtomValue($isAdminMode)
+    const isSuperAdminMode = useAtomValue($isSuperAdminMode)
     const navigate = useNavigate()
-    // useEffect(() => {
-    //     if (!user) {
-    //         navigate('/login')
-    //     }
-    // }, [user])
     if (!user) {
         return <>Invalid User</>
     }
@@ -49,10 +48,9 @@ function UserButton() {
         user && user.avatarId !== null ? `${APP_URL}/api/resource/preview/${user!.avatarId}` : null
     const config = getGitPlatformConfig(user?.oauthPlatform || '本地', 16)
 
-    const roleBlock =
-        user.role === 'admin' || user.role === 'superadmin' || true ? (
-            <Badge size="xs">{user.role === 'admin' ? '管理员' : '超级管理员'}</Badge>
-        ) : null
+    const roleBlock = isAdminMode ? (
+        <Badge size="xs">{isSuperAdminMode ? '超级管理员' : '管理员'}</Badge>
+    ) : null
     return (
         <UnstyledButton className="group p-2! rounded-xs w-full hover:bg-(--mantine-color-gray-0)!  dark:hover:bg-(--mantine-color-dark-8)!">
             <Group>
@@ -84,12 +82,14 @@ function UserButton() {
 function NavLinkWithMenu({
     scene,
     isActive,
+    isAdminMode,
     onClick,
     onEdit,
     onDelete,
 }: {
     scene: { id: string; name: string }
     isActive: boolean
+    isAdminMode: boolean
     onClick: () => void
     onEdit: () => void
     onDelete: () => void
@@ -150,46 +150,65 @@ function NavLinkWithMenu({
             </div>
 
             {/* 菜单按钮独立在右侧 */}
-            <div
-                className="pr-2 rounded-r-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                style={{
-                    opacity: isHovered ? 1 : void 0,
-                }}
-                onClick={handleMenuClick}
-            >
-                <Menu shadow="md" width={120} position="right-start" variant="subtle">
-                    <Menu.Target>
-                        <ActionIcon variant="subtle" size="xs" onClick={handleMenuClick}>
-                            <RiMoreLine size={14} />
-                        </ActionIcon>
-                    </Menu.Target>
+            {isAdminMode && (
+                <div
+                    className="pr-2 rounded-r-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{
+                        opacity: isHovered ? 1 : void 0,
+                    }}
+                    onClick={handleMenuClick}
+                >
+                    <Menu shadow="md" width={120} position="right-start" variant="subtle">
+                        <Menu.Target>
+                            <ActionIcon variant="subtle" size="xs" onClick={handleMenuClick}>
+                                <RiMoreLine size={14} />
+                            </ActionIcon>
+                        </Menu.Target>
 
-                    <Menu.Dropdown>
-                        <Button
-                            variant="subtle"
-                            fullWidth
-                            justify="flex-start"
-                            leftSection={<RiEditLine style={{ width: rem(14), height: rem(14) }} />}
-                            onClick={handleEdit}
-                        >
-                            编辑
-                        </Button>
-                        <Button
-                            variant="subtle"
-                            fullWidth
-                            justify="flex-start"
-                            color="red"
-                            leftSection={
-                                <RiDeleteBinLine style={{ width: rem(14), height: rem(14) }} />
-                            }
-                            onClick={handleDelete}
-                        >
-                            删除
-                        </Button>
-                    </Menu.Dropdown>
-                </Menu>
-            </div>
+                        <Menu.Dropdown>
+                            <Button
+                                variant="subtle"
+                                fullWidth
+                                justify="flex-start"
+                                leftSection={
+                                    <RiEditLine style={{ width: rem(14), height: rem(14) }} />
+                                }
+                                onClick={handleEdit}
+                            >
+                                编辑
+                            </Button>
+                            <Button
+                                variant="subtle"
+                                fullWidth
+                                justify="flex-start"
+                                color="red"
+                                leftSection={
+                                    <RiDeleteBinLine style={{ width: rem(14), height: rem(14) }} />
+                                }
+                                onClick={handleDelete}
+                            >
+                                删除
+                            </Button>
+                        </Menu.Dropdown>
+                    </Menu>
+                </div>
+            )}
         </div>
+    )
+}
+
+function Banner() {
+    const bannerUiFunc = useAtomValue($bannerUi)
+    if (bannerUiFunc) {
+        return bannerUiFunc
+    }
+    return (
+        <Group gap={4}>
+            <DbSvg width={14} height={14} />
+            <Text size="xs" fw={500} c="dimmed" className="select-none">
+                数据库同步工具
+            </Text>
+        </Group>
     )
 }
 
@@ -197,6 +216,7 @@ export function DashboardLayout() {
     const { sceneGroupList } = useLoaderData<GetLoaderData<typeof dashboardClientLoader>>()
     const location = useLocation()
     const navigate = useNavigate()
+    const isAdminMode = useAtomValue($isAdminMode)
 
     // 处理编辑场景
     const handleEditScene = (scene: { id: string; name: string }) => {
@@ -236,6 +256,7 @@ export function DashboardLayout() {
                     key={scene.id}
                     scene={scene}
                     isActive={location.pathname === `/dashboard/${scene.id}`}
+                    isAdminMode={isAdminMode}
                     onClick={() => navigate(`/dashboard/${scene.id}`)}
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
@@ -249,6 +270,7 @@ export function DashboardLayout() {
                         key={scene.id}
                         scene={scene}
                         isActive={location.pathname === `/dashboard/${scene.id}`}
+                        isAdminMode={isAdminMode}
                         onClick={() => navigate(`/dashboard/${scene.id}`)}
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}
@@ -261,18 +283,9 @@ export function DashboardLayout() {
     return (
         <AppShell
             layout="alt"
-            header={{ height: 60 }}
-            footer={{ height: 60 }}
             navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: false } }}
-            aside={{ width: 300, breakpoint: 'md', collapsed: { desktop: false, mobile: true } }}
             padding="md"
         >
-            <AppShell.Header>
-                <Group h="100%" px="md">
-                    {/* <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" /> */}
-                    Header
-                </Group>
-            </AppShell.Header>
             <AppShell.Navbar>
                 <AppShell.Section p="md">
                     <UserButton />
@@ -281,22 +294,22 @@ export function DashboardLayout() {
                     <Text size="xs" fw={500} c="dimmed">
                         场景
                     </Text>
-                    <Tooltip label="创建场景" withArrow position="right">
-                        <ActionIcon variant="subtle" size={18}>
-                            <RiAddLine />
-                        </ActionIcon>
-                    </Tooltip>
+                    {isAdminMode && (
+                        <Tooltip label="创建场景" withArrow position="right">
+                            <ActionIcon variant="subtle" size={18}>
+                                <RiAddLine />
+                            </ActionIcon>
+                        </Tooltip>
+                    )}
                 </Group>
                 <AppShell.Section grow my="md" component={ScrollArea} px="md">
                     {SceneTree}
                 </AppShell.Section>
-                <AppShell.Section p="md">Navbar footer – always at the bottom</AppShell.Section>
+                <AppShell.Section p="md">{<Banner />}</AppShell.Section>
             </AppShell.Navbar>
             <AppShell.Main>
                 <Outlet />
             </AppShell.Main>
-            <AppShell.Aside p="md">Aside</AppShell.Aside>
-            <AppShell.Footer p="md">Footer</AppShell.Footer>
         </AppShell>
     )
 }

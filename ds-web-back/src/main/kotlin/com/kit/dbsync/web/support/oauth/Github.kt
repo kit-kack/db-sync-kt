@@ -18,7 +18,7 @@ class Github(applicationContext: ApplicationContext) : OAuthPlatform(application
                 .queryParam("client_secret", this.clientSecret)
                 .queryParam("redirect_uri", this.oauthCallbackUrl)
                 .queryParam("response_type", "code")
-                .queryParam("scope", "user:email")
+                .queryParam("scope", "read:user")
                 .build().toUriString()
         } catch (_: Exception) {
             ""

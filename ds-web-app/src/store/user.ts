@@ -9,8 +9,14 @@ export interface User {
     avatarId?: string
 }
 
-export const $visitMode = atom('')
-
-export const $isAdminMode = atom((get) => get($visitMode) === 'admin')
-
 export const $user = atomWithStorage<User | null>('user', null)
+
+export const $isAdminMode = atom((get) => {
+    const role = get($user)?.role
+    return role === 'admin' || role === 'superadmin'
+})
+
+export const $isSuperAdminMode = atom((get) => {
+    const role = get($user)?.role
+    return role === 'superadmin'
+})

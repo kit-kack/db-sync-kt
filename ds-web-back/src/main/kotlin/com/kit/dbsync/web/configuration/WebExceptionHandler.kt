@@ -11,6 +11,6 @@ class WebExceptionHandler {
 
     @ExceptionHandler(Exception::class)
     fun handleException(e: Exception): ResponseEntity<String> {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("[error] ${e.message}")
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.message)
     }
 }

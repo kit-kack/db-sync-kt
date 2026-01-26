@@ -1,5 +1,6 @@
 import { Button, Center, Stack } from '@mantine/core'
 import { useState } from 'react'
+import { DialogBoldDuotone } from '@solar-icons/react-perf'
 
 function App() {
     const [count, setCount] = useState(0)
@@ -8,10 +9,11 @@ function App() {
         <>
             <Center h="100vh">
                 <Stack>
-                    <Button> Hello Mantine</Button>
+                    <Button leftSection={<DialogBoldDuotone size={16} />}> Hello Mantine</Button>
                     <Button variant="subtle"> Hello Mantine</Button>
                     <Button
-                        className="bg-blue-500! text-white"
+                        variant="subtle"
+                        leftSection={<DialogBoldDuotone size={16} />}
                         onClick={() => setCount((count) => count + 1)}
                     >
                         Hello {count}

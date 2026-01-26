@@ -3,12 +3,13 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import svgr from 'vite-plugin-svgr'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd())
     return {
-        plugins: [tailwindcss(), react(), tsconfigPaths()],
+        plugins: [tailwindcss(), react(), svgr(), tsconfigPaths()],
         resolve: {
             alias: {
                 '@': resolve(__dirname, './src'),

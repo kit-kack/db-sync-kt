@@ -22,4 +22,9 @@ export const sceneApis = {
         )
         return Object.values(sceneGroupMap)
     },
+
+    /**获取详情 */
+    async details(id: string) {
+        return (await $axios.get<SceneInstance>(`/api/scene/detail/${id}`)).data
+    },
 }

@@ -18,9 +18,7 @@ import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.ui.Model
 import org.springframework.util.Assert
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.*
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
 
@@ -33,26 +31,32 @@ class AuthApiController(
     @param:Value($$"${db-sync.oauth.platform: }") private val oauthPlatformName: String
 ){
 
+    data class LoginVo(
+        val username: String,
+        val password: String
+    )
+
     @PostMapping("/login")
     @ResponseBody
-    fun login(username: String, password: String): AuthResult {
+    fun login(@RequestBody loginVo: LoginVo): AuthResult {
+        val (username,password) = loginVo
         val user = checkNotNull(
             QueryChain<User>()
                 .whereWith {
                     User::username eq username
                 }.one()
         ){
-            "用户不存在"
+            "用户名或密码错误"
         }
-        check(UserRole.DISABLED.isScoped(user)){
-            "用户被禁用"
-        }
-        Assert.hasText(password, "密码不能为空")
+        Assert.hasText(password, "用户名或密码错误")
         check(!user.password.isNullOrBlank()){
-            "用户不支持密码登录"
+            "该用户不支持密码登录"
         }
         check(SaSecureUtil.sha256(password) == user.password){
-            "密码错误"
+            "用户名或密码错误"
+        }
+        check(!UserRole.DISABLED.isScoped(user)){
+            "该用户被禁用"
         }
 
         StpUtil.login(user.username)
@@ -71,6 +75,14 @@ class AuthApiController(
             null
         }
 
+    }
+
+    @GetMapping("/oauth-platform")
+    @ResponseBody
+    fun getOAuthPlatform(): String?{
+        return if(oAuthPlatform != null){
+            oauthPlatformName
+        }else  null
     }
 
 

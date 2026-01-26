@@ -1,4 +1,4 @@
-import { getLoginPlatform, login } from '@/api/login'
+import { loginApis } from '@/api/login'
 import { store } from '@/store'
 import {
     Button,
@@ -13,13 +13,12 @@ import {
 import { notifications } from '@mantine/notifications'
 import { RiGiteeFill, RiGithubFill, RiGitlabFill } from '@remixicon/react'
 import { type ActionFunctionArgs, Form, replace, useLoaderData, useNavigate } from 'react-router'
-import { toString } from 'lodash-es'
-import { setToken } from '@/utils/init-axios'
+import { APP_URL, setToken } from '@/utils/init-axios'
 import { useEventListener } from 'ahooks'
 import { $user } from '@/store/user'
 
 export async function loginLoader() {
-    const loginPlatform = await getLoginPlatform()
+    const loginPlatform = await loginApis.getOAuthPlatform()
     return { loginPlatform }
 }
 
@@ -29,7 +28,7 @@ export async function loginAction({ request }: ActionFunctionArgs) {
     const password = formData.get('password') as string
 
     try {
-        const result = await login({ username, password })
+        const result = await loginApis.login({ username, password })
         if (result) {
             setToken(result.accessToken)
             store.set($user, result.user)
@@ -39,13 +38,7 @@ export async function loginAction({ request }: ActionFunctionArgs) {
             })
             return replace('/dashboard')
         }
-    } catch (error) {
-        notifications.show({
-            color: 'red',
-            title: '登录失败',
-            message: toString(error),
-        })
-    }
+    } catch (error) {}
 }
 
 export function LoginPage() {
@@ -53,7 +46,7 @@ export function LoginPage() {
     const navigate = useNavigate()
 
     const handleOAuthLogin = () => {
-        window.open('http://localhost:8080/api/oauth', '_oauth', 'popup=true,width=800,height=600')
+        window.open(`${APP_URL}/api/oauth`, '_oauth', 'popup=true,width=800,height=600')
     }
 
     useEventListener('message', (event) => {
@@ -107,7 +100,7 @@ export function LoginPage() {
                             <Divider label="或者" labelPosition="center" my="md" />
 
                             {(() => {
-                                const platformConfig = getGitPlatformConfig(loginPlatform.name)
+                                const platformConfig = getGitPlatformConfig(loginPlatform)
                                 return (
                                     <Button
                                         variant="subtle"

@@ -3,7 +3,7 @@ import { loginAction, loginLoader, LoginPage } from './pages/login/route'
 import { RootLayout } from './pages/root'
 import { getTokenSync } from './utils/init-axios'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
-import { ScenePage } from './pages/dashboard/(scene)/route'
+import { sceneClientLoader, ScenePage } from './pages/dashboard/(scene)/route'
 
 export const router = createHashRouter([
     {
@@ -18,6 +18,7 @@ export const router = createHashRouter([
                 children: [
                     {
                         path: ':sceneId',
+                        loader: sceneClientLoader,
                         Component: ScenePage,
                     },
                 ],

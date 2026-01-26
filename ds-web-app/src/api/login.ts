@@ -1,26 +1,23 @@
 import type { User } from '@/store/user'
+import { $axios } from '@/utils/init-axios'
 
-export interface LoginPlatform {
-    name: 'github' | 'gitee' | 'gitlab'
-    url: string
-}
+export const loginApis = {
+    /**
+     * 获取OAuth平台
+     */
+    async getOAuthPlatform() {
+        return (await $axios.get<string | null>('/api/oauth-platform')).data
+    },
 
-export function getLoginPlatform(): Promise<LoginPlatform | null> {
-    return Promise.resolve({
-        name: 'gitee',
-        url: 'https://',
-    })
-}
-
-export function login({
-    username,
-    password,
-}: Record<string, string>): Promise<{ accessToken: string; user: User }> {
-    if (username === 'admin' && password === '123456') {
-        return Promise.resolve({
-            accessToken: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-            user: { username: 'admin' },
-        })
-    }
-    return Promise.reject(new Error('用户名或密码错误'))
+    /**
+     * 登录
+     */
+    async login({ username, password }: { username: string; password: string }) {
+        return (
+            await $axios.post<{ accessToken: string; user: User }>('/api/login', {
+                username,
+                password,
+            })
+        ).data
+    },
 }
