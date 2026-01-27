@@ -37,6 +37,7 @@ export const sceneApis = {
                     password: '123456',
                     dialect: 'mysql',
                     schema: 'test',
+                    jdbcUrl: 'jdbc:mysql://192.168.1.100:3306/test',
                 },
                 dev: {
                     host: '192.168.1.100',
@@ -44,8 +45,8 @@ export const sceneApis = {
                     user: 'root',
                     password: '123456',
                     dialect: 'oracle',
-                    catalog: 'V3',
-                    schema: 'test',
+                    catalog: 'root',
+                    jdbcUrl: 'jdbc:oracle:thin:@localhost:1521:XE',
                 },
                 tables: [
                     { tableName: 'test', supportData: true, supportStructure: true, rules: {} },
