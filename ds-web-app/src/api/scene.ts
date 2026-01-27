@@ -43,7 +43,7 @@ export const sceneApis = {
                     port: '3306',
                     user: 'root',
                     password: '123456',
-                    dialect: 'postgresql',
+                    dialect: 'oracle',
                     catalog: 'V3',
                     schema: 'test',
                 },

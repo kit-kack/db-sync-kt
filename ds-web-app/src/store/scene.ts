@@ -1,3 +1,5 @@
+import { atom } from 'jotai'
+
 export interface SceneGroup {
     name: string
     type?: string
@@ -33,7 +35,7 @@ export interface Database {
     driverClassName?: string
 }
 
-export interface TableItem{
+export interface TableItem {
     tableName: string
     supportData: boolean
     supportStructure: boolean
@@ -45,3 +47,44 @@ export interface SceneConfiguration {
     dev: Database
     tables: TableItem[]
 }
+
+export const $scene = atom<SceneInstance>()
+
+export const $testDatabase = atom(
+    (get) => {
+        const scene = get($scene)
+        return scene?.conf?.test || ({} as Database)
+    },
+    (get, set, newDatabase: Database) => {
+        const scene = get($scene)
+        if (scene) {
+            const updatedScene = {
+                ...scene,
+                conf: {
+                    ...scene.conf,
+                    test: newDatabase,
+                },
+            }
+            set($scene, updatedScene)
+        }
+    },
+)
+export const $devDatabase = atom(
+    (get) => {
+        const scene = get($scene)
+        return scene?.conf?.dev || ({} as Database)
+    },
+    (get, set, newDatabase: Database) => {
+        const scene = get($scene)
+        if (scene) {
+            const updatedScene = {
+                ...scene,
+                conf: {
+                    ...scene.conf,
+                    dev: newDatabase,
+                },
+            }
+            set($scene, updatedScene)
+        }
+    },
+)

@@ -2,12 +2,14 @@ import { sceneApis } from '@/api/scene'
 import { $bannerUi } from '@/store/ui'
 import { AppShell, Center, Group, SegmentedControl, Text } from '@mantine/core'
 import { RiArrowRightDoubleLine, RiCodeAiLine, RiEye2Line } from '@remixicon/react'
-import { useMount } from 'ahooks'
+import { useMount, useTitle } from 'ahooks'
 import { useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs, useLoaderData } from 'react-router'
 import { DatabaseCard } from './database'
 import { Editor } from '@monaco-editor/react'
 import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
+import { store } from '@/store'
+import { $scene } from '@/store/scene'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -15,13 +17,15 @@ export async function sceneClientLoader(loader: LoaderFunctionArgs) {
         throw new Error('Scene ID is required')
     }
     const scene = await sceneApis.details(sceneId)
+    store.set($scene, scene)
     return { scene }
 }
 
 export function ScenePage() {
     const { scene } = useLoaderData<GetLoaderData<typeof sceneClientLoader>>()
-    const { test, dev } = scene.conf
     const setBannerUi = useSetAtom($bannerUi)
+
+    useTitle(`[${scene.name}]数据库同步工具`)
 
     useMount(() => {
         setBannerUi(() => <div>Scene Page {scene.id}</div>)
@@ -37,12 +41,12 @@ export function ScenePage() {
             <AppShell.Header>
                 <Center className="h-full w-full! relative">
                     <Group>
-                        <DatabaseCard {...dev} />
+                        <DatabaseCard source="dev" />
                         <Text c="dimmed" size="xs">
                             <RiArrowRightDoubleLine />
                         </Text>
 
-                        <DatabaseCard {...test} />
+                        <DatabaseCard source="test" />
                     </Group>
 
                     <SegmentedControl
