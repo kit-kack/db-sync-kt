@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/10/25.
 package com.kit.dbsync.web.api
 
+import com.kit.dbsync.web.configuration.AdminVisit
 import com.kit.dbsync.web.model.Resource
 import com.kit.dbsync.web.model.ResourceMapper
 import com.kit.dbsync.web.support.WebMisc
@@ -18,6 +19,7 @@ class ResourceApiController(
     private val resourceMapper: ResourceMapper
 ) {
 
+    @AdminVisit
     @RequestMapping("/upload")
     fun upload(file: MultipartFile, remark: String): String {
         val id = WebMisc.globalId()

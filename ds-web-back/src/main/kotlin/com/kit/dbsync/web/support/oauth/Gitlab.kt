@@ -9,6 +9,7 @@ import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
 @Component("oauth:gitlab")
+@Suppress("DuplicatedCode")
 class Gitlab(applicationContext: ApplicationContext) : OAuthPlatform(applicationContext) {
     override val redirectUrl: String by lazy {
         try {

@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.model
 
+import cn.dev33.satoken.stp.StpUtil
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
@@ -8,12 +9,14 @@ import com.mybatisflex.core.BaseMapper
 import org.apache.ibatis.annotations.Mapper
 
 @Table("db_sync_user")
-open class User {
+open class User : AbstractAttrs<User>() {
     @Id
     var username: String? = null
     var realname: String? = null
     @JsonIgnore
     var password: String? = null
+    @JsonIgnore
+    var salt: String? = null
     var role: String? = null
     @JsonIgnore
     var oauthUserId: String? = null
@@ -31,14 +34,24 @@ enum class UserRole(val value: String){
     USER("user");
 
 
-    fun isScoped(user: User): Boolean {
-        if(user.role === DISABLED.value){
-            return this === DISABLED
+
+
+    fun isScoped(role: Any?): Boolean {
+        if(role == DISABLED.value){
+            return this == DISABLED
         }
-        if(user.role.isNullOrBlank()){
-            return this === USER
+        return when(this){
+            SUPER_ADMIN -> role == SUPER_ADMIN.value
+            ADMIN -> role == ADMIN.value || role == SUPER_ADMIN.value
+            USER -> true
+            DISABLED -> false
         }
-        return this.value === user.role
+    }
+
+    fun isScoped(user: User) = this.isScoped(user.role)
+
+    fun isCurrentUserScoped(): Boolean{
+        return this.isScoped(StpUtil.getExtra("role"))
     }
 }
 

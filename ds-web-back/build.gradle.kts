@@ -39,6 +39,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
@@ -53,6 +55,9 @@ dependencies {
 
 
     implementation("cn.dev33:sa-token-spring-boot3-starter:1.44.0")
+    implementation("cn.dev33:sa-token-jwt:1.44.0")
+    // nanoid
+    implementation("com.aventrix.jnanoid:jnanoid:2.0.0")
 }
 
 kotlin {

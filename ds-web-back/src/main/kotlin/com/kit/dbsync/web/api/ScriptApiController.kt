@@ -4,13 +4,13 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.core.DbKits
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
-import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.dsl.script.runScript
+import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
-import com.kit.dbsync.web.support.genUniqueId
+import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.filter
 import kotlinx.coroutines.runBlocking
@@ -29,11 +29,12 @@ class ScriptApiController(
 ) {
 
     @PostMapping("/query")
+    @UserVisit
     fun query(@RequestBody context: ExecuteContext): List<Map<String, Any?>> {
         val (scene, code) = getSceneAndModuleCode(context)
         val env: Env = try {
              Env.valueOf(context.attrs["env"].toString())
-        }catch (e: Exception){
+        }catch (_: Exception){
              Env.DEV
         }
         val result = mutableListOf<Map<String,Any?>>()
@@ -45,13 +46,14 @@ class ScriptApiController(
 
 
     @PostMapping("/execute")
+    @UserVisit
     fun execute(@RequestBody context: ExecuteContext): String? {
         val (scene, code) = getSceneAndModuleCode(context)
         var result: String? = null
         DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
             result = it.useMemorySqlStorage {
                 runBlocking {
-                    runScript(code,context.attrs, uniqueId = ScriptManager.genUniqueId(
+                    runScript(code,context.attrs, uniqueId = WebMisc.genUniqueScriptId(
                         sceneId = context.sceneId,
                         domain = context.domain,
                         lookup = context.lookup)

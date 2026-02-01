@@ -1,9 +1,10 @@
 // Created by kitkack on 2025/12/2.
 package com.kit.dbsync.web.model
 
+import cn.dev33.satoken.stp.StpUtil
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.web.configuration.GeneralView
-import com.kit.dbsync.web.support.AdminSessionHolder
 import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.annotation.Column
@@ -12,7 +13,6 @@ import com.mybatisflex.annotation.Table
 import com.mybatisflex.core.BaseMapper
 import com.mybatisflex.core.service.IService
 import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.deleteByCondition
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.apache.ibatis.annotations.Mapper
@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional
 
 
 @Table("db_sync_scene")
+@Suppress("unused")
 open class Scene{
     /**
      * 主键
@@ -77,6 +78,12 @@ open class Scene{
     @Column(ignore = true)
     @JsonView(GeneralView::class)
     var moduleList: List<Module>  = emptyList()
+
+    @JsonIgnore
+    var testPwd: String? = null
+
+    @JsonIgnore
+    var devPwd: String? = null
 }
 
 @Mapper
@@ -88,10 +95,10 @@ interface SceneMapper : BaseMapper<Scene>{
       where s.id = #{sceneId}
           and (
              s.policy = 'public' 
-                or ( s.policy = 'auth' and exists( select 1 from db_sync_visit v where v.scene_id = s.id and v.session_id = #{sessionId}) )
+                or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
           )
     """)
-    fun countCurrentScene(@Param("sessionId") sessionId: String, @Param("sceneId") sceneId: String): Int
+    fun countCurrentScene(@Param("username") username: String, @Param("sceneId") sceneId: String): Int
 
 
 
@@ -99,10 +106,10 @@ interface SceneMapper : BaseMapper<Scene>{
        select s.*
        from db_sync_scene s
        where s.policy = 'public' 
-            or ( s.policy = 'auth' and exists( select 1 from db_sync_visit v where v.scene_id = s.id and v.session_id = #{sessionId}) )
+            or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
        order by sort,id
     """)
-    fun listAllWithPolicy(@Param("sessionId") sessionId: String): List<Scene>
+    fun listAllWithPolicy(@Param("username") username: String): List<Scene>
 
 
     @Select("""
@@ -132,8 +139,8 @@ class SceneService(
     private val sceneMapper: SceneMapper,
     private val moduleService: ModuleService,
     private val moduleTemplateMapper: ModuleTemplateMapper,
-    private val adminSessionHolder: AdminSessionHolder,
-    private val visitMapper: VisitMapper
+    private val inviteMapper: InviteMapper,
+    private val inviteCodeMapper: InviteCodeMapper
 ) : IService<Scene> {
     override fun getMapper() = sceneMapper
 
@@ -207,15 +214,12 @@ class SceneService(
      * 校验是否能操作场景
      */
     private fun checkSceneOperate(sceneId: String){
-//        if(adminSessionHolder.isAdminVisit()){
-//            return
-//        }
-//        // 查询是否有权限操作
-//        val sessionId = WebMisc.getCurrentSessionId()
-//
-//        check(sceneMapper.countCurrentScene(sessionId, sceneId) > 0){
-//            "无权限操作场景"
-//        }
+        if(UserRole.ADMIN.isCurrentUserScoped()){
+            return
+        }
+        check(sceneMapper.countCurrentScene(StpUtil.getLoginIdAsString(), sceneId) > 0){
+            "无权限操作场景"
+        }
     }
 
     /**
@@ -224,11 +228,8 @@ class SceneService(
     @Transactional
     fun deleteScene(sceneId: String){
         sceneMapper.deleteById(sceneId)
-        visitMapper.deleteByCondition {
-            Visit::sceneId eq sceneId
-        }
-        moduleService.mapper.deleteByCondition {
-            Module::sceneId eq sceneId
-        }
+        inviteMapper.deleteByCondition(Invite::sceneId eq sceneId)
+        inviteCodeMapper.deleteByCondition(InviteCode::sceneId eq sceneId)
+        moduleService.mapper.deleteByCondition(Module::sceneId eq sceneId)
     }
 }

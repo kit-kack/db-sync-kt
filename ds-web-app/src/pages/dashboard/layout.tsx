@@ -2,7 +2,6 @@ import { sceneApis } from '@/api/scene'
 import {
     ActionIcon,
     AppShell,
-    Avatar,
     Badge,
     Button,
     Group,
@@ -12,69 +11,50 @@ import {
     ScrollArea,
     Text,
     Tooltip,
-    UnstyledButton,
 } from '@mantine/core'
 import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import {
     RiAddLine,
     RiDeleteBinLine,
     RiEditLine,
-    RiLogoutCircleRLine,
-    RiMoreLine,
+    RiGlobalLine,
+    RiGroupLine,
+    RiLockLine,
+    RiMore2Line,
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
-import { $isAdminMode, $isSuperAdminMode, $user } from '@/store/user'
-import { APP_URL } from '@/utils/init-axios'
-import { getGitPlatformConfig } from '../login/route'
+import { $isAdminMode } from '@/store/user'
 import { modals } from '@mantine/modals'
 import { useState } from 'react'
 import { $bannerUi } from '@/store/ui'
-import DbSvg from 'public/db.svg?react'
+import DbSyncIcon from '@assets/database/db.svg?react'
+import { UserButton } from './UserButton'
+import type { SceneInstance } from '@/store/scene'
+import { getFullSceneName } from '@/utils/scene/scene-name'
 
 export async function dashboardClientLoader() {
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
 }
 
-function UserButton() {
-    const user = useAtomValue($user)
-    const isAdminMode = useAtomValue($isAdminMode)
-    const isSuperAdminMode = useAtomValue($isSuperAdminMode)
-    const navigate = useNavigate()
-    if (!user) {
-        return <>Invalid User</>
+function ScenePolicyBadge({ policy }: { policy: SceneInstance['policy'] }) {
+    if (policy === 'public') {
+        return (
+            <Badge size="xs" variant="light" color="red" circle>
+                <RiGlobalLine size={10} />
+            </Badge>
+        )
+    } else if (policy === 'auth') {
+        return (
+            <Badge size="xs" variant="light" color="orange" circle>
+                <RiGroupLine size={10} />
+            </Badge>
+        )
     }
-    const avatarUrl =
-        user && user.avatarId !== null ? `${APP_URL}/api/resource/preview/${user!.avatarId}` : null
-    const config = getGitPlatformConfig(user?.oauthPlatform || '本地', 16)
-
-    const roleBlock = isAdminMode ? (
-        <Badge size="xs">{isSuperAdminMode ? '超级管理员' : '管理员'}</Badge>
-    ) : null
     return (
-        <UnstyledButton className="group p-2! rounded-xs w-full hover:bg-(--mantine-color-gray-0)!  dark:hover:bg-(--mantine-color-dark-8)!">
-            <Group>
-                <Avatar src={avatarUrl} radius="xl" />
-                <div style={{ flex: 1 }}>
-                    <Group gap={2}>
-                        <Text size="sm" fw={500} inline>
-                            {user.realname}
-                        </Text>
-                        {roleBlock}
-                    </Group>
-                    <Text c="dimmed" size="xs">
-                        {config.displayName}登录
-                    </Text>
-                </div>
-                <RiLogoutCircleRLine
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400"
-                    onClick={() => {
-                        navigate('/login')
-                    }}
-                    size={16}
-                />
-            </Group>
-        </UnstyledButton>
+        <Badge size="xs" variant="light" color="green" circle>
+            <RiLockLine size={10} />
+        </Badge>
     )
 }
 
@@ -87,7 +67,7 @@ function NavLinkWithMenu({
     onEdit,
     onDelete,
 }: {
-    scene: { id: string; name: string }
+    scene: SceneInstance
     isActive: boolean
     isAdminMode: boolean
     onClick: () => void
@@ -141,8 +121,9 @@ function NavLinkWithMenu({
                 <NavLink
                     active={isActive}
                     href="#"
-                    className="rounded-xs pointer-events-none"
+                    className="rounded-xs pointer-events-none truncate"
                     label={scene.name}
+                    leftSection={<ScenePolicyBadge policy={scene.policy} />}
                     classNames={{
                         root: 'bg-transparent! hover:bg-transparent!',
                     }}
@@ -161,7 +142,7 @@ function NavLinkWithMenu({
                     <Menu shadow="md" width={120} position="right-start" variant="subtle">
                         <Menu.Target>
                             <ActionIcon variant="subtle" size="xs" onClick={handleMenuClick}>
-                                <RiMoreLine size={14} />
+                                <RiMore2Line size={14} />
                             </ActionIcon>
                         </Menu.Target>
 
@@ -204,7 +185,7 @@ function Banner() {
     }
     return (
         <Group gap={4}>
-            <DbSvg width={14} height={14} />
+            <DbSyncIcon width={14} height={14} />
             <Text size="xs" fw={500} c="dimmed" className="select-none">
                 数据库同步工具
             </Text>
@@ -219,31 +200,35 @@ export function DashboardLayout() {
     const isAdminMode = useAtomValue($isAdminMode)
 
     // 处理编辑场景
-    const handleEditScene = (scene: { id: string; name: string }) => {
-        modals.openConfirmModal({
-            title: '编辑场景',
-            children: <Text size="sm">编辑场景: {scene.name}</Text>,
-            labels: { confirm: '确认', cancel: '取消' },
-            onConfirm: () => {
-                // TODO: 实现编辑逻辑
-                console.log('编辑场景:', scene.id)
-            },
-        })
+    const handleEditScene = (scene: SceneInstance) => {
+        navigate(`/config/${scene.id}`)
     }
 
     // 处理删除场景
-    const handleDeleteScene = (scene: { id: string; name: string }) => {
+    const handleDeleteScene = (scene: SceneInstance) => {
         modals.openConfirmModal({
             title: '删除场景',
             autoFocus: true,
             withOverlay: true,
             zIndex: 1000,
-            children: <Text size="sm">确定要删除场景 "{scene.name}" 吗？此操作不可撤销。</Text>,
+            children: (
+                <Text size="sm">
+                    确定要删除场景 "
+                    <Text component="b" fw={500} inline>
+                        {getFullSceneName(scene)}
+                    </Text>
+                    " 吗？此操作不可撤销。
+                </Text>
+            ),
             labels: { confirm: '删除', cancel: '取消' },
             confirmProps: { color: 'red' },
             onConfirm: () => {
-                // TODO: 实现删除逻辑
-                console.log('删除场景:', scene.id)
+                sceneApis.deleteScene(scene.id).then(() => {
+                    console.log('删除场景成功:', scene.id)
+                    navigate('/dashboard', {
+                        unstable_defaultShouldRevalidate: true,
+                    })
+                })
             },
         })
     }
@@ -255,9 +240,13 @@ export function DashboardLayout() {
                 <NavLinkWithMenu
                     key={scene.id}
                     scene={scene}
-                    isActive={location.pathname === `/dashboard/${scene.id}`}
+                    isActive={location.pathname === `/scene/${scene.id}`}
                     isAdminMode={isAdminMode}
-                    onClick={() => navigate(`/dashboard/${scene.id}`)}
+                    onClick={() =>
+                        navigate(`/scene/${scene.id}`, {
+                            replace: true,
+                        })
+                    }
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
                 />
@@ -269,9 +258,13 @@ export function DashboardLayout() {
                     <NavLinkWithMenu
                         key={scene.id}
                         scene={scene}
-                        isActive={location.pathname === `/dashboard/${scene.id}`}
+                        isActive={location.pathname === `/scene/${scene.id}`}
                         isAdminMode={isAdminMode}
-                        onClick={() => navigate(`/dashboard/${scene.id}`)}
+                        onClick={() =>
+                            navigate(`/scene/${scene.id}`, {
+                                replace: true,
+                            })
+                        }
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}
                     />
@@ -287,7 +280,7 @@ export function DashboardLayout() {
             padding="md"
         >
             <AppShell.Navbar>
-                <AppShell.Section p="md">
+                <AppShell.Section p="md" ta="center">
                     <UserButton />
                 </AppShell.Section>
                 <Group justify="space-between" px="md" pt="md">
@@ -296,13 +289,24 @@ export function DashboardLayout() {
                     </Text>
                     {isAdminMode && (
                         <Tooltip label="创建场景" withArrow position="right">
-                            <ActionIcon variant="subtle" size={18}>
+                            <ActionIcon
+                                variant="subtle"
+                                size={18}
+                                onClick={() => navigate('/config/new')}
+                            >
                                 <RiAddLine />
                             </ActionIcon>
                         </Tooltip>
                     )}
                 </Group>
-                <AppShell.Section grow my="md" component={ScrollArea} px="md">
+                <AppShell.Section
+                    grow
+                    my="md"
+                    component={ScrollArea}
+                    px="md"
+                    pb="20px"
+                    scrollbars="y"
+                >
                     {SceneTree}
                 </AppShell.Section>
                 <AppShell.Section p="md">{<Banner />}</AppShell.Section>

@@ -1,8 +1,9 @@
 package com.kit.dbsync.web.api
 
 
+import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
-import com.kit.dbsync.web.support.WebMisc
+import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.sync.SseEventPublisher
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.*
@@ -26,6 +27,7 @@ class DbSyncApiController(
 
 
     @PostMapping("/dbsync")
+    @UserVisit
     fun runDbSync( @RequestBody request: DbSyncSceneRequest): SseEmitter {
         val (isNew, sseEmitter) = sseEventPublisher.newSseEmitter(request)
         log.info("db sync scene[{}] isNew: {}", request.sceneId, isNew)
@@ -34,6 +36,7 @@ class DbSyncApiController(
 
 
     @DeleteMapping("/dbsync")
+    @UserVisit
     fun terminate(@RequestParam sceneId: String){
         if(sseEventPublisher.mainRunningSessionInfoMap.containsKey(sceneId)){
             sseEventPublisher.terminate(sceneId)
@@ -42,14 +45,14 @@ class DbSyncApiController(
 
 
     @GetMapping("/running")
+    @UserVisit
     fun running(@RequestParam scene: String): RunningSessionWrapper? {
-        val info = sseEventPublisher.mainRunningSessionInfoMap.get(scene) ?: return null
-        val sessionId = WebMisc.getCurrentSessionId()
+        val info = sseEventPublisher.mainRunningSessionInfoMap[scene] ?: return null
         return RunningSessionWrapper(
             info.execIpAddr,
             info.sessionId,
-            sseEventPublisher.sseEmitterConsumerMap.get(scene)?.size ?: 0,
-            if(sessionId == info.sessionId) "self" else "other"
+            sseEventPublisher.sseEmitterConsumerMap[scene]?.size ?: 0,
+            if(StpUtil.getLoginIdAsString() == info.sessionId) "self" else "other"
         )
     }
 

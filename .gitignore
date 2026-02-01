@@ -34,11 +34,10 @@ build/
 ### Mac OS ###
 .DS_Store
 
-/sql/
+sql/
 application-local.yml
 pnpm-lock.yaml
 node_modules/
-/h2/
 
 # env
 .env.*

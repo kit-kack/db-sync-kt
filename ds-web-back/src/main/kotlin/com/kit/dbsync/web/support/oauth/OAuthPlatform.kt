@@ -1,8 +1,6 @@
 package com.kit.dbsync.web.support.oauth
 
 
-import com.kit.dbsync.web.model.ResourceMapper
-import org.springframework.beans.factory.getBean
 import org.springframework.context.ApplicationContext
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.util.UriComponentsBuilder
@@ -49,9 +47,6 @@ abstract class OAuthPlatform(private val applicationContext: ApplicationContext)
         env.getProperty("db-sync.oauth.url") ?: ""
     }
 
-    private val resourceMapper by lazy {
-        applicationContext.getBean<ResourceMapper>()
-    }
 
 
 

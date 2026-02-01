@@ -2,15 +2,11 @@
 package com.kit.dbsync.web.support
 
 
-import com.kit.dbsync.core.utils.requireNotBlank
-import com.kit.dbsync.web.configuration.DB_SYNC_SESSION_KEY
-import jakarta.servlet.http.Cookie
+import cn.dev33.satoken.secure.SaSecureUtil
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils
 import jakarta.servlet.http.HttpServletRequest
-import jakarta.servlet.http.HttpServletResponse
-import org.slf4j.LoggerFactory
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
-import java.time.Duration
 import java.util.*
 
 
@@ -21,38 +17,16 @@ object WebMisc {
     fun globalId() = UUID.randomUUID().toString().replace("-", "")
 
     /**
+     * 生成nanoid
+     */
+    fun nanoid(): String{
+        return NanoIdUtils.randomNanoId()
+    }
+
+    /**
      * 获取当前请求
      */
     fun getCurrentRequest(): HttpServletRequest = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
-
-    /**
-     * 获取请求session id
-     */
-    fun getRequestSessionId(request: HttpServletRequest): String? {
-        // 1.先从cookie中获取
-        if(request.cookies != null){
-            val sessionIdCookie = request.cookies.firstOrNull { cookie -> cookie.name == DB_SYNC_SESSION_KEY }
-            if(sessionIdCookie != null && !sessionIdCookie.value.isNullOrBlank()){
-                return sessionIdCookie.value
-            }
-        }
-        // 2.再从attribute中获取
-        val sessionId = request.getAttribute(DB_SYNC_SESSION_KEY)
-        if(sessionId is String){
-            return sessionId
-        }
-        return null
-    }
-
-    /**
-     * 获取当前session id
-     */
-    fun getCurrentSessionId(): String{
-        val request = getCurrentRequest()
-        return requireNotBlank(getRequestSessionId(request)){
-            "非法访问"
-        }
-    }
 
 
     /**
@@ -75,25 +49,21 @@ object WebMisc {
     }
 
 
-    private val log = LoggerFactory.getLogger("misc")
+
 
     /**
-     * 生成session id cookie
+     * 加密
      */
-    internal fun generateSessionIdIfNotExist(request: HttpServletRequest, response: HttpServletResponse): String {
-        // 判断session id cookie是否存在
-        var sessionId = getRequestSessionId(request)
-        if(sessionId.isNullOrBlank()){
-            sessionId = globalId()
-            val cookie = Cookie(DB_SYNC_SESSION_KEY, sessionId).also {
-                it.maxAge = Duration.ofDays(300).seconds.toInt()
-                it.path = "/"
-            }
-            log.info("create session id [${sessionId}]: ${getCurrentRequest().requestURI}")
-            response.addCookie(cookie)
-            request.setAttribute(DB_SYNC_SESSION_KEY, sessionId)
-        }
-        return sessionId
+    fun encrypt(token: String,salt: String?): String{
+        return SaSecureUtil.sha256(SaSecureUtil.sha256(token) + salt)
+    }
+
+
+    /**
+     * 生成脚本唯一id
+     */
+    internal fun genUniqueScriptId(sceneId: String,domain: String? = null,lookup: String? = null): String{
+        return "${sceneId}:${if(domain != null) "$domain:" else ""}${if(lookup != null) "$lookup:" else ""}"
     }
 }
 

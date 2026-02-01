@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Mapper
 import java.util.*
 
 @Table("db_sync_resources")
+@Suppress("unused")
 open class Resource {
     /**
      * 主键

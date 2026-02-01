@@ -1,25 +1,35 @@
-import { Button, Center, Stack } from '@mantine/core'
-import { useState } from 'react'
-import { DialogBoldDuotone } from '@solar-icons/react-perf'
+import '@assets/tailwind.css'
+import '@assets/shadcn-theme/style.css'
+import '@mantine/core/styles.css'
+import '@mantine/core/styles/baseline.css'
+import '@mantine/notifications/styles.css'
+import { shadcnCssVariableResolver } from '@assets/shadcn-theme/cssVariableResolver'
+import { shadcnTheme } from '@assets/shadcn-theme/theme'
+import { MantineProvider } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
+import { ModalsProvider } from '@mantine/modals'
+
+import { RouterProvider } from 'react-router'
+import { router } from './routes'
+import '@utils/initMonacoEditor'
+import { useAtomValue } from 'jotai'
+import { $theme } from './store/ui'
 
 function App() {
-    const [count, setCount] = useState(0)
+    const theme = useAtomValue($theme)
 
     return (
         <>
-            <Center h="100vh">
-                <Stack>
-                    <Button leftSection={<DialogBoldDuotone size={16} />}> Hello Mantine</Button>
-                    <Button variant="subtle"> Hello Mantine</Button>
-                    <Button
-                        variant="subtle"
-                        leftSection={<DialogBoldDuotone size={16} />}
-                        onClick={() => setCount((count) => count + 1)}
-                    >
-                        Hello {count}
-                    </Button>
-                </Stack>
-            </Center>
+            <MantineProvider
+                theme={shadcnTheme}
+                forceColorScheme={theme}
+                cssVariablesResolver={shadcnCssVariableResolver}
+            >
+                <Notifications />
+                <ModalsProvider>
+                    <RouterProvider router={router} />
+                </ModalsProvider>
+            </MantineProvider>
         </>
     )
 }

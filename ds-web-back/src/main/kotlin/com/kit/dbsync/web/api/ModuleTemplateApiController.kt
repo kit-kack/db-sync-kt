@@ -58,8 +58,7 @@ class ModuleTemplateApiController(
     }
 
     /**
-     * 编辑模块代码
-     * @param templateProfileToAdd 是否另存为模板时的名称
+     * 查看模板下所有的预设方案
      */
     @GetMapping("/allProfile")
     @AdminVisit
@@ -84,7 +83,7 @@ class ModuleTemplateApiController(
     @PostMapping("/saveAsProfile")
     @AdminVisit
     fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
-        check(templateProfileToAdd.isNotBlank() && "DEFAULT".equals(templateProfileToAdd)){
+        check(templateProfileToAdd.isNotBlank() && "DEFAULT" == templateProfileToAdd){
             "方案名称非法使用"
         }
         // 更新

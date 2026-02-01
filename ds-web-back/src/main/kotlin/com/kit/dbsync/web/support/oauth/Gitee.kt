@@ -8,6 +8,7 @@ import org.springframework.web.client.getForObject
 import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
+@Suppress("DuplicatedCode")
 @Component("oauth:gitee")
 class Gitee(applicationContext: ApplicationContext): OAuthPlatform(applicationContext) {
     override val redirectUrl: String by lazy {

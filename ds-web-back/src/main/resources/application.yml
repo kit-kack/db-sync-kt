@@ -1,7 +1,7 @@
 spring:
   datasource:
     driver-class-name: org.h2.Driver
-    url: jdbc:h2:file:${user.dir}/h2/db-sync;AUTO_SERVER=TRUE;MODE=MySQL
+    url: jdbc:h2:file:${user.dir}/h2/db-sync;MODE=MySQL
     username: sa
     password: pwd
   jpa:
@@ -33,3 +33,6 @@ sa-token:
   token-style: uuid
   # 是否输出操作日志
   is-log: true
+  # jwt 密钥
+  jwt-secret-key: xdfjdlfjweoinxnjdofwndlj
+  is-read-cookie: false

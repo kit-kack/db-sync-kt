@@ -1,9 +1,11 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.api
 
-import cn.dev33.satoken.secure.SaSecureUtil
+import cn.dev33.satoken.annotation.SaIgnore
 import cn.dev33.satoken.stp.StpUtil
+import cn.dev33.satoken.stp.parameter.SaLoginParameter
 import com.fasterxml.jackson.databind.json.JsonMapper
+import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.WebMisc
 import com.kit.dbsync.web.support.oauth.OAuthPlatform
@@ -52,15 +54,48 @@ class AuthApiController(
         check(!user.password.isNullOrBlank()){
             "该用户不支持密码登录"
         }
-        check(SaSecureUtil.sha256(password) == user.password){
+        check(WebMisc.encrypt(password,user.salt) == user.password){
             "用户名或密码错误"
         }
         check(!UserRole.DISABLED.isScoped(user)){
             "该用户被禁用"
         }
 
-        StpUtil.login(user.username)
+        StpUtil.login(username,SaLoginParameter()
+            .setExtra("role", user.role ?: "user"))
         return AuthResult(StpUtil.getTokenValue(), user)
+    }
+
+    data class ChangePasswordVo(
+        val oldPassword: String,
+        val newPassword: String
+    )
+
+    /**
+     * 修改密码
+     */
+    @PostMapping("/change-password")
+    @ResponseBody
+    @UserVisit
+    fun changePassword(@RequestBody changePasswordVo: ChangePasswordVo) {
+        val user = checkNotNull(
+            QueryChain<User>()
+                .whereWith {
+                    User::username eq StpUtil.getLoginIdAsString()
+                }.one()
+        ) {
+            "用户不存在"
+        }
+        check(!user.password.isNullOrBlank()) {
+            "该用户不支持密码登录"
+        }
+        check(WebMisc.encrypt(changePasswordVo.oldPassword,user.salt) == user.password) {
+            "旧密码错误"
+        }
+        user.password = WebMisc.encrypt(changePasswordVo.newPassword,user.salt)
+        check(userMapper.update(user) > 0) {
+            "密码修改失败"
+        }
     }
 
 
@@ -98,7 +133,17 @@ class AuthApiController(
 
     @RequestMapping("/oauth/callback")
     @Transactional
+    @SaIgnore
     fun oauthCallback(request: HttpServletRequest,model: Model): String {
+        if(StpUtil.isLogin()){
+            // 查询用户
+            val user = userMapper.selectOneById(StpUtil.getLoginIdAsString())
+            model.addAttribute("token", StpUtil.getTokenValue())
+            val jsonMapper = JsonMapper.builder()
+                .build()
+            model.addAttribute("user", jsonMapper.writeValueAsString(user))
+            return "oauth-success"
+        }
         val codeKey = oAuthPlatform?.codeKey
         check(!codeKey.isNullOrBlank()){
             "不支持OAuth登录"
@@ -126,7 +171,8 @@ class AuthApiController(
         check((if(isNew) userMapper.insert(user) else userMapper.update(user)) > 0){
             "用户保存失败"
         }
-        StpUtil.login(user.username)
+        StpUtil.login(user.username, SaLoginParameter()
+            .setExtra("role", user.role ?: "user"))
         model.addAttribute("token", StpUtil.getTokenValue())
         val jsonMapper = JsonMapper.builder()
             .build()

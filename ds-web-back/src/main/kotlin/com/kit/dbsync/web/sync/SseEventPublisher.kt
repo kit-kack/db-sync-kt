@@ -1,5 +1,6 @@
 package com.kit.dbsync.web.sync
 
+import cn.dev33.satoken.stp.StpUtil
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.DbKits
 import com.kit.dbsync.core.event.DbEvent
@@ -53,7 +54,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
     fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean,SseEmitter> {
         val profile = request.sceneId
         val profileDesc = request.sceneName
-        val sessionId = WebMisc.getCurrentSessionId()
+        val sessionId = StpUtil.getLoginIdAsString()
         val isNew = !mainRunningSessionInfoMap.containsKey(profile)
         mainRunningSessionInfoMap.computeIfAbsent(profile){ _ ->
             // 获取当前请求ip地址
@@ -97,7 +98,7 @@ class SseEventPublisher(private val applicationContext: GenericApplicationContex
      * 通知会话加入或离开事件
      */
     fun noticeSessionJoinOrLeaveEvent(profile: String, isJoin: Boolean){
-        val log = "用户[${WebMisc.getCurrentIpAddr()}](${WebMisc.getCurrentSessionId()})" + (if(isJoin) "加入" else "离开") + "会话"
+        val log = "用户[${WebMisc.getCurrentIpAddr()}](${StpUtil.getLoginIdAsString()})" + (if(isJoin) "加入" else "离开") + "会话"
 
         this.notifyDbEvent(LogEvent(log).also {
             it.profile = profile

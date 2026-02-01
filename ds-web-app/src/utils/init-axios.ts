@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { notifications } from '@mantine/notifications'
+import { isEmpty } from 'lodash-es'
 
 const TOKEN_KEY: string = 'token'
 
@@ -7,7 +8,7 @@ const TOKEN_KEY: string = 'token'
 export function getTokenSync(): string | null {
     try {
         const token = localStorage.getItem(TOKEN_KEY)
-        return token === 'null' ? null : token
+        return isEmpty(token) ? null : token
     } catch {
         return null
     }
@@ -15,6 +16,10 @@ export function getTokenSync(): string | null {
 
 export function setToken(token: string) {
     localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function removeToken() {
+    localStorage.removeItem(TOKEN_KEY)
 }
 
 /**
@@ -56,23 +61,31 @@ const $axios = axios.create({
     baseURL: APP_URL,
 })
 
+$axios.interceptors.request.use(
+    (config) => {
+        const token = getTokenSync()
+        if (token) {
+            config.headers['Authorization'] = `${token}`
+        }
+        return config
+    },
+    (error) => {
+        return Promise.reject(error)
+    },
+)
+
 $axios.interceptors.response.use(
     (res) => {
-        // 错误提示
-        if (res.status >= 400) {
-            const message = res.data?.message || res.data || res.statusText
-            notifications.show({
-                color: 'red',
-                title: '请求失败',
-                message: `${message}`,
-            })
-            console.error('error', res, message)
-            throw new Error(message)
-        }
-
         return res
     },
     (error) => {
+        const status = error.response?.status || error.status
+        if (status == 401) {
+            // removeToken()
+            // router.navigate('/login', {
+            //     replace: true,
+            // })
+        }
         const message = error.response?.data || error.message
         notifications.show({
             color: 'red',

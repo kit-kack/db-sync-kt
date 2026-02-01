@@ -1,29 +1,40 @@
 import { createHashRouter, replace } from 'react-router'
 import { loginAction, loginLoader, LoginPage } from './pages/login/route'
 import { RootLayout } from './pages/root'
-import { getTokenSync } from './utils/init-axios'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
-import { sceneClientLoader, ScenePage } from './pages/dashboard/(scene)/route'
+import { sceneClientLoader, ScenePage } from './pages/scene/route'
+import { notifications } from '@mantine/notifications'
+import { sceneConfigClientLoader, SceneConfigPage } from './pages/config/route'
+import { getTokenSync } from './utils/init-axios'
 
 export const router = createHashRouter([
     {
         path: '/',
         Component: RootLayout,
+
         children: [
             {
                 index: true,
                 middleware: [indexMiddleware],
             },
             {
-                path: 'dashboard',
                 middleware: [authMiddleware],
                 loader: dashboardClientLoader,
                 Component: DashboardLayout,
                 children: [
                     {
-                        path: ':sceneId',
+                        path: '/dashboard',
+                        index: true,
+                    },
+                    {
+                        path: '/scene/:sceneId',
                         loader: sceneClientLoader,
                         Component: ScenePage,
+                    },
+                    {
+                        path: '/config/:sceneId',
+                        Component: SceneConfigPage,
+                        loader: sceneConfigClientLoader,
                     },
                 ],
             },
@@ -37,7 +48,17 @@ export const router = createHashRouter([
     },
 ])
 
+router.subscribe((state) => {
+    if (state.errors) {
+        notifications.show({ title: '路由发生错误', message: state.errors[0].message })
+    }
+})
+
 async function indexMiddleware() {
+    // 开发环境不进行路由跳转
+    if (import.meta.env.DEV) {
+        return
+    }
     if (getTokenSync()) {
         return replace('/dashboard')
     }
@@ -45,6 +66,10 @@ async function indexMiddleware() {
 }
 
 async function authMiddleware() {
+    // 开发环境不进行路由跳转
+    if (import.meta.env.DEV) {
+        return
+    }
     if (!getTokenSync()) {
         throw replace('/login')
     }
