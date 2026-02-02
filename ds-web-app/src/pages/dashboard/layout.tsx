@@ -23,7 +23,7 @@ import {
     RiMore2Line,
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
-import { $isAdminMode } from '@/store/user'
+import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
 import { modals } from '@mantine/modals'
 import { useState } from 'react'
 import { $bannerUi } from '@/store/ui'
@@ -121,7 +121,7 @@ function NavLinkWithMenu({
                 <NavLink
                     active={isActive}
                     href="#"
-                    className="rounded-xs pointer-events-none truncate"
+                    className="rounded-xs pointer-events-none max-w-48 truncate"
                     label={scene.name}
                     leftSection={<ScenePolicyBadge policy={scene.policy} />}
                     classNames={{
@@ -198,6 +198,7 @@ export function DashboardLayout() {
     const location = useLocation()
     const navigate = useNavigate()
     const isAdminMode = useAtomValue($isAdminMode)
+    const isSuperAdminMode = useAtomValue($isSuperAdminMode)
 
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
@@ -283,6 +284,27 @@ export function DashboardLayout() {
                 <AppShell.Section p="md" ta="center">
                     <UserButton />
                 </AppShell.Section>
+                {isSuperAdminMode && (
+                    <AppShell.Section grow px="md">
+                        <Button
+                            variant="light"
+                            fullWidth
+                            onClick={(event) => {
+                                event.preventDefault()
+                                navigate('/users')
+                            }}
+                        >
+                            <NavLink
+                                href="#"
+                                className="rounded-xs pointer-events-none truncate"
+                                label="用户管理"
+                                classNames={{
+                                    root: 'bg-transparent! hover:bg-transparent!',
+                                }}
+                            />
+                        </Button>
+                    </AppShell.Section>
+                )}
                 <Group justify="space-between" px="md" pt="md">
                     <Text size="xs" fw={500} c="dimmed">
                         场景

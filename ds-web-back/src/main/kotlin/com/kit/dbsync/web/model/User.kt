@@ -28,7 +28,7 @@ open class User : AbstractAttrs<User>() {
 
 
 enum class UserRole(val value: String){
-    SUPER_ADMIN("super_admin"),
+    SUPER_ADMIN("superadmin"),
     ADMIN("admin"),
     DISABLED("disabled"),
     USER("user");

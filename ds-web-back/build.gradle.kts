@@ -92,6 +92,6 @@ tasks.withType<Test> {
 }
 
 configure<WebResourceEmbedExtension>{
-    sourceDir = rootProject.file("ds-web-page")
-//    disabled = true
+    sourceDir = rootProject.file("ds-web-app")
+    disabled = true
 }

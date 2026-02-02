@@ -35,4 +35,3 @@ sa-token:
   is-log: true
   # jwt 密钥
   jwt-secret-key: xdfjdlfjweoinxnjdofwndlj
-  is-read-cookie: false

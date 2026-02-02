@@ -11,11 +11,11 @@ import {
     Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { RiGiteeFill, RiGithubFill, RiGitlabFill } from '@remixicon/react'
 import { type ActionFunctionArgs, Form, replace, useLoaderData, useNavigate } from 'react-router'
 import { APP_URL, setToken } from '@/utils/init-axios'
 import { useEventListener } from 'ahooks'
 import { $user } from '@/store/user'
+import { getOAuthPlatformConfig } from '@/utils/oauth'
 
 export async function loginLoader() {
     const loginPlatform = await loginApis.getOAuthPlatform()
@@ -100,7 +100,7 @@ export function LoginPage() {
                             <Divider label="或者" labelPosition="center" my="md" />
 
                             {(() => {
-                                const platformConfig = getGitPlatformConfig(loginPlatform)
+                                const platformConfig = getOAuthPlatformConfig(loginPlatform)
                                 return (
                                     <Button
                                         variant="subtle"
@@ -119,29 +119,4 @@ export function LoginPage() {
             </Paper>
         </Center>
     )
-}
-
-export function getGitPlatformConfig(platformName: string, size: number = 20) {
-    switch (platformName.toLowerCase()) {
-        case 'github':
-            return {
-                icon: <RiGithubFill size={size} color="#24292e" />,
-                displayName: 'GitHub',
-            }
-        case 'gitlab':
-            return {
-                icon: <RiGitlabFill size={size} color="#fc6d26" />,
-                displayName: 'GitLab',
-            }
-        case 'gitee':
-            return {
-                icon: <RiGiteeFill size={size} color="#c71d23" />,
-                displayName: 'Gitee',
-            }
-        default:
-            return {
-                icon: null,
-                displayName: platformName,
-            }
-    }
 }

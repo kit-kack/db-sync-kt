@@ -6,6 +6,7 @@ import { sceneClientLoader, ScenePage } from './pages/scene/route'
 import { notifications } from '@mantine/notifications'
 import { sceneConfigClientLoader, SceneConfigPage } from './pages/config/route'
 import { getTokenSync } from './utils/init-axios'
+import { UsersPage } from './pages/users/route'
 
 export const router = createHashRouter([
     {
@@ -35,6 +36,10 @@ export const router = createHashRouter([
                         path: '/config/:sceneId',
                         Component: SceneConfigPage,
                         loader: sceneConfigClientLoader,
+                    },
+                    {
+                        path: '/users',
+                        Component: UsersPage,
                     },
                 ],
             },

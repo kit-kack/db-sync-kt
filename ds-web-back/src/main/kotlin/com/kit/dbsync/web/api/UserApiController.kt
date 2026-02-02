@@ -42,7 +42,7 @@ class UserApiController(
         check(userMapper.selectCountByCondition(User::username eq user.username) == 0L){
             "用户已存在"
         }
-        val genSalt = WebMisc.globalId().substring(0, 8)
+        val genSalt = WebMisc.nanoid()
         val userEntity = User().apply {
             username = user.username
             realname = user.realname
@@ -72,6 +72,17 @@ class UserApiController(
         user.role = changeRoleVo.role
         check(userMapper.update(user) > 0){
             "用户角色修改失败"
+        }
+    }
+
+
+    /**
+     * 删除用户
+     */
+    @DeleteMapping("/{username}")
+    fun deleteUser(@PathVariable username: String){
+        check(userMapper.deleteByCondition(User::username eq username) > 0){
+            "用户删除失败"
         }
     }
 }

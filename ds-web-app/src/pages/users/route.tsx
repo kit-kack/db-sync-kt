@@ -1,0 +1,371 @@
+import { usersApis } from '@/api/users'
+import type { User } from '@/store/user'
+import { APP_URL } from '@/utils/init-axios'
+import { getOAuthPlatformConfig } from '@/utils/oauth'
+import {
+    ActionIcon,
+    Avatar,
+    Badge,
+    Button,
+    Card,
+    Container,
+    Group,
+    Menu,
+    Modal,
+    PasswordInput,
+    Select,
+    Stack,
+    Table,
+    Text,
+    TextInput,
+    Title,
+} from '@mantine/core'
+import { modals } from '@mantine/modals'
+import { useForm } from '@mantine/form'
+import { notifications } from '@mantine/notifications'
+import {
+    RiAddLine,
+    RiMore2Line,
+    RiShieldUserLine,
+    RiUserForbidLine,
+    RiUserLine,
+} from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useState } from 'react'
+
+// 角色配置
+const ROLE_CONFIG = {
+    admin: {
+        label: '管理员',
+        color: 'blue',
+        icon: <RiShieldUserLine size={14} color="var(--badge-color)" />,
+    },
+    user: {
+        label: '访客',
+        color: 'green',
+        icon: <RiUserLine size={14} color="var(--badge-color)" />,
+    },
+    disabled: {
+        label: '已禁用',
+        color: 'red',
+        icon: <RiUserForbidLine size={14} color="var(--badge-color)" />,
+    },
+} as const
+
+// 创建用户表单
+function CreateUserModal({
+    opened,
+    onClose,
+    onSuccess,
+}: {
+    opened: boolean
+    onClose: () => void
+    onSuccess: () => void
+}) {
+    const form = useForm({
+        initialValues: {
+            username: '',
+            realname: '',
+            password: '',
+            role: 'user',
+        },
+        validate: {
+            username: (value) => (!value ? '请输入用户名' : null),
+            realname: (value) => (!value ? '请输入真实姓名' : null),
+            password: (value) => (!value ? '请输入密码' : value.length < 6 ? '密码至少6位' : null),
+        },
+    })
+
+    const { loading, run: createUser } = useRequest(
+        async (values: typeof form.values) => {
+            await usersApis.createUser(values)
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({
+                    title: '创建成功',
+                    message: '用户创建成功',
+                    color: 'green',
+                })
+                form.reset()
+                onClose()
+                onSuccess()
+            },
+            onError: (error) => {
+                notifications.show({
+                    title: '创建失败',
+                    message: error.message,
+                    color: 'red',
+                })
+            },
+        },
+    )
+
+    const handleSubmit = form.onSubmit((values) => {
+        createUser(values)
+    })
+
+    return (
+        <Modal opened={opened} onClose={onClose} title="创建用户" centered>
+            <form onSubmit={handleSubmit}>
+                <Stack gap="md">
+                    <TextInput
+                        label="用户名"
+                        placeholder="请输入用户名"
+                        required
+                        {...form.getInputProps('username')}
+                    />
+                    <TextInput
+                        label="真实姓名"
+                        placeholder="请输入真实姓名"
+                        required
+                        {...form.getInputProps('realname')}
+                    />
+                    <PasswordInput
+                        label="密码"
+                        placeholder="请输入密码"
+                        required
+                        {...form.getInputProps('password')}
+                    />
+                    <Select
+                        label="角色"
+                        data={[
+                            { value: 'user', label: '普通用户' },
+                            { value: 'admin', label: '管理员' },
+                        ]}
+                        {...form.getInputProps('role')}
+                    />
+                    <Group justify="flex-end" mt="md">
+                        <Button variant="outline" onClick={onClose}>
+                            取消
+                        </Button>
+                        <Button type="submit" loading={loading}>
+                            创建
+                        </Button>
+                    </Group>
+                </Stack>
+            </form>
+        </Modal>
+    )
+}
+
+// 用户角色操作菜单
+function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => void }) {
+    const { loading, run: changeRole } = useRequest(
+        async (newRole: string) => {
+            await usersApis.changeRole(user.username, newRole)
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({
+                    title: '角色更新成功',
+                    message: '用户角色已更新',
+                })
+                onRoleChange()
+            },
+        },
+    )
+
+    const currentRole = user.role || 'user'
+    const availableRoles = Object.keys(ROLE_CONFIG).filter((role) => role !== currentRole)
+
+    return (
+        <Menu>
+            <Menu.Target>
+                <ActionIcon variant="subtle" size="xs" loading={loading}>
+                    <RiMore2Line size={14} color="var(--badge-color)" />
+                </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+                <Menu.Label>切换角色</Menu.Label>
+                {availableRoles.map((role) => {
+                    const config = ROLE_CONFIG[role as keyof typeof ROLE_CONFIG]
+                    return (
+                        <Menu.Item
+                            key={role}
+                            leftSection={config.icon}
+                            onClick={() => changeRole(role)}
+                        >
+                            {config.label}
+                        </Menu.Item>
+                    )
+                })}
+            </Menu.Dropdown>
+        </Menu>
+    )
+}
+
+export function UsersPage() {
+    const [createModalOpened, setCreateModalOpened] = useState(false)
+
+    const {
+        data: users,
+        loading,
+        refresh,
+    } = useRequest(async () => {
+        return await usersApis.getList()
+    })
+
+    // 删除用户确认弹窗
+    const handleDeleteUser = (user: User) => {
+        modals.openConfirmModal({
+            title: '删除用户',
+            children: (
+                <Text size="sm">
+                    确定要删除用户 <strong>{user.realname || user.username}</strong>{' '}
+                    吗？此操作不可撤销。
+                </Text>
+            ),
+            labels: { confirm: '删除', cancel: '取消' },
+            confirmProps: { color: 'red' },
+            onConfirm: () => deleteUser(user.username),
+        })
+    }
+
+    // 删除用户请求
+    const { loading: deleteLoading, run: deleteUser } = useRequest(
+        async (username: string) => {
+            await usersApis.delete(username)
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({
+                    title: '删除成功',
+                    message: '用户已删除',
+                })
+                refresh()
+            },
+        },
+    )
+
+    const rows = users?.map((user) => {
+        const roleConfig = ROLE_CONFIG[user.role as keyof typeof ROLE_CONFIG] || ROLE_CONFIG.user
+        const avatarUrl =
+            user && user.avatarId !== null
+                ? `${APP_URL}/api/resource/preview/${user!.avatarId}`
+                : null
+
+        const config = getOAuthPlatformConfig(user.oauthPlatform || '本地')
+
+        console.log('yyy', config)
+
+        return (
+            <Table.Tr key={user.username}>
+                <Table.Td>
+                    <Group gap="sm">
+                        <Avatar size="sm" radius="xl" src={avatarUrl}></Avatar>
+                        <div>
+                            <Text fw={500} size="sm">
+                                {user.realname || user.username}
+                            </Text>
+                            <Text size="xs" c="dimmed">
+                                @{user.username}
+                            </Text>
+                        </div>
+                    </Group>
+                </Table.Td>
+                <Table.Td>
+                    <Group gap={4}>
+                        {config.icon}
+                        <Text size="xs" fw={500}>
+                            {config.displayName}登录
+                        </Text>
+                    </Group>
+                </Table.Td>
+                <Table.Td>
+                    <Group gap="xs">
+                        <Badge
+                            size="sm"
+                            rightSection={<UserRoleMenu user={user} onRoleChange={refresh} />}
+                        >
+                            {roleConfig.label}
+                        </Badge>
+                    </Group>
+                </Table.Td>
+                <Table.Td className="text-center!">
+                    <Button
+                        variant="transparent"
+                        color="red"
+                        loading={deleteLoading}
+                        onClick={() => handleDeleteUser(user)}
+                    >
+                        删除
+                    </Button>
+                </Table.Td>
+            </Table.Tr>
+        )
+    })
+
+    return (
+        <Container py="xl">
+            <Stack gap="lg">
+                {/* 页面标题 */}
+                <Group justify="space-between">
+                    <Title order={3}>用户管理</Title>
+                    <Button
+                        leftSection={<RiAddLine size={16} />}
+                        onClick={() => setCreateModalOpened(true)}
+                    >
+                        创建用户
+                    </Button>
+                </Group>
+
+                {/* 用户表格 */}
+                <Card shadow="sm" padding="lg" radius="md" withBorder className="w-full!">
+                    <Table.ScrollContainer minWidth={700}>
+                        <Table verticalSpacing="sm" highlightOnHover>
+                            <Table.Thead>
+                                <Table.Tr>
+                                    <Table.Th>用户信息</Table.Th>
+                                    <Table.Th>登录方式</Table.Th>
+                                    <Table.Th>角色</Table.Th>
+                                    <Table.Th className="text-center!">操作</Table.Th>
+                                </Table.Tr>
+                            </Table.Thead>
+                            <Table.Tbody>
+                                {loading ? (
+                                    <Table.Tr>
+                                        <Table.Td colSpan={3}>
+                                            <Text ta="center" c="dimmed" py="xl">
+                                                加载中...
+                                            </Text>
+                                        </Table.Td>
+                                    </Table.Tr>
+                                ) : rows && rows.length > 0 ? (
+                                    rows
+                                ) : (
+                                    <Table.Tr>
+                                        <Table.Td colSpan={3}>
+                                            <Text ta="center" c="dimmed" py="xl">
+                                                暂无用户数据
+                                            </Text>
+                                        </Table.Td>
+                                    </Table.Tr>
+                                )}
+                            </Table.Tbody>
+                        </Table>
+                    </Table.ScrollContainer>
+                </Card>
+
+                {/* 统计信息 */}
+                {users && users.length > 0 && (
+                    <Group justify="center">
+                        <Text size="sm" c="dimmed">
+                            共 {users.length} 个用户
+                        </Text>
+                    </Group>
+                )}
+            </Stack>
+
+            {/* 创建用户弹窗 */}
+            <CreateUserModal
+                opened={createModalOpened}
+                onClose={() => setCreateModalOpened(false)}
+                onSuccess={refresh}
+            />
+        </Container>
+    )
+}

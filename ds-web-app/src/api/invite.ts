@@ -1,0 +1,66 @@
+import type { User } from '@/store/user'
+import { $axios } from '@/utils/init-axios'
+
+export const inviteApis = {
+    /**
+     * 生成邀请码
+     */
+    async generateInviteCode(params: { sceneId: string; day: number; count?: number }) {
+        const res = await $axios.post<InviteCode[]>('/api/invite/generate', params)
+        return res.data
+    },
+    /**
+     * 删除邀请码
+     */
+    deleteInviteCode(inviteCode: string) {
+        $axios.delete(`/api/invite/${inviteCode}`)
+    },
+
+    /**
+     * 删除用户邀请
+     */
+    deleteInvite(params: { sceneId: string; userList: string[] }) {
+        $axios.post(`/api/invite/delete`, params)
+    },
+
+    /**
+     * 查询场景下的邀请信息
+     */
+    async getInviteOverview(sceneId: string) {
+        return (
+            await $axios.get<{ inviteCodeList: InviteCode[]; userList: InviteUser[] }>(
+                `/api/invite/list/${sceneId}`,
+            )
+        ).data
+    },
+}
+
+interface InviteCode {
+    /**
+     * 邀请码
+     */
+    inviteCode: string
+
+    /**
+     * 过期时间
+     */
+    expireTime: number | null
+
+    /**
+     * 剩余次数
+     */
+    remainCount: number | null
+}
+
+interface InviteUser extends User {
+    /**
+     * 用户使用的邀请码
+     */
+    inviteCode: string
+    /**
+     * 用户使用邀请码的时间
+     */
+    createTime: number
+}
+
+export type { InviteCode, InviteUser }

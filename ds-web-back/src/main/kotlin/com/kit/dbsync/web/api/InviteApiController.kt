@@ -16,7 +16,6 @@ import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.*
-import java.time.Duration
 import java.time.LocalDateTime
 
 
@@ -55,6 +54,7 @@ class InviteApiController(
                 this.sceneId = inviteCodeEntity.sceneId
                 this.username = StpUtil.getLoginIdAsString()
                 this.inviteRole = inviteCodeEntity.inviteRole
+                this.createTime = LocalDateTime.now()
             }
             check(inviteMapper.insert(newInvite) > 0){
                 "添加邀请失败"
@@ -72,9 +72,9 @@ class InviteApiController(
     
     data class GenerateInviteCodeRequest(
         @field:NotBlank val sceneId: String,
-        val inviteRole: String,
-        val duration: Duration?,
-        val remainCount: Int?
+        val inviteRole: String?,
+        val day: Long?,
+        val count: Int?
     )
 
 
@@ -83,6 +83,7 @@ class InviteApiController(
      */
     @PostMapping("/api/invite/generate")
     @AdminVisit
+    @ResponseBody
     @Transactional
     fun generateInviteCode(@RequestBody @Validated request: GenerateInviteCodeRequest): InviteCode {
         // 生成唯一的邀请码
@@ -95,8 +96,8 @@ class InviteApiController(
             this.inviteCode = inviteCode
             this.sceneId = request.sceneId
             this.inviteRole = request.inviteRole
-            this.expireTime = if (request.duration != null) LocalDateTime.now().plus(request.duration) else null
-            this.remainCount = request.remainCount
+            this.expireTime = if (request.day != null) LocalDateTime.now().plusDays(request.day) else null
+            this.remainCount = request.count
         }
 
         check(inviteCodeMapper.insert(inviteCodeEntity) > 0) {
@@ -110,7 +111,7 @@ class InviteApiController(
 
     data class SceneInviteResponse(
         val inviteCodeList: List<InviteCode>,
-        val inviteList: List<Invite>
+        val userList: List<Invite>
     )
 
 
@@ -118,6 +119,7 @@ class InviteApiController(
      * 获取场景下所有邀请码及下属用户
      */
     @GetMapping("/api/invite/list/{sceneId}")
+    @ResponseBody
     @AdminVisit
     fun listInviteCodesByScene(@PathVariable sceneId: String): SceneInviteResponse {
         // 查询指定场景的所有邀请码
@@ -125,8 +127,13 @@ class InviteApiController(
         val invites = inviteMapper.selectListByCondition(Invite::sceneId eq sceneId)
         
         // 获取所有用户信息用于关联查询
-        val allUsers = userMapper.selectListByCondition(User::username `in` invites.map { it.username!! })
-            .associateBy { it.username!! }
+        val userNameSet = invites.map { it.username!! }.toSet()
+        val allUsers = if(userNameSet.isNotEmpty()){
+            userMapper.selectListByCondition(User::username `in` userNameSet)
+                .associateBy { it.username!! }
+        }else {
+            emptyMap()
+        }
         invites.forEach { invite ->
             invite.attrs[INVITE_ATTRS_USER] = allUsers[invite.username]
         }
@@ -138,6 +145,7 @@ class InviteApiController(
      */
     @DeleteMapping("/api/invite/{inviteCode}")
     @AdminVisit
+    @ResponseBody
     @Transactional
     fun deleteInviteCode(@PathVariable inviteCode: String){
         check(inviteCodeMapper.deleteById(inviteCode) > 0) { "邀请码删除失败" }
@@ -155,6 +163,7 @@ class InviteApiController(
      */
     @PostMapping("/api/invite/delete")
     @AdminVisit
+    @ResponseBody
     @Transactional
     fun deleteInviteCodes(@RequestBody @Validated request: DeleteInviteUserRequest) {
         check(inviteMapper.deleteByCondition(

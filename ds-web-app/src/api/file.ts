@@ -1,0 +1,39 @@
+import { $axios } from '@/utils/init-axios'
+
+export const fileApis = {
+    async listFiles(sceneId: string): Promise<FileItem[]> {
+        const res = await $axios.get(`/api/file/all`, { params: { sceneId } })
+        return res.data
+    },
+
+    async content(sceneId: string, filename: string) {
+        const res = await $axios.get(`/api/file/content`, { params: { sceneId, filename } })
+        return res.data
+        // return `content of ${filename}`
+    },
+
+    async download(sceneId: string, filename: string, alias?: string) {
+        $axios
+            .get(`/api/file/download`, {
+                params: { sceneId, filename, alias },
+            })
+            .then((res) => triggerBrowserDownload(res, alias || filename))
+    },
+}
+
+interface FileItem {
+    filename: string
+    time: number
+    size: number
+}
+
+function triggerBrowserDownload(res: any, filename: string) {
+    const blob = new Blob([res.data])
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+    a.remove()
+}

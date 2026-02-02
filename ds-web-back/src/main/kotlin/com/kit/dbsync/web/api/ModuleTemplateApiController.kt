@@ -7,7 +7,7 @@ import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.ModuleTemplateMapper
-import com.kit.dbsync.web.support.genUniqueId
+import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
@@ -49,7 +49,7 @@ class ModuleTemplateApiController(
             moduleService.save(moduleEntity)
         }
         // 清除编译缓存
-        val uniqueId = ScriptManager.genUniqueId(
+        val uniqueId = WebMisc.genUniqueScriptId(
             sceneId = moduleEntity.sceneId!!,
             domain = moduleEntity.domain,
             lookup = moduleEntity.lookup
@@ -89,7 +89,7 @@ class ModuleTemplateApiController(
         // 更新
         moduleService.saveAsProfile(sceneId, domain, templateProfileToAdd)
         // 清除编译缓存
-        val uniqueId = ScriptManager.genUniqueId(
+        val uniqueId = WebMisc.genUniqueScriptId(
             sceneId = sceneId,
             domain = domain,
         )

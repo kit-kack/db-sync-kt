@@ -1,0 +1,26 @@
+import { Children, cloneElement, isValidElement, type ReactNode, useId } from 'react'
+
+export interface LabelForProps {
+    label: string
+    children: ReactNode
+}
+
+export function LabelFor({ label, children }: LabelForProps) {
+    const id = useId()
+
+    const childrenWithId = Children.map(children, (child) => {
+        if (isValidElement(child)) {
+            // @ts-ignore
+            return cloneElement(child, { id })
+        }
+        return child
+    })
+    return (
+        <>
+            <label htmlFor={id} className="basis-1/2">
+                {label}
+            </label>
+            <div className="basis-1/2 text-right mb-2">{childrenWithId}</div>
+        </>
+    )
+}
