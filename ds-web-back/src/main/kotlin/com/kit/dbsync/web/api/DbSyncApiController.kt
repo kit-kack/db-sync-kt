@@ -1,7 +1,6 @@
 package com.kit.dbsync.web.api
 
 
-import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.sync.SseEventPublisher
@@ -17,7 +16,6 @@ data class DbSyncSceneRequest(val sceneId: String,val sceneName: String, val con
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = ["*"])
 class DbSyncApiController(
     private val sseEventPublisher: SseEventPublisher) {
     companion object {
@@ -25,7 +23,9 @@ class DbSyncApiController(
     }
 
 
-
+    /**
+     * 执行 数据库同步 操作
+     */
     @PostMapping("/dbsync")
     @UserVisit
     fun runDbSync( @RequestBody request: DbSyncSceneRequest): SseEmitter {
@@ -35,6 +35,9 @@ class DbSyncApiController(
     }
 
 
+    /**
+     * 终止 数据库同步 操作
+     */
     @DeleteMapping("/dbsync")
     @UserVisit
     fun terminate(@RequestParam sceneId: String){
@@ -42,24 +45,4 @@ class DbSyncApiController(
             sseEventPublisher.terminate(sceneId)
         }
     }
-
-
-    @GetMapping("/running")
-    @UserVisit
-    fun running(@RequestParam scene: String): RunningSessionWrapper? {
-        val info = sseEventPublisher.mainRunningSessionInfoMap[scene] ?: return null
-        return RunningSessionWrapper(
-            info.execIpAddr,
-            info.sessionId,
-            sseEventPublisher.sseEmitterConsumerMap[scene]?.size ?: 0,
-            if(StpUtil.getLoginIdAsString() == info.sessionId) "self" else "other"
-        )
-    }
-
-    data class RunningSessionWrapper(
-        val execIpAddr: String,
-        val sessionId: String,
-        val sessionCount: Int,
-        val type: String
-    )
 }

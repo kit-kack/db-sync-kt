@@ -6,13 +6,10 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
 import com.kit.dbsync.dsl.script.runScript
 import com.kit.dbsync.web.configuration.UserVisit
-import com.kit.dbsync.web.model.Module
-import com.kit.dbsync.web.model.ModuleService
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
+import com.kit.dbsync.web.service.ModuleService
 import com.kit.dbsync.web.support.WebMisc
-import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.filter
 import kotlinx.coroutines.runBlocking
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.web.bind.annotation.PostMapping
@@ -28,6 +25,9 @@ class ScriptApiController(
     private val applicationContext: GenericApplicationContext
 ) {
 
+    /**
+     * 执行 脚本查询
+     */
     @PostMapping("/query")
     @UserVisit
     fun query(@RequestBody context: ExecuteContext): List<Map<String, Any?>> {
@@ -45,6 +45,9 @@ class ScriptApiController(
     }
 
 
+    /**
+     * 执行 脚本代码
+     */
     @PostMapping("/execute")
     @UserVisit
     fun execute(@RequestBody context: ExecuteContext): String? {
@@ -69,16 +72,10 @@ class ScriptApiController(
         val scene = requireNotNull(sceneMapper.selectOneById(context.sceneId)){
             "未找到有效场景"
         }
-        val moduleList: List<Module> = moduleService.mapper.filter {
-            Module::sceneId eq context.sceneId
-            Module::domain eq context.domain
-            Module::lookup eq context.lookup
-        }
-        check(moduleList.isNotEmpty()){
+        val module = checkNotNull(moduleService.getModuleItem(context.sceneId, context.domain, context.lookup)){
             "未找到有效配置"
         }
-        val code = moduleList.first().code!!
-        return scene to code
+        return scene to module.code!!
     }
 
 

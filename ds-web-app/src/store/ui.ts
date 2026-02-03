@@ -1,8 +1,8 @@
-import { atom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
-import type { ReactNode } from 'react'
+import {atom} from 'jotai'
+import {atomWithStorage} from 'jotai/utils'
+import type {ReactNode} from 'react'
 
-export const $bannerUi = atom<null | ReactNode>(null)
+export const $statisticsUi = atom<null | ReactNode>(null)
 
 interface UISetting {
     theme: 'auto' | 'light' | 'dark'

@@ -1,0 +1,177 @@
+package com.kit.dbsync.web.service
+
+import cn.dev33.satoken.stp.StpUtil
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.web.api.SceneApiController.SceneFormInfo
+import com.kit.dbsync.web.model.*
+import com.kit.dbsync.web.support.Constants
+import com.kit.dbsync.web.support.RoleChecker
+import com.kit.dbsync.web.support.UserRole
+import com.kit.dbsync.web.support.WebMisc
+import com.mybatisflex.core.update.UpdateChain
+import com.mybatisflex.kotlin.extensions.kproperty.eq
+import com.mybatisflex.kotlin.extensions.mapper.query
+import com.mybatisflex.kotlin.extensions.wrapper.whereWith
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+class SceneService(
+    private val sceneMapper: SceneMapper,
+    private val moduleService: ModuleService,
+    private val moduleMapper: ModuleMapper,
+    private val moduleTemplateMapper: ModuleTemplateMapper,
+    private val inviteMapper: InviteMapper,
+    private val inviteCodeMapper: InviteCodeMapper
+)  {
+
+    /**
+     * 根据当前用户查询场景列表
+     */
+    @Transactional(readOnly = true)
+    fun listAllForCurrentUser(): List<Scene>{
+        return if(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)){
+            sceneMapper.listAll()
+        }else {
+            sceneMapper.listAllWithPolicy(StpUtil.getLoginIdAsString())
+        }
+    }
+
+    /**
+     * 查询初始化的配置文件内容
+     */
+    private fun queryInitConfiguration(profile: String): String{
+        val list = moduleTemplateMapper.query {
+            select(ModuleTemplate::code)
+            whereWith {
+                (ModuleTemplate::domain eq Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN)
+                    .and(ModuleTemplate::lookup eq Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP)
+                    .and(ModuleTemplate::profile eq profile)
+            }
+        }
+
+        if(list.isEmpty()){
+            return ""
+        }
+        return list[0].code ?: ""
+    }
+
+
+    /**
+     * 初始化场景
+     */
+    private fun initScene(initialScene: Scene): Scene {
+        val newMaxSort = sceneMapper.selectMaxSort() + 1
+        val profile = initialScene.moduleList.firstOrNull { it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN }?.profile ?: Constants.Modules.DEFAULT_PROFILE
+        val scene = Scene()
+        scene.id = WebMisc.globalId()
+        scene.name = initialScene.name
+        scene.configuration = this.queryInitConfiguration(profile)
+        scene.sort = newMaxSort
+        scene.policy = initialScene.policy
+        scene.groupName = initialScene.groupName
+        sceneMapper.insert(scene)
+        return scene
+    }
+
+    /**
+     * 保存场景以及模块
+     */
+    @Transactional
+    fun saveScene(scene: Scene): Scene{
+        val finalScene = if(scene.id == null){
+            this.initScene(scene)
+        }else{
+            sceneMapper.update(scene,true)
+            scene
+        }
+        moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
+        return finalScene
+    }
+
+
+    /**
+     * 查询场景详情
+     */
+    @Transactional(readOnly = true)
+    fun detail(sceneId: String): Scene{
+        this.checkSceneOperate(sceneId)
+        val scene = sceneMapper.selectOneById(sceneId)
+        if(scene != null){
+            scene.moduleList = moduleService.listAllOfScene(sceneId)
+        }
+        return scene
+    }
+
+
+    /**
+     * 校验是否能操作场景
+     */
+    private fun checkSceneOperate(sceneId: String){
+        if(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)){
+            return
+        }
+        check(sceneMapper.countCurrentScene(StpUtil.getLoginIdAsString(), sceneId) > 0){
+            "无权限操作场景"
+        }
+    }
+
+    /**
+     * 删除场景
+     */
+    @Transactional
+    fun deleteScene(sceneId: String){
+        sceneMapper.deleteById(sceneId)
+        inviteMapper.deleteByCondition(Invite::sceneId eq sceneId)
+        inviteCodeMapper.deleteByCondition(InviteCode::sceneId eq sceneId)
+        moduleMapper.deleteByCondition(Module::sceneId eq sceneId)
+    }
+
+
+    /**
+     * 场景详情界面所需信息数据
+     */
+    @Transactional(readOnly = true)
+    fun info(): SceneFormInfo{
+        val result = SceneFormInfo()
+        result.groupList = sceneMapper.listAllValidGroupNameList()
+        result.templateList = moduleService.listAllRootTemplate()
+        return result
+    }
+
+
+    /**
+     * 查询场景密码
+     */
+    @Transactional(readOnly = true)
+    fun pwd(sceneId: String,env: Env): String?{
+        val scene = checkNotNull(sceneMapper.selectOneById(sceneId)){
+            "场景不存在"
+        }
+        return if(env == Env.DEV){
+            scene.devPwd
+        }else{
+            scene.testPwd
+        }
+    }
+
+
+
+    /**
+     * 修改场景密码
+     */
+    @Transactional
+    fun changeEnvPwd(sceneId: String, env: Env, pwd: String){
+        val chain = UpdateChain(sceneMapper)
+            .eq(Scene::id, sceneId)
+        if(env == Env.DEV){
+            chain.set(Scene::devPwd, pwd)
+        }else{
+            chain.set(Scene::testPwd,pwd)
+        }
+
+        check(chain.update()){
+            "场景不存在"
+        }
+    }
+}

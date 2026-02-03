@@ -1,8 +1,9 @@
 import axios from 'axios'
-import { notifications } from '@mantine/notifications'
-import { isEmpty } from 'lodash-es'
+import {notifications} from '@mantine/notifications'
+import {isEmpty} from 'lodash-es'
+import {removeCookie} from "tiny-cookie";
 
-const TOKEN_KEY: string = 'token'
+export const TOKEN_KEY: string = 'db-sync-token'
 
 // 获取token
 export function getTokenSync(): string | null {
@@ -20,6 +21,7 @@ export function setToken(token: string) {
 
 export function removeToken() {
     localStorage.removeItem(TOKEN_KEY)
+    removeCookie(TOKEN_KEY)
 }
 
 /**
@@ -65,7 +67,7 @@ $axios.interceptors.request.use(
     (config) => {
         const token = getTokenSync()
         if (token) {
-            config.headers['Authorization'] = `${token}`
+            config.headers[TOKEN_KEY] = `${token}`
         }
         return config
     },

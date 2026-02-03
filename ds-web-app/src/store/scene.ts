@@ -1,11 +1,11 @@
-import { atom } from 'jotai'
-import type { ModuleRootTemplate } from './module-template'
-import type { DatasourceItem, SceneConfiguration } from '@/utils/scene/configuration-def'
-import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
-import { initPaths } from '@/utils/paths'
-import { parseConfiguration, stringifyConfiguration } from '@/utils/scene/runtime-configuration'
-import { store } from '.'
-import { sceneApis } from '@/api/scene'
+import {atom} from 'jotai'
+import type {ModuleRootTemplate} from './module-template'
+import type {DatasourceItem, SceneConfiguration} from '@/utils/scene/configuration-def'
+import {parseJdbcUrl} from '@/utils/scene/parseJdbcUrl'
+import {initPaths} from '@/utils/paths'
+import {parseConfiguration, stringifyConfiguration} from '@/utils/scene/runtime-configuration'
+import {store} from '.'
+import {sceneApis} from '@/api/scene'
 
 export interface SceneGroup {
     name: string
@@ -24,6 +24,7 @@ export interface SceneInstance {
     logoId?: string
     sort?: number
     conf: SceneConfiguration
+    now?: number
     // runtime property
     // runningSessionKey: RunningSessionKey
     // status: DbSyncStatus | null

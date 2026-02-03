@@ -1,6 +1,6 @@
-import { notifications } from '@mantine/notifications'
-import { RiFileCopyLine } from '@remixicon/react'
-import { useState } from 'react'
+import {notifications} from '@mantine/notifications'
+import {RiFileCopyLine} from '@remixicon/react'
+import {useState} from 'react'
 
 export function useCopy() {
     const [copied, setCopied] = useState(false)
@@ -20,7 +20,6 @@ export function useCopy() {
                     title: '复制成功',
                     message: '已复制到剪贴板',
                     color: 'green',
-                    icon: <RiFileCopyLine size={16} />,
                 })
             })
             return
@@ -38,14 +37,12 @@ export function useCopy() {
                 title: '复制成功',
                 message: '已复制到剪贴板',
                 color: 'green',
-                icon: <RiFileCopyLine size={16} />,
             })
         } else {
             notifications.show({
                 title: '复制失败',
                 message: '当前环境不支持复制功能,请手动复制',
                 color: 'red',
-                icon: <RiFileCopyLine size={16} />,
             })
         }
         document.body.removeChild(textarea)

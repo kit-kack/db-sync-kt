@@ -3,15 +3,20 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.web.configuration.UserVisit
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.util.StreamUtils
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
 import java.nio.file.Files
 import kotlin.io.path.Path
 
 @RequestMapping("/api/file")
-@CrossOrigin(origins = ["*"])
 @RestController
 class GenFileApiController{
 
+    /**
+     * 获取 数据库同步 对应目录下的所有文件列表
+     */
     @GetMapping("/all")
     @UserVisit
     fun listAll(@RequestParam sceneId: String) : List<Map<String,Any>> {
@@ -29,6 +34,9 @@ class GenFileApiController{
         } ?: emptyList()
     }
 
+    /**
+     * 获取 数据库同步 对应目录下的文件内容
+     */
     @GetMapping("/content")
     @UserVisit
     fun lookupFileContent(@RequestParam sceneId: String, @RequestParam filename: String): String? {
@@ -37,6 +45,9 @@ class GenFileApiController{
     }
 
 
+    /**
+     * 下载 数据库同步 对应目录下的文件
+     */
     @GetMapping("/download")
     @UserVisit
     fun downloadFile(@RequestParam sceneId: String, @RequestParam filename: String, response: HttpServletResponse) {

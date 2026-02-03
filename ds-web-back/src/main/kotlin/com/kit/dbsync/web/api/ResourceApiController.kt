@@ -19,6 +19,9 @@ class ResourceApiController(
     private val resourceMapper: ResourceMapper
 ) {
 
+    /**
+     * 上传资源
+     */
     @AdminVisit
     @RequestMapping("/upload")
     fun upload(file: MultipartFile, remark: String): String {
@@ -32,6 +35,9 @@ class ResourceApiController(
         return id
     }
 
+    /**
+     * 预览资源
+     */
     @GetMapping("/preview/{id}")
     fun preview(@PathVariable id: String): ResponseEntity<ByteArray> {
         val resource = resourceMapper.selectOneById(id)

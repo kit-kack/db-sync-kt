@@ -4,20 +4,14 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.web.configuration.AdminVisit
 import com.kit.dbsync.web.model.Module
-import com.kit.dbsync.web.model.ModuleService
-import com.kit.dbsync.web.model.ModuleTemplate
-import com.kit.dbsync.web.model.ModuleTemplateMapper
+import com.kit.dbsync.web.service.ModuleService
 import com.kit.dbsync.web.support.WebMisc
-import com.mybatisflex.kotlin.extensions.kproperty.eq
-import com.mybatisflex.kotlin.extensions.mapper.query
-import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/api/template")
 class ModuleTemplateApiController(
-    private val moduleService: ModuleService,
-    private val moduleTemplateMapper: ModuleTemplateMapper
+    private val moduleService: ModuleService
 ) {
 
     /**
@@ -26,14 +20,7 @@ class ModuleTemplateApiController(
     @PostMapping("/view")
     @AdminVisit
     fun viewModule(@RequestBody context: ScriptApiController.ExecuteContext): Module? {
-        // 更新
-        return moduleService.mapper.query {
-            whereWith {
-                (Module::sceneId eq context.sceneId)
-                    .and(Module::domain eq context.domain)
-                    .and(Module::lookup eq context.lookup)
-            }
-        }.firstOrNull()
+        return moduleService.getModuleItem(context.sceneId, context.domain, context.lookup)
     }
 
 
@@ -43,11 +30,7 @@ class ModuleTemplateApiController(
     @PostMapping("/edit")
     @AdminVisit
     fun editModule(@RequestBody moduleEntity: Module){
-        // 判断是否已有模块,无则需要创建
-        val hasModule = moduleService.updateById(moduleEntity)
-        if(!hasModule){
-            moduleService.save(moduleEntity)
-        }
+        moduleService.saveModuleItem(moduleEntity)
         // 清除编译缓存
         val uniqueId = WebMisc.genUniqueScriptId(
             sceneId = moduleEntity.sceneId!!,
@@ -63,16 +46,7 @@ class ModuleTemplateApiController(
     @GetMapping("/allProfile")
     @AdminVisit
     fun listAllProfile(@RequestParam domain: String): Set<String>{
-        // 更新
-        val list = moduleTemplateMapper.query {
-            select(ModuleTemplate::profile)
-            whereWith {
-                (ModuleTemplate::domain eq domain)
-            }
-        }
-        return list.map {
-            it.profile
-        }.toSet()
+        return moduleService.listAllProfile(domain)
     }
 
 

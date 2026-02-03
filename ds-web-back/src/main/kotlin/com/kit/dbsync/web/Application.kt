@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.CommandLineRunner
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
+import org.springframework.cache.annotation.EnableCaching
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.stereotype.Component
 
@@ -14,6 +15,7 @@ internal const val WEB_PACKAGE = "com.kit.dbsync.web"
 
 @SpringBootApplication(scanBasePackages = [CORE_PACKAGE,WEB_PACKAGE])
 @EnableScheduling
+@EnableCaching
 @MapperScan(WEB_PACKAGE)
 class Application
 

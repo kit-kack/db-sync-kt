@@ -1,18 +1,6 @@
-import { sceneApis } from '@/api/scene'
-import {
-    ActionIcon,
-    AppShell,
-    Badge,
-    Button,
-    Group,
-    Menu,
-    NavLink,
-    rem,
-    ScrollArea,
-    Text,
-    Tooltip,
-} from '@mantine/core'
-import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
+import {sceneApis} from '@/api/scene'
+import {ActionIcon, AppShell, Button, Group, Menu, NavLink, ScrollArea, Text, ThemeIcon, Tooltip,} from '@mantine/core'
+import {Outlet, useLoaderData, useLocation, useNavigate} from 'react-router'
 import {
     RiAddLine,
     RiDeleteBinLine,
@@ -22,15 +10,14 @@ import {
     RiLockLine,
     RiMore2Line,
 } from '@remixicon/react'
-import { useAtomValue } from 'jotai'
-import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
-import { modals } from '@mantine/modals'
-import { useState } from 'react'
-import { $bannerUi } from '@/store/ui'
+import {useAtomValue} from 'jotai'
+import {$isAdminMode, $isSuperAdminMode} from '@/store/user'
+import {modals} from '@mantine/modals'
+import {useState} from 'react'
 import DbSyncIcon from '@assets/database/db.svg?react'
-import { UserButton } from './UserButton'
-import type { SceneInstance } from '@/store/scene'
-import { getFullSceneName } from '@/utils/scene/scene-name'
+import {UserButton} from './UserButton'
+import type {SceneInstance} from '@/store/scene'
+import {getFullSceneName} from '@/utils/scene/scene-name'
 
 export async function dashboardClientLoader() {
     const sceneGroupList = await sceneApis.getAllGroupList()
@@ -40,21 +27,21 @@ export async function dashboardClientLoader() {
 function ScenePolicyBadge({ policy }: { policy: SceneInstance['policy'] }) {
     if (policy === 'public') {
         return (
-            <Badge size="xs" variant="light" color="red" circle>
-                <RiGlobalLine size={10} />
-            </Badge>
+            <ThemeIcon size="xs" variant="light" color="green">
+                <RiGlobalLine size={10} color="var(--ti-color)" />
+            </ThemeIcon>
         )
     } else if (policy === 'auth') {
         return (
-            <Badge size="xs" variant="light" color="orange" circle>
-                <RiGroupLine size={10} />
-            </Badge>
+            <ThemeIcon size="xs" variant="light" color="green">
+                <RiGroupLine size={10} color="var(--ti-color)" />
+            </ThemeIcon>
         )
     }
     return (
-        <Badge size="xs" variant="light" color="green" circle>
-            <RiLockLine size={10} />
-        </Badge>
+        <ThemeIcon size="xs" variant="light" color="green">
+            <RiLockLine size={10} color="var(--ti-color)" />
+        </ThemeIcon>
     )
 }
 
@@ -151,9 +138,7 @@ function NavLinkWithMenu({
                                 variant="subtle"
                                 fullWidth
                                 justify="flex-start"
-                                leftSection={
-                                    <RiEditLine style={{ width: rem(14), height: rem(14) }} />
-                                }
+                                leftSection={<RiEditLine size={14} color="var(--button-color)" />}
                                 onClick={handleEdit}
                             >
                                 编辑
@@ -164,7 +149,7 @@ function NavLinkWithMenu({
                                 justify="flex-start"
                                 color="red"
                                 leftSection={
-                                    <RiDeleteBinLine style={{ width: rem(14), height: rem(14) }} />
+                                    <RiDeleteBinLine size={14} color="var(--button-color)" />
                                 }
                                 onClick={handleDelete}
                             >
@@ -175,21 +160,6 @@ function NavLinkWithMenu({
                 </div>
             )}
         </div>
-    )
-}
-
-function Banner() {
-    const bannerUiFunc = useAtomValue($bannerUi)
-    if (bannerUiFunc) {
-        return bannerUiFunc
-    }
-    return (
-        <Group gap={4}>
-            <DbSyncIcon width={14} height={14} />
-            <Text size="xs" fw={500} c="dimmed" className="select-none">
-                数据库同步工具
-            </Text>
-        </Group>
     )
 }
 
@@ -331,7 +301,14 @@ export function DashboardLayout() {
                 >
                     {SceneTree}
                 </AppShell.Section>
-                <AppShell.Section p="md">{<Banner />}</AppShell.Section>
+                <AppShell.Section p="md">
+                    <Group gap={4}>
+                        <DbSyncIcon width={14} height={14} />
+                        <Text size="xs" fw={500} c="dimmed" className="select-none">
+                            数据库同步工具
+                        </Text>
+                    </Group>
+                </AppShell.Section>
             </AppShell.Navbar>
             <AppShell.Main>
                 <Outlet />

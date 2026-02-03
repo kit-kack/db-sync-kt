@@ -1,0 +1,106 @@
+package com.kit.dbsync.web.service
+
+import com.kit.dbsync.web.model.User
+import com.kit.dbsync.web.model.UserMapper
+import com.kit.dbsync.web.support.UserRole
+import com.kit.dbsync.web.support.WebMisc
+import com.mybatisflex.kotlin.extensions.kproperty.eq
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.cache.annotation.CacheEvict
+import org.springframework.cache.annotation.Cacheable
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+/**
+ * 用户服务
+ */
+@Service
+class UserService(
+    private val userMapper: UserMapper,
+    @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String
+) {
+
+    /**
+     * 获取用户列表
+     */
+    @Transactional(readOnly = true)
+    fun list(): List<User>{
+        return userMapper.selectAll().sortedBy { it.username }
+    }
+
+
+    /**
+     * 创建用户
+     */
+    @Transactional
+    fun createUser(username: String,realname: String,password: String){
+        check(superadminUsername != username){
+            "用户名不能与超级管理员用户名相同"
+        }
+        check(userMapper.selectCountByCondition(User::username eq username) == 0L){
+            "用户已存在"
+        }
+        val genSalt = WebMisc.nanoid()
+        val userEntity = User().apply {
+            this.username = username
+            this.realname = realname
+            this.salt = genSalt
+            this.password = WebMisc.encrypt(password,genSalt)
+        }
+        check(userMapper.insert(userEntity) > 0){
+            "用户添加失败"
+        }
+    }
+
+    /**
+     * 获取用户角色
+     */
+    @Cacheable(cacheNames = ["user.role"], key = "#username")
+    @Transactional(readOnly = true)
+    fun getRole(username: String): String?{
+        if(superadminUsername == username){
+            return UserRole.SUPER_ADMIN.value
+        }
+        val user = userMapper.selectOneByCondition(User::username eq username)
+        return if(user == null){
+            UserRole.DISABLED.value
+        }else{
+            user.role
+        }
+    }
+
+    /**
+     * 修改用户角色
+     */
+    @CacheEvict(cacheNames = ["user.role"], key = "#username")
+    @Transactional
+    fun changeRole(username: String,role: String?){
+        check(superadminUsername != username){
+            "超级管理员不支持该操作"
+        }
+        val user = userMapper.selectOneByCondition(User::username eq username)
+        check(user != null){
+            "用户不存在"
+        }
+        user.role = role
+        check(userMapper.update(user) > 0){
+            "用户角色修改失败"
+        }
+    }
+
+    /**
+     * 删除用户
+     */
+    @CacheEvict(cacheNames = ["user.role"], key = "#username")
+    @Transactional
+    fun deleteUser(username: String){
+        check(superadminUsername != username){
+            "超级管理员不支持该操作"
+        }
+        check(userMapper.deleteByCondition(User::username eq username) > 0){
+            "用户删除失败"
+        }
+    }
+
+
+}

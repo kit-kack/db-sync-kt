@@ -46,6 +46,7 @@ dependencies {
     // kitool
     api(fileTree("libs"))
     implementation("cn.hutool:hutool-core:5.8.41")
+    implementation("com.github.jsqlparser:jsqlparser:4.4")
 
     // driver
     runtimeOnly("com.mysql:mysql-connector-j")

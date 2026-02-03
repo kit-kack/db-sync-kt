@@ -1,15 +1,12 @@
-import { $initScene, $nowConfiguration } from '@/store/scene'
-import { $bannerUi } from '@/store/ui'
-import {
-    createFetchEventSourceInstance,
-    type FetchEventSourceInstance,
-} from '@/utils/fetch-event-source'
-import { $axios, getTokenSync } from '@/utils/init-axios'
-import { notifications } from '@mantine/notifications'
-import { useFavicon } from 'ahooks'
-import { useAtomValue, useSetAtom } from 'jotai'
-import { useEffect, useRef, useState } from 'react'
-import { useImmer } from 'use-immer'
+import {$initScene, $nowConfiguration} from '@/store/scene'
+import {$statisticsUi} from '@/store/ui'
+import {createFetchEventSourceInstance, type FetchEventSourceInstance,} from '@/utils/fetch-event-source'
+import {$axios, getTokenSync, TOKEN_KEY} from '@/utils/init-axios'
+import {notifications} from '@mantine/notifications'
+import {useFavicon} from 'ahooks'
+import {useAtomValue, useSetAtom} from 'jotai'
+import {useEffect, useRef, useState} from 'react'
+import {useImmer} from 'use-immer'
 import {
     Badge,
     Box,
@@ -33,9 +30,8 @@ import {
     RiStopLine,
     RiTimeLine,
 } from '@remixicon/react'
-import { formatDiffTime } from '@/utils/misc'
-import { showModal } from '@/utils/showModal'
-import DbSyncIcon from '@assets/database/db.svg?react'
+import {formatDiffTime} from '@/utils/misc'
+import {showModal} from '@/utils/showModal'
 
 export const enum DbSyncStatus {
     RUNNING = 1,
@@ -96,7 +92,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     const errorMessage = useRef<string | null>(null)
     const configuration = useAtomValue($nowConfiguration)
     const scene = useAtomValue($initScene)
-    const setBannerUi = useSetAtom($bannerUi)
+    const setStatisticsUi = useSetAtom($statisticsUi)
     const [favicon, setFavicon] = useState<string>('db.svg')
     const changeFaviconTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -115,14 +111,12 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         if (status === DbSyncStatus.ERROR) {
             showModal(() => ({
                 title: (
-                    <>
-                        <Center>
-                            <ThemeIcon variant="transparent" color="red">
-                                <RiErrorWarningLine />
-                            </ThemeIcon>
-                            错误信息
-                        </Center>
-                    </>
+                    <Center>
+                        <ThemeIcon variant="transparent" color="red">
+                            <RiErrorWarningLine />
+                        </ThemeIcon>
+                        错误信息
+                    </Center>
                 ),
                 color: 'red',
                 children: <Code>{errorMessage.current}</Code>,
@@ -168,25 +162,25 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                         }
                     case DbSyncStatus.FINISH:
                         return {
-                            icon: <RiCheckLine size={14} />,
+                            icon: <RiCheckLine size={14} color="var(--badge-color)" />,
                             color: 'green',
                             text: '已完成',
                         }
                     case DbSyncStatus.ERROR:
                         return {
-                            icon: <RiErrorWarningLine size={14} />,
+                            icon: <RiErrorWarningLine size={14} color="var(--badge-color)" />,
                             color: 'red',
                             text: '同步失败',
                         }
                     case DbSyncStatus.TERMINATED:
                         return {
-                            icon: <RiStopLine size={14} />,
+                            icon: <RiStopLine size={14} color="var(--badge-color)" />,
                             color: 'orange',
                             text: '已终止',
                         }
                     default:
                         return {
-                            icon: <RiPlayLine size={14} />,
+                            icon: <RiPlayLine size={14} color="var(--badge-color)" />,
                             color: 'gray',
                             text: '未知状态',
                         }
@@ -195,15 +189,17 @@ export function useDbSync(options: { refreshFileList: () => void }) {
 
             const statusInfo = getStatusInfo()
 
-            setBannerUi(() => (
+            setStatisticsUi(() => (
                 <Box p="md">
                     <Stack gap="sm">
                         {/* 标题和状态 */}
                         <Group justify="space-between" align="center">
-                            <Group gap={1}>
-                                <DbSyncIcon width={14} height={14} />
-                                <Text fw={500} size="sm">
-                                    数据库同步
+                            <Group justify="center" gap="xs">
+                                <ThemeIcon size="xs" variant="light" color="gray">
+                                    <RiTimeLine size={10} />
+                                </ThemeIcon>
+                                <Text size="xs" c="dimmed">
+                                    耗时: {totalElapsedTime}
                                 </Text>
                             </Group>
                             <Badge
@@ -242,7 +238,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                                 <Group justify="space-between" mb={4}>
                                     <Group gap="xs">
                                         <ThemeIcon size="xs" variant="light" color="green">
-                                            <RiDatabaseLine size={10} />
+                                            <RiDatabaseLine size={10} color="var(--ti-color)" />
                                         </ThemeIcon>
                                         <Text size="xs" c="dimmed">
                                             数据同步
@@ -267,7 +263,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                                 <Group justify="space-between" mb={4}>
                                     <Group gap="xs">
                                         <ThemeIcon size="xs" variant="light" color="blue">
-                                            <RiSettings3Line size={10} />
+                                            <RiSettings3Line size={10} color="var(--ti-color)" />
                                         </ThemeIcon>
                                         <Text size="xs" c="dimmed">
                                             结构同步
@@ -287,26 +283,11 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                                 />
                             </Box>
                         </Stack>
-
-                        {/* 时间信息 */}
-                        {statistics.start > 0 && (
-                            <>
-                                <Divider />
-                                <Group justify="center" gap="xs">
-                                    <ThemeIcon size="xs" variant="light" color="gray">
-                                        <RiTimeLine size={10} />
-                                    </ThemeIcon>
-                                    <Text size="xs" c="dimmed">
-                                        耗时: {totalElapsedTime}
-                                    </Text>
-                                </Group>
-                            </>
-                        )}
                     </Stack>
                 </Box>
             ))
         } else {
-            setBannerUi(null)
+            setStatisticsUi(null)
         }
     }, [statistics, status])
 
@@ -357,6 +338,12 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 break
             case 'finish':
                 setStatus(DbSyncStatus.FINISH)
+                updateStatistics((draft) => {
+                    draft.data.now = draft.data.total
+                    draft.data.rate = 100
+                    draft.structure.now = draft.structure.total
+                    draft.structure.rate = 100
+                })
                 break
             case 'error':
                 setStatus(DbSyncStatus.ERROR)
@@ -385,7 +372,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             await instance.fetch(`/api/dbsync`, {
                 method: 'POST',
                 headers: {
-                    Authorization: getTokenSync() || '',
+                    [TOKEN_KEY]: getTokenSync() || '',
                 },
                 body: JSON.stringify({
                     configuration: configuration,

@@ -8,7 +8,8 @@ import cn.dev33.satoken.exception.NotPermissionException
 import cn.dev33.satoken.interceptor.SaInterceptor
 import cn.dev33.satoken.jwt.StpLogicJwtForStateless
 import cn.dev33.satoken.stp.StpLogic
-import com.kit.dbsync.web.model.UserRole
+import com.kit.dbsync.web.support.RoleChecker
+import com.kit.dbsync.web.support.UserRole
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.stereotype.Component
@@ -49,7 +50,7 @@ class SecurityConfiguration : WebMvcConfigurer {
         }
         override fun checkMethod(at: AdminVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
-            if(!UserRole.ADMIN.isCurrentUserScoped()){
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)){
                 throw NotPermissionException("*")
             }
         }
@@ -63,7 +64,7 @@ class SecurityConfiguration : WebMvcConfigurer {
         }
         override fun checkMethod(at: SuperAdminVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
-            if(!UserRole.SUPER_ADMIN.isCurrentUserScoped()){
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.SUPER_ADMIN)){
                 throw NotPermissionException("*")
             }
         }
@@ -78,10 +79,12 @@ class SecurityConfiguration : WebMvcConfigurer {
         }
         override fun checkMethod(at: UserVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.USER)){
+                throw NotPermissionException("*")
+            }
         }
     }
 }
-
 
 
 

@@ -1,7 +1,7 @@
-import { sceneApis } from '@/api/scene'
-import { inviteApis, type InviteCode, type InviteUser } from '@/api/invite'
-import type { SceneInstance } from '@/store/scene'
-import type { ModuleRootTemplate } from '@/store/module-template'
+import {sceneApis} from '@/api/scene'
+import {inviteApis, type InviteCode, type InviteUser} from '@/api/invite'
+import type {SceneInstance} from '@/store/scene'
+import type {ModuleRootTemplate} from '@/store/module-template'
 import {
     ActionIcon,
     AppShell,
@@ -25,23 +25,17 @@ import {
     Table,
     Text,
     TextInput,
+    ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router'
-import { useEffect, useState } from 'react'
-import {
-    RiAddLine,
-    RiDeleteBinLine,
-    RiFileCopyLine,
-    RiGlobalLine,
-    RiGroupLine,
-    RiLockLine,
-} from '@remixicon/react'
-import { useImmer } from 'use-immer'
-import { notifications } from '@mantine/notifications'
-import { useDisclosure } from '@mantine/hooks'
-import { doCopyAction } from '@/hooks/useCopy'
-import { APP_URL } from '@/utils/init-axios'
+import {type LoaderFunctionArgs, useLoaderData, useNavigate, useParams,} from 'react-router'
+import {useEffect, useState} from 'react'
+import {RiAddLine, RiDeleteBinLine, RiFileCopyLine, RiGlobalLine, RiGroupLine, RiLockLine,} from '@remixicon/react'
+import {useImmer} from 'use-immer'
+import {notifications} from '@mantine/notifications'
+import {useDisclosure} from '@mantine/hooks'
+import {doCopyAction} from '@/hooks/useCopy'
+import {APP_URL} from '@/utils/init-axios'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -78,6 +72,7 @@ export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
 
 export function SceneConfigPage() {
     const { initData, scene } = useLoaderData<typeof sceneConfigClientLoader>()
+    const { sceneId } = useParams()
     const [editingScene, setEditingScene] = useState(scene)
     const [templates, updateTemplates] = useImmer(initData.templateList)
     const [inviteData, setInviteData] = useState<{
@@ -95,10 +90,17 @@ export function SceneConfigPage() {
     // 从 initData 中提取分组选项
     const groupOptions = initData?.groupList || []
 
+    useEffect(() => {
+        setEditingScene({ ...scene, now: Date.now() })
+        updateTemplates([...initData.templateList])
+    }, [sceneId])
+
     // 加载邀请数据
     useEffect(() => {
         if (editingScene.policy === 'auth' && editingScene.id) {
             loadInviteData()
+        } else {
+            setInviteData({ inviteCodeList: [], userList: [] })
         }
     }, [editingScene.policy, editingScene.id])
 
@@ -118,13 +120,15 @@ export function SceneConfigPage() {
         event: React.MouseEvent<HTMLDivElement>,
     ) => {
         if (
-            (event.target as HTMLElement)!.closest(
+            (event.target as HTMLElement).closest(
                 '.template-profile-action,.template-profile-dropdown',
             )
         )
             return
         updateTemplates((draft) => {
-            const template = draft.find((item) => item.domain === templateDomain)
+            const template = draft.find(
+                (item: ModuleRootTemplate) => item.domain === templateDomain,
+            )
             if (template) {
                 template.enabled = !template.enabled
             }
@@ -142,79 +146,40 @@ export function SceneConfigPage() {
             return
         }
 
-        try {
-            await inviteApis.generateInviteCode({
-                sceneId: editingScene.id,
-                day: inviteForm.day,
-                count: inviteForm.count,
-            })
-            notifications.show({
-                title: '生成成功',
-                message: '邀请码已生成',
-                color: 'green',
-            })
-            closeInviteModal()
-            loadInviteData()
-        } catch (error) {
-            notifications.show({
-                title: '生成失败',
-                message: '生成邀请码失败',
-                color: 'red',
-            })
-        }
+        await inviteApis.generateInviteCode({
+            sceneId: editingScene.id,
+            day: inviteForm.day,
+            count: inviteForm.count,
+        })
+
+        closeInviteModal()
+        loadInviteData()
     }
 
     // 删除邀请码
     const handleDeleteInviteCode = async (inviteCode: string) => {
-        try {
-            await inviteApis.deleteInviteCode(inviteCode)
-            notifications.show({
-                title: '删除成功',
-                message: '邀请码已删除',
-                color: 'green',
-            })
-            loadInviteData()
-        } catch (error) {
-            notifications.show({
-                title: '删除失败',
-                message: '删除邀请码失败',
-                color: 'red',
-            })
-        }
+        await inviteApis.deleteInviteCode(inviteCode)
+        loadInviteData()
     }
 
     // 删除用户邀请
     const handleDeleteUser = async (userId: string) => {
         if (!editingScene.id) return
-        try {
-            await inviteApis.deleteInvite({
-                sceneId: editingScene.id,
-                userList: [userId],
-            })
-            notifications.show({
-                title: '删除成功',
-                message: '用户已移除',
-                color: 'green',
-            })
-            loadInviteData()
-        } catch (error) {
-            notifications.show({
-                title: '删除失败',
-                message: '移除用户失败',
-                color: 'red',
-            })
-        }
+        await inviteApis.deleteInvite({
+            sceneId: editingScene.id,
+            userList: [userId],
+        })
+        notifications.show({
+            title: '删除成功',
+            message: '用户已移除',
+            color: 'green',
+        })
+        loadInviteData()
     }
 
     // 复制邀请码
     const handleCopyInviteCode = (inviteCode: string) => {
         doCopyAction(`${APP_URL}/invite/${inviteCode}`)
-        // navigator.clipboard.writeText(inviteCode)
-        // notifications.show({
-        //     title: '复制成功',
-        //     message: '邀请码已复制到剪贴板',
-        //     color: 'green',
-        // })
     }
 
     async function handleSubmit() {
@@ -236,15 +201,17 @@ export function SceneConfigPage() {
         } as SceneInstance
 
         const savedScene = await sceneApis.saveScene(sceneInstance)
+        setEditingScene(savedScene)
         // revalidate data
-        navigate(`/scene/${savedScene.id}`, {
+        notifications.show({ title: '保存成功', message: '场景已保存' })
+        navigate(`/config/${savedScene.id}`, {
             unstable_defaultShouldRevalidate: true,
             replace: true,
         })
     }
 
     return (
-        <AppShell>
+        <AppShell key={sceneId}>
             <AppShell.Main component={ScrollArea} my="md" px="md" pb="100px">
                 <form className="space-y-6">
                     {/* 场景基本信息 */}
@@ -256,6 +223,7 @@ export function SceneConfigPage() {
                             <Autocomplete
                                 placeholder="选择分组"
                                 data={groupOptions}
+                                key={'scene-group-' + sceneId + editingScene.now}
                                 value={editingScene.groupName}
                                 onChange={(value) =>
                                     setEditingScene({ ...editingScene, groupName: value })
@@ -273,6 +241,7 @@ export function SceneConfigPage() {
                             />
                             <TextInput
                                 placeholder="输入场景名称"
+                                key={'scene-name-' + sceneId + editingScene.now}
                                 value={editingScene.name}
                                 onChange={(event) =>
                                     setEditingScene({
@@ -327,7 +296,7 @@ export function SceneConfigPage() {
                                 <Divider label="邀请管理" labelPosition="left" mb="md" />
 
                                 {/* 邀请码管理 */}
-                                <Card withBorder mb="md">
+                                <Card withBorder mb="md" shadow="xs">
                                     <Group justify="space-between" mb="md">
                                         <Text fw={500}>邀请码列表</Text>
                                         <Button
@@ -529,9 +498,9 @@ export function SceneConfigPage() {
             <AppShell.Footer p="md" className="border-t">
                 <Group justify="flex-end">
                     <Button variant="outline" onClick={() => navigate(-1)}>
-                        取消
+                        关闭
                     </Button>
-                    <Button onClick={handleSubmit}>保存场景配置</Button>
+                    <Button onClick={handleSubmit}>保存</Button>
                 </Group>
             </AppShell.Footer>
         </AppShell>
@@ -616,9 +585,9 @@ const PRESET_POLICY_LIST = [
         value: 'draft',
         label: (
             <Center className="gap-1">
-                <Badge variant="light" color="green" circle>
-                    <RiLockLine size={12} />
-                </Badge>
+                <ThemeIcon size="xs" variant="light" color="green">
+                    <RiLockLine size={12} color="var(--ti-color)" />
+                </ThemeIcon>
                 <Text size="sm">草稿</Text>
             </Center>
         ),
@@ -628,9 +597,9 @@ const PRESET_POLICY_LIST = [
         value: 'auth',
         label: (
             <Center className="gap-1">
-                <Badge variant="light" color="orange" circle>
-                    <RiGroupLine size={12} />
-                </Badge>
+                <ThemeIcon size="xs" variant="light" color="orange">
+                    <RiGroupLine size={12} color="var(--ti-color)" />
+                </ThemeIcon>
                 <Text size="sm">受邀访问</Text>
             </Center>
         ),
@@ -639,10 +608,9 @@ const PRESET_POLICY_LIST = [
         value: 'public',
         label: (
             <Center className="gap-1">
-                <Badge variant="light" color="red" circle>
-                    <RiGlobalLine size={12} />
-                </Badge>
-
+                <ThemeIcon size="xs" variant="light" color="red">
+                    <RiGlobalLine size={12} color="var(--ti-color)" />
+                </ThemeIcon>
                 <Text size="sm">公开</Text>
             </Center>
         ),

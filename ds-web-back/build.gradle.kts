@@ -40,6 +40,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-cache")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
@@ -93,5 +94,5 @@ tasks.withType<Test> {
 
 configure<WebResourceEmbedExtension>{
     sourceDir = rootProject.file("ds-web-app")
-    disabled = true
+    // disabled = true
 }

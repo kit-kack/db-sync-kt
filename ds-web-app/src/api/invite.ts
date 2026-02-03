@@ -1,5 +1,5 @@
-import type { User } from '@/store/user'
-import { $axios } from '@/utils/init-axios'
+import type {User} from '@/store/user'
+import {$axios} from '@/utils/init-axios'
 
 export const inviteApis = {
     /**
@@ -12,15 +12,15 @@ export const inviteApis = {
     /**
      * 删除邀请码
      */
-    deleteInviteCode(inviteCode: string) {
-        $axios.delete(`/api/invite/${inviteCode}`)
+    async deleteInviteCode(inviteCode: string) {
+        await $axios.delete(`/api/invite/${inviteCode}`)
     },
 
     /**
      * 删除用户邀请
      */
-    deleteInvite(params: { sceneId: string; userList: string[] }) {
-        $axios.post(`/api/invite/delete`, params)
+    async deleteInvite(params: { sceneId: string; userList: string[] }) {
+        await $axios.post(`/api/invite/delete`, params)
     },
 
     /**

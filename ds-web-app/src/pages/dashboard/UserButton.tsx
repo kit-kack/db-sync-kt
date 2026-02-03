@@ -1,27 +1,17 @@
-import { $isAdminMode, $isSuperAdminMode, $user } from '@/store/user'
-import { $axios, APP_URL, removeToken } from '@/utils/init-axios'
-import {
-    Avatar,
-    Badge,
-    Button,
-    Group,
-    SegmentedControl,
-    Switch,
-    Text,
-    TextInput,
-    Tooltip,
-} from '@mantine/core'
-import { useAtom, useAtomValue } from 'jotai'
-import { LabelFor } from '@/components/form/LabelFor'
-import { RiAppsLine, RiArrowRightUpLine, RiMoonFill, RiSunLine } from '@remixicon/react'
-import { isEmpty } from 'lodash-es'
-import { useForm } from '@mantine/form'
-import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
-import { notifications } from '@mantine/notifications'
-import { $uiSetting } from '@/store/ui'
-import { router } from '@/routes'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
-import { getRoleName } from '@/utils/user/role'
+import {$isAdminMode, $user} from '@/store/user'
+import {$axios, APP_URL, removeToken} from '@/utils/init-axios'
+import {Avatar, Badge, Button, Group, SegmentedControl, Switch, Text, TextInput, Tooltip,} from '@mantine/core'
+import {useAtom, useAtomValue} from 'jotai'
+import {LabelFor} from '@/components/form/LabelFor'
+import {RiAppsLine, RiArrowRightUpLine, RiMoonFill, RiSunLine} from '@remixicon/react'
+import {isEmpty} from 'lodash-es'
+import {useForm} from '@mantine/form'
+import {type ModalOptionsOrProps, showModal} from '@/utils/showModal'
+import {notifications} from '@mantine/notifications'
+import {$uiSetting} from '@/store/ui'
+import {router} from '@/routes'
+import {getOAuthPlatformConfig} from '@/utils/oauth'
+import {getRoleName} from '@/utils/user/role'
 
 function UserChangePasswordModal(props: ModalOptionsOrProps) {
     const form = useForm({
@@ -187,7 +177,6 @@ function UserSettingModal(props: ModalOptionsOrProps) {
 export function UserButton() {
     const user = useAtomValue($user)
     const isAdminMode = useAtomValue($isAdminMode)
-    const isSuperAdminMode = useAtomValue($isSuperAdminMode)
 
     if (!user) {
         return <>Invalid User</>
@@ -201,6 +190,7 @@ export function UserButton() {
         <Button
             variant="subtle"
             className="group p-2! w-full!"
+            justify="flex-start"
             size="xl"
             onClick={() =>
                 showModal((options) => ({

@@ -1,14 +1,13 @@
-import { fileApis } from '@/api/file'
-import { useCopy } from '@/hooks/useCopy'
-import { store } from '@/store'
-import { $sceneId } from '@/store/scene'
-import { $theme } from '@/store/ui'
-import { formatFileSize, formatTime } from '@/utils/misc'
+import {fileApis} from '@/api/file'
+import {useCopy} from '@/hooks/useCopy'
+import {store} from '@/store'
+import {$sceneId} from '@/store/scene'
+import {$theme} from '@/store/ui'
+import {formatFileSize, formatTime} from '@/utils/misc'
 import {
     ActionIcon,
     Box,
     Center,
-    Divider,
     Group,
     LoadingOverlay,
     Menu,
@@ -19,11 +18,11 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { Editor } from '@monaco-editor/react'
-import { RiDownloadLine, RiFileCopyLine, RiFileTextLine, RiRefreshLine } from '@remixicon/react'
-import { useRequest } from 'ahooks'
-import { useAtomValue } from 'jotai'
-import { useEffect, useMemo, useState } from 'react'
+import {Editor} from '@monaco-editor/react'
+import {RiDownloadLine, RiFileCopyLine, RiFileTextLine} from '@remixicon/react'
+import {useRequest} from 'ahooks'
+import {useAtomValue} from 'jotai'
+import {useEffect, useMemo, useState} from 'react'
 
 // 文件内容查看弹窗组件
 function FileContentModal({
@@ -147,8 +146,8 @@ function FileItem({
         >
             <div className="flex-1 min-w-0 file-view-action">
                 <Group gap="xs">
-                    <ThemeIcon size="sm" variant="light" color={isLatest ? 'blue' : 'blue'}>
-                        <RiFileTextLine size={14} />
+                    <ThemeIcon size="sm" variant="light" color={isLatest ? 'blue' : 'gray'}>
+                        <RiFileTextLine size={14} color="var(--ti-color)" />
                     </ThemeIcon>
                     <div className="flex-1 min-w-0">
                         <Group gap="xs" align="center">
@@ -256,24 +255,6 @@ export function FileList({
     return (
         <>
             <Stack gap="xs" h="100%">
-                <Group justify="space-between" px="md" py="md" h={50} align="center">
-                    <Text size="sm" fw={500}>
-                        文件列表 {files && `(${files.length})`}
-                    </Text>
-                    <Tooltip label="刷新">
-                        <ActionIcon
-                            size="sm"
-                            variant="subtle"
-                            loading={loading}
-                            onClick={onRefresh}
-                        >
-                            <RiRefreshLine size={14} />
-                        </ActionIcon>
-                    </Tooltip>
-                </Group>
-
-                <Divider />
-
                 <ScrollArea className="flex-1">
                     <Stack gap="xs" px="md" pb="md">
                         {loading ? (

@@ -1,13 +1,14 @@
 package com.kit.dbsync.web.api
 
-import cn.dev33.satoken.stp.StpUtil
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.web.configuration.AdminVisit
 import com.kit.dbsync.web.configuration.GeneralView
 import com.kit.dbsync.web.configuration.UserVisit
-import com.kit.dbsync.web.model.*
+import com.kit.dbsync.web.model.ModuleTemplate
+import com.kit.dbsync.web.model.Scene
+import com.kit.dbsync.web.service.SceneService
 import com.kit.dbsync.web.support.WebMisc
 import jakarta.validation.constraints.NotBlank
 import org.springframework.validation.annotation.Validated
@@ -18,23 +19,22 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/scene")
 @CrossOrigin(origins = ["*"])
 class SceneApiController(
-    private val sceneService: SceneService,
-    private val moduleService: ModuleService
+    private val sceneService: SceneService
 ) {
 
 
+    /**
+     * 获取当前用户可访问的场景列表
+     */
     @UserVisit
     @GetMapping("/all")
     fun listAll(): List<Scene>{
-        val sceneMapper = sceneService.mapper
-        val list = if(UserRole.ADMIN.isCurrentUserScoped()){
-            sceneMapper.listAll()
-        }else {
-            sceneMapper.listAllWithPolicy(StpUtil.getLoginIdAsString())
-        }
-        return list
+        return sceneService.listAllForCurrentUser()
     }
 
+    /**
+     * 获取场景详情
+     */
     @UserVisit
     @GetMapping("/detail/{sceneId}")
     @JsonView(GeneralView::class)
@@ -43,6 +43,9 @@ class SceneApiController(
     }
 
 
+    /**
+     * 保存场景
+     */
     @PostMapping
     @AdminVisit
     fun saveScene(@RequestBody scene: Scene): Scene{
@@ -58,6 +61,9 @@ class SceneApiController(
     }
 
 
+    /**
+     * 删除场景
+     */
     @DeleteMapping("/{sceneId}")
     @AdminVisit
     fun deleteScene(@PathVariable sceneId: String){
@@ -85,24 +91,17 @@ class SceneApiController(
     @AdminVisit
     @JsonView(GeneralView::class)
     fun info(): SceneFormInfo{
-        val result = SceneFormInfo()
-        result.groupList = sceneService.mapper.listAllValidGroupNameList()
-        result.templateList = moduleService.listAllRootTemplate()
-        return result
+        return sceneService.info()
     }
 
 
+    /**
+     * 获取场景数据库密码
+     */
     @AdminVisit
     @GetMapping("/pwd/{sceneId}/{env}")
     fun pwd(@PathVariable sceneId: String, @PathVariable env: Env): String?{
-        val scene = checkNotNull(sceneService.getById(sceneId)){
-            "场景不存在"
-        }
-        return if(env == Env.DEV){
-            scene.devPwd
-        }else{
-            scene.testPwd
-        }
+        return sceneService.pwd(sceneId, env)
     }
 
     data class ChangeScenePwdVo(
@@ -111,20 +110,13 @@ class SceneApiController(
         val pwd: String
     )
 
+    /**
+     * 修改场景数据库密码
+     */
     @AdminVisit
     @PostMapping("/pwd")
     fun pwd(@RequestBody @Validated changeScenePwdVo: ChangeScenePwdVo){
-        val chain = sceneService.updateChain()
-            .eq(Scene::id, changeScenePwdVo.sceneId)
-        if(changeScenePwdVo.env == Env.DEV){
-            chain.set(Scene::devPwd, changeScenePwdVo.pwd)
-        }else{
-            chain.set(Scene::testPwd, changeScenePwdVo.pwd)
-        }
-
-        check(chain.update()){
-            "场景不存在"
-        }
+        sceneService.changeEnvPwd(changeScenePwdVo.sceneId,changeScenePwdVo.env,changeScenePwdVo.pwd)
     }
 
 }
