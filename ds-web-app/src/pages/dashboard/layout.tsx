@@ -1,16 +1,5 @@
 import { sceneApis } from '@/api/scene'
-import {
-    ActionIcon,
-    AppShell,
-    Button,
-    Group,
-    Menu,
-    NavLink,
-    ScrollArea,
-    Text,
-    ThemeIcon,
-    Tooltip,
-} from '@mantine/core'
+import { ActionIcon, AppShell, Button, Group, Menu, NavLink, ScrollArea, Text, ThemeIcon, Tooltip } from '@mantine/core'
 import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import {
     RiAddLine,
@@ -19,7 +8,7 @@ import {
     RiGlobalLine,
     RiGroupLine,
     RiLockLine,
-    RiMore2Line,
+    RiMore2Line
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
@@ -266,7 +255,7 @@ export function DashboardLayout() {
                     <UserButton />
                 </AppShell.Section>
                 {isSuperAdminMode && (
-                    <AppShell.Section grow px="md">
+                    <AppShell.Section px="md">
                         <Button
                             variant="light"
                             fullWidth
