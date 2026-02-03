@@ -30,5 +30,5 @@ create table if not exists  `db_sync_invite_code` (
 
 
 -- 增加字段
-alter table `db_sync_scene` add column if not exists `test_pwd` json default null;
-alter table `db_sync_scene` add column if not exists `dev_pwd` json default null;
+alter table `db_sync_scene` add column if not exists `test_pwd` varchar(255) default null;
+alter table `db_sync_scene` add column if not exists `dev_pwd` varchar(255) default null;

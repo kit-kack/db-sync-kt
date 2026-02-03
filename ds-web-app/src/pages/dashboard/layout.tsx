@@ -1,6 +1,17 @@
-import {sceneApis} from '@/api/scene'
-import {ActionIcon, AppShell, Button, Group, Menu, NavLink, ScrollArea, Text, ThemeIcon, Tooltip,} from '@mantine/core'
-import {Outlet, useLoaderData, useLocation, useNavigate} from 'react-router'
+import { sceneApis } from '@/api/scene'
+import {
+    ActionIcon,
+    AppShell,
+    Button,
+    Group,
+    Menu,
+    NavLink,
+    ScrollArea,
+    Text,
+    ThemeIcon,
+    Tooltip,
+} from '@mantine/core'
+import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import {
     RiAddLine,
     RiDeleteBinLine,
@@ -10,14 +21,14 @@ import {
     RiLockLine,
     RiMore2Line,
 } from '@remixicon/react'
-import {useAtomValue} from 'jotai'
-import {$isAdminMode, $isSuperAdminMode} from '@/store/user'
-import {modals} from '@mantine/modals'
-import {useState} from 'react'
+import { useAtomValue } from 'jotai'
+import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
+import { modals } from '@mantine/modals'
+import { useState } from 'react'
 import DbSyncIcon from '@assets/database/db.svg?react'
-import {UserButton} from './UserButton'
-import type {SceneInstance} from '@/store/scene'
-import {getFullSceneName} from '@/utils/scene/scene-name'
+import { UserButton } from './UserButton'
+import type { SceneInstance } from '@/store/scene'
+import { getFullSceneName } from '@/utils/scene/scene-name'
 
 export async function dashboardClientLoader() {
     const sceneGroupList = await sceneApis.getAllGroupList()
@@ -27,13 +38,13 @@ export async function dashboardClientLoader() {
 function ScenePolicyBadge({ policy }: { policy: SceneInstance['policy'] }) {
     if (policy === 'public') {
         return (
-            <ThemeIcon size="xs" variant="light" color="green">
+            <ThemeIcon size="xs" variant="light" color="red">
                 <RiGlobalLine size={10} color="var(--ti-color)" />
             </ThemeIcon>
         )
     } else if (policy === 'auth') {
         return (
-            <ThemeIcon size="xs" variant="light" color="green">
+            <ThemeIcon size="xs" variant="light" color="orange">
                 <RiGroupLine size={10} color="var(--ti-color)" />
             </ThemeIcon>
         )

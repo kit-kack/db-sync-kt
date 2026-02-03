@@ -1,17 +1,17 @@
 // Created by kitkack on 2025/11/30.
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.core.DbKits
+
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
 import com.kit.dbsync.dsl.script.runScript
 import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
+import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.ModuleService
 import com.kit.dbsync.web.support.WebMisc
 import kotlinx.coroutines.runBlocking
-import org.springframework.context.support.GenericApplicationContext
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController
 class ScriptApiController(
     private val moduleService: ModuleService,
     private val sceneMapper: SceneMapper,
-    private val applicationContext: GenericApplicationContext
+    private val dbSyncService: DbSyncService
 ) {
 
     /**
@@ -38,7 +38,7 @@ class ScriptApiController(
              Env.DEV
         }
         val result = mutableListOf<Map<String,Any?>>()
-        DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
+        dbSyncService.runDbSync(scene,scene.configuration!!, isolated = true){
             result.addAll(it.querySql(env,code))
         }
         return result
@@ -53,7 +53,7 @@ class ScriptApiController(
     fun execute(@RequestBody context: ExecuteContext): String? {
         val (scene, code) = getSceneAndModuleCode(context)
         var result: String? = null
-        DbKits.execute(scene.name!!, scene.configuration!!,applicationContext){
+        dbSyncService.runDbSync(scene,scene.configuration!!, isolated = true){
             result = it.useMemorySqlStorage {
                 runBlocking {
                     runScript(code,context.attrs, uniqueId = WebMisc.genUniqueScriptId(

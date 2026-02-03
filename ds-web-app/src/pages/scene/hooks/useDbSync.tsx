@@ -1,17 +1,19 @@
-import {$initScene, $nowConfiguration} from '@/store/scene'
-import {$statisticsUi} from '@/store/ui'
-import {createFetchEventSourceInstance, type FetchEventSourceInstance,} from '@/utils/fetch-event-source'
-import {$axios, getTokenSync, TOKEN_KEY} from '@/utils/init-axios'
-import {notifications} from '@mantine/notifications'
-import {useFavicon} from 'ahooks'
-import {useAtomValue, useSetAtom} from 'jotai'
-import {useEffect, useRef, useState} from 'react'
-import {useImmer} from 'use-immer'
+import { $initScene, $nowConfiguration } from '@/store/scene'
+import { $statisticsUi } from '@/store/ui'
+import {
+    createFetchEventSourceInstance,
+    type FetchEventSourceInstance,
+} from '@/utils/fetch-event-source'
+import { $axios, getTokenSync, TOKEN_KEY } from '@/utils/init-axios'
+import { notifications } from '@mantine/notifications'
+import { useFavicon } from 'ahooks'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { useEffect, useRef, useState } from 'react'
+import { useImmer } from 'use-immer'
 import {
     Badge,
     Box,
     Center,
-    Code,
     Divider,
     Group,
     Loader,
@@ -30,8 +32,9 @@ import {
     RiStopLine,
     RiTimeLine,
 } from '@remixicon/react'
-import {formatDiffTime} from '@/utils/misc'
-import {showModal} from '@/utils/showModal'
+import { formatDiffTime } from '@/utils/misc'
+import { showModal } from '@/utils/showModal'
+import { Editor } from '@monaco-editor/react'
 
 export const enum DbSyncStatus {
     RUNNING = 1,
@@ -111,15 +114,24 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         if (status === DbSyncStatus.ERROR) {
             showModal(() => ({
                 title: (
-                    <Center>
-                        <ThemeIcon variant="transparent" color="red">
-                            <RiErrorWarningLine />
+                    <Group gap="xs">
+                        <ThemeIcon variant="subtle" color="red">
+                            <RiErrorWarningLine color="var(--ti-color)" />
                         </ThemeIcon>
                         错误信息
-                    </Center>
+                    </Group>
                 ),
+                size: 'max(400px, 50vw)',
                 color: 'red',
-                children: <Code>{errorMessage.current}</Code>,
+                children: (
+                    <Editor
+                        options={{ readOnly: true }}
+                        value={errorMessage.current || ''}
+                        language="text"
+                        height="max(400px, 30vh)"
+                        width="100%"
+                    />
+                ),
             }))
         }
     }
@@ -347,14 +359,12 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 break
             case 'error':
                 setStatus(DbSyncStatus.ERROR)
-                errorMessage.current = event.content
+                errorMessage.current = event.stackTrace || event.content
                 notifications.show({
                     title: '数据库同步失败',
                     message: event.content,
                     color: 'red',
                 })
-                // $scene.value.status = DbSyncStatus.ERROR
-                // invokeNow()
                 break
         }
         updateStatistics((draft) => {

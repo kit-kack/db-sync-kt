@@ -94,10 +94,10 @@ class SceneService(
      * 查询场景详情
      */
     @Transactional(readOnly = true)
-    fun detail(sceneId: String): Scene{
+    fun detail(sceneId: String, full: Boolean): Scene{
         this.checkSceneOperate(sceneId)
         val scene = sceneMapper.selectOneById(sceneId)
-        if(scene != null){
+        if(scene != null && full){
             scene.moduleList = moduleService.listAllOfScene(sceneId)
         }
         return scene

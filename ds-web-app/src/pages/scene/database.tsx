@@ -100,13 +100,11 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
         >
             <Group>
                 <DataBaseIcon type={dialect} />
-                <div style={{ flex: 1 }}>
-                    <Group gap={2}>
-                        <Text size="sm" fw={500} inline>
-                            {databaseName}
-                        </Text>
-                    </Group>
-                    <Text c="dimmed" size="xs">
+                <div className="text-start">
+                    <Text size="sm" fw={500} inline>
+                        {databaseName}
+                    </Text>
+                    <Text c="dimmed" size="xs" mt={4}>
                         {url}
                     </Text>
                 </div>

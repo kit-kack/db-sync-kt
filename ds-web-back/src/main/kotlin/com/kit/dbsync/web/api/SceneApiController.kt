@@ -39,7 +39,7 @@ class SceneApiController(
     @GetMapping("/detail/{sceneId}")
     @JsonView(GeneralView::class)
     fun detail(@PathVariable sceneId: String): Scene{
-        return sceneService.detail(sceneId)
+        return sceneService.detail(sceneId,true)
     }
 
 

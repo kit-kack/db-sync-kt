@@ -32,7 +32,7 @@ class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log"){
  * @param content 错误内容
  * @param env 环境
  */
-class ErrorEvent(val content: String, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error"){
+class ErrorEvent(val content: String, val stackTrace: String? = null, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error"){
     override fun log() = content
 }
 

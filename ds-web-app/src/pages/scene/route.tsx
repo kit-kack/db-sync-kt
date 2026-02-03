@@ -1,5 +1,5 @@
-import {sceneApis} from '@/api/scene'
-import {$statisticsUi} from '@/store/ui'
+import { sceneApis } from '@/api/scene'
+import { $statisticsUi } from '@/store/ui'
 import {
     ActionIcon,
     AppShell,
@@ -24,12 +24,12 @@ import {
     RiSave2Line,
     RiStopFill,
 } from '@remixicon/react'
-import {useMount, useRequest, useTitle} from 'ahooks'
-import {useAtomValue, useSetAtom} from 'jotai'
-import {type LoaderFunctionArgs} from 'react-router'
-import {DatabaseCard} from './database'
-import {BackgroundBeamsWithCollision} from '@/components/ui/background-beams-with-collision'
-import {store} from '@/store'
+import { useMount, useRequest, useTitle } from 'ahooks'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { type LoaderFunctionArgs } from 'react-router'
+import { DatabaseCard } from './database'
+import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
+import { store } from '@/store'
 import {
     $configurationChanged,
     $initScene,
@@ -39,11 +39,11 @@ import {
     saveConfiguration,
     type SceneInstance,
 } from '@/store/scene'
-import {parseConfiguration} from '@/utils/scene/runtime-configuration'
-import {SceneConfigurationEditor} from './SceneConfigurationEditor'
-import {fileApis} from '@/api/file'
-import {FileList} from './file'
-import {DbSyncStatus, useDbSync} from './hooks/useDbSync'
+import { parseConfiguration } from '@/utils/scene/runtime-configuration'
+import { SceneConfigurationEditor } from './SceneConfigurationEditor'
+import { fileApis } from '@/api/file'
+import { FileList } from './file'
+import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId

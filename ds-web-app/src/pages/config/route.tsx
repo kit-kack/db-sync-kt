@@ -1,7 +1,7 @@
-import {sceneApis} from '@/api/scene'
-import {inviteApis, type InviteCode, type InviteUser} from '@/api/invite'
-import type {SceneInstance} from '@/store/scene'
-import type {ModuleRootTemplate} from '@/store/module-template'
+import { sceneApis } from '@/api/scene'
+import { inviteApis, type InviteCode, type InviteUser } from '@/api/invite'
+import type { SceneInstance } from '@/store/scene'
+import type { ModuleRootTemplate } from '@/store/module-template'
 import {
     ActionIcon,
     AppShell,
@@ -28,14 +28,21 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import {type LoaderFunctionArgs, useLoaderData, useNavigate, useParams,} from 'react-router'
-import {useEffect, useState} from 'react'
-import {RiAddLine, RiDeleteBinLine, RiFileCopyLine, RiGlobalLine, RiGroupLine, RiLockLine,} from '@remixicon/react'
-import {useImmer} from 'use-immer'
-import {notifications} from '@mantine/notifications'
-import {useDisclosure} from '@mantine/hooks'
-import {doCopyAction} from '@/hooks/useCopy'
-import {APP_URL} from '@/utils/init-axios'
+import { type LoaderFunctionArgs, useLoaderData, useNavigate, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import {
+    RiAddLine,
+    RiDeleteBinLine,
+    RiFileCopyLine,
+    RiGlobalLine,
+    RiGroupLine,
+    RiLockLine,
+} from '@remixicon/react'
+import { useImmer } from 'use-immer'
+import { notifications } from '@mantine/notifications'
+import { useDisclosure } from '@mantine/hooks'
+import { doCopyAction } from '@/hooks/useCopy'
+import { APP_URL } from '@/utils/init-axios'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -465,10 +472,10 @@ export function SceneConfigPage() {
                         <Stack gap="md">
                             <NumberInput
                                 label="有效期（天）"
-                                description="邀请码的有效期，-1表示永不过期"
+                                description="邀请码的有效期，不填表示永不过期"
                                 value={inviteForm.day}
                                 onChange={(value) =>
-                                    setInviteForm({ ...inviteForm, day: Number(value) || -1 })
+                                    setInviteForm({ ...inviteForm, day: value as number })
                                 }
                                 min={0}
                                 max={365}
@@ -476,10 +483,10 @@ export function SceneConfigPage() {
 
                             <NumberInput
                                 label="使用次数"
-                                description="邀请码可使用的次数，-1表示无限制"
+                                description="邀请码可使用的次数，不填表示无限制"
                                 value={inviteForm.count}
                                 onChange={(value) =>
-                                    setInviteForm({ ...inviteForm, count: Number(value) || -1 })
+                                    setInviteForm({ ...inviteForm, count: value as number })
                                 }
                                 min={0}
                                 max={1000}
