@@ -1,5 +1,5 @@
 import { $initScene, $nowConfiguration } from '@/store/scene'
-import { $statisticsUi } from '@/store/ui'
+import { $statisticsUi, $theme } from '@/store/ui'
 import {
     createFetchEventSourceInstance,
     type FetchEventSourceInstance,
@@ -98,6 +98,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     const setStatisticsUi = useSetAtom($statisticsUi)
     const [favicon, setFavicon] = useState<string>('db.svg')
     const changeFaviconTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+    const theme = useAtomValue($theme)
 
     useFavicon(favicon)
 
@@ -126,6 +127,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 children: (
                     <Editor
                         options={{ readOnly: true }}
+                        theme={theme === 'dark' ? 'vs-dark' : 'light'}
                         value={errorMessage.current || ''}
                         language="text"
                         height="max(400px, 30vh)"
@@ -150,7 +152,6 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 changeFaviconTimer.current = null
             }
         }
-        console.log('statistics trigger', statistics)
         if (status !== null) {
             const totalElapsedTime = formatDiffTime(statistics.end - statistics.start)
             const dataProgress =
@@ -322,7 +323,6 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             return
         }
         event.source = event.source.substring(7).trim()
-        console.log('event', event, event.source)
         switch (event.source) {
             case 'running':
                 if (status !== DbSyncStatus.RUNNING) {
@@ -334,7 +334,6 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 }
                 break
             case 'sync':
-                console.log('sync', event)
                 updateStatistics((draft) => {
                     const target = (event as any).isDataOrElseStructure
                         ? draft.data
@@ -422,9 +421,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             })
             .then(() => {
                 notifications.show({
-                    title: '数据库同步取消成功',
-                    message: '数据库同步取消成功',
-                    color: 'green',
+                    message: '数据库同步已终止',
                 })
             })
     }

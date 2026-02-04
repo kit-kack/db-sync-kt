@@ -33,17 +33,16 @@ import { store } from '@/store'
 import {
     $configurationChanged,
     $initScene,
-    $nowConfiguration,
+    $nowDebouncedConfiguration,
     $nowScene,
     resetConfiguration,
     saveConfiguration,
-    type SceneInstance,
 } from '@/store/scene'
-import { parseConfiguration } from '@/utils/scene/runtime-configuration'
 import { SceneConfigurationEditor } from './SceneConfigurationEditor'
 import { fileApis } from '@/api/file'
 import { FileList } from './file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
+import { useMediaQuery } from '@mantine/hooks'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -51,14 +50,10 @@ export async function sceneClientLoader(loader: LoaderFunctionArgs) {
         throw new Error('Scene ID is required')
     }
     const scene = await sceneApis.details(sceneId)
-    const newScene: SceneInstance = {
-        ...scene,
-        conf: parseConfiguration(scene.configuration) || {},
-    }
-    store.set($initScene, structuredClone(newScene))
-    store.set($nowScene, newScene)
-    store.set($nowConfiguration, newScene.configuration)
-    return { scene: newScene }
+    store.set($initScene, structuredClone(scene))
+    store.set($nowScene, scene)
+    store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
+    return { scene: scene }
 }
 
 function StatisticsBlock() {
@@ -73,7 +68,7 @@ export function ScenePage() {
     const scene = useAtomValue($nowScene)
     const setStatisticsUi = useSetAtom($statisticsUi)
     const configurationChanged = useAtomValue($configurationChanged)
-
+    const isLargeScreen = useMediaQuery(`(width >= 1600px)`)
     const {
         data: fileList,
         loading: fileListLoading,
@@ -93,7 +88,7 @@ export function ScenePage() {
     return (
         <AppShell
             header={{ height: 60 }}
-            aside={{ width: 340, breakpoint: 'md', collapsed: { desktop: false, mobile: true } }}
+            aside={{ width: 330, breakpoint: 'md', collapsed: { desktop: false, mobile: true } }}
         >
             <AppShell.Header>
                 <Center className="w-full! relative" h={60}>
@@ -102,30 +97,62 @@ export function ScenePage() {
                         <Text c="dimmed" size="xs">
                             <RiArrowRightDoubleLine />
                         </Text>
-
                         <DatabaseCard source="test" />
                     </Group>
 
                     <Group className="absolute! right-4">
                         {configurationChanged && (
                             <>
-                                <Button
-                                    variant="transparent"
-                                    size="xs"
-                                    leftSection={<RiArrowGoBackLine size={16} />}
-                                    onClick={() => resetConfiguration()}
-                                >
-                                    还原
-                                </Button>
-                                <Button
-                                    size="xs"
-                                    variant="light"
-                                    leftSection={<RiSave2Line size={16} />}
-                                    onClick={() => saveConfiguration()}
-                                >
-                                    保存
-                                </Button>
-
+                                {isLargeScreen && (
+                                    <>
+                                        <Button
+                                            variant="transparent"
+                                            size="xs"
+                                            leftSection={
+                                                <RiArrowGoBackLine
+                                                    size={16}
+                                                    className="md:max-lg:hidden "
+                                                />
+                                            }
+                                            onClick={() => resetConfiguration()}
+                                        >
+                                            还原
+                                        </Button>
+                                        <Button
+                                            size="xs"
+                                            variant="light"
+                                            leftSection={<RiSave2Line size={16} />}
+                                            onClick={() => saveConfiguration()}
+                                        >
+                                            保存
+                                        </Button>
+                                    </>
+                                )}
+                                {!isLargeScreen && (
+                                    <>
+                                        <Tooltip label="还原">
+                                            <ActionIcon
+                                                variant="transparent"
+                                                size="xs"
+                                                onClick={() => resetConfiguration()}
+                                            >
+                                                <RiArrowGoBackLine
+                                                    size={16}
+                                                    className="md:max-lg:hidden "
+                                                />
+                                            </ActionIcon>
+                                        </Tooltip>
+                                        <Tooltip label="保存">
+                                            <ActionIcon
+                                                size="xs"
+                                                variant="transparent"
+                                                onClick={() => saveConfiguration()}
+                                            >
+                                                <RiSave2Line size={16} />
+                                            </ActionIcon>
+                                        </Tooltip>
+                                    </>
+                                )}
                                 <Divider orientation="vertical" />
                             </>
                         )}

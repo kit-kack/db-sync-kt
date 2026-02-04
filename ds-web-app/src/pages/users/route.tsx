@@ -86,7 +86,6 @@ function CreateUserModal({
                 notifications.show({
                     title: '创建成功',
                     message: '用户创建成功',
-                    color: 'green',
                 })
                 form.reset()
                 onClose()

@@ -37,7 +37,8 @@
         "tailwind-merge": "^3.4.0",
         "tiny-cookie": "^2.5.1",
         "use-immer": "^0.11.0",
-        "yaml": "^2.8.1"
+        "yaml": "^2.8.1",
+        "yawn-yaml": "^3.0.0"
     },
     "devDependencies": {
         "@antfu/eslint-config": "^7.2.0",

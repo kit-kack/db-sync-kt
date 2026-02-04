@@ -178,8 +178,7 @@ export function SceneConfigPage() {
         })
         notifications.show({
             title: '删除成功',
-            message: '用户已移除',
-            color: 'green',
+            message: '用户已移除'
         })
         loadInviteData()
     }

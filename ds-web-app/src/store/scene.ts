@@ -1,11 +1,11 @@
-import {atom} from 'jotai'
-import type {ModuleRootTemplate} from './module-template'
-import type {DatasourceItem, SceneConfiguration} from '@/utils/scene/configuration-def'
-import {parseJdbcUrl} from '@/utils/scene/parseJdbcUrl'
-import {initPaths} from '@/utils/paths'
-import {parseConfiguration, stringifyConfiguration} from '@/utils/scene/runtime-configuration'
-import {store} from '.'
-import {sceneApis} from '@/api/scene'
+import { atom } from 'jotai'
+import type { ModuleRootTemplate } from './module-template'
+import type { DatasourceItem, SceneConfiguration } from '@/utils/scene/configuration-def'
+import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
+import { initPaths } from '@/utils/paths'
+import { store } from '.'
+import { sceneApis } from '@/api/scene'
+import { YAWN } from 'yawn-yaml'
 
 export interface SceneGroup {
     name: string
@@ -23,7 +23,6 @@ export interface SceneInstance {
     policy?: string
     logoId?: string
     sort?: number
-    conf: SceneConfiguration
     now?: number
     // runtime property
     // runningSessionKey: RunningSessionKey
@@ -51,22 +50,29 @@ export const $sceneId = atom((get) => get($initScene).id)
 
 export const $nowConfiguration = atom<string>('')
 
+export const $debouncedYawnYamlInstance = atom<YAWN>({} as YAWN)
+export const $debouncedRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
+
 export const $nowDebouncedConfiguration = atom(
     (get) => {
         return get($nowConfiguration)
     },
-    (get, set, configuration: string) => {
+    (get, set, configuration: string, options?: { immediate?: boolean }) => {
         set($nowConfiguration, configuration)
-        // 清除上一次的定时器
-        clearTimeout(($nowDebouncedConfiguration as any)._timer)
-        // 设置新的定时器
-        ;($nowDebouncedConfiguration as any)._timer = setTimeout(() => {
-            const conf = parseConfiguration(configuration) || {}
-            const newSceneInstance = structuredClone(get($nowScene))
-            newSceneInstance.conf = conf
-            newSceneInstance.configuration = configuration
-            set($nowScene, newSceneInstance)
-        }, 1000)
+        const runner = () => {
+            set($nowScene, { ...get($nowScene), configuration: configuration })
+            const newYawnInstance = new YAWN(configuration)
+            set($debouncedYawnYamlInstance, newYawnInstance)
+            set($debouncedRuntimeConf, newYawnInstance.json)
+        }
+        if (options?.immediate) {
+            runner()
+        } else {
+            // 清除上一次的定时器
+            clearTimeout(($nowDebouncedConfiguration as any)._timer);
+            // 设置新的定时器
+            ($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 1000)
+        }
     },
 )
 
@@ -81,40 +87,54 @@ export const $configurationChanged = atom(
 
 export const $testDatabase = atom(
     (get) => {
-        return convertDatasourceItemToDatabase(get($nowScene), 'test')
+        return convertDatasourceItemToDatabase(get($debouncedRuntimeConf), 'test')
     },
     (get, set, newDatabase: Database) => {
         const scene = get($nowScene)
         if (scene) {
-            const newSceneInstance = updateDatabaseToDatasourceItem(newDatabase, scene, 'test')
-            if (!newSceneInstance) return
-            set($nowScene, newSceneInstance)
-            set($nowConfiguration, stringifyConfiguration(newSceneInstance.conf))
+            const runtimeConf = updateDatabaseToDatasourceItem(
+                newDatabase,
+                get($debouncedRuntimeConf),
+                'test',
+            )
+            if (!runtimeConf) return
+            const newYawnInstance = get($debouncedYawnYamlInstance)
+            newYawnInstance.json = runtimeConf
+            const newConfiguration = newYawnInstance.yaml
+            set($nowScene, { ...scene, configuration: newConfiguration })
+            set($nowConfiguration, newConfiguration)
         }
     },
 )
 export const $devDatabase = atom(
     (get) => {
-        return convertDatasourceItemToDatabase(get($nowScene), 'dev')
+        return convertDatasourceItemToDatabase(get($debouncedRuntimeConf), 'dev')
     },
     (get, set, newDatabase: Database) => {
         const scene = get($nowScene)
         if (scene) {
-            const newSceneInstance = updateDatabaseToDatasourceItem(newDatabase, scene, 'dev')
-            if (!newSceneInstance) return
-            set($nowScene, newSceneInstance)
-            set($nowConfiguration, stringifyConfiguration(newSceneInstance.conf))
+            const runtimeConf = updateDatabaseToDatasourceItem(
+                newDatabase,
+                get($debouncedRuntimeConf),
+                'dev',
+            )
+            if (!runtimeConf) return
+            const newYawnInstance = get($debouncedYawnYamlInstance)
+            newYawnInstance.json = runtimeConf
+            const newConfiguration = newYawnInstance.yaml
+            set($nowScene, { ...scene, configuration: newConfiguration })
+            set($nowConfiguration, newConfiguration)
         }
     },
 )
 
 function convertDatasourceItemToDatabase(
-    sceneInstance: SceneInstance | undefined,
+    runtimeConf: SceneConfiguration,
     env: 'test' | 'dev',
 ): Database {
     const target = {
-        ...sceneInstance?.conf?.dataSource?.base,
-        ...sceneInstance?.conf?.dataSource?.[env],
+        ...runtimeConf?.dataSource?.base,
+        ...runtimeConf?.dataSource?.[env],
     }
     const parse = parseJdbcUrl(target.jdbcUrl || '')
     const result: Database = {
@@ -131,14 +151,12 @@ function convertDatasourceItemToDatabase(
 
 function updateDatabaseToDatasourceItem(
     database: Database,
-    sceneInstance: SceneInstance,
+    runtimeConf: SceneConfiguration,
     env: 'test' | 'dev',
-): SceneInstance | null {
-    const newSceneInstance = structuredClone(sceneInstance)
+): SceneConfiguration | null {
+    const base = runtimeConf.dataSource?.base || ({} as DatasourceItem)
 
-    const base = sceneInstance?.conf?.dataSource?.base || ({} as DatasourceItem)
-
-    const target = sceneInstance?.conf?.dataSource?.[env] || ({} as DatasourceItem)
+    const target = runtimeConf.dataSource?.[env] || ({} as DatasourceItem)
 
     const keys = ['jdbcUrl', 'driverClassName', 'username', 'schema', 'dialect']
     let trigger = false
@@ -160,10 +178,10 @@ function updateDatabaseToDatasourceItem(
         return null
     }
 
-    initPaths(newSceneInstance, ['conf', 'dataSource'])
+    initPaths(runtimeConf, ['dataSource'])
     // @ts-ignore
-    newSceneInstance.conf.dataSource[env] = target
-    return newSceneInstance
+    runtimeConf.dataSource[env] = target
+    return runtimeConf
 }
 
 export function resetConfiguration() {
