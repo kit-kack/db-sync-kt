@@ -1,7 +1,13 @@
-import type {User} from '@/store/user'
-import {$axios} from '@/utils/init-axios'
+import type { User } from '@/store/user'
+import { $axios } from '@/utils/init-axios'
 
 export const inviteApis = {
+    /**
+     * 使用邀请码
+     */
+    async useInviteCode(inviteCode: string) {
+        await $axios.put(`/api/invite/${inviteCode}`)
+    },
     /**
      * 生成邀请码
      */

@@ -32,6 +32,7 @@ import {
 } from '@remixicon/react'
 import { useRequest } from 'ahooks'
 import { useState } from 'react'
+import { useLoaderData } from 'react-router'
 
 // 角色配置
 const ROLE_CONFIG = {
@@ -196,16 +197,38 @@ function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => 
     )
 }
 
+export async function usersClientLoader() {
+    const initialUsers = await usersApis.getList()
+    return { initialUsers }
+}
+
 export function UsersPage() {
+    const { initialUsers } = useLoaderData<typeof usersClientLoader>()
     const [createModalOpened, setCreateModalOpened] = useState(false)
 
-    const {
-        data: users,
-        loading,
-        refresh,
-    } = useRequest(async () => {
-        return await usersApis.getList()
-    })
+    // 1. 用 useState 存储当前数据
+    const [users, setUsers] = useState(initialUsers)
+
+    // 2. 定义手动刷新函数
+    const { run: refresh, loading } = useRequest(
+        async () => {
+            const newUsers = await usersApis.getList()
+            // 更新状态
+            setUsers(newUsers)
+            return newUsers
+        },
+        {
+            manual: true,
+        },
+    )
+
+    // const {
+    //     data: users,
+    //     loading,
+    //     refresh,
+    // } = useRequest(async () => {
+    //     return await usersApis.getList()
+    // })
 
     // 删除用户确认弹窗
     const handleDeleteUser = (user: User) => {

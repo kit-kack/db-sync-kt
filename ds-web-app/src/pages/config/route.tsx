@@ -42,7 +42,7 @@ import { useImmer } from 'use-immer'
 import { notifications } from '@mantine/notifications'
 import { useDisclosure } from '@mantine/hooks'
 import { doCopyAction } from '@/hooks/useCopy'
-import { APP_URL } from '@/utils/init-axios'
+import { WEB_URL } from '@/utils/init-axios'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -178,14 +178,14 @@ export function SceneConfigPage() {
         })
         notifications.show({
             title: '删除成功',
-            message: '用户已移除'
+            message: '用户已移除',
         })
         loadInviteData()
     }
 
     // 复制邀请码
     const handleCopyInviteCode = (inviteCode: string) => {
-        doCopyAction(`${APP_URL}/invite/${inviteCode}`)
+        doCopyAction(`${WEB_URL}?invite=${inviteCode}`)
     }
 
     async function handleSubmit() {

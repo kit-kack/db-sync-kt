@@ -1,16 +1,18 @@
 import axios from 'axios'
-import {notifications} from '@mantine/notifications'
-import {isEmpty} from 'lodash-es'
-import {removeCookie} from "tiny-cookie";
+import { notifications } from '@mantine/notifications'
+import { isEmpty } from 'lodash-es'
+import { removeCookie } from 'tiny-cookie'
+import { router } from '@/routes'
 
 export const TOKEN_KEY: string = 'db-sync-token'
 
 // 获取token
 export function getTokenSync(): string | null {
     try {
-        const token = localStorage.getItem(TOKEN_KEY)
+        // 这里热加载存在问题，必须使用字面量
+        const token = localStorage.getItem('db-sync-token')
         return isEmpty(token) ? null : token
-    } catch {
+    } catch (error) {
         return null
     }
 }
@@ -59,6 +61,11 @@ export const APP_URL: string = (() => {
     return `http://${host}`
 })()
 
+export const WEB_URL = (() => {
+    const host = window.location.host
+    return `http://${host}`
+})()
+
 const $axios = axios.create({
     baseURL: APP_URL,
 })
@@ -82,11 +89,12 @@ $axios.interceptors.response.use(
     },
     (error) => {
         const status = error.response?.status || error.status
+        console.log('status', status, error, Date.now())
         if (status == 401) {
-            // removeToken()
-            // router.navigate('/login', {
-            //     replace: true,
-            // })
+            removeToken()
+            router.navigate('/login', {
+                replace: true,
+            })
         }
         const message = error.response?.data || error.message
         notifications.show({

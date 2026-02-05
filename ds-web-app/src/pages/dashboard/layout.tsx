@@ -1,5 +1,16 @@
 import { sceneApis } from '@/api/scene'
-import { ActionIcon, AppShell, Button, Group, Menu, NavLink, ScrollArea, Text, ThemeIcon, Tooltip } from '@mantine/core'
+import {
+    ActionIcon,
+    AppShell,
+    Button,
+    Group,
+    Menu,
+    NavLink,
+    ScrollArea,
+    Text,
+    ThemeIcon,
+    Tooltip,
+} from '@mantine/core'
 import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import {
     RiAddLine,
@@ -8,7 +19,7 @@ import {
     RiGlobalLine,
     RiGroupLine,
     RiLockLine,
-    RiMore2Line
+    RiMore2Line,
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
@@ -18,8 +29,19 @@ import DbSyncIcon from '@assets/database/db.svg?react'
 import { UserButton } from './UserButton'
 import type { SceneInstance } from '@/store/scene'
 import { getFullSceneName } from '@/utils/scene/scene-name'
+import { getInviteFromSession } from '@/utils/invite'
+import { inviteApis } from '@/api/invite'
+import { notifications } from '@mantine/notifications'
 
 export async function dashboardClientLoader() {
+    const inviteCode = getInviteFromSession()
+    if (inviteCode) {
+        await inviteApis.useInviteCode(inviteCode)
+        notifications.show({
+            title: '邀请码使用成功',
+            message: inviteCode,
+        })
+    }
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
 }

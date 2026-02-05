@@ -1,18 +1,21 @@
 import { createHashRouter, replace } from 'react-router'
 import { loginAction, loginLoader, LoginPage } from './pages/login/route'
-import { Page404, RootLayout } from './pages/root'
+import { RootLayout } from './pages/root'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
 import { sceneClientLoader, ScenePage } from './pages/scene/route'
 import { notifications } from '@mantine/notifications'
 import { sceneConfigClientLoader, SceneConfigPage } from './pages/config/route'
 import { getTokenSync } from './utils/init-axios'
-import { UsersPage } from './pages/users/route'
+import { usersClientLoader, UsersPage } from './pages/users/route'
+import { resolveInviteToSession } from './utils/invite'
+import { ErrorPage404 } from './pages/defaults/404/index'
+import { HomePage } from './pages/defaults/index'
 
 export const router = createHashRouter([
     {
         path: '/',
         Component: RootLayout,
-        errorElement: <Page404 />,
+        errorElement: <ErrorPage404 />,
 
         children: [
             {
@@ -27,6 +30,7 @@ export const router = createHashRouter([
                     {
                         path: '/dashboard',
                         index: true,
+                        Component: HomePage,
                     },
                     {
                         path: '/scene/:sceneId',
@@ -41,6 +45,7 @@ export const router = createHashRouter([
                     {
                         path: '/users',
                         Component: UsersPage,
+                        loader: usersClientLoader,
                     },
                 ],
             },
@@ -57,26 +62,24 @@ export const router = createHashRouter([
 router.subscribe((state) => {
     console.log(state)
     if (state.errors) {
-        notifications.show({ title: '路由发生错误', message: state.errors[0].data })
+        const error = state.errors[0]
+        if (error.internal && error.status == 404) {
+            // notifications.show({ message: '页面不存在' })
+            return
+        }
+        notifications.show({ title: '页面请求失败', message: error.data })
     }
 })
 
 async function indexMiddleware() {
-    // 开发环境不进行路由跳转
-    // if (import.meta.env.DEV) {
-    //     return
-    // }
-    if (getTokenSync()) {
-        return replace('/dashboard')
+    if (!getTokenSync()) {
+        throw replace('/login')
     }
-    return replace('/login')
+    resolveInviteToSession()
+    return replace('/dashboard')
 }
 
 async function authMiddleware() {
-    // 开发环境不进行路由跳转
-    // if (import.meta.env.DEV) {
-    //     return
-    // }
     if (!getTokenSync()) {
         throw replace('/login')
     }
