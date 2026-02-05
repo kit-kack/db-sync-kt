@@ -1,6 +1,6 @@
 import { createHashRouter, replace } from 'react-router'
 import { loginAction, loginLoader, LoginPage } from './pages/login/route'
-import { RootLayout } from './pages/root'
+import { Page404, RootLayout } from './pages/root'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
 import { sceneClientLoader, ScenePage } from './pages/scene/route'
 import { notifications } from '@mantine/notifications'
@@ -12,6 +12,7 @@ export const router = createHashRouter([
     {
         path: '/',
         Component: RootLayout,
+        errorElement: <Page404 />,
 
         children: [
             {
@@ -54,16 +55,17 @@ export const router = createHashRouter([
 ])
 
 router.subscribe((state) => {
+    console.log(state)
     if (state.errors) {
-        notifications.show({ title: '路由发生错误', message: state.errors[0].message })
+        notifications.show({ title: '路由发生错误', message: state.errors[0].data })
     }
 })
 
 async function indexMiddleware() {
     // 开发环境不进行路由跳转
-    if (import.meta.env.DEV) {
-        return
-    }
+    // if (import.meta.env.DEV) {
+    //     return
+    // }
     if (getTokenSync()) {
         return replace('/dashboard')
     }
@@ -72,9 +74,9 @@ async function indexMiddleware() {
 
 async function authMiddleware() {
     // 开发环境不进行路由跳转
-    if (import.meta.env.DEV) {
-        return
-    }
+    // if (import.meta.env.DEV) {
+    //     return
+    // }
     if (!getTokenSync()) {
         throw replace('/login')
     }
