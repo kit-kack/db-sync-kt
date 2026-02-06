@@ -24,9 +24,15 @@ DbKits.execute("xxx") {  // xxx 为对应的上述配置文件的后缀部分
 - 新建`application-local.yml`文件配置管理员访问url
 ```yaml
 db-sync:
-  admin-url: /xxx   # 管理员访问界面（此管理员非数据库层面用户，而是本web应用认证用户）
-  username: xxx     # 管理员用户名
-  password: xxx     # 管理员认证密码
+  superadmin: # 超级管理员用户
+    username: ... # 用户名
+    password: ... # 密码
+  oauth:  # 可选：是否支持第三方OAuth平台认证，若不支持请删除此配置
+    platform: gitlab # 第三方OAuth平台名称， 目前支持: github、gitlab、gitee，其他平台请实现OAuthPlatform类适配
+    url: http://... # 第三方OAuth平台地址
+    client_id: ... # 应用的client_id
+    client_secret: ... # 应用的client_secret
+    host: http://... # 请填写前端页面地址
 ```
 - 直接点击运行`Application`类即可
 > 项目会自动打包编译前端web项目，将产物复制至后端项目的`resources/static`运行时目录

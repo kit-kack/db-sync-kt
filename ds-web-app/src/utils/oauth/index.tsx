@@ -1,7 +1,6 @@
 import { RiGiteeFill, RiGithubFill, RiGitlabFill } from '@remixicon/react'
 
 export function getOAuthPlatformConfig(platformName: string, size: number = 20) {
-    console.log('xxx', platformName.toLowerCase())
     switch (platformName.toLowerCase()) {
         case 'github':
             return {

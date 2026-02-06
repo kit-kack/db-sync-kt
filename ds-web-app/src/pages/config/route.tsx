@@ -527,11 +527,11 @@ function ModuleCard({
     template,
     isSelected,
     onClick,
-}: {
+}: Readonly<{
     template: ModuleRootTemplate
     isSelected: boolean
     onClick: (e: React.MouseEvent<HTMLDivElement>) => void
-}) {
+}>) {
     return (
         <Card
             shadow="sm"

@@ -69,7 +69,7 @@ export const BackgroundBeamsWithCollision = ({
         <div
             ref={parentRef}
             className={cn(
-                'bg-gradient-to-b from-transparent to-neutral-100 dark:from-neutral-950 dark:to-neutral-800 relative flex items-center  justify-center overflow-hidden',
+                ' bg-[#eeeeee9A] dark:bg-[#4444449A] relative flex items-center  justify-center overflow-hidden',
                 // h-screen if you want bigger
                 className,
             )}

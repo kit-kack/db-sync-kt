@@ -13,7 +13,7 @@ import {router} from '@/routes'
 import {getOAuthPlatformConfig} from '@/utils/oauth'
 import {getRoleName} from '@/utils/user/role'
 
-function UserChangePasswordModal(props: ModalOptionsOrProps) {
+function UserChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
     const form = useForm({
         mode: 'uncontrolled',
         initialValues: { oldPassword: '', newPassword: '', confirmPassword: '' },
@@ -113,7 +113,7 @@ const BASE_THEME_LIST = [
     },
 ]
 
-function UserSettingModal(props: ModalOptionsOrProps) {
+function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     const [uiSetting, setUiSetting] = useAtom($uiSetting)
     // const navigate = useNavigate()
 

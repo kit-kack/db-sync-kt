@@ -46,7 +46,7 @@ export async function dashboardClientLoader() {
     return { sceneGroupList }
 }
 
-function ScenePolicyBadge({ policy }: { policy: SceneInstance['policy'] }) {
+function ScenePolicyBadge({ policy }: Readonly<{ policy: SceneInstance['policy'] }>) {
     if (policy === 'public') {
         return (
             <ThemeIcon size="xs" variant="light" color="red">
@@ -75,14 +75,14 @@ function NavLinkWithMenu({
     onClick,
     onEdit,
     onDelete,
-}: {
+}: Readonly<{
     scene: SceneInstance
     isActive: boolean
     isAdminMode: boolean
     onClick: () => void
     onEdit: () => void
     onDelete: () => void
-}) {
+}>) {
     const [isHovered, setIsHovered] = useState(false)
     const handleEdit = (e: React.MouseEvent) => {
         e.preventDefault()

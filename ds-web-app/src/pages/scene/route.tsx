@@ -195,20 +195,20 @@ export function ScenePage() {
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <SegmentedControl
                     size="xs"
-                    radius={0}
-                    className="absolute! top-0 right-0 rounded-0!"
+                    radius="xl"
+                    className="absolute! top-0 right-0 "
                     data={[
                         {
                             value: 'preview',
-                            label: <RiEye2Line size={16} />,
+                            label: <RiEye2Line size={16} color="var(--mantine-color-text)" />,
                         },
                         {
                             value: 'code',
-                            label: <RiCodeAiLine size={16} />,
+                            label: <RiCodeAiLine size={16} color="var(--mantine-color-text)" />,
                         },
                     ]}
                 />
-                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  rounded-lg">
+                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
                         <SceneConfigurationEditor key={scene.id} />
                     </div>
@@ -238,7 +238,7 @@ export function ScenePage() {
                         loading={fileListLoading}
                         onRefresh={refreshFileList}
                         sceneId={scene.id}
-                        key={`file-list-${scene.id}`} // 更明确的 key 命名
+                        key={`file-list-${scene.id}`}
                     />
                 </AppShell.Section>
 
