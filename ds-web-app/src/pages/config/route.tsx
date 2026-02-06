@@ -42,7 +42,7 @@ import { useImmer } from 'use-immer'
 import { notifications } from '@mantine/notifications'
 import { useDisclosure } from '@mantine/hooks'
 import { doCopyAction } from '@/hooks/useCopy'
-import { WEB_URL } from '@/utils/init-axios'
+import { APP_URL, WEB_URL } from '@/utils/init-axios'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -353,7 +353,7 @@ export function SceneConfigPage() {
                                                                 {code.expireTime
                                                                     ? new Date(
                                                                           code.expireTime,
-                                                                      ).toLocaleDateString()
+                                                                      ).toLocaleString()
                                                                     : '永不过期'}
                                                             </Text>
                                                         </Table.Td>
@@ -404,51 +404,60 @@ export function SceneConfigPage() {
                                                 </Table.Tr>
                                             </Table.Thead>
                                             <Table.Tbody>
-                                                {inviteData.userList.map((user) => (
-                                                    <Table.Tr key={user.username}>
-                                                        <Table.Td>
-                                                            <Group gap="sm">
-                                                                <Avatar
+                                                {inviteData.userList.map((user) => {
+                                                    const detail = user.user
+                                                    const avatarUrl =
+                                                        detail && detail.avatarId !== null
+                                                            ? `${APP_URL}/api/resource/preview/${detail.avatarId}`
+                                                            : null
+                                                    return (
+                                                        <Table.Tr key={user.username}>
+                                                            <Table.Td>
+                                                                <Group gap="sm">
+                                                                    <Avatar
+                                                                        size="sm"
+                                                                        src={avatarUrl}
+                                                                    />
+                                                                    <div>
+                                                                        <Text size="sm" fw={500}>
+                                                                            {detail?.realname ||
+                                                                                user.username}
+                                                                        </Text>
+                                                                        <Text size="xs" c="dimmed">
+                                                                            {user.username}
+                                                                        </Text>
+                                                                    </div>
+                                                                </Group>
+                                                            </Table.Td>
+                                                            <Table.Td>
+                                                                <Text size="sm" ff="monospace">
+                                                                    {user.inviteCode}
+                                                                </Text>
+                                                            </Table.Td>
+                                                            <Table.Td>
+                                                                <Text size="sm">
+                                                                    {new Date(
+                                                                        user.createTime,
+                                                                    ).toLocaleString()}
+                                                                </Text>
+                                                            </Table.Td>
+                                                            <Table.Td>
+                                                                <ActionIcon
+                                                                    color="red"
+                                                                    variant="subtle"
                                                                     size="sm"
-                                                                    src={user.avatarId}
-                                                                />
-                                                                <div>
-                                                                    <Text size="sm" fw={500}>
-                                                                        {user.realname ||
-                                                                            user.username}
-                                                                    </Text>
-                                                                    <Text size="xs" c="dimmed">
-                                                                        {user.username}
-                                                                    </Text>
-                                                                </div>
-                                                            </Group>
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <Text size="sm" ff="monospace">
-                                                                {user.inviteCode}
-                                                            </Text>
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <Text size="sm">
-                                                                {new Date(
-                                                                    user.createTime,
-                                                                ).toLocaleDateString()}
-                                                            </Text>
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <ActionIcon
-                                                                color="red"
-                                                                variant="subtle"
-                                                                size="sm"
-                                                                onClick={() =>
-                                                                    handleDeleteUser(user.username)
-                                                                }
-                                                            >
-                                                                <RiDeleteBinLine size={14} />
-                                                            </ActionIcon>
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                ))}
+                                                                    onClick={() =>
+                                                                        handleDeleteUser(
+                                                                            user.username,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <RiDeleteBinLine size={14} />
+                                                                </ActionIcon>
+                                                            </Table.Td>
+                                                        </Table.Tr>
+                                                    )
+                                                })}
                                             </Table.Tbody>
                                         </Table>
                                     ) : (

@@ -26,10 +26,6 @@ class InviteService(
      */
     @Transactional
     fun useInviteCode(inviteCode: String) {
-        // 管理员跳过
-        if(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)){
-            return
-        }
         // 判断邀请码是否存在
         val inviteCodeEntity = inviteCodeMapper.selectOneByCondition(InviteCode::inviteCode eq inviteCode)
         check(inviteCodeEntity != null && inviteCodeEntity.ensureValid()){

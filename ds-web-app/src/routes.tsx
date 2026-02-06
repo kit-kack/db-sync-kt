@@ -72,10 +72,10 @@ router.subscribe((state) => {
 })
 
 async function indexMiddleware() {
+    resolveInviteToSession()
     if (!getTokenSync()) {
         throw replace('/login')
     }
-    resolveInviteToSession()
     return replace('/dashboard')
 }
 

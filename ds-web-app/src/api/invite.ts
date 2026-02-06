@@ -58,7 +58,7 @@ interface InviteCode {
     remainCount: number | null
 }
 
-interface InviteUser extends User {
+interface InviteUser {
     /**
      * 用户使用的邀请码
      */
@@ -67,6 +67,14 @@ interface InviteUser extends User {
      * 用户使用邀请码的时间
      */
     createTime: number
+    /**
+     * 用户名
+     */
+    username: string
+    /**
+     * 详细用户信息
+     */
+    user: User | null
 }
 
 export type { InviteCode, InviteUser }
