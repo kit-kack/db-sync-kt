@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 class InviteCode {
 
     /**
-     * 邀请码
+     * 授权码
      */
     @Id
     var inviteCode: String? = null

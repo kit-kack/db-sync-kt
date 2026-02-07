@@ -102,7 +102,7 @@ export function SceneConfigPage() {
         updateTemplates([...initData.templateList])
     }, [sceneId])
 
-    // 加载邀请数据
+    // 加载授权数据
     useEffect(() => {
         if (editingScene.policy === 'auth' && editingScene.id) {
             loadInviteData()
@@ -142,7 +142,7 @@ export function SceneConfigPage() {
         })
     }
 
-    // 生成邀请码
+    // 生成授权码
     const handleGenerateInviteCode = async () => {
         if (!editingScene.id) {
             notifications.show({
@@ -163,13 +163,13 @@ export function SceneConfigPage() {
         loadInviteData()
     }
 
-    // 删除邀请码
+    // 删除授权码
     const handleDeleteInviteCode = async (inviteCode: string) => {
         await inviteApis.deleteInviteCode(inviteCode)
         loadInviteData()
     }
 
-    // 删除用户邀请
+    // 删除用户授权
     const handleDeleteUser = async (userId: string) => {
         if (!editingScene.id) return
         await inviteApis.deleteInvite({
@@ -183,7 +183,7 @@ export function SceneConfigPage() {
         loadInviteData()
     }
 
-    // 复制邀请码
+    // 复制授权码
     const handleCopyInviteCode = (inviteCode: string) => {
         doCopyAction(`${WEB_URL}?invite=${inviteCode}`)
     }
@@ -299,19 +299,19 @@ export function SceneConfigPage() {
 
                         {editingScene.policy === 'auth' && (
                             <Box mt="md">
-                                <Divider label="邀请管理" labelPosition="left" mb="md" />
+                                <Divider label="授权管理" labelPosition="left" mb="md" />
 
-                                {/* 邀请码管理 */}
+                                {/* 授权码管理 */}
                                 <Card withBorder mb="md" shadow="xs">
                                     <Group justify="space-between" mb="md">
-                                        <Text fw={500}>邀请码列表</Text>
+                                        <Text fw={500}>授权码列表</Text>
                                         <Button
                                             size="xs"
                                             leftSection={<RiAddLine size={14} />}
                                             onClick={openInviteModal}
                                             disabled={!editingScene.id}
                                         >
-                                            生成邀请码
+                                            生成授权码
                                         </Button>
                                     </Group>
 
@@ -319,7 +319,7 @@ export function SceneConfigPage() {
                                         <Table>
                                             <Table.Thead>
                                                 <Table.Tr>
-                                                    <Table.Th>邀请码</Table.Th>
+                                                    <Table.Th>授权码</Table.Th>
                                                     <Table.Th>过期时间</Table.Th>
                                                     <Table.Th>剩余次数</Table.Th>
                                                     <Table.Th>操作</Table.Th>
@@ -333,7 +333,7 @@ export function SceneConfigPage() {
                                                                 <Text size="sm" ff="monospace">
                                                                     {code.inviteCode}
                                                                 </Text>
-                                                                <Tooltip label="复制邀请码">
+                                                                <Tooltip label="复制授权码">
                                                                     <ActionIcon
                                                                         size="xs"
                                                                         variant="subtle"
@@ -382,7 +382,7 @@ export function SceneConfigPage() {
                                         </Table>
                                     ) : (
                                         <Text size="sm" c="dimmed" ta="center" py="md">
-                                            暂无邀请码
+                                            暂无授权码
                                         </Text>
                                     )}
                                 </Card>
@@ -390,7 +390,7 @@ export function SceneConfigPage() {
                                 {/* 用户列表 */}
                                 <Card withBorder>
                                     <Text fw={500} mb="md">
-                                        已邀请用户
+                                        已授权用户
                                     </Text>
 
                                     {inviteData.userList.length > 0 ? (
@@ -398,7 +398,7 @@ export function SceneConfigPage() {
                                             <Table.Thead>
                                                 <Table.Tr>
                                                     <Table.Th>用户</Table.Th>
-                                                    <Table.Th>邀请码</Table.Th>
+                                                    <Table.Th>授权码</Table.Th>
                                                     <Table.Th>加入时间</Table.Th>
                                                     <Table.Th>操作</Table.Th>
                                                 </Table.Tr>
@@ -462,7 +462,7 @@ export function SceneConfigPage() {
                                         </Table>
                                     ) : (
                                         <Text size="sm" c="dimmed" ta="center" py="md">
-                                            暂无邀请用户
+                                            暂无授权用户
                                         </Text>
                                     )}
                                 </Card>
@@ -470,17 +470,17 @@ export function SceneConfigPage() {
                         )}
                     </Input.Wrapper>
 
-                    {/* 生成邀请码弹窗 */}
+                    {/* 生成授权码弹窗 */}
                     <Modal
                         opened={inviteModalOpened}
                         onClose={closeInviteModal}
-                        title="生成邀请码"
+                        title="生成授权码"
                         size="sm"
                     >
                         <Stack gap="md">
                             <NumberInput
                                 label="有效期（天）"
-                                description="邀请码的有效期，不填表示永不过期"
+                                description="授权码的有效期，不填表示永不过期"
                                 value={inviteForm.day}
                                 onChange={(value) =>
                                     setInviteForm({ ...inviteForm, day: value as number })
@@ -491,7 +491,7 @@ export function SceneConfigPage() {
 
                             <NumberInput
                                 label="使用次数"
-                                description="邀请码可使用的次数，不填表示无限制"
+                                description="授权码可使用的次数，不填表示无限制"
                                 value={inviteForm.count}
                                 onChange={(value) =>
                                     setInviteForm({ ...inviteForm, count: value as number })

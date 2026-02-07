@@ -48,13 +48,6 @@ dependencies {
 
 
 
-    implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
-    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:2.1.20")
-    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:2.1.20")
-    implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
-    implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:2.1.20")
-
-
     implementation("cn.dev33:sa-token-spring-boot3-starter:1.44.0")
     implementation("cn.dev33:sa-token-jwt:1.44.0")
     // nanoid

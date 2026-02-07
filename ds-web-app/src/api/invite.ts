@@ -3,34 +3,34 @@ import { $axios } from '@/utils/init-axios'
 
 export const inviteApis = {
     /**
-     * 使用邀请码
+     * 使用授权码
      */
     async useInviteCode(inviteCode: string) {
-        await $axios.put(`/api/invite/${inviteCode}`)
+        return (await $axios.put<string | null>(`/api/invite/${inviteCode}`)).data
     },
     /**
-     * 生成邀请码
+     * 生成授权码
      */
     async generateInviteCode(params: { sceneId: string; day: number; count?: number }) {
         const res = await $axios.post<InviteCode[]>('/api/invite/generate', params)
         return res.data
     },
     /**
-     * 删除邀请码
+     * 删除授权码
      */
     async deleteInviteCode(inviteCode: string) {
         await $axios.delete(`/api/invite/${inviteCode}`)
     },
 
     /**
-     * 删除用户邀请
+     * 删除用户授权
      */
     async deleteInvite(params: { sceneId: string; userList: string[] }) {
         await $axios.post(`/api/invite/delete`, params)
     },
 
     /**
-     * 查询场景下的邀请信息
+     * 查询场景下的授权信息
      */
     async getInviteOverview(sceneId: string) {
         return (
@@ -43,7 +43,7 @@ export const inviteApis = {
 
 interface InviteCode {
     /**
-     * 邀请码
+     * 授权码
      */
     inviteCode: string
 
@@ -60,11 +60,11 @@ interface InviteCode {
 
 interface InviteUser {
     /**
-     * 用户使用的邀请码
+     * 用户使用的授权码
      */
     inviteCode: string
     /**
-     * 用户使用邀请码的时间
+     * 用户使用授权码的时间
      */
     createTime: number
     /**

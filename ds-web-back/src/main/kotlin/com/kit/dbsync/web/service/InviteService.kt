@@ -3,8 +3,6 @@ package com.kit.dbsync.web.service
 import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.web.api.INVITE_ATTRS_USER
 import com.kit.dbsync.web.model.*
-import com.kit.dbsync.web.support.RoleChecker
-import com.kit.dbsync.web.support.UserRole
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.condition.and
 import com.mybatisflex.kotlin.extensions.kproperty.eq
@@ -22,22 +20,22 @@ class InviteService(
 ) {
 
     /**
-     * 使用邀请码
+     * 使用授权码
      */
     @Transactional
-    fun useInviteCode(inviteCode: String) {
-        // 判断邀请码是否存在
+    fun useInviteCode(inviteCode: String): String? {
+        // 判断授权码是否存在
         val inviteCodeEntity = inviteCodeMapper.selectOneByCondition(InviteCode::inviteCode eq inviteCode)
         check(inviteCodeEntity != null && inviteCodeEntity.ensureValid()){
-            "邀请码不存在或已无效"
+            "无效授权码"
         }
 
         val inviteEntity = inviteMapper.selectOneByCondition(
-            (Invite::inviteCode eq inviteCode)
+            (Invite::sceneId eq inviteCodeEntity.sceneId)
                     and (Invite::username eq StpUtil.getLoginId())
         )
         if(inviteEntity == null){
-            // 添加邀请
+            // 添加授权
             val newInvite = Invite().apply {
                 this.inviteCode = inviteCode
                 this.sceneId = inviteCodeEntity.sceneId
@@ -46,25 +44,27 @@ class InviteService(
                 this.createTime = LocalDateTime.now()
             }
             check(inviteMapper.insert(newInvite) > 0){
-                "添加邀请失败"
+                "添加授权失败"
             }
             // 减少剩余次数
             if(inviteCodeEntity.remainCount != null){
                 inviteCodeEntity.remainCount = inviteCodeEntity.remainCount!! - 1
                 inviteCodeMapper.update(inviteCodeEntity)
             }
+            return newInvite.sceneId
         }
+        return null
     }
 
     /**
-     * 生成邀请码
+     * 生成授权码
      */
     @Transactional
     fun generateInviteCode(sceneId: String, inviteRole: String?, days: Long?, count: Int?): InviteCode {
         checkNotNull(sceneMapper.selectOneById(sceneId)){
             "场景不存在"
         }
-        // 生成唯一的邀请码
+        // 生成唯一的授权码
         var inviteCode: String
         do {
             inviteCode = WebMisc.nanoid()
@@ -79,7 +79,7 @@ class InviteService(
         }
 
         check(inviteCodeMapper.insert(inviteCodeEntity) > 0) {
-            "邀请码生成失败"
+            "授权码生成失败"
         }
         return inviteCodeEntity
     }
@@ -91,11 +91,11 @@ class InviteService(
     )
 
     /**
-     * 获取场景下所有邀请码及下属用户
+     * 获取场景下所有授权码及下属用户
      */
     @Transactional(readOnly = true)
     fun listInviteCodesByScene(sceneId: String): SceneInviteResult {
-        // 查询指定场景的所有邀请码
+        // 查询指定场景的所有授权码
         val inviteCodes = inviteCodeMapper.selectListByCondition(InviteCode::sceneId eq sceneId)
         val invites = inviteMapper.selectListByCondition(Invite::sceneId eq sceneId)
 
@@ -114,16 +114,16 @@ class InviteService(
     }
 
     /**
-     * 删除邀请码
+     * 删除授权码
      */
     @Transactional
     fun deleteInviteCode(inviteCode: String){
-        check(inviteCodeMapper.deleteById(inviteCode) > 0) { "邀请码删除失败" }
+        check(inviteCodeMapper.deleteById(inviteCode) > 0) { "授权码删除失败" }
     }
 
 
     /**
-     * 批量移除用户邀请码
+     * 批量移除用户授权码
      */
     @Transactional
     fun deleteInviteCodes(sceneId: String, userList: List<String>) {

@@ -154,14 +154,8 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         }
         if (status !== null) {
             const totalElapsedTime = formatDiffTime(statistics.end - statistics.start)
-            const dataProgress =
-                statistics.data.total > 0
-                    ? Math.round((statistics.data.now / statistics.data.total) * 100)
-                    : 0
-            const structureProgress =
-                statistics.structure.total > 0
-                    ? Math.round((statistics.structure.now / statistics.structure.total) * 100)
-                    : 0
+            const dataProgress = statistics.data.rate
+            const structureProgress = statistics.structure.rate
             const overallProgress = Math.round((dataProgress + structureProgress) / 2)
 
             // 获取状态信息
@@ -426,5 +420,5 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             })
     }
 
-    return { status, statistics, startSync, stopSync }
+    return { status, startSync, stopSync }
 }

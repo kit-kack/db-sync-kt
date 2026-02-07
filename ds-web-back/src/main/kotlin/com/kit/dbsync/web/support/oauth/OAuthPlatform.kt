@@ -3,7 +3,6 @@ package com.kit.dbsync.web.support.oauth
 
 import org.springframework.context.ApplicationContext
 import org.springframework.web.client.RestTemplate
-import org.springframework.web.util.UriComponentsBuilder
 
 abstract class OAuthPlatform(private val applicationContext: ApplicationContext) {
     /**
@@ -22,14 +21,7 @@ abstract class OAuthPlatform(private val applicationContext: ApplicationContext)
 
     protected val oauthCallbackUrl: String by lazy {
         val env = applicationContext.environment
-        val host = env.getProperty("db-sync.oauth.host")
-        if(host.isNullOrBlank()){
-            ""
-        }else{
-            UriComponentsBuilder.fromUriString(host)
-                .path("/api/oauth/callback")
-                .toUriString()
-        }
+        env.getProperty("db-sync.oauth.callback_url") ?: ""
     }
 
     protected val clientId: String by lazy {

@@ -24,12 +24,12 @@ class InviteApiController(
 ) {
 
     /**
-     * 使用邀请码
+     * 使用授权码
      */
     @PutMapping("/{inviteCode}")
     @UserVisit
-    fun useInviteCode(@PathVariable inviteCode: String){
-        inviteService.useInviteCode(inviteCode)
+    fun useInviteCode(@PathVariable inviteCode: String): String? {
+        return inviteService.useInviteCode(inviteCode)
     }
 
 
@@ -43,7 +43,7 @@ class InviteApiController(
 
 
     /**
-     * 生成邀请码
+     * 生成授权码
      */
     @PostMapping("/generate")
     @AdminVisit
@@ -55,7 +55,7 @@ class InviteApiController(
 
 
     /**
-     * 获取场景下所有邀请码及下属用户
+     * 获取场景下所有授权码及下属用户
      */
     @GetMapping("/list/{sceneId}")
     @AdminVisit
@@ -64,7 +64,7 @@ class InviteApiController(
     }
 
     /**
-     * 删除邀请码
+     * 删除授权码
      */
     @DeleteMapping("/{inviteCode}")
     @AdminVisit
@@ -80,7 +80,7 @@ class InviteApiController(
     )
 
     /**
-     * 批量移除用户邀请码
+     * 批量移除用户授权码
      */
     @PostMapping("/delete")
     @AdminVisit

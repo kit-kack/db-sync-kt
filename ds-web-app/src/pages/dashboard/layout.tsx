@@ -11,7 +11,7 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
+import { Outlet, redirect, useLoaderData, useLocation, useNavigate } from 'react-router'
 import {
     RiAddLine,
     RiDeleteBinLine,
@@ -20,6 +20,7 @@ import {
     RiGroupLine,
     RiLockLine,
     RiMore2Line,
+    RiSparkling2Fill,
 } from '@remixicon/react'
 import { useAtomValue } from 'jotai'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
@@ -32,21 +33,46 @@ import { getFullSceneName } from '@/utils/scene/scene-name'
 import { getInviteFromSession } from '@/utils/invite'
 import { inviteApis } from '@/api/invite'
 import { notifications } from '@mantine/notifications'
+import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
 
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
     if (inviteCode) {
-        await inviteApis.useInviteCode(inviteCode)
-        notifications.show({
-            title: '邀请码使用成功',
-            message: inviteCode,
-        })
+        const newSceneId = await inviteApis.useInviteCode(inviteCode)
+        if (newSceneId) {
+            saveNewInviteScene(newSceneId)
+            notifications.show({
+                title: '授权码使用成功',
+                message: inviteCode,
+            })
+            throw redirect(`/scene/${newSceneId}`)
+        } else {
+            notifications.show({
+                title: '你已被授权访问相关场景，该授权码不会被使用',
+                message: inviteCode,
+            })
+        }
     }
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
 }
 
-function ScenePolicyBadge({ policy }: Readonly<{ policy: SceneInstance['policy'] }>) {
+function ScenePolicyBadge({
+    policy,
+    isNew,
+}: Readonly<{ policy: SceneInstance['policy']; isNew: boolean }>) {
+    if (isNew) {
+        return (
+            <ThemeIcon
+                size="xs"
+                color="red"
+                variant="gradient"
+                gradient={{ from: '#20E2D79A', to: '#F9FEA5', deg: 120 }}
+            >
+                <RiSparkling2Fill size={10} color="var(--ti-color)" />
+            </ThemeIcon>
+        )
+    }
     if (policy === 'public') {
         return (
             <ThemeIcon size="xs" variant="light" color="red">
@@ -72,6 +98,7 @@ function NavLinkWithMenu({
     scene,
     isActive,
     isAdminMode,
+    isNew,
     onClick,
     onEdit,
     onDelete,
@@ -79,6 +106,7 @@ function NavLinkWithMenu({
     scene: SceneInstance
     isActive: boolean
     isAdminMode: boolean
+    isNew: boolean
     onClick: () => void
     onEdit: () => void
     onDelete: () => void
@@ -124,6 +152,9 @@ function NavLinkWithMenu({
                 className="flex-1 cursor-pointer"
                 onClick={(event) => {
                     event.preventDefault()
+                    if (isNew) {
+                        removeNewInviteScene(scene.id)
+                    }
                     onClick()
                 }}
             >
@@ -132,7 +163,7 @@ function NavLinkWithMenu({
                     href="#"
                     className="rounded-xs pointer-events-none max-w-48 truncate"
                     label={scene.name}
-                    leftSection={<ScenePolicyBadge policy={scene.policy} />}
+                    leftSection={<ScenePolicyBadge policy={scene.policy} isNew={isNew} />}
                     classNames={{
                         root: 'bg-transparent! hover:bg-transparent!',
                     }}
@@ -191,6 +222,7 @@ export function DashboardLayout() {
     const navigate = useNavigate()
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)
+    const newInvitedSceneList = useAtomValue($newInvitedSceneList)
 
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
@@ -235,6 +267,7 @@ export function DashboardLayout() {
                     scene={scene}
                     isActive={location.pathname === `/scene/${scene.id}`}
                     isAdminMode={isAdminMode}
+                    isNew={newInvitedSceneList.includes(scene.id)}
                     onClick={() =>
                         navigate(`/scene/${scene.id}`, {
                             replace: true,
@@ -245,14 +278,27 @@ export function DashboardLayout() {
                 />
             ))
         }
+
+        // 判断有没有 子级active，如果有则父级opened
+        const hasActiveChild = group.scenes?.some(
+            (scene) => location.pathname === `/scene/${scene.id}`,
+        )
+
         return (
-            <NavLink key={group.name} href="#" label={group.name} className="rounded-xs">
+            <NavLink
+                key={group.name}
+                href="#"
+                label={group.name}
+                className="rounded-xs"
+                defaultOpened={hasActiveChild}
+            >
                 {group.scenes?.map((scene) => (
                     <NavLinkWithMenu
                         key={scene.id}
                         scene={scene}
                         isActive={location.pathname === `/scene/${scene.id}`}
                         isAdminMode={isAdminMode}
+                        isNew={newInvitedSceneList.includes(scene.id)}
                         onClick={() =>
                             navigate(`/scene/${scene.id}`, {
                                 replace: true,

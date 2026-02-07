@@ -22,12 +22,12 @@ class Invite : AbstractAttrs<Invite>() {
     var sceneId: String? = null
 
     /**
-     * 邀请码
+     * 授权码
      */
     var inviteCode: String? = null
 
     /**
-     * 邀请角色
+     * 授权角色
      */
     var inviteRole: String? = null
 
