@@ -1,25 +1,28 @@
 package com.kit.dbsync.core.model.type
 
-import com.kit.dbsync.core.config.ConfigFlyweight
+
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.utils.parseSyncYml
 import java.util.concurrent.ConcurrentHashMap
+import java.util.function.Supplier
 
 
 private const val NOT_SUPPORT_TYPE = "<NOT_SUPPORT>"
 private const val ANY_TYPE = "<ANY>"
 
 
-class TypeMappingHelper(private val configFlyweight: ConfigFlyweight) {
+class TypeMappingHelper(private val targetDialectSupply: Supplier<String>) {
 
     private val typeMappingMap = ConcurrentHashMap<String, ConcurrentHashMap<String, Any>>()
-    private val testDialect = configFlyweight.testDatasourceHolder.dialect
+    private val targetDialect: String by lazy {
+        targetDialectSupply.get()
+    }
 
 
 
     fun convertType(columnType: TableColumnType,sourceDialect: String): String? {
         // 获取测试环境 dialect
-        return convertType(columnType,sourceDialect,testDialect)
+        return convertType(columnType,sourceDialect,targetDialect)
     }
 
 
@@ -51,14 +54,18 @@ class TypeMappingHelper(private val configFlyweight: ConfigFlyweight) {
         if(typeMappingMap.containsKey(pathKey)){
             return typeMappingMap[pathKey]!!
         }
-        synchronized(configFlyweight){
+        synchronized(this){
             if(typeMappingMap.containsKey(pathKey)){
                 return typeMappingMap[pathKey]!!
             }
             val map = ConcurrentHashMap<String, Any>()
             // 去加载映射
+            val inputStream = TypeMappingHelper::class.java.classLoader.getResourceAsStream("type-mapping/${pathKey}")
+            checkNotNull(inputStream){
+                "不支持的数据库类型映射关系: $pathKey"
+            }
             val mapping = parseSyncYml(
-                configFlyweight.applicationContext.getResource("classpath:type-mapping/${pathKey}").inputStream.bufferedReader().readText()
+                inputStream.bufferedReader().readText()
             )
             val extendsConfig = mapping["@extend@"]
             if(extendsConfig is String){

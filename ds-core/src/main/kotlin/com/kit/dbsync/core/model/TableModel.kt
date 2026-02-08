@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/7/4.
 package com.kit.dbsync.core.model
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.AttrHolder
@@ -178,14 +179,17 @@ class TableIndex(
  * @param primaryKeys 主键列表
  */
 class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
+    @get:JsonIgnore
     val indexList: MutableList<TableIndex> = mutableListOf()
+    @get:JsonIgnore
     internal val lowerColumnTypeLookupMap : Map<String, TableColumnType> by lazy {
         this.columnList.associate {
             it.columnName.lowercase() to it.columnType
         }
     }
+    @get:JsonIgnore
     internal val lowerLogicPrimaryKeys = mutableSetOf<String>()
-
+    @get:JsonIgnore
     internal val lowerColumnNameLookupMap: Map<String, String> by lazy {
         this.columnList.associate {
             it.columnName.lowercase() to it.columnName

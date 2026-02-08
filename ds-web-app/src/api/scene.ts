@@ -1,6 +1,7 @@
 import type { ModuleRootTemplate } from '@/store/module-template'
 import type { SceneGroup, SceneInstance } from '@/store/scene'
 import { $axios } from '@/utils/init-axios'
+import type { Table } from '@/utils/scene/database'
 
 export const sceneApis = {
     /** 获取所有场景列表 */
@@ -52,6 +53,15 @@ export const sceneApis = {
 
     async changeScenePwd(params: { sceneId: string; env: 'TEST' | 'DEV'; pwd: string }) {
         const res = await $axios.post(`/api/scene/pwd`, params)
+        return res.data
+    },
+
+    async loadTableData(sceneId: string, configuration: string, env: 'TEST' | 'DEV') {
+        const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, {
+            sceneId,
+            configuration,
+            env,
+        })
         return res.data
     },
 }

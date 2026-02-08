@@ -22,6 +22,7 @@ import { useForm } from '@mantine/form'
 import { isEmpty } from 'lodash-es'
 import { useRequest } from 'ahooks'
 import { sceneApis } from '@/api/scene'
+import { $isAdminMode } from '@/store/user'
 
 const PRESET_DIALECTS: Record<string, { icon: () => React.ReactNode; driverClassName: string }> = {
     postgresql: {
@@ -60,6 +61,7 @@ function DataBaseIcon({ type }: { type: string | undefined }) {
 export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const [testDatabase, setTestDatabase] = useAtom($testDatabase)
     const [devDatabase, setDevDatabase] = useAtom($devDatabase)
+    const isAdminMode = useAtomValue($isAdminMode)
 
     const database = source === 'test' ? testDatabase : devDatabase
     const { host, port, dialect, schema, catalog } = database
@@ -83,7 +85,10 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
             variant="transparent"
             size="lg"
             className={`group px-4! py-2!  cursor-pointer!`}
-            onClick={() =>
+            onClick={() => {
+                if (!isAdminMode) {
+                    return
+                }
                 showModal((options) => ({
                     withCloseButton: false,
                     title: source === 'dev' ? '开发库连接' : '测试库连接',
@@ -96,7 +101,7 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
                         />
                     ),
                 }))
-            }
+            }}
         >
             <Group>
                 <DataBaseIcon type={dialect} />

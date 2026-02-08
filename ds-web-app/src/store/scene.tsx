@@ -6,6 +6,9 @@ import { initPaths } from '@/utils/paths'
 import { store } from '.'
 import { sceneApis } from '@/api/scene'
 import { YAWN } from 'yawn-yaml'
+import { withImmer } from 'jotai-immer'
+import type { Table } from '@/utils/scene/database'
+import { modals } from '@mantine/modals'
 
 export interface SceneGroup {
     name: string
@@ -49,10 +52,22 @@ export const $nowScene = atom<SceneInstance>({} as SceneInstance)
 export const $sceneId = atom((get) => get($initScene).id)
 
 export const $nowConfiguration = atom<string>('')
+export const $nowYawnYamlInstance = atom<YAWN>({} as YAWN)
+export const $nowRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
 
-export const $debouncedYawnYamlInstance = atom<YAWN>({} as YAWN)
-export const $debouncedRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
-
+export const $debouncedRuntimeConf = withImmer(
+    atom(
+        (get) => {
+            return get($nowRuntimeConf)
+        },
+        (get, set, runtimeConf: SceneConfiguration) => {
+            set($nowRuntimeConf, runtimeConf)
+            const instance = get($nowYawnYamlInstance)
+            instance.json = runtimeConf
+            set($nowConfiguration, instance.yaml)
+        },
+    ),
+)
 export const $nowDebouncedConfiguration = atom(
     (get) => {
         return get($nowConfiguration)
@@ -60,18 +75,18 @@ export const $nowDebouncedConfiguration = atom(
     (get, set, configuration: string, options?: { immediate?: boolean }) => {
         set($nowConfiguration, configuration)
         const runner = () => {
-            set($nowScene, { ...get($nowScene), configuration: configuration })
+            // set($nowScene, { ...get($nowScene), configuration: configuration })
             const newYawnInstance = new YAWN(configuration)
-            set($debouncedYawnYamlInstance, newYawnInstance)
-            set($debouncedRuntimeConf, newYawnInstance.json)
+            set($nowYawnYamlInstance, newYawnInstance)
+            set($nowRuntimeConf, newYawnInstance.json)
         }
         if (options?.immediate) {
             runner()
         } else {
             // 清除上一次的定时器
-            clearTimeout(($nowDebouncedConfiguration as any)._timer);
+            clearTimeout(($nowDebouncedConfiguration as any)._timer)
             // 设置新的定时器
-            ($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 1000)
+            ;($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 1000)
         }
     },
 )
@@ -98,10 +113,10 @@ export const $testDatabase = atom(
                 'test',
             )
             if (!runtimeConf) return
-            const newYawnInstance = get($debouncedYawnYamlInstance)
+            const newYawnInstance = get($nowYawnYamlInstance)
             newYawnInstance.json = runtimeConf
             const newConfiguration = newYawnInstance.yaml
-            set($nowScene, { ...scene, configuration: newConfiguration })
+            // set($nowScene, { ...scene, configuration: newConfiguration })
             set($nowConfiguration, newConfiguration)
         }
     },
@@ -119,10 +134,10 @@ export const $devDatabase = atom(
                 'dev',
             )
             if (!runtimeConf) return
-            const newYawnInstance = get($debouncedYawnYamlInstance)
+            const newYawnInstance = get($nowYawnYamlInstance)
             newYawnInstance.json = runtimeConf
             const newConfiguration = newYawnInstance.yaml
-            set($nowScene, { ...scene, configuration: newConfiguration })
+            // set($nowScene, { ...scene, configuration: newConfiguration })
             set($nowConfiguration, newConfiguration)
         }
     },
@@ -189,18 +204,82 @@ export function resetConfiguration() {
 }
 
 export function saveConfiguration() {
-    const configuration = store.get($nowConfiguration)
-    // 保存配置
-    sceneApis
-        .saveScene({
-            id: store.get($sceneId),
-            configuration: configuration,
-        })
-        .then((res) => {
-            // 保存成功
-            store.set($initScene, {
-                ...store.get($initScene),
+    const saveAction = () => {
+        const configuration = store.get($nowConfiguration)
+
+        // 保存配置
+        sceneApis
+            .saveScene({
+                id: store.get($sceneId),
                 configuration: configuration,
             })
+            .then((res) => {
+                // 保存成功
+                store.set($initScene, {
+                    ...store.get($initScene),
+                    configuration: configuration,
+                })
+            })
+    }
+
+    // 判断是否存在密码配置
+    const runtimeConf = store.get($debouncedRuntimeConf)
+    const devPassword =
+        runtimeConf?.dataSource?.dev?.password || runtimeConf?.dataSource?.base?.password
+    const testPassword =
+        runtimeConf?.dataSource?.test?.password || runtimeConf?.dataSource?.base?.password
+    const hasPassword = devPassword != null || testPassword != null
+    if (hasPassword) {
+        modals.openConfirmModal({
+            title: '密码操作',
+            children: (
+                <>
+                    配置中存在本地密码信息，保存前请进行下面操作
+                    {devPassword && <div>dev密码: {devPassword}</div>}
+                    {testPassword && <div>test密码: {testPassword}</div>}
+                </>
+            ),
+            labels: { confirm: '覆盖远程密码', cancel: '丢弃本地密码' },
+            onCancel: () => {
+                store.set($debouncedRuntimeConf, (draft) => {
+                    if (draft.dataSource?.dev?.password) delete draft.dataSource.dev.password
+                    if (draft.dataSource?.test?.password) delete draft.dataSource.test.password
+                    if (draft.dataSource?.base?.password) delete draft.dataSource.base.password
+                })
+                if (store.get($configurationChanged)) {
+                    saveAction()
+                }
+            },
+            onConfirm: async () => {
+                if (devPassword) {
+                    await sceneApis.changeScenePwd({
+                        sceneId: store.get($sceneId),
+                        env: 'DEV',
+                        pwd: devPassword,
+                    })
+                }
+                if (testPassword) {
+                    await sceneApis.changeScenePwd({
+                        sceneId: store.get($sceneId),
+                        env: 'TEST',
+                        pwd: testPassword,
+                    })
+                }
+                store.set($debouncedRuntimeConf, (draft) => {
+                    if (draft.dataSource?.dev?.password) delete draft.dataSource.dev.password
+                    if (draft.dataSource?.test?.password) delete draft.dataSource.test.password
+                    if (draft.dataSource?.base?.password) delete draft.dataSource.base.password
+                })
+                if (store.get($configurationChanged)) {
+                    saveAction()
+                }
+            },
+            onClose: () => {},
         })
+    } else {
+        saveAction()
+    }
 }
+
+// ===================== database =====================
+export const $devAllTables = atom<Table[]>([])

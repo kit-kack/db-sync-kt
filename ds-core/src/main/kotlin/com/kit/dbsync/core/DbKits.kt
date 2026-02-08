@@ -77,7 +77,6 @@ private fun createConfigFlyweight(profile: String,applicationContext: GenericApp
     val configFlyweight = ConfigFlyweight(
         profile = profile,
         config = config,
-        dataSourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>,
         applicationContext,
         runtimeTableRuleList
     )

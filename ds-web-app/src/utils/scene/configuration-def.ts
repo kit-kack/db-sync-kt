@@ -1,9 +1,9 @@
 // yaml列表项一般为 'xxx' 为  { 'xxx': T }格式
-type YamlListItem<T> = string | Record<string, T>
+export type YamlListItem<T> = string | Record<string, T>
 
-type YamlSubConfig = Array<YamlListItem<{ search?: Array<YamlListItem<string>> }>>
+export type YamlSubConfig = Array<YamlListItem<{ search?: Array<YamlListItem<string>> }>>
 
-interface DatasourceItem {
+export interface DatasourceItem {
     jdbcUrl?: string
     driverClassName?: string
     username?: string
@@ -12,13 +12,13 @@ interface DatasourceItem {
     dialect?: string
 }
 
-interface DataSource {
+export interface DataSource {
     base?: DatasourceItem
     dev?: DatasourceItem
     test?: DatasourceItem
 }
 
-interface Generate {
+export interface Generate {
     'include-schema'?: boolean
     'sql-output-style'?: 'lowercase' | 'uppercase'
     'update-statement'?: 'update' | 'insert'
@@ -28,15 +28,24 @@ interface Generate {
     'retain-old-file-count'?: number
 }
 
-type TableItem =
-    | string
-    | Record<
-          string,
-          {
-              rules?: YamlListItem<any>[]
-          }
-      >
-type Action = TableItem[]
+export type TableItemPlain = string
+export type TableItemRecord = Record<string, { rules?: YamlListItem<any>[] }>
+
+export type TableItem = TableItemPlain | TableItemRecord
+export type Action = TableItem[]
+
+export function convertTableItemToPair(
+    item: TableItem,
+): [string, TableItemRecord[keyof TableItemRecord] | null] {
+    if (!item) return ['', null]
+    if (typeof item === 'string') {
+        return [item, null]
+    }
+    // 获取唯一的key
+    console.log('table-item', item)
+    const key = Object.keys(item)[0]
+    return [key, item[key]]
+}
 
 export interface SceneConfiguration {
     /**

@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.model
 
 import cn.hutool.core.map.MapUtil
-import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import org.springframework.jdbc.core.ColumnMapRowMapper
 import org.springframework.jdbc.core.RowMapper
 import java.sql.DatabaseMetaData
@@ -13,7 +13,7 @@ import java.sql.Types
 /**
  * 行数据解析
  */
-internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight, private val sourceDialect: String) : RowMapper<TableColumn> {
+internal class TableColumnRowMapper(private val typeMappingHelper: TypeMappingHelper, private val sourceDialect: String) : RowMapper<TableColumn> {
     /**
      * 映射转换
      */
@@ -29,7 +29,7 @@ internal class TableColumnRowMapper(private val configFlyweight: ConfigFlyweight
             MapUtil.getInt(allMap,"decimal_digits",-1),
             MapUtil.getInt(allMap,"char_octet_length",-1),
         )
-        columnType.humanReadableType = configFlyweight.typeMappingHelper.convertType(columnType, sourceDialect)
+        columnType.humanReadableType = typeMappingHelper.convertType(columnType, sourceDialect)
 
 
 

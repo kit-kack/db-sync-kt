@@ -9,16 +9,14 @@ import {
     Group,
     Loader,
     ScrollArea,
-    SegmentedControl,
     Text,
     Tooltip,
 } from '@mantine/core'
 import {
     RiArrowGoBackLine,
     RiArrowRightDoubleLine,
-    RiCodeAiLine,
-    RiEye2Line,
     RiPlayFill,
+    RiQuestionnaireLine,
     RiRefreshLine,
     RiRestartLine,
     RiSave2Line,
@@ -38,11 +36,13 @@ import {
     resetConfiguration,
     saveConfiguration,
 } from '@/store/scene'
-import { SceneConfigurationEditor } from './SceneConfigurationEditor'
+import { SceneConfigurationEditor } from './tabs/SceneConfigurationEditor'
 import { fileApis } from '@/api/file'
 import { FileList } from './file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
+import { showModal } from '@/utils/showModal'
+import { RuleGallery } from './rules/RuleGallery'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -53,6 +53,14 @@ export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     store.set($initScene, structuredClone(scene))
     store.set($nowScene, scene)
     store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
+
+    // try {
+    //     const devTables = await sceneApis.loadTableData(sceneId, scene.configuration, 'DEV')
+    //     store.set($devAllTables, devTables)
+    // } catch (e) {
+    //     store.set($devAllTables, [])
+    //     console.error(e)
+    // }
     return { scene: scene }
 }
 
@@ -77,6 +85,7 @@ export function ScenePage() {
         refreshDeps: [scene.id], // 当 scene.id 变化时自动刷新
     })
     const { status, startSync, stopSync } = useDbSync({ refreshFileList })
+    // const [tab, setTab] = useState<'preview' | 'code'>('preview')
 
     useTitle(`[${scene.name}]数据库同步工具`)
 
@@ -193,7 +202,7 @@ export function ScenePage() {
                 </Center>
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
-                <SegmentedControl
+                {/* <SegmentedControl
                     size="xs"
                     radius="xl"
                     className="absolute! top-0 right-0 "
@@ -207,9 +216,33 @@ export function ScenePage() {
                             label: <RiCodeAiLine size={16} color="var(--mantine-color-text)" />,
                         },
                     ]}
-                />
+                    onChange={(value) => setTab(value as 'preview' | 'code')}
+                /> */}
+                <ActionIcon
+                    size="xs"
+                    radius="xl"
+                    variant="transparent"
+                    className="absolute! bottom-2 right-2 z-20"
+                    onClick={() =>
+                        showModal((options) => ({
+                            title: '规则',
+                            size: '60vw',
+                            children: <RuleGallery />,
+                        }))
+                    }
+                >
+                    <RiQuestionnaireLine />
+                </ActionIcon>
                 <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
+                        {/* <Tabs value={tab} className="h-full">
+                            <Tabs.Panel value="preview" pt="xs" className="h-full">
+                                <VisualEditor key={scene.id} />
+                            </Tabs.Panel>
+                            <Tabs.Panel value="code" pt="xs" className="h-full">
+                                <SceneConfigurationEditor key={scene.id} />
+                            </Tabs.Panel>
+                        </Tabs> */}
                         <SceneConfigurationEditor key={scene.id} />
                     </div>
                 </BackgroundBeamsWithCollision>

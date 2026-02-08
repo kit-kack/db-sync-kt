@@ -13,18 +13,25 @@ import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
+import com.kit.dbsync.core.model.DatasourceHelper
+import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.sync.syncStructureAndData
+import com.kit.dbsync.core.utils.DatasourceConfig
+import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.support.WebMisc
+import com.zaxxer.hikari.util.DriverDataSource
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.function.Supplier
@@ -176,10 +183,35 @@ class DbSyncService(
 
     }
 
+    @Suppress("UNCHECKED_CAST")
+    fun loadTableList(sceneId: String,configuration: String,env: Env): List<Table>{
+        val scene = sceneService.detail(sceneId, false)
+        val config = initialConfig(scene, configuration)
+        val datasourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>
+        val base = datasourceConfig["base"] as? Map<String,Any> ?: mapOf()
+        val target = datasourceConfig[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
+
+        val currentDialect = DatasourceConfig.readDataSourceProperties("dialect",true,target,base)!!
+        val typeMappingHelper = TypeMappingHelper { currentDialect }
+        val datasourceHelper = DatasourceHelper(typeMappingHelper,currentDialect)
+
+        val datasource = DriverDataSource(
+            readDataSourceProperties("jdbcUrl",true,target,base),
+            readDataSourceProperties("driverClassName",true,target,base),
+            Properties(),
+            readDataSourceProperties("username",true,target,base),
+            readDataSourceProperties("password",true,target,base),
+        )
+
+        return datasource.connection.use {
+            datasourceHelper.resolveAllTable(it,readDataSourceProperties("schema",false,target,base))
+        }
+
+    }
+
     /**
      * 运行配置
      */
-    @Suppress("UNCHECKED_CAST")
     fun runDbSync(
         scene: Scene,
         configuration: String,
@@ -187,16 +219,10 @@ class DbSyncService(
         runtimeTableRuleList: List<RuntimeTableRule>? = null,
         command: RunSqlCommand,
     ){
-        val config = parseSyncYml(requireNotBlank(configuration){
-            "场景配置为空,请检查配置"
-        })
-        overridePwdIfBlank(config, Env.DEV,scene.devPwd)
-        overridePwdIfBlank(config, Env.TEST,scene.testPwd)
-
+        val config = initialConfig(scene, configuration)
         val configFlyweight = ConfigFlyweight(
-            profile = scene.id!!,
-            config = config,
-            dataSourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>,
+            scene.id!!,
+            config,
             applicationContext,
             runtimeTableRuleList
         )
@@ -224,6 +250,19 @@ class DbSyncService(
         }else{
             configFlyweight.execute(command)
         }
+    }
+
+    /**
+     * 初始化配置
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun initialConfig(scene: Scene,configuration: String): Map<String, Any> {
+        val config = parseSyncYml(requireNotBlank(configuration){
+            "场景配置为空,请检查配置"
+        })
+        overridePwdIfBlank(config, Env.DEV,scene.devPwd)
+        overridePwdIfBlank(config, Env.TEST,scene.testPwd)
+        return config
     }
 
 

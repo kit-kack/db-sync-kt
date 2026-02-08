@@ -5,19 +5,11 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
 import com.kit.dbsync.core.dialect.*
 import com.zaxxer.hikari.util.DriverDataSource
-import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import org.springframework.util.Assert
-import java.sql.Connection
-import java.sql.SQLException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.full.createInstance
 import kotlin.reflect.full.isSubclassOf
 
-
-/**
- * 解析表主键
- */
-private val PRIMARY_KEY_ROW_EXTRACTOR = RowMapperResultSetExtractor(TablePrimaryKeyRowMapper())
 
 class DatasourceHolder(
     val datasource: DriverDataSource,
@@ -26,12 +18,7 @@ class DatasourceHolder(
     val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
-){
-
-    /**
-     * 解析表字段
-     */
-    private val columnRowExtractor = RowMapperResultSetExtractor(TableColumnRowMapper(configFlyweight,dialect))
+): DatasourceHelper(configFlyweight.typeMappingHelper,dialect){
 
     /**
      * Dialect实例
@@ -102,65 +89,6 @@ class DatasourceHolder(
         }
         // 无规则情况下默认取真实主键
         table.lowerLogicPrimaryKeys.addAll(table.primaryKeys.map { it.lowercase() })
-    }
-
-    /**
-     * 解析表
-     */
-    private fun resolveTable(connection: Connection, schemaName: String?, tableName: String): Table? {
-        try {
-            connection.metaData.getTables(connection.catalog, schemaName, tableName, arrayOf("TABLE"))
-                .use { tables ->
-                    if (tables != null && tables.next()) {
-                        val remarks = tables.getString("REMARKS")
-                        val originTableName = tables.getString("TABLE_NAME")
-                        return Table(
-                            originTableName,
-                            remarks,
-                            resolveTableColumnList(connection, schemaName, originTableName),
-                            resolvePrimaryKey(connection, schemaName, originTableName)
-                        )
-                    }
-                    return null
-                }
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
-    }
-
-
-    /**
-     * 解析表字段
-     */
-    @Throws(SQLException::class)
-    private fun resolveTableColumnList(
-        connection: Connection,
-        schemaName: String?,
-        tableName: String?
-    ): MutableList<TableColumn> {
-        try {
-            connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
-                return columnRowExtractor.extractData(tables)!!
-            }
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
-    }
-
-
-    /**
-     * 解析主键
-     */
-    @Throws(SQLException::class)
-    private fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): MutableSet<String> {
-        try {
-            val pairList: List<Pair<String, String>> = connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!
-            }
-            return pairList.map { it.first }.toMutableSet()
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
     }
 
 

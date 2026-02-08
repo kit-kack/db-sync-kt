@@ -1,17 +1,26 @@
-import {$isAdminMode, $user} from '@/store/user'
-import {$axios, APP_URL, removeToken} from '@/utils/init-axios'
-import {Avatar, Badge, Button, Group, SegmentedControl, Switch, Text, TextInput, Tooltip,} from '@mantine/core'
-import {useAtom, useAtomValue} from 'jotai'
-import {LabelFor} from '@/components/form/LabelFor'
-import {RiAppsLine, RiArrowRightUpLine, RiMoonFill, RiSunLine} from '@remixicon/react'
-import {isEmpty} from 'lodash-es'
-import {useForm} from '@mantine/form'
-import {type ModalOptionsOrProps, showModal} from '@/utils/showModal'
-import {notifications} from '@mantine/notifications'
-import {$uiSetting} from '@/store/ui'
-import {router} from '@/routes'
-import {getOAuthPlatformConfig} from '@/utils/oauth'
-import {getRoleName} from '@/utils/user/role'
+import { $isAdminMode, $user } from '@/store/user'
+import { $axios, APP_URL, removeToken } from '@/utils/init-axios'
+import {
+    Avatar,
+    Badge,
+    Button,
+    Group,
+    SegmentedControl,
+    Text,
+    TextInput,
+    Tooltip,
+} from '@mantine/core'
+import { useAtom, useAtomValue } from 'jotai'
+import { LabelFor } from '@/components/form/LabelFor'
+import { RiAppsLine, RiArrowRightUpLine, RiMoonFill, RiSunLine } from '@remixicon/react'
+import { isEmpty } from 'lodash-es'
+import { useForm } from '@mantine/form'
+import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
+import { notifications } from '@mantine/notifications'
+import { $uiSetting } from '@/store/ui'
+import { router } from '@/routes'
+import { getOAuthPlatformConfig } from '@/utils/oauth'
+import { getRoleName } from '@/utils/user/role'
 
 function UserChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
     const form = useForm({
@@ -130,7 +139,7 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                     }
                 />
             </LabelFor>
-            <LabelFor label="动画效果">
+            {/* <LabelFor label="动画效果">
                 <Switch
                     defaultChecked={uiSetting.animation}
                     labelPosition="left"
@@ -139,7 +148,7 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                         setUiSetting({ ...uiSetting, animation: event.target.checked })
                     }
                 />
-            </LabelFor>
+            </LabelFor> */}
             <LabelFor label="操作">
                 <Button
                     variant="transparent"

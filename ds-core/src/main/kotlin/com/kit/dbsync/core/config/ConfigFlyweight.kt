@@ -12,6 +12,7 @@ import com.kit.dbsync.core.gen.result.SqlOutputStyle
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
 import com.kit.dbsync.core.utils.SceneHolder
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
@@ -19,7 +20,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import org.springframework.util.StringUtils
 import java.util.Properties
 import java.util.UUID
 import kotlin.collections.ArrayDeque
@@ -33,15 +33,18 @@ import kotlin.collections.ArrayDeque
 class ConfigFlyweight(
     val profile: String,
     val config: Map<String, Any>,
-    dataSourceConfig: Map<String, Any>,
     val applicationContext: ApplicationContext,
     val runtimeTableRuleList: List<RuntimeTableRule>?
 ){
+    @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
+    val typeMappingHelper = TypeMappingHelper{
+        testDatasourceHolder.dialect
+    }
     // datasourceHolder
-    val devDatasourceHolder = configureDatasource( dataSourceConfig, Env.DEV)
-    val testDatasourceHolder: DatasourceHolder = configureDatasource( dataSourceConfig,Env.TEST)
+    val devDatasourceHolder = configureDatasource( requireNotNull(config["dataSource"]) as Map<String, Any>, Env.DEV)
+    val testDatasourceHolder = configureDatasource( requireNotNull(config["dataSource"]) as Map<String, Any>,Env.TEST)
 
 
     // jdbc
@@ -57,7 +60,6 @@ class ConfigFlyweight(
     // utils
     val sqlTemplate = SqlTemplate(this)
     val ruleResolver = RuleResolver(sqlTemplate)
-    val typeMappingHelper = TypeMappingHelper(this)
     @Volatile
     var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
@@ -165,13 +167,6 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any
 }
 
 
-private fun readDataSourceProperties(key: String,required: Boolean,target: Map<String,Any>, base: Map<String,Any>): String? {
-    val result = (target[key] ?: base[key])?.toString()
-    check(!required || StringUtils.hasText(result)){
-        "dataSource配置文件中缺少$key"
-    }
-    return result
-}
 
 const val RULE_CONFIG_KEY = "rules"
 
