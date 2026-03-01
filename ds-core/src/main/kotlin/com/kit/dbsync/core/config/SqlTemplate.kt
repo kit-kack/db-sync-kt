@@ -8,8 +8,6 @@ import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.dsl.DbSyncDsl
-import net.sf.jsqlparser.parser.CCJSqlParserUtil
-import net.sf.jsqlparser.statement.select.Select
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
@@ -31,7 +29,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
      * 查询sql,其中表名需要以[[...]]包裹
      */
     fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
-        val selectSql = checkSelectSql(resolveSchema(env,sql))
+        val selectSql = resolveSchema(env,sql)
         return configFlyweight.jdbcTemplate
             .executeWith(env){
                 this.query(selectSql, LowercaseColumnMapRowMapper.INSTANCE)
@@ -92,15 +90,15 @@ internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
     return result
 }
 
-/**
- * 校验sql是否为select语句
- */
-private fun checkSelectSql(sql: String): String{
-    try{
-        val st = CCJSqlParserUtil.parse(sql)
-        if(st is Select){
-            return "select * from (${sql.trim().trimEnd(';')}) as t"
-        }
-    }catch (_: Exception){ }
-    error("非法查询SQL: $sql")
-}
+///**
+// * 校验sql是否为select语句
+// */
+//private fun checkSelectSql(sql: String): String{
+//    try{
+//        val st = CCJSqlParserUtil.parse(sql)
+//        if(st is Select){
+//            return "select * from (${sql.trim().trimEnd(';')}) as t"
+//        }
+//    }catch (_: Exception){ }
+//    error("非法查询SQL: $sql")
+//}

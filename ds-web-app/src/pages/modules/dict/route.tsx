@@ -1,0 +1,532 @@
+import { readSceneInClientLoader } from '@/utils/scene/scene-operate'
+import { useAtomValue } from 'jotai'
+import type { LoaderFunctionArgs } from 'react-router'
+import { ALL_GROUPS } from '../all-groups'
+import { ModuleCodeButton } from '../_base/ModuleCodeButton'
+import {
+    ActionIcon,
+    AppShell,
+    Autocomplete,
+    type AutocompleteProps,
+    Button,
+    Center,
+    Group,
+    Loader,
+    Menu,
+    NumberInput,
+    TableTd,
+    TextInput,
+    ThemeIcon,
+    Tooltip,
+} from '@mantine/core'
+import {
+    RiAddLine,
+    RiAiGenerate2Line,
+    RiArrowDownSLine,
+    RiDeleteBin6Line,
+    RiDownloadCloudLine,
+    RiDraggable,
+    RiFileWord2Line,
+    RiMessageAi3Line,
+    RiPlayFill,
+    RiQuillPenAiLine,
+    RiResetLeftLine,
+    RiSortNumberAsc,
+} from '@remixicon/react'
+import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
+import { useGetDictData } from './hooks/useGetDictData'
+import { formatTime } from '@/utils/misc'
+import DEFAULT_GEN_DIC_CODE_PROMPT from './prompt.txt?raw'
+import { AiConfigButton, type AiPromptProps } from '@/components/ai/AiConfigButton'
+import { useAiAction } from '@/components/ai/hooks/useAiAction'
+import { useMemo } from 'react'
+import { DataTable, DataTableDraggableRow } from 'mantine-datatable'
+import { useEnhancedDictList } from './hooks/useEnhancedDictList'
+import { CacheableIco } from '@/components/CacheableIco'
+import { $ai } from '@/store/ai'
+import { notifications } from '@mantine/notifications'
+import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd'
+import { showConfirmModal } from '@/utils/showModal'
+import type { ResolvedDictResult } from './components/ResolveCopyDictContentModal'
+import ResolveCopyDictContentModal from './components/ResolveCopyDictContentModal'
+import { useGenSql } from './hooks/useGenSql'
+
+export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
+    const result = await readSceneInClientLoader(loader)
+    const isValid = result.scene?.moduleList?.some(
+        (module) => module.domain === ALL_GROUPS.DICT_GEN.group,
+    )
+    if (!isValid) {
+        throw new Error('not support')
+    }
+
+    return result
+}
+
+export function DictGenPage() {
+    const { dataLoading, refreshDictData, localDictCacheTime, localDictCacheData } =
+        useGetDictData()
+
+    const ai = useAtomValue($ai)
+    const {
+        nowDictGroup,
+        enhancedDictList,
+        switchDictGroupData,
+        modifyRowValue,
+        resetRowValue,
+        deleteRow,
+        resetAll,
+        addNewRow,
+        addNewRowList,
+        genSortAsc,
+        genNumCodeAsc,
+        setNowDictGroup,
+        handleTableDataDragSwap,
+    } = useEnhancedDictList()
+
+    const [localDictCacheGroupOptionList, localGroupRenderMap] = useMemo(() => {
+        const list = []
+        const map: Record<string, string> = {}
+        for (const group of Object.values(localDictCacheData)) {
+            list.push({
+                value: group.code,
+                innerLabel: group.code + ' - ' + group.name,
+            })
+            map[group.code] = group.code + ' - ' + group.name
+        }
+        // 需要按字母排序
+        list.sort((a, b) => (a.value && b.value ? a.value.localeCompare(b.value) : 0))
+
+        return [list, map]
+    }, [localDictCacheData])
+
+    function onSelectGroupCode(gcode: string) {
+        const groupData = localDictCacheData[gcode]!
+        debugger
+        switchDictGroupData(groupData)
+    }
+
+    const renderAutocompleteOption: AutocompleteProps['renderOption'] = ({ option }) =>
+        localGroupRenderMap[option.value]
+
+    const aiPrompt = useMemo(() => {
+        return {
+            feature: '生成码值',
+            prompt: {
+                default: DEFAULT_GEN_DIC_CODE_PROMPT,
+                tips: '内置变量：{{DICT_LIST}} - 码值列表',
+            },
+            produce(promptTemplate) {
+                // 获取所有的中文字典项列表
+                const dictList = enhancedDictList.map((item) => item.text)
+                console.log('dictList', enhancedDictList, nowDictGroup)
+                return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
+            },
+            process(result) {
+                // 解析结果
+                try {
+                    const dictObj = JSON.parse(result)
+                    setNowDictGroup((draft) => {
+                        for (const item of draft.children) {
+                            if (dictObj[item.text]) {
+                                item.code = dictObj[item.text]
+                            }
+                        }
+                    })
+                } catch (e) {
+                    console.error(e)
+                    notifications.show({
+                        title: '解析结果失败',
+                        message: String(e),
+                        color: 'red',
+                    })
+                }
+            },
+        } as AiPromptProps
+    }, [enhancedDictList])
+
+    const { openAiWindow, openResolveAiResultModal } = useAiAction(aiPrompt)
+
+    const handleDragEnd = (result: DropResult) => {
+        if (!result.destination) return
+        handleTableDataDragSwap(result.source.index, result.destination.index)
+    }
+
+    // --------------------- 解析WORD复制内容 ---------------------
+    function showResolveCopyDictContentDialog() {
+        showConfirmModal<ResolvedDictResult>((options) => {
+            return {
+                size: '30vw',
+                title: '解析WORD复制内容',
+                children: (
+                    <ResolveCopyDictContentModal
+                        {...options}
+                        localDictCacheData={localDictCacheData}
+                    />
+                ),
+            }
+        }).then((result) => {
+            // 没有匹配的字典组时直接添加
+            if (result.group === null) {
+                addNewRowList(result.dictList)
+                return
+            }
+            // 先切换到匹配的字典组
+            onSelectGroupCode(result.group)
+            addNewRowList(result.dictList)
+        })
+    }
+
+    // --------------------- 生成SQL ---------------------
+    const { generateSql, generateLoading } = useGenSql()
+
+    return (
+        <AppShell header={{ height: 60 }}>
+            <AppShell.Header>
+                <Center className="w-full! relative" h={60}>
+                    <Group className="absolute! left-8">
+                        <Tooltip label="刷新本地字典缓存">
+                            <Button
+                                variant="subtle"
+                                size="xs"
+                                loading={dataLoading}
+                                onClick={refreshDictData}
+                                leftSection={<RiDownloadCloudLine size="16" />}
+                            >
+                                {formatTime(localDictCacheTime)}
+                            </Button>
+                        </Tooltip>
+                    </Group>
+                    <Group className="absolute! right-8" gap="lg">
+                        <Tooltip label="解析WORD复制内容">
+                            <ActionIcon
+                                variant="subtle"
+                                color="blue"
+                                size="xs"
+                                aria-label="解析WORD复制内容"
+                                onClick={showResolveCopyDictContentDialog}
+                            >
+                                <RiFileWord2Line size="16" color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label="重置">
+                            <ActionIcon
+                                variant="subtle"
+                                color="red"
+                                size="xs"
+                                aria-label="重置"
+                                onClick={resetAll}
+                            >
+                                <RiResetLeftLine size="16" color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
+                        <Button
+                            size="xs"
+                            leftSection={
+                                dataLoading ? (
+                                    <Loader color="blue" size={16} />
+                                ) : (
+                                    <RiPlayFill size={16} color="var(--mantine-color-green-6)" />
+                                )
+                            }
+                            disabled={dataLoading}
+                            onClick={() => generateSql(nowDictGroup)}
+                        >
+                            生成
+                        </Button>
+                    </Group>
+                </Center>
+            </AppShell.Header>
+            <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
+                <Group className="absolute! bottom-2 right-2 z-20">
+                    <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />
+                    <AiConfigButton {...aiPrompt} />
+                </Group>
+                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
+                    <div className="size-full rounded-lg  overflow-hidden">
+                        <form>
+                            <Group grow className="mb-4">
+                                <Autocomplete
+                                    label="字典编码"
+                                    data={localDictCacheGroupOptionList}
+                                    renderOption={renderAutocompleteOption}
+                                    onOptionSubmit={onSelectGroupCode}
+                                    value={nowDictGroup.code}
+                                    onChange={(val) =>
+                                        setNowDictGroup((draft) => {
+                                            draft.code = val
+                                        })
+                                    }
+                                />
+                                <TextInput
+                                    label="字典名称"
+                                    value={nowDictGroup.name}
+                                    onChange={(e) =>
+                                        setNowDictGroup((draft) => {
+                                            draft.name = e.target.value
+                                        })
+                                    }
+                                />
+                            </Group>
+
+                            <DragDropContext onDragEnd={handleDragEnd}>
+                                <DataTable
+                                    withTableBorder
+                                    borderRadius="sm"
+                                    withColumnBorders
+                                    striped
+                                    highlightOnHover
+                                    height="max(60vh,400px)"
+                                    tableWrapper={({ children }) => (
+                                        <Droppable droppableId="datatable">
+                                            {(provided) => (
+                                                <div
+                                                    {...provided.droppableProps}
+                                                    ref={provided.innerRef}
+                                                >
+                                                    {children}
+                                                    {provided.placeholder}
+                                                </div>
+                                            )}
+                                        </Droppable>
+                                    )}
+                                    emptyState={
+                                        <Button
+                                            style={{ pointerEvents: 'all' }}
+                                            onClick={() => addNewRow(null, 0)}
+                                        >
+                                            新增一行数据
+                                        </Button>
+                                    }
+                                    // provide data
+                                    records={enhancedDictList}
+                                    styles={{ table: { tableLayout: 'fixed' } }}
+                                    // define columns
+                                    rowFactory={({ record, index, rowProps, children }) => (
+                                        <Draggable
+                                            key={record.id}
+                                            draggableId={record.id}
+                                            index={index}
+                                        >
+                                            {(provided, snapshot) => (
+                                                <DataTableDraggableRow
+                                                    isDragging={snapshot.isDragging}
+                                                    {...rowProps}
+                                                    // 👇 custom class name for styling
+                                                    // className={clsx(
+                                                    //     rowProps.className,
+                                                    //     classes.draggableRow,
+                                                    // )}
+                                                    {...provided.draggableProps}
+                                                >
+                                                    <TableTd>
+                                                        {/** 👇 custom drag handle */}
+                                                        <Center
+                                                            {...provided.dragHandleProps}
+                                                            ref={provided.innerRef}
+                                                        >
+                                                            <ThemeIcon
+                                                                size="16"
+                                                                variant="transparent"
+                                                            >
+                                                                <RiDraggable
+                                                                    size="24"
+                                                                    color="var(--ti-color)"
+                                                                />
+                                                            </ThemeIcon>
+                                                        </Center>
+                                                    </TableTd>
+                                                    {children}
+                                                </DataTableDraggableRow>
+                                            )}
+                                        </Draggable>
+                                    )}
+                                    columns={[
+                                        { accessor: '', hiddenContent: true, width: 30 },
+                                        {
+                                            accessor: 'sort',
+                                            // this column has a custom title
+                                            title: (
+                                                <Group gap="xs">
+                                                    <span>排序</span>
+                                                    <ActionIcon
+                                                        size="xs"
+                                                        variant="transparent"
+                                                        onClick={genSortAsc}
+                                                    >
+                                                        <RiSortNumberAsc
+                                                            size="16"
+                                                            color="var(--ai-color)"
+                                                        />
+                                                    </ActionIcon>
+                                                </Group>
+                                            ),
+                                            width: 150,
+                                            render(record, index) {
+                                                return (
+                                                    <NumberInput
+                                                        defaultValue={record.sort}
+                                                        hideControls
+                                                        classNames={{
+                                                            input: 'border-none! bg-transparent!',
+                                                        }}
+                                                        onBlurCapture={(event) =>
+                                                            modifyRowValue(
+                                                                index,
+                                                                'sort',
+                                                                Number(event.target.value),
+                                                            )
+                                                        }
+                                                    />
+                                                )
+                                            },
+                                        },
+                                        {
+                                            accessor: 'code',
+                                            title: (
+                                                <Group gap="xs" align="center">
+                                                    <span>码值</span>
+                                                    <Menu>
+                                                        <Menu.Target>
+                                                            <Button
+                                                                variant="transparent"
+                                                                leftSection={
+                                                                    <RiMessageAi3Line
+                                                                        size="16"
+                                                                        color="var(--button-color)"
+                                                                    />
+                                                                }
+                                                                rightSection={
+                                                                    <RiArrowDownSLine
+                                                                        size="16"
+                                                                        color="var(--button-color)"
+                                                                    />
+                                                                }
+                                                            >
+                                                                {aiPrompt.feature}
+                                                            </Button>
+                                                        </Menu.Target>
+
+                                                        <Menu.Dropdown>
+                                                            <Menu.Item
+                                                                leftSection={
+                                                                    <RiSortNumberAsc
+                                                                        size="16"
+                                                                        color="var(--menu-item-color)"
+                                                                    />
+                                                                }
+                                                                onClick={genNumCodeAsc}
+                                                            >
+                                                                数字递增
+                                                            </Menu.Item>
+                                                            <Menu.Item
+                                                                leftSection={
+                                                                    <CacheableIco
+                                                                        url={ai.url}
+                                                                        size="16"
+                                                                    >
+                                                                        <RiAiGenerate2Line
+                                                                            size="16"
+                                                                            color="var(--menu-item-color)"
+                                                                        />
+                                                                    </CacheableIco>
+                                                                }
+                                                                onClick={openAiWindow}
+                                                            >
+                                                                AI{aiPrompt.feature}
+                                                            </Menu.Item>
+                                                            <Menu.Item
+                                                                leftSection={
+                                                                    <RiQuillPenAiLine
+                                                                        size="16"
+                                                                        color="var(--menu-item-color)"
+                                                                    />
+                                                                }
+                                                                onClick={openResolveAiResultModal}
+                                                            >
+                                                                解析AI结果
+                                                            </Menu.Item>
+                                                        </Menu.Dropdown>
+                                                    </Menu>
+                                                </Group>
+                                            ),
+                                            render(record, index) {
+                                                return (
+                                                    <TextInput
+                                                        defaultValue={record.code}
+                                                        classNames={{
+                                                            input: 'border-none! bg-transparent!',
+                                                        }}
+                                                        onBlurCapture={(e) =>
+                                                            modifyRowValue(
+                                                                index,
+                                                                'code',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                )
+                                            },
+                                        },
+                                        {
+                                            accessor: 'text',
+                                            title: '文本',
+                                            render(record, index) {
+                                                return (
+                                                    <TextInput
+                                                        defaultValue={record.text}
+                                                        classNames={{
+                                                            input: 'border-none! bg-transparent!',
+                                                        }}
+                                                        onBlurCapture={(e) =>
+                                                            modifyRowValue(
+                                                                index,
+                                                                'text',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                )
+                                            },
+                                        },
+                                        {
+                                            accessor: 'action',
+                                            title: '操作',
+                                            width: 150,
+                                            render(record, index) {
+                                                return (
+                                                    <Group>
+                                                        <ActionIcon
+                                                            variant="subtle"
+                                                            onClick={() =>
+                                                                addNewRow(null, index + 1)
+                                                            }
+                                                        >
+                                                            <RiAddLine
+                                                                size="16"
+                                                                color="var(--ai-color)"
+                                                            />
+                                                        </ActionIcon>
+                                                        <ActionIcon
+                                                            variant="subtle"
+                                                            onClick={() => deleteRow(index)}
+                                                        >
+                                                            <RiDeleteBin6Line
+                                                                size="16"
+                                                                color="var(--ai-color)"
+                                                            />
+                                                        </ActionIcon>
+                                                    </Group>
+                                                )
+                                            },
+                                        },
+                                    ]}
+                                />
+                            </DragDropContext>
+                        </form>
+                    </div>
+                </BackgroundBeamsWithCollision>
+            </AppShell.Main>
+        </AppShell>
+    )
+}

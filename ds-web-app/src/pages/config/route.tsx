@@ -1,7 +1,6 @@
 import { sceneApis } from '@/api/scene'
 import { inviteApis, type InviteCode, type InviteUser } from '@/api/invite'
-import type { SceneInstance } from '@/store/scene'
-import type { ModuleRootTemplate } from '@/store/module-template'
+import { $sceneId, type SceneInstance } from '@/store/scene'
 import {
     ActionIcon,
     AppShell,
@@ -28,7 +27,7 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { type LoaderFunctionArgs, useLoaderData, useNavigate, useParams } from 'react-router'
+import { type LoaderFunctionArgs, useLoaderData, useParams } from 'react-router'
 import { useEffect, useState } from 'react'
 import {
     RiAddLine,
@@ -43,6 +42,10 @@ import { notifications } from '@mantine/notifications'
 import { useDisclosure } from '@mantine/hooks'
 import { doCopyAction } from '@/hooks/useCopy'
 import { APP_URL, WEB_URL } from '@/utils/init-axios'
+import { ALL_GROUPS } from '../modules/all-groups'
+import type { ModuleRootTemplate } from '../modules/type'
+import { store } from '@/store'
+import { useModuleNavigation } from '@/hooks/useModuleNavigation'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -65,9 +68,9 @@ export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
             template.enabled = false
         }
 
-        if (template.domain === 'GENERAL_SYNC') {
-            template.disabled = true
+        if (template.domain === ALL_GROUPS.GENERAL_SYNC.group) {
             template.enabled = true
+            template.disabled = sceneId !== 'new'
         }
     }
 
@@ -92,7 +95,7 @@ export function SceneConfigPage() {
         day: 7,
         count: 10,
     })
-    const navigate = useNavigate()
+    const { navigate, navigateToScene } = useModuleNavigation()
 
     // 从 initData 中提取分组选项
     const groupOptions = initData?.groupList || []
@@ -132,6 +135,7 @@ export function SceneConfigPage() {
             )
         )
             return
+        if (templateDomain === ALL_GROUPS.GENERAL_SYNC.group) return
         updateTemplates((draft) => {
             const template = draft.find(
                 (item: ModuleRootTemplate) => item.domain === templateDomain,
@@ -186,6 +190,17 @@ export function SceneConfigPage() {
     // 复制授权码
     const handleCopyInviteCode = (inviteCode: string) => {
         doCopyAction(`${WEB_URL}?invite=${inviteCode}`)
+    }
+
+    function handleClose() {
+        const sceneId = store.get($sceneId)
+        if (sceneId) {
+            navigateToScene(sceneId, ALL_GROUPS.GENERAL_SYNC)
+        } else {
+            navigate('/', {
+                replace: true,
+            })
+        }
     }
 
     async function handleSubmit() {
@@ -512,7 +527,7 @@ export function SceneConfigPage() {
             </AppShell.Main>
             <AppShell.Footer p="md" className="border-t">
                 <Group justify="flex-end">
-                    <Button variant="outline" onClick={() => navigate(-1)}>
+                    <Button variant="outline" onClick={handleClose}>
                         关闭
                     </Button>
                     <Button onClick={handleSubmit}>保存</Button>
@@ -538,11 +553,11 @@ function ModuleCard({
             padding="md"
             radius="md"
             withBorder
-            className={`cursor-pointer transition-all duration-200 ${
+            className={`cursor-pointer transition-all duration-200  ${
                 isSelected
-                    ? `${template.disabled ? '' : 'border-blue-500!'} bg-blue-50! dark:bg-blue-900/20!`
-                    : 'hover:border-gray-400! hover:shadow-md!'
-            }`}
+                    ? `${template.disabled ? '' : 'border-(--mantine-primary-color-filled)!'} bg-(--mantine-primary-color-light)! `
+                    : ''
+            } ${template.disabled ? '' : 'hover:border-gray-400! hover:bg-(--mantine-primary-color-light-hover)! hover:shadow-md!'}`}
             onClick={template.disabled ? void 0 : onClick}
         >
             <Stack gap="xs">

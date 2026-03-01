@@ -1,4 +1,4 @@
-import type { ModuleRootTemplate } from '@/store/module-template'
+import type { ModuleRootTemplate } from '@/pages/modules/type'
 import type { SceneGroup, SceneInstance } from '@/store/scene'
 import { $axios } from '@/utils/init-axios'
 import type { Table } from '@/utils/scene/database'

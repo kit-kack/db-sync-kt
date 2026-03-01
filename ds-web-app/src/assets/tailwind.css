@@ -1,4 +1,5 @@
 @import 'tailwind-preset-mantine';
+@layer mantine, mantine-datatable;
 
 body {
     background-image: url('./background.svg');

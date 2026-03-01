@@ -2,7 +2,6 @@ import { createHashRouter, replace } from 'react-router'
 import { loginAction, loginLoader, LoginPage } from './pages/login/route'
 import { RootLayout } from './pages/root'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
-import { sceneClientLoader, ScenePage } from './pages/scene/route'
 import { notifications } from '@mantine/notifications'
 import { sceneConfigClientLoader, SceneConfigPage } from './pages/config/route'
 import { getTokenSync } from './utils/init-axios'
@@ -10,6 +9,7 @@ import { usersClientLoader, UsersPage } from './pages/users/route'
 import { resolveInviteToSession } from './utils/invite'
 import { ErrorPage404 } from './pages/defaults/404/index'
 import { HomePage } from './pages/defaults/index'
+import { ALL_GROUPS } from './pages/modules/all-groups'
 
 export const router = createHashRouter([
     {
@@ -33,10 +33,14 @@ export const router = createHashRouter([
                         Component: HomePage,
                     },
                     {
-                        path: '/scene/:sceneId',
-                        loader: sceneClientLoader,
-                        Component: ScenePage,
+                        path: '/s/:sceneId',
+                        children: Object.values(ALL_GROUPS),
                     },
+                    // {
+                    //     path: '/scene/:sceneId',
+                    //     loader: sceneClientLoader,
+                    //     Component: ScenePage,
+                    // },
                     {
                         path: '/config/:sceneId',
                         Component: SceneConfigPage,

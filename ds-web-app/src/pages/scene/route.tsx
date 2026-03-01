@@ -1,4 +1,3 @@
-import { sceneApis } from '@/api/scene'
 import { $statisticsUi } from '@/store/ui'
 import {
     ActionIcon,
@@ -27,15 +26,7 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs } from 'react-router'
 import { DatabaseCard } from './database'
 import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
-import { store } from '@/store'
-import {
-    $configurationChanged,
-    $initScene,
-    $nowDebouncedConfiguration,
-    $nowScene,
-    resetConfiguration,
-    saveConfiguration,
-} from '@/store/scene'
+import { $configurationChanged, $nowScene } from '@/store/scene'
 import { SceneConfigurationEditor } from './tabs/SceneConfigurationEditor'
 import { fileApis } from '@/api/file'
 import { FileList } from './file'
@@ -43,25 +34,14 @@ import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
 import { showModal } from '@/utils/showModal'
 import { RuleGallery } from './rules/RuleGallery'
+import {
+    readSceneInClientLoader,
+    resetConfiguration,
+    saveConfiguration,
+} from '@/utils/scene/scene-operate'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
-    const sceneId = loader.params.sceneId
-    if (!sceneId) {
-        throw new Error('Scene ID is required')
-    }
-    const scene = await sceneApis.details(sceneId)
-    store.set($initScene, structuredClone(scene))
-    store.set($nowScene, scene)
-    store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
-
-    // try {
-    //     const devTables = await sceneApis.loadTableData(sceneId, scene.configuration, 'DEV')
-    //     store.set($devAllTables, devTables)
-    // } catch (e) {
-    //     store.set($devAllTables, [])
-    //     console.error(e)
-    // }
-    return { scene: scene }
+    return await readSceneInClientLoader(loader)
 }
 
 function StatisticsBlock() {

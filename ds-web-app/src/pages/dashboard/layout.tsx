@@ -11,9 +11,10 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { Outlet, redirect, useLoaderData, useLocation, useNavigate } from 'react-router'
+import { Outlet, redirect, useLoaderData } from 'react-router'
 import {
     RiAddLine,
+    RiArrowDownSLine,
     RiDeleteBinLine,
     RiEditLine,
     RiGlobalLine,
@@ -25,15 +26,20 @@ import {
 import { useAtomValue } from 'jotai'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
 import { modals } from '@mantine/modals'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import { UserButton } from './UserButton'
-import type { SceneInstance } from '@/store/scene'
+import { $initScene, $loadedSceneId, type SceneInstance } from '@/store/scene'
 import { getFullSceneName } from '@/utils/scene/scene-name'
 import { getInviteFromSession } from '@/utils/invite'
 import { inviteApis } from '@/api/invite'
 import { notifications } from '@mantine/notifications'
 import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
+import { loadScene } from '@/utils/scene/scene-operate'
+import { store } from '@/store'
+import { ALL_GROUPS } from '../modules/all-groups'
+import { useModuleNavigation } from '@/hooks/useModuleNavigation'
+import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
 
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
@@ -218,11 +224,38 @@ function NavLinkWithMenu({
 
 export function DashboardLayout() {
     const { sceneGroupList } = useLoaderData<GetLoaderData<typeof dashboardClientLoader>>()
-    const location = useLocation()
-    const navigate = useNavigate()
+    const { navigate, navigateToScene } = useModuleNavigation()
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)
     const newInvitedSceneList = useAtomValue($newInvitedSceneList)
+    const nowScene = useAtomValue($initScene)
+
+    const { sceneId, domain } = useGetSceneIdAndModule()
+
+    const nowModuleGroupName = useMemo(() => {
+        if (domain) {
+            if (nowScene.moduleList) {
+                for (const module of nowScene.moduleList) {
+                    if (module.domain === domain) {
+                        return module.name
+                    }
+                }
+            }
+            return '数据库同步工具'
+        }
+        return null
+    }, [domain, nowScene.moduleList])
+
+    // 跳转场景
+    const handleSceneClick = (scene: SceneInstance) => {
+        if (sceneId === scene.id) {
+            return
+        }
+        loadScene(scene.id).then(() => {
+            store.set($loadedSceneId, scene.id)
+            navigateToScene(scene.id, ALL_GROUPS.GENERAL_SYNC)
+        })
+    }
 
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
@@ -265,14 +298,10 @@ export function DashboardLayout() {
                 <NavLinkWithMenu
                     key={scene.id}
                     scene={scene}
-                    isActive={location.pathname === `/scene/${scene.id}`}
+                    isActive={nowScene.id === scene.id}
                     isAdminMode={isAdminMode}
                     isNew={newInvitedSceneList.includes(scene.id)}
-                    onClick={() =>
-                        navigate(`/scene/${scene.id}`, {
-                            replace: true,
-                        })
-                    }
+                    onClick={() => handleSceneClick(scene)}
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
                 />
@@ -280,9 +309,7 @@ export function DashboardLayout() {
         }
 
         // 判断有没有 子级active，如果有则父级opened
-        const hasActiveChild = group.scenes?.some(
-            (scene) => location.pathname === `/scene/${scene.id}`,
-        )
+        const hasActiveChild = group.scenes?.some((scene) => nowScene.id === scene.id)
 
         return (
             <NavLink
@@ -296,14 +323,10 @@ export function DashboardLayout() {
                     <NavLinkWithMenu
                         key={scene.id}
                         scene={scene}
-                        isActive={location.pathname === `/scene/${scene.id}`}
+                        isActive={nowScene.id === scene.id}
                         isAdminMode={isAdminMode}
                         isNew={newInvitedSceneList.includes(scene.id)}
-                        onClick={() =>
-                            navigate(`/scene/${scene.id}`, {
-                                replace: true,
-                            })
-                        }
+                        onClick={() => handleSceneClick(scene)}
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}
                     />
@@ -370,11 +393,47 @@ export function DashboardLayout() {
                     {SceneTree}
                 </AppShell.Section>
                 <AppShell.Section p="md">
-                    <Group gap={4}>
-                        <DbSyncIcon width={14} height={14} />
-                        <Text size="xs" fw={500} c="dimmed" className="select-none">
-                            数据库同步工具
-                        </Text>
+                    <Group gap={1}>
+                        {nowScene.moduleList &&
+                            nowScene.moduleList.length > 0 &&
+                            nowModuleGroupName && (
+                                <Menu width="target">
+                                    <Menu.Target>
+                                        <Button
+                                            variant="subtle"
+                                            size="xs"
+                                            fw={500}
+                                            c="dimmed"
+                                            className="select-none"
+                                            leftSection={<DbSyncIcon width={14} height={14} />}
+                                            rightSection={<RiArrowDownSLine size={14} />}
+                                            fullWidth
+                                            justify="space-between"
+                                        >
+                                            {nowModuleGroupName}
+                                        </Button>
+                                    </Menu.Target>
+                                    <Menu.Dropdown>
+                                        {nowScene.moduleList.map((module) => (
+                                            <Menu.Item
+                                                fw={500}
+                                                c="dimmed"
+                                                className="select-none"
+                                                onClick={() => {
+                                                    navigateToScene(
+                                                        nowScene.id,
+                                                        ALL_GROUPS[
+                                                            module.domain as keyof typeof ALL_GROUPS
+                                                        ],
+                                                    )
+                                                }}
+                                            >
+                                                {module.name}
+                                            </Menu.Item>
+                                        ))}
+                                    </Menu.Dropdown>
+                                </Menu>
+                            )}
                     </Group>
                 </AppShell.Section>
             </AppShell.Navbar>

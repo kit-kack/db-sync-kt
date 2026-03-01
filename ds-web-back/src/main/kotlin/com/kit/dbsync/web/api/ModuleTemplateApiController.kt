@@ -5,6 +5,7 @@ import com.kit.dbsync.dsl.script.ScriptManager
 import com.kit.dbsync.web.configuration.AdminVisit
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.service.ModuleService
+import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.WebMisc
 import org.springframework.web.bind.annotation.*
 
@@ -57,7 +58,7 @@ class ModuleTemplateApiController(
     @PostMapping("/saveAsProfile")
     @AdminVisit
     fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
-        check(templateProfileToAdd.isNotBlank() && "DEFAULT" == templateProfileToAdd){
+        check(templateProfileToAdd.isNotBlank() && Constants.Modules.DEFAULT_PROFILE != templateProfileToAdd){
             "方案名称非法使用"
         }
         // 更新

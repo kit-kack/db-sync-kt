@@ -12,7 +12,6 @@ import {
     Stack,
     Text,
 } from '@mantine/core'
-import { ListViewTable } from '@gfazioli/mantine-list-view-table'
 import { atom, useAtom } from 'jotai'
 import { convertTableItemToPair, type YamlListItem } from '@/utils/scene/configuration-def'
 import { Ri24HoursLine } from '@remixicon/react'
@@ -201,7 +200,7 @@ export function VisualEditor() {
                 </Stack>
             </Card>
             <ScrollArea h="100%" offsetScrollbars>
-                <ListViewTable
+                {/* <ListViewTable
                     striped
                     withTableBorder
                     highlightOnHover
@@ -211,7 +210,7 @@ export function VisualEditor() {
                     rowKey="tableName"
                     stickyHeader
                     onRowClick={(row) => console.log('Clicked:', row.tableName)}
-                />
+                /> */}
             </ScrollArea>
         </>
     )

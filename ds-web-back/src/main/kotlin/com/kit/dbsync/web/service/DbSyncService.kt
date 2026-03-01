@@ -242,11 +242,11 @@ class DbSyncService(
 
         if(isolated){
             // 刷新上下文
-            applicationContext.refresh()
+            context.refresh()
 
             configFlyweight.execute(command)
 
-            applicationContext.close()
+            context.close()
         }else{
             configFlyweight.execute(command)
         }

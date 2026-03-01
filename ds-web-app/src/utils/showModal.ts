@@ -1,13 +1,14 @@
 import { modals } from '@mantine/modals'
-import { useMount } from 'ahooks'
 import type { ModalSettings } from 'node_modules/@mantine/modals/lib/context'
+import { useEffect } from 'react'
 
 export interface ModalOptionsOrProps {
     doClose: () => void
 }
 
 export interface ModalConfirmOptionsOrProps<T> extends ModalOptionsOrProps {
-    useConfirm: (callback: () => Promise<T>) => void
+    onConfirm: (callback: () => Promise<T>) => void
+    useConfirm: (callback: () => Promise<T>, deps?: any[]) => void
     doConfirm: () => void
     doCancel: () => void
 }
@@ -46,14 +47,17 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
     let modalId: string | null = null
     let confirmCallback: (() => Promise<T>) | null = null
 
-    function useConfirm(callback: () => Promise<T>) {
-        useMount(() => {
+    function useConfirm(callback: () => Promise<T>, deps?: any[]) {
+        useEffect(() => {
             confirmCallback = callback
-            console.log('confirmCallback', confirmCallback)
-        })
+        }, deps || [])
     }
 
     return new Promise<T>((resolve, reject) => {
+        function onConfirm(callback: () => Promise<T>) {
+            confirmCallback = callback
+        }
+
         async function doConfirm() {
             console.log('doConfirm')
             if (confirmCallback) {
@@ -96,7 +100,7 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             onConfirm: doConfirm,
             onCancel: doCancel,
             labels: { confirm: '确定', cancel: '取消' },
-            ...initializer({ useConfirm, doConfirm, doCancel, doClose }),
+            ...initializer({ useConfirm, doConfirm, doCancel, doClose, onConfirm }),
         })
     })
 }
