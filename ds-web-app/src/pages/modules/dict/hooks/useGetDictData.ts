@@ -37,7 +37,9 @@ export function useGetDictData() {
 
     const [localDictCacheData, setLocalDictCacheData] = useLocalStorageState<
         Record<string, LocalDictGroup>
-    >(`db[${sceneId}]:dict-gen-cache-data`)
+    >(`db[${sceneId}]:dict-gen-cache-data`, {
+        defaultValue: {},
+    })
     const [localDictCacheTime, setLocalDictCacheTime] = useLocalStorageState(
         `db[${sceneId}]:dict-gen-cache-time`,
         {

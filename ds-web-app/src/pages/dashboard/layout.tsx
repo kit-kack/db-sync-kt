@@ -188,7 +188,7 @@ function NavLinkWithMenu({
                     <Menu shadow="md" width={120} position="right-start" variant="subtle">
                         <Menu.Target>
                             <ActionIcon variant="subtle" size="xs" onClick={handleMenuClick}>
-                                <RiMore2Line size={14} />
+                                <RiMore2Line size={14} color="var(--ai-color)" />
                             </ActionIcon>
                         </Menu.Target>
 
@@ -352,13 +352,13 @@ export function DashboardLayout() {
                             fullWidth
                             onClick={(event) => {
                                 event.preventDefault()
-                                navigate('/users')
+                                navigate('/misc')
                             }}
                         >
                             <NavLink
                                 href="#"
                                 className="rounded-xs pointer-events-none truncate"
-                                label="用户管理"
+                                label="配置管理"
                                 classNames={{
                                     root: 'bg-transparent! hover:bg-transparent!',
                                 }}
@@ -377,7 +377,7 @@ export function DashboardLayout() {
                                 size={18}
                                 onClick={() => navigate('/config/new')}
                             >
-                                <RiAddLine />
+                                <RiAddLine color="var(--ai-color)" />
                             </ActionIcon>
                         </Tooltip>
                     )}
@@ -406,7 +406,12 @@ export function DashboardLayout() {
                                             c="dimmed"
                                             className="select-none"
                                             leftSection={<DbSyncIcon width={14} height={14} />}
-                                            rightSection={<RiArrowDownSLine size={14} />}
+                                            rightSection={
+                                                <RiArrowDownSLine
+                                                    size={14}
+                                                    color="var(--button-color)"
+                                                />
+                                            }
                                             fullWidth
                                             justify="space-between"
                                         >

@@ -1,9 +1,9 @@
-import {fileApis} from '@/api/file'
-import {useCopy} from '@/hooks/useCopy'
-import {store} from '@/store'
-import {$sceneId} from '@/store/scene'
-import {$theme} from '@/store/ui'
-import {formatFileSize, formatTime} from '@/utils/misc'
+import { fileApis } from '@/api/file'
+import { useCopy } from '@/hooks/useCopy'
+import { store } from '@/store'
+import { $sceneId } from '@/store/scene'
+import { $theme } from '@/store/ui'
+import { formatFileSize, formatTime } from '@/utils/misc'
 import {
     ActionIcon,
     Box,
@@ -18,11 +18,11 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import {Editor} from '@monaco-editor/react'
-import {RiDownloadLine, RiFileCopyLine, RiFileTextLine} from '@remixicon/react'
-import {useRequest} from 'ahooks'
-import {useAtomValue} from 'jotai'
-import {useEffect, useMemo, useState} from 'react'
+import { Editor } from '@monaco-editor/react'
+import { RiDownloadLine, RiFileCopyLine, RiFileTextLine } from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useAtomValue } from 'jotai'
+import { useEffect, useMemo, useState } from 'react'
 
 // 文件内容查看弹窗组件
 function FileContentModal({
@@ -57,7 +57,7 @@ function FileContentModal({
             title={
                 <Group gap="xs">
                     <ThemeIcon size="sm" variant="light" color="blue">
-                        <RiFileTextLine size={14} />
+                        <RiFileTextLine size={14} color="var(--ti-color)" />
                     </ThemeIcon>
                     <Text fw={500}>{filename}</Text>
                 </Group>
@@ -206,7 +206,7 @@ function FileDownAction({ filename }: { filename: string }) {
         <Menu>
             <Menu.Target>
                 <ActionIcon size="sm" variant="subtle">
-                    <RiDownloadLine size={14} />
+                    <RiDownloadLine size={14} color="var(--ai-color)" />
                 </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown className="file-action">

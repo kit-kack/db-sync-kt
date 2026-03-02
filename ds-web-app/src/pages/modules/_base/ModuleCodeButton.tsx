@@ -121,7 +121,7 @@ export function ModuleCodeButton({
                 {Object.values(group.lookups).map((item) => (
                     <Menu.Item
                         key={item.lookup}
-                        leftSection={<RiCodepenLine size={16} />}
+                        leftSection={<RiCodepenLine size={16} color="var(--mantine-color-text)" />}
                         onClick={() => {
                             showConfirmModal((options) => ({
                                 title: (
@@ -142,7 +142,7 @@ export function ModuleCodeButton({
                     </Menu.Item>
                 ))}
                 <Menu.Item
-                    leftSection={<RiHeartAdd2Line size={16} />}
+                    leftSection={<RiHeartAdd2Line size={16} color="var(--mantine-color-text)" />}
                     onClick={() => {
                         const initProfile =
                             (store.get($nowScene).moduleList || [])[0]?.profile || ''

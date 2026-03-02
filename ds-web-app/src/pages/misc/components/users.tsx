@@ -32,8 +32,6 @@ import {
 } from '@remixicon/react'
 import { useRequest } from 'ahooks'
 import { useState } from 'react'
-import { useLoaderData } from 'react-router'
-
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -196,31 +194,17 @@ function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => 
         </Menu>
     )
 }
-
-export async function usersClientLoader() {
-    const initialUsers = await usersApis.getList()
-    return { initialUsers }
-}
-
-export function UsersPage() {
-    const { initialUsers } = useLoaderData<typeof usersClientLoader>()
+export function UserPage() {
     const [createModalOpened, setCreateModalOpened] = useState(false)
 
-    // 1. 用 useState 存储当前数据
-    const [users, setUsers] = useState(initialUsers)
-
     // 2. 定义手动刷新函数
-    const { run: refresh, loading } = useRequest(
-        async () => {
-            const newUsers = await usersApis.getList()
-            // 更新状态
-            setUsers(newUsers)
-            return newUsers
-        },
-        {
-            manual: true,
-        },
-    )
+    const {
+        run: refresh,
+        data: users,
+        loading,
+    } = useRequest(async () => {
+        return await usersApis.getList()
+    })
 
     // const {
     //     data: users,
@@ -271,8 +255,6 @@ export function UsersPage() {
                 : null
 
         const config = getOAuthPlatformConfig(user.oauthPlatform || '本地')
-
-        console.log('yyy', config)
 
         return (
             <Table.Tr key={user.username}>
@@ -328,7 +310,7 @@ export function UsersPage() {
                 <Group justify="space-between">
                     <Title order={3}>用户管理</Title>
                     <Button
-                        leftSection={<RiAddLine size={16} />}
+                        leftSection={<RiAddLine size={16} color="var(--button-color)" />}
                         onClick={() => setCreateModalOpened(true)}
                     >
                         创建用户

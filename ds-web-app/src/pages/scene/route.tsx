@@ -9,6 +9,7 @@ import {
     Loader,
     ScrollArea,
     Text,
+    ThemeIcon,
     Tooltip,
 } from '@mantine/core'
 import {
@@ -83,9 +84,9 @@ export function ScenePage() {
                 <Center className="w-full! relative" h={60}>
                     <Group>
                         <DatabaseCard source="dev" />
-                        <Text c="dimmed" size="xs">
-                            <RiArrowRightDoubleLine />
-                        </Text>
+                        <ThemeIcon variant="transparent" color="gray">
+                            <RiArrowRightDoubleLine color="var(--ti-color)" />
+                        </ThemeIcon>
                         <DatabaseCard source="test" />
                     </Group>
 
@@ -100,7 +101,8 @@ export function ScenePage() {
                                             leftSection={
                                                 <RiArrowGoBackLine
                                                     size={16}
-                                                    className="md:max-lg:hidden "
+                                                    className="md:max-lg:hidden"
+                                                    color="var(--button-color)"
                                                 />
                                             }
                                             onClick={() => resetConfiguration()}
@@ -110,7 +112,12 @@ export function ScenePage() {
                                         <Button
                                             size="xs"
                                             variant="light"
-                                            leftSection={<RiSave2Line size={16} />}
+                                            leftSection={
+                                                <RiSave2Line
+                                                    size={16}
+                                                    color="var(--button-color)"
+                                                />
+                                            }
                                             onClick={() => saveConfiguration()}
                                         >
                                             保存
@@ -127,7 +134,8 @@ export function ScenePage() {
                                             >
                                                 <RiArrowGoBackLine
                                                     size={16}
-                                                    className="md:max-lg:hidden "
+                                                    className="md:max-lg:hidden"
+                                                    color="var(--ai-color)"
                                                 />
                                             </ActionIcon>
                                         </Tooltip>
@@ -137,7 +145,7 @@ export function ScenePage() {
                                                 variant="transparent"
                                                 onClick={() => saveConfiguration()}
                                             >
-                                                <RiSave2Line size={16} />
+                                                <RiSave2Line size={16} color="var(--ai-color)" />
                                             </ActionIcon>
                                         </Tooltip>
                                     </>
@@ -211,7 +219,7 @@ export function ScenePage() {
                         }))
                     }
                 >
-                    <RiQuestionnaireLine />
+                    <RiQuestionnaireLine color="var(--ai-color)" />
                 </ActionIcon>
                 <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
@@ -240,7 +248,7 @@ export function ScenePage() {
                                 loading={fileListLoading}
                                 onClick={refreshFileList}
                             >
-                                <RiRefreshLine size={14} />
+                                <RiRefreshLine size={14} color="var(--ai-color)" />
                             </ActionIcon>
                         </Tooltip>
                     </Group>

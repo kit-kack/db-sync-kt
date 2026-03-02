@@ -1,27 +1,25 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.support.oauth
 
-import org.springframework.stereotype.Component
+import com.kit.dbsync.core.utils.Search
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
 import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
-@Suppress("DuplicatedCode")
-@Component("oauth:gitee")
+@Suppress("DuplicatedCode","unused")
+@Search(["gitee"])
 class Gitee: OAuthPlatform() {
-    override val redirectUrl: String by lazy {
-        try{
-            UriComponentsBuilder.fromUriString(this.url)
-                .path("/oauth/authorize")
-                .queryParam("client_id",this.clientId)
-                .queryParam("redirect_uri",this.oauthCallbackUrl)
-                .queryParam("response_type","code")
-                .queryParam("scope","user_info")
-                .build().toUriString()
-        }catch (_:Exception){
-            ""
-        }
+    override val redirectUrl: String get() = try{
+        UriComponentsBuilder.fromUriString(this.url)
+            .path("/oauth/authorize")
+            .queryParam("client_id",this.clientId)
+            .queryParam("redirect_uri",this.oauthCallbackUrl)
+            .queryParam("response_type","code")
+            .queryParam("scope","user_info")
+            .build().toUriString()
+    }catch (_:Exception){
+        ""
     }
     override val codeKey: String = "code"
 

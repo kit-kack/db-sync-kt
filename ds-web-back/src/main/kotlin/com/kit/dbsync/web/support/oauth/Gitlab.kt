@@ -1,28 +1,26 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.support.oauth
 
-import org.springframework.stereotype.Component
+import com.kit.dbsync.core.utils.Search
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
 import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
-@Component("oauth:gitlab")
-@Suppress("DuplicatedCode")
+@Search(["gitlab"])
+@Suppress("DuplicatedCode","unused")
 class Gitlab : OAuthPlatform() {
-    override val redirectUrl: String by lazy {
-        try {
-            UriComponentsBuilder.fromUriString(this.url)
-                .path("/oauth/authorize")
-                .queryParam("client_id", this.clientId)
-                .queryParam("client_secret", this.clientSecret)
-                .queryParam("redirect_uri", this.oauthCallbackUrl)
-                .queryParam("response_type", "code")
-                .queryParam("scope","read_user")
-                .build().toUriString()
-        } catch (_: Exception) {
-            ""
-        }
+    override val redirectUrl: String get() = try {
+        UriComponentsBuilder.fromUriString(this.url)
+            .path("/oauth/authorize")
+            .queryParam("client_id", this.clientId)
+            .queryParam("client_secret", this.clientSecret)
+            .queryParam("redirect_uri", this.oauthCallbackUrl)
+            .queryParam("response_type", "code")
+            .queryParam("scope","read_user")
+            .build().toUriString()
+    } catch (_: Exception) {
+        ""
     }
     override val codeKey: String = "code"
 

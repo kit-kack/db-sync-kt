@@ -26,6 +26,17 @@ export function removeToken() {
     removeCookie(TOKEN_KEY)
 }
 
+export const BACK_URL: string = (() => {
+    if (import.meta.env.DEV) {
+        const appUrl = import.meta.env.VITE_APP_URL
+        if (appUrl) {
+            return appUrl
+        }
+    }
+    const host = window.location.host
+    return `http://${host}`
+})()
+
 /**
  * 后端接口地址
  */

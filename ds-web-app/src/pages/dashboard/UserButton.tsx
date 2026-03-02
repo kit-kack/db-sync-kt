@@ -153,7 +153,7 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                 <Button
                     variant="transparent"
                     size="xs"
-                    rightSection={<RiArrowRightUpLine size={16} />}
+                    rightSection={<RiArrowRightUpLine size={16} color="var(--button-color)" />}
                     onClick={() => {
                         props.doClose()
                         showModal((options) => ({

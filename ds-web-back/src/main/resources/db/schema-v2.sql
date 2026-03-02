@@ -36,6 +36,6 @@ alter table `db_sync_scene` add column if not exists `dev_pwd` varchar(255) defa
 
 create table if not exists  `db_sync_config` (
     `item` varchar(32),
-    `json` json,
+    `json` text,
     primary key(item)
 );

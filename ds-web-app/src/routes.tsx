@@ -2,10 +2,9 @@ import { createHashRouter, replace } from 'react-router'
 import { loginAction, loginLoader, LoginPage } from './pages/login/route'
 import { RootLayout } from './pages/root'
 import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
-import { notifications } from '@mantine/notifications'
 import { sceneConfigClientLoader, SceneConfigPage } from './pages/config/route'
 import { getTokenSync } from './utils/init-axios'
-import { usersClientLoader, UsersPage } from './pages/users/route'
+import { miscClientLoader, MiscPage } from './pages/misc/route'
 import { resolveInviteToSession } from './utils/invite'
 import { ErrorPage404 } from './pages/defaults/404/index'
 import { HomePage } from './pages/defaults/index'
@@ -47,9 +46,9 @@ export const router = createHashRouter([
                         loader: sceneConfigClientLoader,
                     },
                     {
-                        path: '/users',
-                        Component: UsersPage,
-                        loader: usersClientLoader,
+                        path: '/misc',
+                        Component: MiscPage,
+                        loader: miscClientLoader,
                     },
                 ],
             },
@@ -64,14 +63,8 @@ export const router = createHashRouter([
 ])
 
 router.subscribe((state) => {
-    console.log(state)
     if (state.errors) {
-        const error = state.errors[0]
-        if (error.internal && error.status == 404) {
-            // notifications.show({ message: '页面不存在' })
-            return
-        }
-        notifications.show({ title: '页面请求失败', message: error.data })
+        console.error('router error', state.errors)
     }
 })
 

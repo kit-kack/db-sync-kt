@@ -191,7 +191,9 @@ export function DictGenPage() {
                                 size="xs"
                                 loading={dataLoading}
                                 onClick={refreshDictData}
-                                leftSection={<RiDownloadCloudLine size="16" />}
+                                leftSection={
+                                    <RiDownloadCloudLine size="16" color="var(--button-color)" />
+                                }
                             >
                                 {formatTime(localDictCacheTime)}
                             </Button>
@@ -223,13 +225,13 @@ export function DictGenPage() {
                         <Button
                             size="xs"
                             leftSection={
-                                dataLoading ? (
+                                generateLoading ? (
                                     <Loader color="blue" size={16} />
                                 ) : (
                                     <RiPlayFill size={16} color="var(--mantine-color-green-6)" />
                                 )
                             }
-                            disabled={dataLoading}
+                            disabled={generateLoading}
                             onClick={() => generateSql(nowDictGroup)}
                         >
                             生成
@@ -412,7 +414,7 @@ export function DictGenPage() {
                                                                 leftSection={
                                                                     <RiSortNumberAsc
                                                                         size="16"
-                                                                        color="var(--menu-item-color)"
+                                                                        color="var(--mantine-color-text)"
                                                                     />
                                                                 }
                                                                 onClick={genNumCodeAsc}
@@ -427,7 +429,7 @@ export function DictGenPage() {
                                                                     >
                                                                         <RiAiGenerate2Line
                                                                             size="16"
-                                                                            color="var(--menu-item-color)"
+                                                                            color="var(--mantine-color-text)"
                                                                         />
                                                                     </CacheableIco>
                                                                 }
@@ -439,7 +441,7 @@ export function DictGenPage() {
                                                                 leftSection={
                                                                     <RiQuillPenAiLine
                                                                         size="16"
-                                                                        color="var(--menu-item-color)"
+                                                                        color="var(--mantine-color-text)"
                                                                     />
                                                                 }
                                                                 onClick={openResolveAiResultModal}

@@ -203,7 +203,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                         <Group justify="space-between" align="center">
                             <Group justify="center" gap="xs">
                                 <ThemeIcon size="xs" variant="light" color="gray">
-                                    <RiTimeLine size={10} />
+                                    <RiTimeLine size={10} color="var(--ti-color)" />
                                 </ThemeIcon>
                                 <Text size="xs" c="dimmed">
                                     耗时: {totalElapsedTime}

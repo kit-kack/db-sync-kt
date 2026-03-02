@@ -28,9 +28,9 @@ object ClassScanHelper {
             list.add(instance)
 
             // 获取@Search注解
-            val search = targetClass.annotations.first { it is Search } as Search
+            val search = targetClass.annotations.firstOrNull { it is Search } as? Search
 
-            search.names.forEach {
+            search?.names?.forEach {
                 lookupMap[it] = instance
                 // 转小写
                 lookupMap[it.lowercase()] = instance

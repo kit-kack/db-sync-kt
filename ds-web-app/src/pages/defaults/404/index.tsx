@@ -1,15 +1,26 @@
 import { Button, Center, Stack, Title } from '@mantine/core'
 import { getTokenSync } from '@/utils/init-axios'
-import { useNavigate } from 'react-router'
+import { useNavigate, useRouteError } from 'react-router'
 
 import SvgLight from './light.svg?react'
 import SvgDark from './dark.svg?react'
 import { useAtomValue } from 'jotai'
 import { $theme } from '@/store/ui'
+import { toString } from 'lodash-es'
 
 export function ErrorPage404() {
     const theme = useAtomValue($theme)
     const navigate = useNavigate()
+
+    const error = useRouteError() as any
+
+    const errorMessage =
+        error.internal && error.status === 404
+            ? ''
+            : toString(error.statusText || error.messsage || error.data || error)
+
+    console.error(error)
+
     function navigateToValidPage() {
         if (getTokenSync()) {
             navigate('/dashboard')
@@ -36,6 +47,9 @@ export function ErrorPage404() {
                     </>
                 )}
                 <Button onClick={navigateToValidPage}>返回首页</Button>
+                <pre className="text-[12px] text-[#b84242]">
+                    <code>{errorMessage}</code>
+                </pre>
             </Stack>
         </Center>
     )

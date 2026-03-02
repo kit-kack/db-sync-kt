@@ -127,7 +127,6 @@ export function useEnhancedDictList() {
         colKey: T,
         value: LocalDictItem[T],
     ) {
-        console.log('modifyRowValue', index, colKey, value)
         setNowDictGroup((draft) => {
             draft.children[index]![colKey] = value
         })
@@ -213,8 +212,6 @@ export function useEnhancedDictList() {
             list[targetIndex] = current
         })
     }
-
-    console.log('nowDictGroup', nowDictGroup)
 
     return {
         nowDictGroup,

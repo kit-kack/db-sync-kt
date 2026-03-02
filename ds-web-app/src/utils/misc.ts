@@ -16,7 +16,7 @@ export function formatFileSize(size: number) {
  */
 export function formatTime(timestamp: number) {
     if (timestamp === 0) {
-        return ' '
+        return '未知'
     }
     const now = new Date()
     const date = new Date(timestamp)

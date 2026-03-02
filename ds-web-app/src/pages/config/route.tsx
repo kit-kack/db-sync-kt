@@ -322,7 +322,9 @@ export function SceneConfigPage() {
                                         <Text fw={500}>授权码列表</Text>
                                         <Button
                                             size="xs"
-                                            leftSection={<RiAddLine size={14} />}
+                                            leftSection={
+                                                <RiAddLine size={14} color="var(--button-color)" />
+                                            }
                                             onClick={openInviteModal}
                                             disabled={!editingScene.id}
                                         >
@@ -358,7 +360,10 @@ export function SceneConfigPage() {
                                                                             )
                                                                         }
                                                                     >
-                                                                        <RiFileCopyLine size={12} />
+                                                                        <RiFileCopyLine
+                                                                            size={12}
+                                                                            color="var(--ai-color)"
+                                                                        />
                                                                     </ActionIcon>
                                                                 </Tooltip>
                                                             </Group>
@@ -388,7 +393,10 @@ export function SceneConfigPage() {
                                                                     )
                                                                 }
                                                             >
-                                                                <RiDeleteBinLine size={14} />
+                                                                <RiDeleteBinLine
+                                                                    size={14}
+                                                                    color="var(--ai-color)"
+                                                                />
                                                             </ActionIcon>
                                                         </Table.Td>
                                                     </Table.Tr>
@@ -467,7 +475,10 @@ export function SceneConfigPage() {
                                                                         )
                                                                     }
                                                                 >
-                                                                    <RiDeleteBinLine size={14} />
+                                                                    <RiDeleteBinLine
+                                                                        size={14}
+                                                                        color="var(--ai-color)"
+                                                                    />
                                                                 </ActionIcon>
                                                             </Table.Td>
                                                         </Table.Tr>

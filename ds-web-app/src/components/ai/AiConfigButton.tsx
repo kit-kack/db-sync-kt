@@ -129,7 +129,7 @@ export function AiConfigButton(props: AiPromptProps) {
     return (
         <Tooltip label="AI平台跳转配置">
             <ActionIcon onClick={editAiConfig}>
-                <RiMessageAi3Line size="16" />
+                <RiMessageAi3Line size="16" color="var(--ai-color)" />
             </ActionIcon>
         </Tooltip>
     )

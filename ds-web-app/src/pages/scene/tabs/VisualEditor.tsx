@@ -145,7 +145,7 @@ export function VisualEditor() {
                             <Button
                                 variant="light"
                                 color="green"
-                                leftSection={<Ri24HoursLine />}
+                                leftSection={<Ri24HoursLine color="var(--button-color)" />}
                                 justify="space-between"
                             >
                                 增量同步
