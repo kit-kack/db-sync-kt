@@ -3,16 +3,16 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
 import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET
 import com.kit.dbsync.core.config.rule.impl.support.initSupportFilterTableSet
+import com.kit.dbsync.core.utils.Search
 import org.springframework.context.annotation.DependsOn
 import org.springframework.expression.spel.standard.SpelExpressionParser
 
 /**
  * 使用Spel表达式进行过滤
  */
-@RuleName(["filter","filtered","filterBy","where","on"])
+@Search(["filter","filtered","filterBy","where","on"])
 class FilterRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
 
     val condition = SpelExpressionParser().parseExpression(expr)

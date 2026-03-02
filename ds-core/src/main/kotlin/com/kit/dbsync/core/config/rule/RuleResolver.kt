@@ -1,14 +1,13 @@
 package com.kit.dbsync.core.config.rule
 
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.utils.ClassScanHelper
 import com.kit.dbsync.core.utils.isReachable
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.kitool.common.StringUtils
 import org.jgrapht.graph.SimpleDirectedGraph
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.context.annotation.DependsOn
 import org.springframework.core.annotation.Order
-import org.springframework.core.type.filter.AssignableTypeFilter
 import kotlin.reflect.KClass
 import kotlin.reflect.full.companionObject
 import kotlin.reflect.full.companionObjectInstance
@@ -142,36 +141,12 @@ private fun handleRuleVariant(ruleVariant: Any?): Pair<String,String>{
  * 扫描获取所有的Rule对应的RuleHelper
  */
 internal fun scanAllRules(): Pair<Map<String, RuleHelper<*>>, List<RuleHelper<*>>>{
-    val lookupMap = mutableMapOf<String, RuleHelper<*>>()
-    val list = mutableListOf<RuleHelper<*>>()
-    // 扫描所有rule实现类
-    val scanner = ClassPathScanningCandidateComponentProvider(false)
-    scanner.addIncludeFilter(AssignableTypeFilter(Rule::class.java))
-    val components= scanner.findCandidateComponents(RuleResolver::class.java.packageName)
-
-    for (beanDefinition in components) {
-        val ruleClass = Class.forName(beanDefinition.beanClassName!!).kotlin
-
-        // 获取规则助手
-        val ruleHelper = resolveRuleHelper(ruleClass)
-        list.add(ruleHelper)
-
-        // 获取@RuleName注解
-        val ruleName = ruleClass.annotations.first { it is RuleName } as RuleName
-
-        ruleName.names.forEach {
-            lookupMap[it] = ruleHelper
-            // 转小写
-            lookupMap[it.lowercase()] = ruleHelper
-            // 转下划线
-            lookupMap[StringUtils.toLowerUnderlineCase(it)] = ruleHelper
-            // 转短横线
-            lookupMap[StringUtils.toLowerStrikeThroughCase(it)] = ruleHelper
-        }
+    val result = ClassScanHelper.scan(Rule::class.java, RuleResolver::class.java.packageName){
+        resolveRuleHelper(it)
     }
-    resortRuleHelperList(list)
-
-    return lookupMap to list
+    resortRuleHelperList(result.second)
+    
+    return result
 
 }
 

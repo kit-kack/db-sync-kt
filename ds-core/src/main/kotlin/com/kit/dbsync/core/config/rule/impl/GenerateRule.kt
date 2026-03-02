@@ -3,8 +3,7 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
-
+import com.kit.dbsync.core.utils.Search
 
 
 enum class GenerateMode{
@@ -25,7 +24,7 @@ enum class GenerateMode{
  *   - gen: <DIFF> #增量生成
  * ```
  */
-@RuleName(["gen","generate"])
+@Search(["gen","generate"])
 class GenerateRule(lowerMountedTableName: String,val mode: GenerateMode) : Rule(lowerMountedTableName) {
 
     companion object : RuleHelper<GenerateRule>(GenerateRule::class){

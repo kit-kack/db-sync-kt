@@ -7,13 +7,11 @@ import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.model.UserMapper
 import com.kit.dbsync.web.support.UserRole
 import com.kit.dbsync.web.support.WebMisc
-import com.kit.dbsync.web.support.oauth.OAuthPlatform
 import com.mybatisflex.kotlin.extensions.chain.QueryChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.beans.factory.getBean
-import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.util.Assert
@@ -24,8 +22,7 @@ import org.springframework.web.client.getForObject
 class UserAuthService(
     private val userMapper: UserMapper,
     private val resourceMapper: ResourceMapper,
-    private val applicationContext: ApplicationContext,
-    @param:Value($$"${db-sync.oauth.platform: }")  val oauthPlatformName: String,
+    private val oauthPlatformService: OAuthPlatformService,
     @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String,
     @param:Value($$"${db-sync.superadmin.password}") private val superadminPassword: String
 ) {
@@ -73,32 +70,20 @@ class UserAuthService(
         return AuthResult(StpUtil.getTokenValue(), user)
     }
 
-
-
-    /**
-     * 获取OAuth平台
-     */
-    val oAuthPlatform: OAuthPlatform? by lazy {
-        if(oauthPlatformName.isNotBlank()){
-            try{
-                applicationContext.getBean<OAuthPlatform>("oauth:${oauthPlatformName.lowercase()}")
-            }catch (_: Exception){
-                null
-            }
-        }else{
-            null
-        }
-    }
-
     /**
      * OAuth登录
      */
     @Transactional
-     fun oauthLogin(code: String): AuthResult{
-        val codeKey = oAuthPlatform?.codeKey
-        check(!codeKey.isNullOrBlank()){
+     fun oauthLogin(request: HttpServletRequest): AuthResult{
+        val oAuthPlatform = oauthPlatformService.getOAuthPlatform()
+        checkNotNull(oAuthPlatform) {
             "不支持OAuth登录"
         }
+        val codeKey = oAuthPlatform.codeKey
+        check(codeKey.isNotBlank()){
+            "不支持OAuth登录"
+        }
+        val code = request.getParameter(codeKey)
         if(StpUtil.isLogin()){
             val username = StpUtil.getLoginIdAsString()
             check(username != superadminUsername){
@@ -110,7 +95,7 @@ class UserAuthService(
         }
 
         val restTemplate = RestTemplate()
-        val oauthUser = oAuthPlatform!!.requestUserInfo(code, restTemplate)
+        val oauthUser = oAuthPlatform.requestUserInfo(code, restTemplate)
         // 查询用户
         val user = QueryChain<User>()
             .whereWith {
@@ -128,7 +113,7 @@ class UserAuthService(
             this.realname = oauthUser.realname
             this.oauthUserId = oauthUser.id
             this.oauthToken = oauthUser.accessToken
-            this.oauthPlatform = oauthPlatformName
+            this.oauthPlatform = oAuthPlatform.platformName
             this.avatarId = uploadUserAvatar(restTemplate,oauthUser.avatarUrl, user.avatarId)
         }
 

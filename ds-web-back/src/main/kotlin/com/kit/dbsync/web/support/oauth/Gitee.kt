@@ -1,7 +1,6 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.support.oauth
 
-import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
@@ -10,7 +9,7 @@ import org.springframework.web.util.UriComponentsBuilder
 
 @Suppress("DuplicatedCode")
 @Component("oauth:gitee")
-class Gitee(applicationContext: ApplicationContext): OAuthPlatform(applicationContext) {
+class Gitee: OAuthPlatform() {
     override val redirectUrl: String by lazy {
         try{
             UriComponentsBuilder.fromUriString(this.url)

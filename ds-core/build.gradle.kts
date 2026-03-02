@@ -24,7 +24,7 @@ repositories {
 dependencies {
     api("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("org.jetbrains.kotlin:kotlin-reflect")
+    api("org.jetbrains.kotlin:kotlin-reflect")
 
     implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:2.1.20")
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:2.1.20")

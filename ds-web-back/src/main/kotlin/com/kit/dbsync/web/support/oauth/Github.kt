@@ -1,7 +1,6 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.support.oauth
 
-import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
@@ -9,7 +8,7 @@ import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
 @Component("oauth:github")
-class Github(applicationContext: ApplicationContext) : OAuthPlatform(applicationContext) {
+class Github : OAuthPlatform() {
     override val redirectUrl: String by lazy {
         try {
             UriComponentsBuilder.fromUriString(this.url)

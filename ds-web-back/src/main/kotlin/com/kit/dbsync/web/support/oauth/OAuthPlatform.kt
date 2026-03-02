@@ -1,10 +1,9 @@
 package com.kit.dbsync.web.support.oauth
 
 
-import org.springframework.context.ApplicationContext
 import org.springframework.web.client.RestTemplate
 
-abstract class OAuthPlatform(private val applicationContext: ApplicationContext) {
+abstract class OAuthPlatform {
     /**
      * 授权跳转地址
      */
@@ -19,27 +18,18 @@ abstract class OAuthPlatform(private val applicationContext: ApplicationContext)
      */
     abstract fun requestUserInfo(code: String,restTemplate: RestTemplate): OAuthUser
 
-    protected val oauthCallbackUrl: String by lazy {
-        val env = applicationContext.environment
-        env.getProperty("db-sync.oauth.callback_url") ?: ""
-    }
-
-    protected val clientId: String by lazy {
-        val env = applicationContext.environment
-        env.getProperty("db-sync.oauth.client_id") ?: ""
-    }
-
-    protected val clientSecret: String by lazy {
-        val env = applicationContext.environment
-        env.getProperty("db-sync.oauth.client_secret") ?: ""
-    }
-
-    protected val url : String by lazy {
-        val env = applicationContext.environment
-        env.getProperty("db-sync.oauth.url") ?: ""
-    }
 
 
+    @Volatile
+    internal var clientId: String = ""
+    @Volatile
+    internal var clientSecret: String = ""
+    @Volatile
+    internal var url : String = ""
+    @Volatile
+    internal var oauthCallbackUrl : String = ""
+    @Volatile
+    internal var platformName : String = ""
 
 
 

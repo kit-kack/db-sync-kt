@@ -3,8 +3,8 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
 import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
+import com.kit.dbsync.core.utils.Search
 
 /**
  * 在对比字段时忽略某些字段的差异，生成阶段仍会正常输出
@@ -13,7 +13,7 @@ import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
  *  - ignore: id,version
  * ```
  */
-@RuleName(["ignore"])
+@Search(["ignore"])
 class IgnoreRule(lowerMountedTableName: String,val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
 
     companion object : RuleHelper<IgnoreRule>(IgnoreRule::class){

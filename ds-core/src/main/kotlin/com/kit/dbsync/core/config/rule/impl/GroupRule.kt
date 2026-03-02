@@ -3,8 +3,8 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
 import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
+import com.kit.dbsync.core.utils.Search
 
 /**
  * 增量生成时，指定[lowercaseColumns]分组下的数据如果有一条数据发生变动，则该[lowercaseColumns]分组下的所有数据进行全量覆盖
@@ -13,7 +13,7 @@ import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
  *   - group: id,name #指定id 和 name 分组
  * ```
  */
-@RuleName(["group","groupBy"])
+@Search(["group","groupBy"])
 class GroupRule(lowerMountedTableName: String, val lowercaseColumns: List<String>): Rule(lowerMountedTableName) {
 
 

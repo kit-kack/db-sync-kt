@@ -4,7 +4,7 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
+import com.kit.dbsync.core.utils.Search
 import org.springframework.expression.spel.standard.SpelExpressionParser
 
 /**
@@ -14,7 +14,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser
  *  - pass: one=123123
  * ```
  */
-@RuleName(["pass"])
+@Search(["pass"])
 class PassRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
 
     val condition = SpelExpressionParser().parseExpression(expr)

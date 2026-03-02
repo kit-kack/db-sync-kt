@@ -3,6 +3,7 @@ package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.databind.json.JsonMapper
 import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api")
 @Controller
 class AuthApiController(
-    private val userAuthService: UserAuthService
+    private val userAuthService: UserAuthService,
+    private val oauthPlatformService: OAuthPlatformService
 ){
 
     data class LoginVo(
@@ -52,9 +54,7 @@ class AuthApiController(
     @GetMapping("/oauth-platform")
     @ResponseBody
     fun getOAuthPlatform(): String?{
-        return if(userAuthService.oAuthPlatform != null){
-            userAuthService.oauthPlatformName
-        }else  null
+        return oauthPlatformService.getOAuthPlatform()?.platformName
     }
 
 
@@ -63,7 +63,7 @@ class AuthApiController(
      */
     @RequestMapping("/oauth")
     fun oauth(): String{
-        val redirectUrl = userAuthService.oAuthPlatform?.redirectUrl
+        val redirectUrl = oauthPlatformService.getOAuthPlatform()?.redirectUrl
         check(!redirectUrl.isNullOrBlank()){
             "不支持OAuth登录"
         }
@@ -77,12 +77,7 @@ class AuthApiController(
     @RequestMapping("/oauth/callback")
     @Transactional
     fun oauthCallback(request: HttpServletRequest,model: Model): String {
-        val codeKey = userAuthService.oAuthPlatform?.codeKey
-        check(!codeKey.isNullOrBlank()){
-            "不支持OAuth登录"
-        }
-        val code = request.getParameter(codeKey)
-        val result = userAuthService.oauthLogin(code)
+        val result = userAuthService.oauthLogin(request)
         model.addAttribute("token", result.accessToken)
         val jsonMapper = JsonMapper.builder()
             .build()

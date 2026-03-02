@@ -4,9 +4,9 @@ import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
 import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH
 import com.kit.dbsync.core.config.rule.impl.support.buildDependTableGraph
+import com.kit.dbsync.core.utils.Search
 import com.kit.dbsync.core.utils.requireNotBlank
 import org.springframework.core.annotation.Order
 
@@ -61,7 +61,7 @@ class TableColumnRela(
  *  2. 字段关联只能是单向的，不能双向关联
  *
  */
-@RuleName(["ref","relation"])
+@Search(["ref","relation"])
 class RelationRule(
     lowerSourceTableName: String,
     val lowerTargetTableName: String?,
@@ -218,6 +218,3 @@ private fun resolveColumn(columnExpr: String, contextTableName: String?): TableW
 
     return TableWithColumnOrValue(lowerTableName = tableName, lowerColumn = columnName.lowercase())
 }
-
-
-

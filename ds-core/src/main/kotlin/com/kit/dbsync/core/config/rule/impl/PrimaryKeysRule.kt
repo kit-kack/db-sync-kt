@@ -3,10 +3,9 @@ package com.kit.dbsync.core.config.rule.impl
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.RuleHelper
-import com.kit.dbsync.core.config.rule.RuleName
 import com.kit.dbsync.core.config.rule.impl.utils.parseParamAsMultiLowerColumns
+import com.kit.dbsync.core.utils.Search
 import org.springframework.core.annotation.Order
-
 
 
 /**
@@ -18,7 +17,7 @@ import org.springframework.core.annotation.Order
  *
  * ```
  */
-@RuleName(["keys","primaryKeys"])
+@Search(["keys","primaryKeys"])
 class PrimaryKeysRule(lowerMountedTableName: String,val lowercaseKeys: List<String>) : Rule(lowerMountedTableName) {
 
     @Order(Int.MAX_VALUE)

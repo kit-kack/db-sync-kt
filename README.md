@@ -27,12 +27,6 @@ db-sync:
   superadmin: # 超级管理员用户
     username: ... # 用户名
     password: ... # 密码
-  oauth:  # 可选：是否支持第三方OAuth平台认证，若不支持请删除此配置
-    platform: gitlab # 第三方OAuth平台名称， 目前支持: github、gitlab、gitee，其他平台请实现OAuthPlatform类适配
-    url: http://... # 第三方OAuth平台地址
-    client_id: ... # 应用的client_id
-    client_secret: ... # 应用的client_secret
-    callback_url: ... #配置的回调地址 示例： http://[服务地址]/api/oauth/callback
 ```
 - 直接点击运行`Application`类即可
 > 项目会自动打包编译前端web项目，将产物复制至后端项目的`resources/static`运行时目录
