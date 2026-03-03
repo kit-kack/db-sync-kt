@@ -27,7 +27,7 @@ class MyCommandRunner: CommandLineRunner {
         println("""
             ---------------------------------------------------------
              Application is running !
-                 View:       http://localhost:$port/db-sync
+                 View:       http://localhost:$port
             ---------------------------------------------------------
         """.trimIndent())
     }
