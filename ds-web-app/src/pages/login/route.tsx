@@ -67,7 +67,7 @@ export function LoginPage() {
 
     return (
         <Center h="100vh">
-            <Paper shadow="md" p="xl" radius="md" w={400}>
+            <Paper shadow="md" p="xl" radius="md" w={400} withBorder>
                 <Stack gap="md">
                     <Title order={3} ta="center" mb="md">
                         数据库同步平台

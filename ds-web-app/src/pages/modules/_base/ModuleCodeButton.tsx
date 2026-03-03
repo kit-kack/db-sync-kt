@@ -12,6 +12,7 @@ import { $nowScene } from '@/store/scene'
 import { useMemo, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { getCurrentSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
+import { $isAdminMode } from '@/store/user'
 
 /**
  * 代码实现Modal
@@ -110,6 +111,10 @@ export function ModuleCodeButton({
     group: LookupGroup<string>
     className?: string
 }) {
+    const isAdminMode = useAtomValue($isAdminMode)
+    if (!isAdminMode) {
+        return null
+    }
     return (
         <Menu>
             <Menu.Target>

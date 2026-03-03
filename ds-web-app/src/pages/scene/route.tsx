@@ -40,6 +40,8 @@ import {
     resetConfiguration,
     saveConfiguration,
 } from '@/utils/scene/scene-operate'
+import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
+import { ALL_GROUPS } from '../modules/all-groups'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -206,21 +208,24 @@ export function ScenePage() {
                     ]}
                     onChange={(value) => setTab(value as 'preview' | 'code')}
                 /> */}
-                <ActionIcon
-                    size="xs"
-                    radius="xl"
-                    variant="transparent"
-                    className="absolute! bottom-2 right-2 z-20"
-                    onClick={() =>
-                        showModal((options) => ({
-                            title: '规则',
-                            size: '60vw',
-                            children: <RuleGallery />,
-                        }))
-                    }
-                >
-                    <RiQuestionnaireLine color="var(--ai-color)" />
-                </ActionIcon>
+                <Group className="absolute! bottom-2 right-2 z-20">
+                    <ActionIcon
+                        size="xs"
+                        radius="xl"
+                        variant="transparent"
+                        onClick={() =>
+                            showModal((options) => ({
+                                title: '规则',
+                                size: '60vw',
+                                children: <RuleGallery />,
+                            }))
+                        }
+                    >
+                        <RiQuestionnaireLine color="var(--ai-color)" />
+                    </ActionIcon>
+                    <ModuleCodeButton group={ALL_GROUPS.GENERAL_SYNC} />
+                </Group>
+
                 <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
                         {/* <Tabs value={tab} className="h-full">
