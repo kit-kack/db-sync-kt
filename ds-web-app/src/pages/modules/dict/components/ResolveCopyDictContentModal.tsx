@@ -147,7 +147,7 @@ export default function ResolveCopyDictContentModal(
 
     function assignContent(val: string) {
         setContent(val)
-        if (val && separatorType === 'line') {
+        if (val) {
             // 没有使用自定义分割符，根据输入内容判断后续可能使用的分割符
             // 判断上面的数量最大一项
             const separatorCount: [string, number][] = BASE_SEPARATOR.map((item) => [
@@ -158,11 +158,18 @@ export default function ResolveCopyDictContentModal(
             if (maxItem[1] < 2) {
                 return
             }
-            setSeparator(maxItem[0])
 
-            // 判断内容是否包含码值，并且有合适的分割符则直接切换
-            if (!val.includes('\n') && separator !== '') {
-                setSeparatorType('custom')
+            if (separatorType === 'line') {
+                setSeparator(maxItem[0])
+
+                // 判断内容是否包含码值，并且有合适的分割符则直接切换
+                if (!val.includes('\n') && separator !== '') {
+                    setSeparatorType('custom')
+                }
+            }
+
+            if (!hasValueSeparator && val.includes(separator)) {
+                setValueSeparator(maxItem[0])
             }
         }
     }

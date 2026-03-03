@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { LocalDictGroup, LocalDictItem } from './useGetDictData'
 import { useImmer } from 'use-immer'
+import { isEmpty } from 'lodash-es'
 
 export interface EnhancedDictItem extends LocalDictItem {
     origin?: LocalDictItem
@@ -8,6 +9,7 @@ export interface EnhancedDictItem extends LocalDictItem {
 }
 
 type DictCodeStrategy = 'increment' | 'pinyin' | 'english' | 'none'
+
 export interface DictItemGenerateRule {
     sort: {
         /**
@@ -58,7 +60,7 @@ function generateSort(dictList: LocalDictItem[], rowIndex?: number): number {
     // 如果指定了排序增量
     const lastSort: number = dictList[lastIndex]!.sort
     const lastTwoSort: number | undefined =
-        dictList.length > 1 && lastIndex > 0 ? dictList[lastIndex - 1]!.sort : void 0
+        dictList.length > 1 && lastIndex > 0 ? dictList[lastIndex - 1]?.sort || void 0 : void 0
     if (lastTwoSort !== void 0) {
         if (lastSort > lastTwoSort) {
             return lastSort + (lastSort - lastTwoSort)
@@ -72,6 +74,7 @@ const EMPTY: LocalDictGroup = {
     code: '',
     children: [{ id: '0', text: '', code: '', sort: 1 }],
 }
+
 export function useEnhancedDictList() {
     const [originDictObj, setOriginDictObj] = useImmer<LocalDictGroup>(structuredClone(EMPTY))
 
@@ -171,7 +174,35 @@ export function useEnhancedDictList() {
     }
 
     function addNewRowList(list: Partial<LocalDictItem>[]) {
-        list.forEach((item, index) => addNewRow(item, index))
+        setNowDictGroup((draft) => {
+            // 从后往前删除空数据
+            const nowList = draft.children
+            let spliceIndex = -1
+            for (let i = nowList.length - 1; i >= 0; i--) {
+                const item = nowList[i]
+                if (isEmpty(item.text) && isEmpty(item.code)) {
+                    spliceIndex = i
+                } else {
+                    break
+                }
+            }
+            if (spliceIndex !== -1){
+                nowList.splice(spliceIndex, nowList.length - spliceIndex)
+            }
+
+            list.forEach((row, index) => {
+                const id = Date.now() + '-' + index
+                const newSort = generateSort(nowList)
+
+                const newRow: LocalDictItem = {
+                    id: id,
+                    text: row?.text || '',
+                    code: row?.code || '',
+                    sort: newSort,
+                }
+                nowList.push(newRow)
+            })
+        })
     }
 
     /**
