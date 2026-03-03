@@ -62,6 +62,7 @@ function DictMatchTableModal(
                 height="50vh"
                 // provide data
                 records={finalSimilarGroupList}
+                idAccessor="code"
                 styles={{ table: { tableLayout: 'fixed' } }}
                 // define columns
 
