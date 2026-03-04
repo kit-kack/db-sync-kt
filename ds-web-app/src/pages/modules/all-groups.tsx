@@ -2,20 +2,27 @@ import type { NonIndexRouteObject } from 'react-router'
 import type { LookupConfig, LookupGroup } from './type'
 import { sceneClientLoader, ScenePage } from '../scene/route'
 import { dictGenClientLoader, DictGenPage } from './dict/route'
+import { SyncReadMe } from './_readme/sync'
+import { DictReadMe } from './_readme/dict'
 
-interface InternalLookupGroup<T extends string> extends NonIndexRouteObject {
+interface InternalLookupGroupParams<T extends string> extends NonIndexRouteObject {
     lookups?: Record<T, Omit<LookupConfig, 'lookup'>>
+    readMe?: () => React.ReactNode
 }
+
+export type InternalLookupGroup<T extends string> = LookupGroup<T> &
+    NonIndexRouteObject & { readMe?: () => React.ReactNode }
 
 type Convert<T> =
     T extends Record<any, any>
         ? {
-              [K in keyof T]: LookupGroup<T[K] extends InternalLookupGroup<infer Z> ? Z : never> &
-                  NonIndexRouteObject
+              [K in keyof T]: T[K] extends InternalLookupGroupParams<infer Z>
+                  ? InternalLookupGroup<Z>
+                  : never
           }
         : never
 
-function initAllGroup<T extends Record<string, InternalLookupGroup<any>>>(
+function initAllGroup<T extends Record<string, InternalLookupGroupParams<any>>>(
     allGroup: T,
 ): Convert<typeof allGroup> {
     const finalAllGroup = {} as Convert<typeof allGroup>
@@ -38,6 +45,7 @@ export const ALL_GROUPS = initAllGroup({
         path: 'sync',
         loader: sceneClientLoader,
         Component: ScenePage,
+        readMe: () => <SyncReadMe />,
     },
     // 字典生成
     DICT_GEN: {
@@ -54,5 +62,6 @@ export const ALL_GROUPS = initAllGroup({
                 desc: '生成字典SQL',
             },
         },
+        readMe: () => <DictReadMe />,
     },
 })
