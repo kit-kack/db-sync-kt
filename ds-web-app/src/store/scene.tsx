@@ -175,15 +175,17 @@ function updateDatabaseToDatasourceItem(
     const keys = ['jdbcUrl', 'driverClassName', 'username', 'schema', 'dialect']
     let trigger = false
 
+    const newItem = { ...base, ...target }
+
     keys.forEach((key: string) => {
         // @ts-ignore
-        const val = target[key] || base[key]
+        const val = newItem[key]
         // @ts-ignore
         const newVal = database[key]
 
         if (newVal != val) {
             // @ts-ignore
-            target[key] = newVal
+            newItem[key] = newVal
             trigger = true
         }
     })
@@ -192,10 +194,13 @@ function updateDatabaseToDatasourceItem(
         return null
     }
 
-    initPaths(runtimeConf, ['dataSource'])
-    // @ts-ignore
-    runtimeConf.dataSource[env] = target
-    return runtimeConf
+    return {
+        ...runtimeConf,
+        dataSource: {
+            ...runtimeConf.dataSource,
+            [env]: newItem,
+        },
+    }
 }
 
 // ===================== database =====================

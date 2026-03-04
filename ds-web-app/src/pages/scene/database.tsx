@@ -147,10 +147,7 @@ export function DatabaseForm({
     })
 
     useEffect(() => {
-        form.setValues({
-            ...form.values,
-            password: data,
-        })
+        form.setFieldValue('password',`${data || ''}`)
     }, [data])
 
     if (error) {
