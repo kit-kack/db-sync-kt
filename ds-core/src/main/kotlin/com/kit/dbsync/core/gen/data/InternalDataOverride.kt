@@ -10,6 +10,7 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.ifNotEmpty
+import com.kit.dbsync.utils.ValueEqualsHelper
 
 /**
  * 内部全量覆盖
@@ -133,7 +134,7 @@ private fun diffRow(
     lowerTableColumnCompareSet.forEach { lowerColumn ->
         val devValue = devTableRow.getValue(lowerColumn)
         val testValue = testTableRow.getValue(lowerColumn)
-        if(devValue != testValue){
+        if(!ValueEqualsHelper.equals(devValue, testValue)){
             tableRow[lowerColumn] = devValue
         }
     }
