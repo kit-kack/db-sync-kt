@@ -31,6 +31,7 @@ import {
     RiSettings3Line,
     RiStopLine,
     RiTimeLine,
+    RiTimelineView,
 } from '@remixicon/react'
 import { formatDiffTime } from '@/utils/misc'
 import { showModal } from '@/utils/showModal'
@@ -83,6 +84,34 @@ export interface DbSyncStatistics {
     end: number
 }
 
+function convertToLogMessage(event: DbEvent): string {
+    switch (event.source) {
+        case 'log':
+        case 'error':
+            return event.content
+        case 'running':
+            return '正在运行...'
+        case 'sql-gen':
+            return `-- ${event.tableName} : ${event.result.sqlType.remark}\n${event.result.sql}`
+        case 'file':
+            switch (event.type) {
+                case 'REFRESH':
+                    return `已刷新文件LATEST标识`
+                case 'GENERATE_START':
+                    return `开始生成文件 ${event.filename}`
+                default:
+                    return `写入文件完成`
+            }
+        case 'sync':
+            return `比较表${event.isDataOrElseStructure ? '数据' : '结构'}[${
+                event.residueCount
+            }/${event.totalCount}${event.isStartOrElseEnd ? '开始' : '结束'}]: ${event.tableName}`
+        case 'finish':
+            return `执行完成`
+        default:
+            return `未知事件: ${event}`
+    }
+}
 export function useDbSync(options: { refreshFileList: () => void }) {
     const [status, setStatus] = useState<DbSyncStatus | null>(null)
     const [statistics, updateStatistics] = useImmer<DbSyncStatistics>({
@@ -92,7 +121,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         end: 0,
     })
     const fetchEventSourceRef = useRef<FetchEventSourceInstance | null>(null)
-    const errorMessage = useRef<string | null>(null)
+    const runtimeLog = useRef<string>('')
     const configuration = useAtomValue($nowConfiguration)
     const scene = useAtomValue($initScene)
     const setStatisticsUi = useSetAtom($statisticsUi)
@@ -109,33 +138,32 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             start: 0,
             end: 0,
         })
+        runtimeLog.current = ''
     }
 
     function handleClickStatus() {
-        if (status === DbSyncStatus.ERROR) {
-            showModal(() => ({
-                title: (
-                    <Group gap="xs">
-                        <ThemeIcon variant="subtle" color="red">
-                            <RiErrorWarningLine color="var(--ti-color)" />
-                        </ThemeIcon>
-                        错误信息
-                    </Group>
-                ),
-                size: 'max(400px, 50vw)',
-                color: 'red',
-                children: (
-                    <Editor
-                        options={{ readOnly: true }}
-                        theme={theme === 'dark' ? 'vs-dark' : 'light'}
-                        value={errorMessage.current || ''}
-                        language="text"
-                        height="max(400px, 30vh)"
-                        width="100%"
-                    />
-                ),
-            }))
-        }
+        showModal(() => ({
+            title: (
+                <Group gap="xs">
+                    <ThemeIcon variant="subtle">
+                        <RiTimelineView color="var(--ti-color)" />
+                    </ThemeIcon>
+                    运行日志
+                </Group>
+            ),
+            size: 'max(400px, 50vw)',
+            color: 'red',
+            children: (
+                <Editor
+                    options={{ readOnly: true }}
+                    theme={theme === 'dark' ? 'vs-dark' : 'light'}
+                    value={runtimeLog.current || ''}
+                    language="text"
+                    height="max(400px, 30vh)"
+                    width="100%"
+                />
+            ),
+        }))
     }
 
     useEffect(() => {
@@ -352,7 +380,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 break
             case 'error':
                 setStatus(DbSyncStatus.ERROR)
-                errorMessage.current = event.stackTrace || event.content
+                runtimeLog.current += event.stackTrace || event.content
                 notifications.show({
                     title: '数据库同步失败',
                     message: event.content,
@@ -363,6 +391,10 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         updateStatistics((draft) => {
             draft.end = event.timestamp
         })
+        // 追加日志
+        const prefix = `[${new Date(event.timestamp).toLocaleTimeString()}] `
+        const message = convertToLogMessage(event)
+        runtimeLog.current += prefix + message + '\n'
         // appendEventToLog(event)
     }
 
