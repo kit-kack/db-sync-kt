@@ -16,6 +16,8 @@ import { APP_URL, setToken } from '@/utils/init-axios'
 import { useEventListener } from 'ahooks'
 import { $user } from '@/store/user'
 import { getOAuthPlatformConfig } from '@/utils/oauth'
+import { DotPattern } from '@/components/ui/dot-background'
+import { cn } from '@/utils/tailwind'
 
 export async function loginLoader() {
     const loginPlatform = await loginApis.getOAuthPlatform()
@@ -34,7 +36,7 @@ export async function loginAction({ request }: ActionFunctionArgs) {
             store.set($user, result.user)
             notifications.show({
                 title: '登录成功',
-                message: '欢迎进入数据库同步平台',
+                message: '欢迎使用数据库同步工具',
             })
             return replace('/dashboard')
         }
@@ -57,7 +59,7 @@ export function LoginPage() {
             store.set($user, data.user)
             notifications.show({
                 title: '认证登录成功',
-                message: '欢迎进入数据库同步平台',
+                message: '欢迎使用数据库同步工具',
             })
             navigate('/dashboard', {
                 replace: true,
@@ -67,10 +69,30 @@ export function LoginPage() {
 
     return (
         <Center h="100vh">
-            <Paper shadow="md" p="xl" radius="md" w={400} withBorder>
+            {/* <DottedGlowBackground
+                className="pointer-events-none mask-radial-to-90% mask-radial-at-center opacity-40 dark:opacity-100"
+                opacity={1}
+                gap={10}
+                radius={1.6}
+                colorLightVar="--color-neutral-500"
+                glowColorLightVar="--color-neutral-600"
+                colorDarkVar="--color-neutral-500"
+                glowColorDarkVar="--color-sky-800"
+                backgroundOpacity={0}
+                speedMin={0.3}
+                speedMax={1.6}
+                speedScale={1}
+            /> */}
+            <DotPattern
+                grow={true}
+                className={cn(
+                    '[mask-image:radial-gradient(60vh_circle_at_center,white,transparent)]',
+                )}
+            />
+            <Paper className="relative z-10" shadow="md" p="xl" radius="md" w={400}>
                 <Stack gap="md">
                     <Title order={3} ta="center" mb="md">
-                        数据库同步平台
+                        数据库同步工具
                     </Title>
 
                     <Form method="post">

@@ -26,7 +26,6 @@ import { useMount, useRequest, useTitle } from 'ahooks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs } from 'react-router'
 import { DatabaseCard } from './database'
-import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
 import { $configurationChanged, $nowScene } from '@/store/scene'
 import { SceneConfigurationEditor } from './tabs/SceneConfigurationEditor'
 import { fileApis } from '@/api/file'
@@ -42,6 +41,7 @@ import {
 } from '@/utils/scene/scene-operate'
 import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
 import { ALL_GROUPS } from '../modules/all-groups'
+import { LightRays } from '@/components/ui/light-gray-background'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -225,8 +225,9 @@ export function ScenePage() {
                     </ActionIcon>
                     <ModuleCodeButton group={ALL_GROUPS.GENERAL_SYNC} />
                 </Group>
+                <LightRays />
 
-                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
+                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
                         {/* <Tabs value={tab} className="h-full">
                             <Tabs.Panel value="preview" pt="xs" className="h-full">
@@ -238,7 +239,7 @@ export function ScenePage() {
                         </Tabs> */}
                         <SceneConfigurationEditor key={scene.id} />
                     </div>
-                </BackgroundBeamsWithCollision>
+                </div>
             </AppShell.Main>
             <AppShell.Aside>
                 <AppShell.Section>

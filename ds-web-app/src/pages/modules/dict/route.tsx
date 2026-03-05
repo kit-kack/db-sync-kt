@@ -33,7 +33,6 @@ import {
     RiResetLeftLine,
     RiSortNumberAsc,
 } from '@remixicon/react'
-import { BackgroundBeamsWithCollision } from '@/components/ui/background-beams-with-collision'
 import { useGetDictData } from './hooks/useGetDictData'
 import { formatTime } from '@/utils/misc'
 import DEFAULT_GEN_DIC_CODE_PROMPT from './prompt.txt?raw'
@@ -244,7 +243,7 @@ export function DictGenPage() {
                     <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />
                     <AiConfigButton {...aiPrompt} />
                 </Group>
-                <BackgroundBeamsWithCollision className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
+                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
                         <form>
                             <Group grow className="mb-4">
@@ -527,7 +526,7 @@ export function DictGenPage() {
                             </DragDropContext>
                         </form>
                     </div>
-                </BackgroundBeamsWithCollision>
+                </div>
             </AppShell.Main>
         </AppShell>
     )
