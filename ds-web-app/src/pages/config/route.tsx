@@ -60,10 +60,10 @@ export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     scene.moduleList = scene.moduleList || []
 
     for (const template of initData.templateList) {
-        const currentModudle = scene.moduleList.find((item) => item.domain === template.domain)
-        if (currentModudle) {
+        const currentModule = scene.moduleList.find((item) => item.domain === template.domain)
+        if (currentModule) {
             template.enabled = true
-            template.profile = currentModudle.profile
+            template.profile = currentModule.profile
         } else {
             template.enabled = false
         }
@@ -142,6 +142,18 @@ export function SceneConfigPage() {
             )
             if (template) {
                 template.enabled = !template.enabled
+            }
+        })
+    }
+
+    // 处理模块切换profile
+    const handleTemplateProfileSwitch = (templateDomain: string, profile: string) => {
+        updateTemplates((draft) => {
+            const template = draft.find(
+                (item: ModuleRootTemplate) => item.domain === templateDomain,
+            )
+            if (template) {
+                template.profile = profile
             }
         })
     }
@@ -295,6 +307,9 @@ export function SceneConfigPage() {
                                         isSelected={template.enabled || false}
                                         onClick={(event: React.MouseEvent<HTMLDivElement>) =>
                                             handleTemplateSelect(template.domain, event)
+                                        }
+                                        onSwitchProfile={(profile) =>
+                                            handleTemplateProfileSwitch(template.domain, profile)
                                         }
                                     />
                                 ))}
@@ -553,10 +568,12 @@ function ModuleCard({
     template,
     isSelected,
     onClick,
+    onSwitchProfile,
 }: Readonly<{
     template: ModuleRootTemplate
     isSelected: boolean
     onClick: (e: React.MouseEvent<HTMLDivElement>) => void
+    onSwitchProfile: (profile: string) => void
 }>) {
     return (
         <Card
@@ -591,7 +608,9 @@ function ModuleCard({
                             <Menu.Dropdown className="template-profile-dropdown">
                                 <Menu.Label>切换预设</Menu.Label>
                                 {template.logicProfileList?.map((profile, index) => (
-                                    <Menu.Item key={index}>{profile}</Menu.Item>
+                                    <Menu.Item key={index} onClick={() => onSwitchProfile(profile)}>
+                                        {profile}
+                                    </Menu.Item>
                                 ))}
                             </Menu.Dropdown>
                         </Menu>
