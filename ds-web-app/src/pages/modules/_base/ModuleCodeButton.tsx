@@ -1,19 +1,19 @@
-import { ActionIcon, Autocomplete, Badge, Divider, Group, Menu, Text } from '@mantine/core'
-import type { LookupConfig, LookupGroup } from '../type'
-import { RiBookMarkedLine, RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/react'
-import { Editor } from '@monaco-editor/react'
-import { useAtomValue } from 'jotai'
-import { $theme } from '@/store/ui'
-import { type ModalConfirmOptionsOrProps, showConfirmModal, showModal } from '@/utils/showModal'
-import { useMount, useRequest } from 'ahooks'
-import { templateApis } from '@/api/template'
-import { store } from '@/store'
-import { $nowScene } from '@/store/scene'
-import { useMemo, useState } from 'react'
-import { notifications } from '@mantine/notifications'
-import { getCurrentSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
-import { $isAdminMode } from '@/store/user'
-import type { InternalLookupGroup } from '../all-groups'
+import {ActionIcon, Autocomplete, Badge, Divider, Group, Menu, Text} from '@mantine/core'
+import type {LookupConfig} from '../type'
+import {RiBookMarkedLine, RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine} from '@remixicon/react'
+import {Editor} from '@monaco-editor/react'
+import {useAtomValue} from 'jotai'
+import {$theme} from '@/store/ui'
+import {type ModalConfirmOptionsOrProps, showConfirmModal, showModal} from '@/utils/showModal'
+import {useMount, useRequest} from 'ahooks'
+import {templateApis} from '@/api/template'
+import {store} from '@/store'
+import {$nowScene} from '@/store/scene'
+import {useMemo, useState} from 'react'
+import {notifications} from '@mantine/notifications'
+import {getCurrentSceneIdAndModule} from '@/hooks/useGetSceneIdAndModule'
+import {$isAdminMode} from '@/store/user'
+import type {InternalLookupGroup} from '../all-groups'
 
 /**
  * 代码实现Modal
@@ -64,6 +64,8 @@ export function ModuleCodeEditModal(
     )
 }
 
+export const DEFAULT_PROFILE = 'DEFAULT'
+
 /**
  * 方案保存Modal
  */
@@ -73,12 +75,18 @@ export function ProfileSaveModal(
     const { sceneId, domain } = useMemo(() => {
         return getCurrentSceneIdAndModule()
     }, [props])
-    const [profile, setProfile] = useState(props.initProfile)
-    const { data } = useRequest(() => templateApis.getModuleAllProfiles(domain!!))
+    const [profile, setProfile] = useState(
+        props.initProfile == DEFAULT_PROFILE ? '' : props.initProfile,
+    )
+    const { data } = useRequest(async () => {
+        return ((await templateApis.getModuleAllProfiles(domain!!)) || []).filter(
+            (item) => item !== DEFAULT_PROFILE,
+        )
+    })
 
     props.useConfirm(async () => {
         const finalProfile = profile.trim()
-        if (finalProfile === 'DEFAULT') {
+        if (finalProfile === DEFAULT_PROFILE) {
             notifications.show({
                 title: '校验方案名称',
                 message: '方案名称不能为DEFAULT（内置默认方案，后续版本升级内容可能被覆盖）',
@@ -170,8 +178,10 @@ export function ModuleCodeButton({
                 <Menu.Item
                     leftSection={<RiHeartAdd2Line size={16} color="var(--mantine-color-text)" />}
                     onClick={() => {
+                        const moduleList = store.get($nowScene).moduleList || []
                         const initProfile =
-                            (store.get($nowScene).moduleList || [])[0]?.profile || ''
+                            moduleList.find((item) => item.domain === group.group)?.profile || ''
+
                         showConfirmModal((options) => ({
                             title: '新建或覆盖方案',
                             size: '40vw',
