@@ -28,7 +28,7 @@ java {
 
 repositories {
     mavenLocal()
-    maven{
+    maven {
         url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
     }
 }
@@ -56,14 +56,22 @@ dependencies {
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict","-Xmulti-dollar-interpolation")
+        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xmulti-dollar-interpolation")
     }
 }
 
-application{
+application {
     mainClass = "com.kit.dbsync.web.ApplicationKt"
 }
-tasks.shadowJar{
+
+tasks.named<ProcessResources>("processResources") {
+    // 排除 application-local配置文件
+    exclude("**/application-local.yml")
+    exclude("**/application-local.yaml")
+    exclude("**/application-local.properties")
+}
+
+tasks.shadowJar {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
     val appendMergeResources = arrayOf(
@@ -85,7 +93,7 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-configure<WebResourceEmbedExtension>{
+configure<WebResourceEmbedExtension> {
     sourceDir = rootProject.file("ds-web-app")
     // disabled = true
 }
