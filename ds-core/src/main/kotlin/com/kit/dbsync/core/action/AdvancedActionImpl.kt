@@ -10,6 +10,7 @@ import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
+import java.util.concurrent.CompletableFuture
 
 internal class AdvancedActionImpl internal constructor(
     instance: ConfigFlyweight,
@@ -55,8 +56,11 @@ internal class AdvancedActionImpl internal constructor(
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
             return this.fullDataOverride(tableName)
         }
-        val devData = sqlTemplate.queryTableData(Env.DEV, tableName)
-        val testData = sqlTemplate.queryTableData(Env.TEST, tableName)
+        val devDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.DEV, tableName) }
+        val testDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.TEST, tableName) }
+        CompletableFuture.allOf(devDataFuture, testDataFuture).join()
+        val devData = devDataFuture.join()
+        val testData = testDataFuture.join()
         // 上面已经是小写字段名的数据,无需再转换
         return internalManualDiffDataOverride(
             this.configFlyweight,

@@ -172,7 +172,6 @@ class DbSyncService(
 
 
     fun terminate(sceneId: String) {
-        sceneService.checkSceneOperate(sceneId)
         if (mainRunningSessionInfoMap.containsKey(sceneId)) {
             log.info("请求终止场景[$sceneId]")
             mainRunningSessionInfoMap.remove(sceneId)

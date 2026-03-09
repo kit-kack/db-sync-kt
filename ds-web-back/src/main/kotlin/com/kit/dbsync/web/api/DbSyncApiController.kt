@@ -6,6 +6,7 @@ import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.service.DbSyncService
+import com.kit.dbsync.web.service.SceneService
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -24,7 +25,8 @@ data class DbSyncLoadTableRequest(val sceneId: String, val configuration: String
 @RestController
 @RequestMapping("/api/dbsync")
 class DbSyncApiController(
-    private val dbSyncService: DbSyncService
+    private val dbSyncService: DbSyncService,
+    private val sceneService: SceneService
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncApiController::class.java)
@@ -49,6 +51,7 @@ class DbSyncApiController(
     @DeleteMapping
     @UserVisit
     fun terminate(@RequestParam sceneId: String) {
+        sceneService.checkSceneOperate(sceneId)
         dbSyncService.terminate(sceneId)
     }
 

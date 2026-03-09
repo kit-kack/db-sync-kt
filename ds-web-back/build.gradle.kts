@@ -64,12 +64,6 @@ application {
     mainClass = "com.kit.dbsync.web.ApplicationKt"
 }
 
-tasks.named<ProcessResources>("processResources") {
-    // 排除 application-local配置文件
-    exclude("**/application-local.yml")
-    exclude("**/application-local.yaml")
-    exclude("**/application-local.properties")
-}
 
 tasks.shadowJar {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
@@ -87,6 +81,11 @@ tasks.shadowJar {
             resource = res
         }
     }
+
+    // 排除 application-local配置文件
+    exclude("**/application-local.yml")
+    exclude("**/application-local.yaml")
+    exclude("**/application-local.properties")
 }
 
 tasks.withType<Test> {

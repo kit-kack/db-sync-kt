@@ -56,6 +56,4 @@ configure<WebResourceEmbedExtension> {
 ```properties
 # 指定后端服务地址
 VITE_APP_URL=http://localhost:8080
-# isolate mode下需要指定管理员访问地址(可选)
-VITE_ADMIN_URL=/xxx
 ```
