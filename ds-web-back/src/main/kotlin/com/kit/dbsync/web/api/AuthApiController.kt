@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*
 class AuthApiController(
     private val userAuthService: UserAuthService,
     private val oauthPlatformService: OAuthPlatformService
-){
+) {
 
     data class LoginVo(
         val username: String,
@@ -29,7 +29,7 @@ class AuthApiController(
     @PostMapping("/login")
     @ResponseBody
     fun login(@RequestBody loginVo: LoginVo): UserAuthService.AuthResult {
-        return userAuthService.login(loginVo.username,loginVo.password)
+        return userAuthService.login(loginVo.username, loginVo.password)
     }
 
     data class ChangePasswordVo(
@@ -44,7 +44,7 @@ class AuthApiController(
     @ResponseBody
     @UserVisit
     fun changePassword(@RequestBody changePasswordVo: ChangePasswordVo) {
-        userAuthService.changeCurrentUserPassword(changePasswordVo.oldPassword,changePasswordVo.newPassword)
+        userAuthService.changeCurrentUserPassword(changePasswordVo.oldPassword, changePasswordVo.newPassword)
     }
 
 
@@ -53,7 +53,7 @@ class AuthApiController(
      */
     @GetMapping("/oauth-platform")
     @ResponseBody
-    fun getOAuthPlatform(): String?{
+    fun getOAuthPlatform(): String? {
         return oauthPlatformService.getOAuthPlatform()?.platformName
     }
 
@@ -62,9 +62,9 @@ class AuthApiController(
      * OAuth跳转登录
      */
     @RequestMapping("/oauth")
-    fun oauth(): String{
+    fun oauth(): String {
         val redirectUrl = oauthPlatformService.getOAuthPlatform()?.redirectUrl
-        check(!redirectUrl.isNullOrBlank()){
+        check(!redirectUrl.isNullOrBlank()) {
             "不支持OAuth登录"
         }
         return "redirect:$redirectUrl"
@@ -76,7 +76,7 @@ class AuthApiController(
      */
     @RequestMapping("/oauth/callback")
     @Transactional
-    fun oauthCallback(request: HttpServletRequest,model: Model): String {
+    fun oauthCallback(request: HttpServletRequest, model: Model): String {
         val result = userAuthService.oauthLogin(request)
         model.addAttribute("token", result.accessToken)
         val jsonMapper = JsonMapper.builder()
@@ -84,7 +84,6 @@ class AuthApiController(
         model.addAttribute("user", jsonMapper.writeValueAsString(result.user))
         return "oauth-success"
     }
-
 
 
 }

@@ -26,7 +26,7 @@ class InviteService(
     fun useInviteCode(inviteCode: String): String? {
         // 判断授权码是否存在
         val inviteCodeEntity = inviteCodeMapper.selectOneByCondition(InviteCode::inviteCode eq inviteCode)
-        check(inviteCodeEntity != null && inviteCodeEntity.ensureValid()){
+        check(inviteCodeEntity != null && inviteCodeEntity.ensureValid()) {
             "无效授权码"
         }
 
@@ -34,7 +34,7 @@ class InviteService(
             (Invite::sceneId eq inviteCodeEntity.sceneId)
                     and (Invite::username eq StpUtil.getLoginId())
         )
-        if(inviteEntity == null){
+        if (inviteEntity == null) {
             // 添加授权
             val newInvite = Invite().apply {
                 this.inviteCode = inviteCode
@@ -43,11 +43,11 @@ class InviteService(
                 this.inviteRole = inviteCodeEntity.inviteRole
                 this.createTime = LocalDateTime.now()
             }
-            check(inviteMapper.insert(newInvite) > 0){
+            check(inviteMapper.insert(newInvite) > 0) {
                 "添加授权失败"
             }
             // 减少剩余次数
-            if(inviteCodeEntity.remainCount != null){
+            if (inviteCodeEntity.remainCount != null) {
                 inviteCodeEntity.remainCount = inviteCodeEntity.remainCount!! - 1
                 inviteCodeMapper.update(inviteCodeEntity)
             }
@@ -61,7 +61,7 @@ class InviteService(
      */
     @Transactional
     fun generateInviteCode(sceneId: String, inviteRole: String?, days: Long?, count: Int?): InviteCode {
-        checkNotNull(sceneMapper.selectOneById(sceneId)){
+        checkNotNull(sceneMapper.selectOneById(sceneId)) {
             "场景不存在"
         }
         // 生成唯一的授权码
@@ -101,10 +101,10 @@ class InviteService(
 
         // 获取所有用户信息用于关联查询
         val userNameSet = invites.map { it.username!! }.toSet()
-        val allUsers = if(userNameSet.isNotEmpty()){
+        val allUsers = if (userNameSet.isNotEmpty()) {
             userMapper.selectListByCondition(User::username `in` userNameSet)
                 .associateBy { it.username!! }
-        }else {
+        } else {
             emptyMap()
         }
         invites.forEach { invite ->
@@ -117,7 +117,7 @@ class InviteService(
      * 删除授权码
      */
     @Transactional
-    fun deleteInviteCode(inviteCode: String){
+    fun deleteInviteCode(inviteCode: String) {
         check(inviteCodeMapper.deleteById(inviteCode) > 0) { "授权码删除失败" }
     }
 
@@ -127,9 +127,11 @@ class InviteService(
      */
     @Transactional
     fun deleteInviteCodes(sceneId: String, userList: List<String>) {
-        check(inviteMapper.deleteByCondition(
-            (Invite::sceneId eq sceneId)
-                    and (Invite::username `in` userList)
-        ) > 0) { "删除失败" }
+        check(
+            inviteMapper.deleteByCondition(
+                (Invite::sceneId eq sceneId)
+                        and (Invite::username `in` userList)
+            ) > 0
+        ) { "删除失败" }
     }
 }

@@ -13,14 +13,14 @@ import com.kit.dbsync.core.utils.Search
  *   - group: id,name #指定id 和 name 分组
  * ```
  */
-@Search(["group","groupBy"])
-class GroupRule(lowerMountedTableName: String, val lowercaseColumns: List<String>): Rule(lowerMountedTableName) {
+@Search(["group", "groupBy"])
+class GroupRule(lowerMountedTableName: String, val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
 
 
-    companion object : RuleHelper<GroupRule>(GroupRule::class){
+    companion object : RuleHelper<GroupRule>(GroupRule::class) {
         override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
             val viewDevTable = context.sqlTemplate.viewDevTable(lowerMountedTableName)
-            context.registerRule( GroupRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param,viewDevTable)))
+            context.registerRule(GroupRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param, viewDevTable)))
         }
     }
 }

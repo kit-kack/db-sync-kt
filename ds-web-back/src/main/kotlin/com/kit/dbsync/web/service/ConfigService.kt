@@ -52,4 +52,4 @@ class ConfigService(
 }
 
 
-class ConfigRefreshEvent(val item: String): ApplicationEvent("db-sync-config-refresh")
+class ConfigRefreshEvent(val item: String) : ApplicationEvent("db-sync-config-refresh")

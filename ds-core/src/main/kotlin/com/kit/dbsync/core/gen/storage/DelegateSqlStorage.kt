@@ -12,7 +12,7 @@ class DelegateSqlStorage(
      */
     override fun close() {
         sqlStorageList.forEach {
-            if(!it.isCloseTriggered){
+            if (!it.isCloseTriggered) {
                 it.close()
             }
         }
@@ -59,7 +59,7 @@ class DelegateSqlStorage(
      */
     override fun init() {
         sqlStorageList.forEach {
-            if(!it.isInitTriggered){
+            if (!it.isInitTriggered) {
                 it.init()
             }
         }

@@ -22,13 +22,13 @@ internal fun handleGroupDataOverride(
     devTable: Table,
     devTableRowMap: Map<String, TableRow>,
     chain: Chain
-){
-    if(toInsertMap.isEmpty() && toDeleteList.isEmpty()){
+) {
+    if (toInsertMap.isEmpty() && toDeleteList.isEmpty()) {
         return
     }
     // 查询所有可用规则
-    val (isTreeTable,groupElMap) = resolveGroupRule(configFlyweight,devTable.tableName)
-    if(groupElMap.isEmpty()){
+    val (isTreeTable, groupElMap) = resolveGroupRule(configFlyweight, devTable.tableName)
+    if (groupElMap.isEmpty()) {
         return
     }
 
@@ -42,23 +42,22 @@ internal fun handleGroupDataOverride(
     //     p6
     // lmTreeMap: parent.lookupKey -> (child.mappingKey)
     // quickLookupMap: self.mappingKey -> self.lookupKey
-    val parentRelationMap = mutableListOf<Pair<String,Any?>>()
-    val nowLmTreeMap : LMTreeMap = mutableMapOf()
-    val lmKeyToGroupKeysMap = mutableMapOf<String,MutableSet<String>>()
+    val parentRelationMap = mutableListOf<Pair<String, Any?>>()
+    val nowLmTreeMap: LMTreeMap = mutableMapOf()
+    val lmKeyToGroupKeysMap = mutableMapOf<String, MutableSet<String>>()
 
 
     val doFillGroupData = Consumer<TableRow> { item ->
-        val groupElements = mutableListOf<Pair<String,Any?>>()
-        if(isTreeTable){
+        val groupElements = mutableListOf<Pair<String, Any?>>()
+        if (isTreeTable) {
             parentRelationMap.clear()
         }
         groupElMap.forEach { (lowerColumn, spec) ->
-            if(spec === PLACEHOLDER){
+            if (spec === PLACEHOLDER) {
                 groupElements.add(lowerColumn to item[lowerColumn])
-            }
-            else if(spec is SelfColumn){
+            } else if (spec is SelfColumn) {
                 groupElements.add(lowerColumn to item[lowerColumn])
-                if(isTreeTable){
+                if (isTreeTable) {
                     parentRelationMap.add(spec.columnName to item[lowerColumn])
                 }
             } else {
@@ -66,16 +65,16 @@ internal fun handleGroupDataOverride(
             }
         }
         val lookupKey = generateLookupKey(groupElements)
-        if(isTreeTable){
+        if (isTreeTable) {
             val parentLookupKey = generateLookupKey(parentRelationMap)
-            nowLmTreeMap.computeIfAbsent(parentLookupKey){
+            nowLmTreeMap.computeIfAbsent(parentLookupKey) {
                 mutableSetOf()
             }.add(item.mappingKey)
-            lmKeyToGroupKeysMap.computeIfAbsent(parentLookupKey){
+            lmKeyToGroupKeysMap.computeIfAbsent(parentLookupKey) {
                 mutableSetOf()
             }.add(lookupKey)
         }
-        if(!changedDataGroup.containsKey(lookupKey)){
+        if (!changedDataGroup.containsKey(lookupKey)) {
             changedDataGroup[lookupKey] = groupElements to null
         }
     }
@@ -88,11 +87,11 @@ internal fun handleGroupDataOverride(
         doFillGroupData.accept(item)
     }
 
-    if(isTreeTable){
+    if (isTreeTable) {
         // 分析
-        val (allLmTreeMap, quickLookupMap) = buildTree(devTableRowMap,groupElMap)
+        val (allLmTreeMap, quickLookupMap) = buildTree(devTableRowMap, groupElMap)
         nowLmTreeMap.entries.forEach {
-            if(!canRemainGroup(it,allLmTreeMap,quickLookupMap)){
+            if (!canRemainGroup(it, allLmTreeMap, quickLookupMap)) {
                 // 删除组
                 lmKeyToGroupKeysMap[it.key]?.forEach { groupKey ->
                     changedDataGroup.remove(groupKey)
@@ -110,7 +109,7 @@ internal fun handleGroupDataOverride(
             isInGroup(devRow, it.first)
         }
         // 需要注意的是devRowMap不存在待删除的数据，因为待删除的数据为最终剩余的testRowMap中的数据
-        if(isInGroup){
+        if (isInGroup) {
             toInsertMap.remove(lookupKey)
             toInsertInGroupMap[lookupKey] = devRow
         }
@@ -134,7 +133,7 @@ internal fun handleGroupDataOverride(
 
     // 生成删除分组数据
     groupDeleteTableRowList.values.forEach {
-        chain.collect(SqlType.BATCH_DELETE_GROUP,it)
+        chain.collect(SqlType.BATCH_DELETE_GROUP, it)
     }
     // 生成组内insert语句
     toInsertInGroupMap.values.ifNotEmpty {
@@ -142,9 +141,9 @@ internal fun handleGroupDataOverride(
     }
 }
 
-private fun isInGroup(tableRow: TableRow, groupElements: List<Pair<String,Any?>>): Boolean{
+private fun isInGroup(tableRow: TableRow, groupElements: List<Pair<String, Any?>>): Boolean {
     groupElements.forEach { (column, value) ->
-        if(tableRow[column] != value){
+        if (tableRow[column] != value) {
             return false
         }
     }
@@ -157,9 +156,7 @@ typealias LMTreeItem = MutableMap.MutableEntry<String, MutableSet<String>>
 typealias QuickLookupMap = MutableMap<String, String>
 
 
-
-
-private fun canRemainGroup(nowItem: LMTreeItem, allLmTreeMap: LMTreeMap,quickLookupMap: QuickLookupMap): Boolean{
+private fun canRemainGroup(nowItem: LMTreeItem, allLmTreeMap: LMTreeMap, quickLookupMap: QuickLookupMap): Boolean {
     // 这种情况下为 toDelete数据（不存于dev环境）,允许保留组
     val allChildMappingKeys = allLmTreeMap[nowItem.key] ?: return true
     val nowChildMappingKeys = nowItem.value
@@ -173,12 +170,12 @@ private fun canRemainGroup(nowItem: LMTreeItem, allLmTreeMap: LMTreeMap,quickLoo
     // 缺失是指未发生变动，如上面p2未变动，则p1组不应该保留
     // 上面p6未变动，但是为叶子节点，则p3组可以保留
     for (allChildMappingKey in allChildMappingKeys) {
-        if(!nowChildMappingKeys.contains(allChildMappingKey)){
+        if (!nowChildMappingKeys.contains(allChildMappingKey)) {
             // 当前组中不存在该子项，需要判断该子项是否为叶子节点
             val childLookupKey = quickLookupMap[allChildMappingKey]
-            if(childLookupKey != null){
+            if (childLookupKey != null) {
                 val childItem = allLmTreeMap[childLookupKey]
-                if(!childItem.isNullOrEmpty()){
+                if (!childItem.isNullOrEmpty()) {
                     // 并非叶子节点，不保留该组
                     return false
                 }
@@ -189,7 +186,10 @@ private fun canRemainGroup(nowItem: LMTreeItem, allLmTreeMap: LMTreeMap,quickLoo
     return true
 }
 
-private fun buildTree(devTableRowMap: Map<String, TableRow>,groupElMap: ColumnGroupElementMap): Pair<LMTreeMap, QuickLookupMap> {
+private fun buildTree(
+    devTableRowMap: Map<String, TableRow>,
+    groupElMap: ColumnGroupElementMap
+): Pair<LMTreeMap, QuickLookupMap> {
     val lmTreeMap: LMTreeMap = mutableMapOf()
     val quickLookupMap: QuickLookupMap = mutableMapOf()
 
@@ -202,8 +202,8 @@ private fun buildTree(devTableRowMap: Map<String, TableRow>,groupElMap: ColumnGr
     }
 
     devTableRowMap.values.forEach { item ->
-        val parentRelationMap = mutableListOf<Pair<String,Any?>>()
-        val selfRelationMap =  mutableListOf<Pair<String,Any?>>()
+        val parentRelationMap = mutableListOf<Pair<String, Any?>>()
+        val selfRelationMap = mutableListOf<Pair<String, Any?>>()
         specList.forEach { (lowerColumn, spec) ->
             parentRelationMap.add(spec to item[lowerColumn])
             selfRelationMap.add(spec to item[spec])
@@ -211,7 +211,7 @@ private fun buildTree(devTableRowMap: Map<String, TableRow>,groupElMap: ColumnGr
         val parentLookupKey = generateLookupKey(parentRelationMap)
         val selfLookupKey = generateLookupKey(selfRelationMap)
 
-        lmTreeMap.computeIfAbsent(parentLookupKey){
+        lmTreeMap.computeIfAbsent(parentLookupKey) {
             mutableSetOf()
         }.add(item.mappingKey)
 
@@ -225,8 +225,8 @@ private fun buildTree(devTableRowMap: Map<String, TableRow>,groupElMap: ColumnGr
 /**
  * 生成分组key
  */
-private fun generateLookupKey(groupElements: List<Pair<String,Any?>>): String{
-    return groupElements.joinToString(separator = "||"){
+private fun generateLookupKey(groupElements: List<Pair<String, Any?>>): String {
+    return groupElements.joinToString(separator = "||") {
         "[${it.first}=${it.second}]"
     }
 }
@@ -240,29 +240,33 @@ private class SelfColumn(val columnName: String)
 /**
  * 获取所有分组规则
  */
-private fun resolveGroupRule(configFlyweight: ConfigFlyweight,tableName: String): Pair<Boolean,ColumnGroupElementMap> {
+private fun resolveGroupRule(
+    configFlyweight: ConfigFlyweight,
+    tableName: String
+): Pair<Boolean, ColumnGroupElementMap> {
     // 查询所有规则
     val rules = configFlyweight.ruleResolver.getAllMatchRule(tableName, GroupRule::class, RelationRule::class)
-    if(rules.isEmpty()){
+    if (rules.isEmpty()) {
         return false to emptyMap()
     }
-    check(rules.size == 1){
+    check(rules.size == 1) {
         "一张表同时只能有一个GroupRule或RelationRule,且二者不能同时存在"
     }
     val rule = rules.first()
     val map = mutableMapOf<String, Any?>()
     var isTreeTableRule = false
-    when(rule){
+    when (rule) {
         is GroupRule -> {
             rule.lowercaseColumns.forEach {
                 map[it] = PLACEHOLDER
             }
         }
+
         is RelationRule -> {
             isTreeTableRule = rule.lowerTargetTableName == rule.lowerTableName
             rule.lowerColumnRelationMap.entries.forEach { (lowerColumnName, tableColumnRela) ->
                 // 无关联字段时为关联值
-                map[lowerColumnName] = when(tableColumnRela.lowerLinkColumn != null){
+                map[lowerColumnName] = when (tableColumnRela.lowerLinkColumn != null) {
                     false -> tableColumnRela.linkValue
                     isTreeTableRule -> SelfColumn(tableColumnRela.lowerLinkColumn)
                     else -> PLACEHOLDER

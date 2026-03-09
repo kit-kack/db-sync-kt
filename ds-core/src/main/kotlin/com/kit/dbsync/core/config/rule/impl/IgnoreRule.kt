@@ -14,15 +14,15 @@ import com.kit.dbsync.core.utils.Search
  * ```
  */
 @Search(["ignore"])
-class IgnoreRule(lowerMountedTableName: String,val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
+class IgnoreRule(lowerMountedTableName: String, val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
 
-    companion object : RuleHelper<IgnoreRule>(IgnoreRule::class){
+    companion object : RuleHelper<IgnoreRule>(IgnoreRule::class) {
         /**
          * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
         override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
             val viewDevTable = context.sqlTemplate.viewDevTable(lowerMountedTableName)
-            context.registerRule( IgnoreRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param,viewDevTable)))
+            context.registerRule(IgnoreRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param, viewDevTable)))
         }
     }
 }

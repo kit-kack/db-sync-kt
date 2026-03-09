@@ -1,6 +1,7 @@
 package com.kit.dbsync.web.api
 
 import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.service.SceneService
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.util.StreamUtils
 import org.springframework.web.bind.annotation.GetMapping
@@ -12,19 +13,22 @@ import kotlin.io.path.Path
 
 @RequestMapping("/api/file")
 @RestController
-class GenFileApiController{
+class GenFileApiController(
+    private val sceneService: SceneService
+) {
 
     /**
      * 获取 数据库同步 对应目录下的所有文件列表
      */
     @GetMapping("/all")
     @UserVisit
-    fun listAll(@RequestParam sceneId: String) : List<Map<String,Any>> {
-        val dir = Path(System.getProperty("user.dir"),"sql",sceneId)
+    fun listAll(@RequestParam sceneId: String): List<Map<String, Any>> {
+        sceneService.checkSceneOperate(sceneId)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId)
         return dir.toFile().listFiles()?.filter {
             it != null && it.isFile
         }?.sortedByDescending {
-                it.lastModified()
+            it.lastModified()
         }?.map {
             mapOf<String, Any>(
                 "filename" to it.name,
@@ -40,7 +44,8 @@ class GenFileApiController{
     @GetMapping("/content")
     @UserVisit
     fun lookupFileContent(@RequestParam sceneId: String, @RequestParam filename: String): String? {
-        val dir = Path(System.getProperty("user.dir"),"sql",sceneId,filename)
+        sceneService.checkSceneOperate(sceneId)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, filename)
         return Files.readString(dir)
     }
 
@@ -51,7 +56,8 @@ class GenFileApiController{
     @GetMapping("/download")
     @UserVisit
     fun downloadFile(@RequestParam sceneId: String, @RequestParam filename: String, response: HttpServletResponse) {
-        val dir = Path(System.getProperty("user.dir"),"sql",sceneId,filename)
+        sceneService.checkSceneOperate(sceneId)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, filename)
         StreamUtils.copy(
             Files.newInputStream(dir),
             response.outputStream

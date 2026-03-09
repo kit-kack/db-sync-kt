@@ -30,7 +30,7 @@ class ModuleTemplateApiController(
      */
     @PostMapping("/edit")
     @AdminVisit
-    fun editModule(@RequestBody moduleEntity: Module){
+    fun editModule(@RequestBody moduleEntity: Module) {
         moduleService.saveModuleItem(moduleEntity)
         // 清除编译缓存
         val uniqueId = WebMisc.genUniqueScriptId(
@@ -46,7 +46,7 @@ class ModuleTemplateApiController(
      */
     @GetMapping("/allProfile")
     @AdminVisit
-    fun listAllProfile(@RequestParam domain: String): Set<String>{
+    fun listAllProfile(@RequestParam domain: String): Set<String> {
         return moduleService.listAllProfile(domain)
     }
 
@@ -57,8 +57,8 @@ class ModuleTemplateApiController(
      */
     @PostMapping("/saveAsProfile")
     @AdminVisit
-    fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String){
-        check(templateProfileToAdd.isNotBlank() && Constants.Modules.DEFAULT_PROFILE != templateProfileToAdd){
+    fun saveAsProfile(@RequestParam sceneId: String, @RequestParam domain: String, templateProfileToAdd: String) {
+        check(templateProfileToAdd.isNotBlank() && Constants.Modules.DEFAULT_PROFILE != templateProfileToAdd) {
             "方案名称非法使用"
         }
         // 更新

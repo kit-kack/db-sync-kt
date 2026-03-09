@@ -18,7 +18,7 @@ class DatasourceHolder(
     val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
-): DatasourceHelper(configFlyweight.typeMappingHelper,dialect){
+) : DatasourceHelper(configFlyweight.typeMappingHelper, dialect) {
 
     /**
      * Dialect实例
@@ -29,39 +29,39 @@ class DatasourceHolder(
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
     private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()
-    fun resolveTable(tableName: String): Table?{
+    fun resolveTable(tableName: String): Table? {
         val lowercaseTableName = tableName.lowercase()
         if (this.lowerTableCache.containsKey(lowercaseTableName)) {
             return this.lowerTableCache[lowercaseTableName]
         }
-        if(this.configFlyweight.configLoaded){
+        if (this.configFlyweight.configLoaded) {
             val loadingTable = this.lowerLoadingTableCache.remove(lowercaseTableName)
-            if(loadingTable != null){
+            if (loadingTable != null) {
                 supplyLogicPrimaryKeys(loadingTable)
                 this.lowerTableCache[lowercaseTableName] = loadingTable
                 return loadingTable
             }
-        }else{
+        } else {
             if (this.lowerLoadingTableCache.containsKey(lowercaseTableName)) {
                 return this.lowerLoadingTableCache[lowercaseTableName]
             }
         }
         // 创建connection
         this.datasource.connection.use {
-            val finalTableName = if(it.metaData.storesUpperCaseIdentifiers()){
+            val finalTableName = if (it.metaData.storesUpperCaseIdentifiers()) {
                 tableName.uppercase()
-            }else if(it.metaData.storesLowerCaseIdentifiers()){
+            } else if (it.metaData.storesLowerCaseIdentifiers()) {
                 lowercaseTableName
-            } else{
+            } else {
                 tableName
             }
             // 解析表
-            val table = resolveTable(it, this.schema,finalTableName) ?: return null
-            if(this.configFlyweight.configLoaded){
+            val table = resolveTable(it, this.schema, finalTableName) ?: return null
+            if (this.configFlyweight.configLoaded) {
                 supplyLogicPrimaryKeys(table)
                 // 缓存表结构
                 this.lowerTableCache[lowercaseTableName] = table
-            }else{
+            } else {
                 this.lowerLoadingTableCache[lowercaseTableName] = table
             }
             // 解析索引
@@ -76,12 +76,12 @@ class DatasourceHolder(
     /**
      * 准备好逻辑主键
      */
-    private fun supplyLogicPrimaryKeys(table: Table){
+    private fun supplyLogicPrimaryKeys(table: Table) {
         table.lowerLogicPrimaryKeys.clear()
         // 从配置中获取主键
         val rule = this.configFlyweight.ruleResolver.getFirstMatchRule(table.tableName, PrimaryKeysRule::class)
-        if(rule != null){
-            if(rule.lowercaseKeys.isEmpty()){
+        if (rule != null) {
+            if (rule.lowercaseKeys.isEmpty()) {
                 return
             }
             table.lowerLogicPrimaryKeys.addAll(rule.lowercaseKeys)
@@ -95,9 +95,10 @@ class DatasourceHolder(
     /**
      * SQL关键字Set
      */
-    internal val sqlKeywordSet:Set<String>  by lazy {
+    internal val sqlKeywordSet: Set<String> by lazy {
         resolveSqlKeywords()
     }
+
     /**
      * 获取SQL关键字
      */
@@ -105,7 +106,7 @@ class DatasourceHolder(
         return this.datasource.connection.use {
             val sqlKeywords = it.metaData.sqlKeywords.split(",")
 
-            sqlKeywords.mapTo(mutableSetOf()){ keyword ->
+            sqlKeywords.mapTo(mutableSetOf()) { keyword ->
                 keyword.lowercase()
             }.apply {
                 add("describe")
@@ -121,16 +122,17 @@ internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
     "kingbase" to KingbaseDialect(),
     "oracle" to OracleDialect(),
 )
+
 /**
  * 加载Dialect实例
  */
-private fun loadDialect(path: String): Dialect{
+private fun loadDialect(path: String): Dialect {
     DEFAULT_DIALECT_LOOKUP_MAP[path.lowercase()]?.let { return it }
-    try{
+    try {
         val clazz = Class.forName(path).kotlin
-        Assert.isTrue(clazz.isSubclassOf(Dialect::class),"$path 必须为Dialect的实现类")
+        Assert.isTrue(clazz.isSubclassOf(Dialect::class), "$path 必须为Dialect的实现类")
         return clazz.createInstance() as Dialect
-    }catch (e: Exception){
-        throw RuntimeException("加载Dialect失败",e)
+    } catch (e: Exception) {
+        throw RuntimeException("加载Dialect失败", e)
     }
 }

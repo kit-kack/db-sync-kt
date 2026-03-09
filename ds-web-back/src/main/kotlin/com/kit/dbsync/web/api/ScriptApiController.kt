@@ -7,9 +7,9 @@ import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
 import com.kit.dbsync.dsl.script.runScript
 import com.kit.dbsync.web.configuration.UserVisit
 import com.kit.dbsync.web.model.Scene
-import com.kit.dbsync.web.model.SceneMapper
 import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.ModuleService
+import com.kit.dbsync.web.service.SceneService
 import com.kit.dbsync.web.support.WebMisc
 import kotlinx.coroutines.runBlocking
 import org.springframework.web.bind.annotation.PostMapping
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/script")
 class ScriptApiController(
     private val moduleService: ModuleService,
-    private val sceneMapper: SceneMapper,
+    private val sceneService: SceneService,
     private val dbSyncService: DbSyncService
 ) {
 
@@ -33,13 +33,13 @@ class ScriptApiController(
     fun query(@RequestBody context: ExecuteContext): List<Map<String, Any?>> {
         val (scene, code) = getSceneAndModuleCode(context)
         val env: Env = try {
-             Env.valueOf(context.attrs["env"].toString())
-        }catch (_: Exception){
-             Env.DEV
+            Env.valueOf(context.attrs["env"].toString())
+        } catch (_: Exception) {
+            Env.DEV
         }
-        val result = mutableListOf<Map<String,Any?>>()
-        dbSyncService.runDbSync(scene,scene.configuration!!, isolated = true){
-            result.addAll(it.querySql(env,code))
+        val result = mutableListOf<Map<String, Any?>>()
+        dbSyncService.runDbSync(scene, scene.configuration!!, isolated = true) {
+            result.addAll(it.querySql(env, code))
         }
         return result
     }
@@ -53,13 +53,15 @@ class ScriptApiController(
     fun execute(@RequestBody context: ExecuteContext): String? {
         val (scene, code) = getSceneAndModuleCode(context)
         var result: String? = null
-        dbSyncService.runDbSync(scene,scene.configuration!!, isolated = true){
+        dbSyncService.runDbSync(scene, scene.configuration!!, isolated = true) {
             result = it.useMemorySqlStorage {
                 runBlocking {
-                    runScript(code,context.attrs, uniqueId = WebMisc.genUniqueScriptId(
-                        sceneId = context.sceneId,
-                        domain = context.domain,
-                        lookup = context.lookup)
+                    runScript(
+                        code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(
+                            sceneId = context.sceneId,
+                            domain = context.domain,
+                            lookup = context.lookup
+                        )
                     )
                 }
             }.getFinalContent()
@@ -69,10 +71,8 @@ class ScriptApiController(
 
 
     private fun getSceneAndModuleCode(context: ExecuteContext): Pair<Scene, String> {
-        val scene = requireNotNull(sceneMapper.selectOneById(context.sceneId)){
-            "未找到有效场景"
-        }
-        val module = checkNotNull(moduleService.getModuleItem(context.sceneId, context.domain, context.lookup)){
+        val scene = sceneService.detail(context.sceneId, false)
+        val module = checkNotNull(moduleService.getModuleItem(context.sceneId, context.domain, context.lookup)) {
             "未找到有效配置"
         }
         return scene to module.code!!

@@ -8,20 +8,21 @@ import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
 @Search(["gitlab"])
-@Suppress("DuplicatedCode","unused")
+@Suppress("DuplicatedCode", "unused")
 class Gitlab : OAuthPlatform() {
-    override val redirectUrl: String get() = try {
-        UriComponentsBuilder.fromUriString(this.url)
-            .path("/oauth/authorize")
-            .queryParam("client_id", this.clientId)
-            .queryParam("client_secret", this.clientSecret)
-            .queryParam("redirect_uri", this.oauthCallbackUrl)
-            .queryParam("response_type", "code")
-            .queryParam("scope","read_user")
-            .build().toUriString()
-    } catch (_: Exception) {
-        ""
-    }
+    override val redirectUrl: String
+        get() = try {
+            UriComponentsBuilder.fromUriString(this.url)
+                .path("/oauth/authorize")
+                .queryParam("client_id", this.clientId)
+                .queryParam("client_secret", this.clientSecret)
+                .queryParam("redirect_uri", this.oauthCallbackUrl)
+                .queryParam("response_type", "code")
+                .queryParam("scope", "read_user")
+                .build().toUriString()
+        } catch (_: Exception) {
+            ""
+        }
     override val codeKey: String = "code"
 
     /**
@@ -33,18 +34,18 @@ class Gitlab : OAuthPlatform() {
     ): OAuthUser {
         val requestUrl = UriComponentsBuilder.fromUriString(this.url)
             .path("/oauth/token")
-            .queryParam("grant_type","authorization_code")
-            .queryParam("code",code)
-            .queryParam("client_id",this.clientId)
-            .queryParam("client_secret",this.clientSecret)
-            .queryParam("redirect_uri",this.oauthCallbackUrl)
+            .queryParam("grant_type", "authorization_code")
+            .queryParam("code", code)
+            .queryParam("client_id", this.clientId)
+            .queryParam("client_secret", this.clientSecret)
+            .queryParam("redirect_uri", this.oauthCallbackUrl)
             .build().toUriString()
         val response = restTemplate.postForObject<Map<String, Any>>(requestUrl)
         val accessToken = response["access_token"] ?: error("授权码无效")
         val userInfo = restTemplate.getForObject<Map<String, Any>>(
             UriComponentsBuilder.fromUriString(this.url)
                 .path("/api/v4/user")
-                .queryParam("access_token",accessToken)
+                .queryParam("access_token", accessToken)
                 .toUriString()
         )
 

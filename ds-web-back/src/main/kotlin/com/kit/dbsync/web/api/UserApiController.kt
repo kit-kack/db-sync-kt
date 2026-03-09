@@ -35,8 +35,8 @@ class UserApiController(
      */
     @PostMapping
     @SuperAdminVisit
-    fun addUser(@RequestBody @Validated user: UserVo){
-        userService.createUser(user.username,user.realname,user.password)
+    fun addUser(@RequestBody @Validated user: UserVo) {
+        userService.createUser(user.username, user.realname, user.password)
     }
 
 
@@ -50,8 +50,8 @@ class UserApiController(
      */
     @PostMapping("/change-role")
     @SuperAdminVisit
-    fun changeRole(@RequestBody changeRoleVo: ChangeRoleVo){
-        userService.changeRole(changeRoleVo.username,changeRoleVo.role)
+    fun changeRole(@RequestBody changeRoleVo: ChangeRoleVo) {
+        userService.changeRole(changeRoleVo.username, changeRoleVo.role)
     }
 
 
@@ -60,7 +60,7 @@ class UserApiController(
      */
     @DeleteMapping("/{username}")
     @SuperAdminVisit
-    fun deleteUser(@PathVariable username: String){
+    fun deleteUser(@PathVariable username: String) {
         userService.deleteUser(username)
     }
 }

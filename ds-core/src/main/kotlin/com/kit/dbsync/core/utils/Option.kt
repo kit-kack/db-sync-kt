@@ -11,8 +11,8 @@ sealed class Option<out V> {
     /**
      * 如果当前Option为None，则返回provider()的Option
      */
-    inline fun computedIfNone(provider: () -> Option<@UnsafeVariance V>): Option<V>{
-        return when(this){
+    inline fun computedIfNone(provider: () -> Option<@UnsafeVariance V>): Option<V> {
+        return when (this) {
             is Some, Empty -> this
             else -> provider()
         }
@@ -21,16 +21,17 @@ sealed class Option<out V> {
     /**
      * 当前为有效值时执行操作
      */
-    fun ifValid(consumer: Consumer<@UnsafeVariance V>){
-        if(this is Some){
+    fun ifValid(consumer: Consumer<@UnsafeVariance V>) {
+        if (this is Some) {
             consumer.accept(this.get())
         }
     }
+
     /**
      * 当前为有效值时执行操作
      */
-    inline fun ifValid(consumer: (@UnsafeVariance V) -> Unit){
-        if(this is Some){
+    inline fun ifValid(consumer: (@UnsafeVariance V) -> Unit) {
+        if (this is Some) {
             consumer(this.get())
         }
     }
@@ -38,8 +39,8 @@ sealed class Option<out V> {
     /**
      * 获取有效值，如果获取不到则返回默认值
      */
-    fun orElse(default: @UnsafeVariance V?): V?{
-        return when(this){
+    fun orElse(default: @UnsafeVariance V?): V? {
+        return when (this) {
             is Some -> this.get()
             else -> default
         }
@@ -51,7 +52,7 @@ sealed class Option<out V> {
 /**
  * 有效值
  */
-open class Some<V>(private val value: V) : Option<V>(){
+open class Some<V>(private val value: V) : Option<V>() {
     /**
      * 确保为Some情况下获取值
      */

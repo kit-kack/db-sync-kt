@@ -22,7 +22,7 @@ import java.lang.reflect.AnnotatedElement
 @Retention(AnnotationRetention.RUNTIME)
 annotation class AdminVisit
 
-@Target(AnnotationTarget.FUNCTION,AnnotationTarget.CLASS)
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class SuperAdminVisit
 
@@ -48,9 +48,10 @@ class SecurityConfiguration : WebMvcConfigurer {
         override fun getHandlerAnnotationClass(): Class<AdminVisit> {
             return AdminVisit::class.java
         }
+
         override fun checkMethod(at: AdminVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
-            check(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)){
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)) {
                 throw NotPermissionException("*")
             }
         }
@@ -62,14 +63,14 @@ class SecurityConfiguration : WebMvcConfigurer {
         override fun getHandlerAnnotationClass(): Class<SuperAdminVisit> {
             return SuperAdminVisit::class.java
         }
+
         override fun checkMethod(at: SuperAdminVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
-            check(RoleChecker.hasRoleForCurrentUser(UserRole.SUPER_ADMIN)){
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.SUPER_ADMIN)) {
                 throw NotPermissionException("*")
             }
         }
     }
-
 
 
     @Component
@@ -77,16 +78,15 @@ class SecurityConfiguration : WebMvcConfigurer {
         override fun getHandlerAnnotationClass(): Class<UserVisit> {
             return UserVisit::class.java
         }
+
         override fun checkMethod(at: UserVisit, element: AnnotatedElement) {
             SaCheckLoginHandler._checkMethod(null)
-            check(RoleChecker.hasRoleForCurrentUser(UserRole.USER)){
+            check(RoleChecker.hasRoleForCurrentUser(UserRole.USER)) {
                 throw NotPermissionException("*")
             }
         }
     }
 }
-
-
 
 
 interface GeneralView

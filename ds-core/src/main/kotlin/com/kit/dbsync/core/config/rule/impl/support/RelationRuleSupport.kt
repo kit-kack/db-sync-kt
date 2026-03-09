@@ -9,7 +9,9 @@ import org.jgrapht.graph.SimpleDirectedGraph
 import java.util.*
 
 
-val RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH = Lookup<RuleContext,Graph<String, TableLink>>("RULE_CONTEXT_DEPEND_TABLE_GRAPH")
+val RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH =
+    Lookup<RuleContext, Graph<String, TableLink>>("RULE_CONTEXT_DEPEND_TABLE_GRAPH")
+
 /**
  * 表关联关系
  */
@@ -20,12 +22,12 @@ data class TableLink(
      * source.column -> (true, target.column)
      * source.column -> (false, value)
      */
-    val whereList : MutableList<Map<String, TableColumnRela>> = mutableListOf()
+    val whereList: MutableList<Map<String, TableColumnRela>> = mutableListOf()
 )
 
 
 internal fun buildDependTableGraph(context: RuleContext) {
-    val graph = context.attrs.computeIfAbsent(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH){
+    val graph = context.attrs.computeIfAbsent(RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH) {
         SimpleDirectedGraph(TableLink::class.java)
     }
 
@@ -38,7 +40,7 @@ internal fun buildDependTableGraph(context: RuleContext) {
         val sourceTable = rule.lowerTableName.lowercase()
         val targetTable = (rule.lowerTargetTableName ?: return@forEach).lowercase()
 
-        if(sourceTable == targetTable){
+        if (sourceTable == targetTable) {
             // 自关联表不进行处理
             return@forEach
         }
@@ -46,10 +48,10 @@ internal fun buildDependTableGraph(context: RuleContext) {
 
         graph.addVertex(sourceTable)
         graph.addVertex(targetTable)
-        var edge = graph.getEdge(sourceTable,targetTable)
-        if(edge == null){
+        var edge = graph.getEdge(sourceTable, targetTable)
+        if (edge == null) {
             edge = TableLink()
-        }else{
+        } else {
             graph.removeEdge(edge)
         }
         edge.whereList.add(rule.lowerColumnRelationMap)

@@ -22,17 +22,19 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
     /**
      * 解析表字段
      */
-    private val columnRowExtractor = RowMapperResultSetExtractor(TableColumnRowMapper(typeMappingHelper,currentDialect))
+    private val columnRowExtractor =
+        RowMapperResultSetExtractor(TableColumnRowMapper(typeMappingHelper, currentDialect))
 
 
     /**
      * 解析所有表
      */
-    fun resolveAllTable(connection: Connection,schemaName: String?): List<Table>{
+    fun resolveAllTable(connection: Connection, schemaName: String?): List<Table> {
         try {
-            val tableMapList = connection.metaData.getTables(connection.catalog, schemaName, null, arrayOf("TABLE")).use {
-                LOWERCASE_RESULT_ROW_EXTRACTOR.extractData(it)!!
-            }
+            val tableMapList =
+                connection.metaData.getTables(connection.catalog, schemaName, null, arrayOf("TABLE")).use {
+                    LOWERCASE_RESULT_ROW_EXTRACTOR.extractData(it)!!
+                }
             return tableMapList.stream().map {
                 val tableName = it["table_name"] as String
                 val tableComment = it["remarks"] as String?
@@ -98,9 +100,10 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
     @Throws(SQLException::class)
     fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): MutableSet<String> {
         try {
-            val pairList: List<Pair<String, String>> = connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
-                PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!
-            }
+            val pairList: List<Pair<String, String>> =
+                connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
+                    PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)!!
+                }
             return pairList.map { it.first }.toMutableSet()
         } catch (e: SQLException) {
             throw RuntimeException(e)

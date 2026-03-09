@@ -40,40 +40,46 @@ enum class Position {
  */
 internal typealias MappingToPosRow = (TableRow, Position) -> Row
 
-abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator): SqlBuilder(sqlGenerator) {
+abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerator) {
     protected val lowerColumnContextMap = mutableMapOf<String, MutableMap<Position, Any?>>()
     var mapToPosRow: MappingToPosRow? = null
 
 
-    fun supplyValue(pos: Position, column: String, value: Any?){
-        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+    fun supplyValue(pos: Position, column: String, value: Any?) {
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
             mutableMapOf()
         }[pos] = value
     }
-    fun supplyValue(pos: Position, column: String, valueSupplier: ValueSupplier){
-        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+
+    fun supplyValue(pos: Position, column: String, valueSupplier: ValueSupplier) {
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
             mutableMapOf()
         }[pos] = valueSupplier
     }
-    fun supplySql(pos: Position, column: String, originSql: String){
-        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+
+    fun supplySql(pos: Position, column: String, originSql: String) {
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
             mutableMapOf()
         }[pos] = OriginSql(originSql)
     }
 
-    fun supplySql(pos: Position, column: String, originSqlSupplier: OriginSqlSupplier){
-        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()){
+    fun supplySql(pos: Position, column: String, originSqlSupplier: OriginSqlSupplier) {
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
             mutableMapOf()
         }[pos] = originSqlSupplier
     }
 
 
-
-    fun mapToPosRowList(tableRowList: Collection<TableRow>, pos: Position, lowerBaseKeys: Collection<String>, allowNonExistedKeyAssign: Boolean = true): List<Row>{
+    fun mapToPosRowList(
+        tableRowList: Collection<TableRow>,
+        pos: Position,
+        lowerBaseKeys: Collection<String>,
+        allowNonExistedKeyAssign: Boolean = true
+    ): List<Row> {
         val posRowList = mutableListOf<Row>()
         val lowerExtraKeys = this.getLowerExtraKey(pos)
         tableRowList.forEach { row ->
-            posRowList.add(this.computedPosRow(row,pos,lowerBaseKeys,allowNonExistedKeyAssign,lowerExtraKeys))
+            posRowList.add(this.computedPosRow(row, pos, lowerBaseKeys, allowNonExistedKeyAssign, lowerExtraKeys))
         }
         return posRowList
     }
@@ -81,22 +87,28 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator): SqlBuilder(sqlGenerato
     /**
      * tableRow转换为posRow
      */
-    protected fun computedPosRow(tableRow: TableRow, pos: Position,lowerBaseKeys: Collection<String>,allowNonExistedKeyAssign: Boolean,lowerExtraKeys: Collection<String>): Row {
+    protected fun computedPosRow(
+        tableRow: TableRow,
+        pos: Position,
+        lowerBaseKeys: Collection<String>,
+        allowNonExistedKeyAssign: Boolean,
+        lowerExtraKeys: Collection<String>
+    ): Row {
         val posRow = RowImpl()
-        val targetRow = if(this.mapToPosRow != null){
-            this.mapToPosRow!!.invoke(tableRow,pos)
-        }else{
+        val targetRow = if (this.mapToPosRow != null) {
+            this.mapToPosRow!!.invoke(tableRow, pos)
+        } else {
             tableRow
         }
         // 塞值
         lowerBaseKeys.forEach { key ->
-            if(allowNonExistedKeyAssign || targetRow.containsKey(key)){
+            if (allowNonExistedKeyAssign || targetRow.containsKey(key)) {
                 posRow[key] = targetRow[key]
             }
         }
         lowerExtraKeys.forEach { key ->
-            val originSql = this.getOriginSql(tableRow,pos,key)
-            if(originSql is Some){
+            val originSql = this.getOriginSql(tableRow, pos, key)
+            if (originSql is Some) {
                 posRow[key] = originSql.get()
             }
         }
@@ -106,12 +118,12 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator): SqlBuilder(sqlGenerato
     /**
      * 获取列值
      */
-    protected fun getOriginSql(tableRow: TableRow, pos: Position, columnName: String): Option<Any?>{
+    protected fun getOriginSql(tableRow: TableRow, pos: Position, columnName: String): Option<Any?> {
         val lowerCaseColumnName = columnName.lowercase()
 
         val contextMap = this.lowerColumnContextMap[lowerCaseColumnName]
-        if(contextMap != null && contextMap.containsKey(pos)){
-            val value = when(val context = contextMap[pos]){
+        if (contextMap != null && contextMap.containsKey(pos)) {
+            val value = when (val context = contextMap[pos]) {
                 is OriginSqlSupplier -> OriginSql(context.supply(tableRow))
                 is ValueSupplier -> context.supply(tableRow)
                 else -> context
@@ -125,24 +137,38 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator): SqlBuilder(sqlGenerato
     /**
      * 获取列值
      */
-    fun getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String{
+    fun getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String {
         val columnValue = row[lowerColumnName]
-        if(columnValue is OriginSql){
+        if (columnValue is OriginSql) {
             return columnValue.originSql
         }
-        return sqlGenerator.getColumnValue(row,lowerColumnName)
+        return sqlGenerator.getColumnValue(row, lowerColumnName)
     }
 
 
     /**
      * 生成多个column=value,...拼接的字符串
      */
-    fun computeColumnJoin(row: Map<String, Any?>,lowerColumnList: Collection<String>, joiner : String, pos: Position,isOnlyIncludeExist: Boolean = false ): String {
+    fun computeColumnJoin(
+        row: Map<String, Any?>,
+        lowerColumnList: Collection<String>,
+        joiner: String,
+        pos: Position,
+        isOnlyIncludeExist: Boolean = false
+    ): String {
         val sb = StringJoiner(joiner)
         lowerColumnList.forEach {
-            if(!isOnlyIncludeExist || row.containsKey(it) ){
-                this.getColumnValue(row,it).apply {
-                    sb.add(if(pos == Position.VALUE) this else "${sqlGenerator.transformIfIsKeyword(sqlGenerator.table.getOriginColumnName(it))} = $this")
+            if (!isOnlyIncludeExist || row.containsKey(it)) {
+                this.getColumnValue(row, it).apply {
+                    sb.add(
+                        if (pos == Position.VALUE) this else "${
+                            sqlGenerator.transformIfIsKeyword(
+                                sqlGenerator.table.getOriginColumnName(
+                                    it
+                                )
+                            )
+                        } = $this"
+                    )
                 }
             }
         }
@@ -155,7 +181,7 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator): SqlBuilder(sqlGenerato
     protected fun getLowerExtraKey(pos: Position): MutableSet<String> {
         val extraKeys = mutableSetOf<String>()
         this.lowerColumnContextMap.forEach {
-            if(it.value.containsKey(pos)){
+            if (it.value.containsKey(pos)) {
                 // 本身key就是小写，所以不用转小写
                 extraKeys.add(it.key)
             }

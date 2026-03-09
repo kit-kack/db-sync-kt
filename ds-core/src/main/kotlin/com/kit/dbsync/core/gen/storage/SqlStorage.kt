@@ -11,13 +11,14 @@ import com.kit.dbsync.core.gen.result.StatementType
 abstract class SqlStorage {
     @Volatile
     internal var isInitTriggered = false
+
     @Volatile
     internal var isCloseTriggered = false
 
     /**
      * 初始化方法
      */
-    open fun init(){}
+    open fun init() {}
 
 
     /**

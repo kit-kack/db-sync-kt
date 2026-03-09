@@ -10,13 +10,13 @@ import org.springframework.util.StringUtils
 /**
  * mysql添加字段SQL
  */
-class MysqlColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn): SqlBuilder(sqlGenerator)  {
+class MysqlColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
         // mysql comment默认为空（不为null）
-        val commentBlock = if(StringUtils.hasLength(column.remarks)) {
-            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!,TableColumnType.TEXT_TYPE)
-        } else  ""
-        val nonNullBlock = if(column.nonNull) {
+        val commentBlock = if (StringUtils.hasLength(column.remarks)) {
+            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!, TableColumnType.TEXT_TYPE)
+        } else ""
+        val nonNullBlock = if (column.nonNull) {
             " " + style("not null")
         } else {
             ""

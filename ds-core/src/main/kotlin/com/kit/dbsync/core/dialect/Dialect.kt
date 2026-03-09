@@ -24,10 +24,11 @@ interface Dialect {
      * SQL关键字转义符号
      */
     val keywordQuote: Pair<Char, Char>
+
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType,context: GenContext): String
+    fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType, context: GenContext): String
 
 
     /**
@@ -36,14 +37,14 @@ interface Dialect {
      * @param params 参数
      */
     fun genSql(sqlType: SqlType<*>, sqlGenerator: SqlGenerator, params: GenParams): Option<SqlBuilder> {
-        return defaultGenSql(sqlType,sqlGenerator,params)
+        return defaultGenSql(sqlType, sqlGenerator, params)
     }
 
 
     /**
      * 查询索引
      */
-    fun queryIndex(sqlTemplate: SqlTemplate,table: Table,schemaName: String?, env: Env): List<TableIndex>
+    fun queryIndex(sqlTemplate: SqlTemplate, table: Table, schemaName: String?, env: Env): List<TableIndex>
 }
 
 
@@ -51,23 +52,27 @@ interface Dialect {
  * 如果可以生成dml语句，返回生成的sql语句，否则返回null
  */
 @Suppress("unchecked_cast")
-internal fun defaultGenSql(sqlType: SqlType<*>, sqlGenerator: SqlGenerator,params: GenParams): Option<SqlBuilder> {
-    if(sqlType === SqlType.TRUNCATE){
+internal fun defaultGenSql(sqlType: SqlType<*>, sqlGenerator: SqlGenerator, params: GenParams): Option<SqlBuilder> {
+    if (sqlType === SqlType.TRUNCATE) {
         return Some(TruncateSqlBuilder(sqlGenerator))
     }
-    if(sqlType.statementType == StatementType.DML){
+    if (sqlType.statementType == StatementType.DML) {
         val tableRowList = params.getChangedItem(SqlType.BATCH_INSERT)
-        if(tableRowList.isEmpty()){
+        if (tableRowList.isEmpty()) {
             return Empty
         }
         val table = sqlGenerator.table
 
-        val sqlBuilder =  when(sqlType){
-            SqlType.BATCH_INSERT,SqlType.BATCH_INSERT_WITHOUT_DELETE  -> InsertSqlBuilder(sqlGenerator, tableRowList).also {
-                if(sqlType == SqlType.BATCH_INSERT){
+        val sqlBuilder = when (sqlType) {
+            SqlType.BATCH_INSERT, SqlType.BATCH_INSERT_WITHOUT_DELETE -> InsertSqlBuilder(
+                sqlGenerator,
+                tableRowList
+            ).also {
+                if (sqlType == SqlType.BATCH_INSERT) {
                     it.prefixBuilder = DeleteSqlBuilder(sqlGenerator, table.lowerLogicPrimaryKeys, tableRowList)
                 }
             }
+
             SqlType.BATCH_DELETE -> DeleteSqlBuilder(sqlGenerator, table.lowerLogicPrimaryKeys, tableRowList)
             SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(sqlGenerator, tableRowList.first().keys, tableRowList)
             SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(sqlGenerator, false, tableRowList)
@@ -77,8 +82,8 @@ internal fun defaultGenSql(sqlType: SqlType<*>, sqlGenerator: SqlGenerator,param
         return Some(sqlBuilder)
     }
 
-    if(sqlType == SqlType.DROP_COLUMN){
-        return Some(ColumnDropSqlBuilder(sqlGenerator,params.getChangedItem(sqlType)))
+    if (sqlType == SqlType.DROP_COLUMN) {
+        return Some(ColumnDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType)))
     }
     return None
 }

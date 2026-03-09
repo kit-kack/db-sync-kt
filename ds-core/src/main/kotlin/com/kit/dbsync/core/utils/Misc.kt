@@ -7,15 +7,15 @@ import org.yaml.snakeyaml.Yaml
 /**
  * 转换为布尔值
  */
-fun Any?.asTrue(): Boolean{
-    if(this is Boolean){
+fun Any?.asTrue(): Boolean {
+    if (this is Boolean) {
         return this
     }
-    if(this == null){
+    if (this == null) {
         return false
     }
-    return when(this.toString()){
-        "true","on","yes","1" -> true
+    return when (this.toString()) {
+        "true", "on", "yes", "1" -> true
         else -> false
     }
 }
@@ -23,8 +23,8 @@ fun Any?.asTrue(): Boolean{
 /**
  * 如果列表不为空，则执行函数
  */
-inline  fun <T> Collection<T>?.ifNotEmpty(func: (list: Collection<T>) -> Unit){
-    if(!this.isNullOrEmpty()){
+inline fun <T> Collection<T>?.ifNotEmpty(func: (list: Collection<T>) -> Unit) {
+    if (!this.isNullOrEmpty()) {
         func(this)
     }
 }
@@ -32,8 +32,8 @@ inline  fun <T> Collection<T>?.ifNotEmpty(func: (list: Collection<T>) -> Unit){
 /**
  * 检查字符串是否不为空
  */
-inline fun requireNotBlank(str: String?,lazyMessage: () -> String): String {
-    if(!StringUtils.hasText(str)){
+inline fun requireNotBlank(str: String?, lazyMessage: () -> String): String {
+    if (!StringUtils.hasText(str)) {
         throw IllegalStateException(lazyMessage())
     }
     return str!!
@@ -44,7 +44,7 @@ inline fun requireNotBlank(str: String?,lazyMessage: () -> String): String {
  */
 @Suppress("NOTHING_TO_INLINE")
 inline fun requireNotBlank(str: String?): String {
-    if(!StringUtils.hasText(str)){
+    if (!StringUtils.hasText(str)) {
         throw IllegalStateException("${str}不能为空")
     }
     return str!!
@@ -57,7 +57,6 @@ inline fun requireNotBlank(str: String?): String {
 fun parseSyncYml(configuration: String): Map<String, Any> = Yaml().load(configuration)
 
 
-
 private val HEX_CHARS_FOR_LOWER = "0123456789abcdef".toCharArray()
 private val HEX_CHARS_FOR_UPPER = "0123456789ABCDEF".toCharArray()
 
@@ -66,7 +65,7 @@ private val HEX_CHARS_FOR_UPPER = "0123456789ABCDEF".toCharArray()
  */
 fun ByteArray.toHexStringFast(sqlOutputStyle: SqlOutputStyle): String {
     val chars = CharArray(size * 2)
-    val hexChars = if(sqlOutputStyle == SqlOutputStyle.UPPERCASE) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
+    val hexChars = if (sqlOutputStyle == SqlOutputStyle.UPPERCASE) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
     var j = 0
     for (byte in this) {
         val v = byte.toInt() and 0xFF

@@ -10,7 +10,8 @@ import com.kit.dbsync.core.model.TableRow
  * @param sqlGenerator 内部工具类
  * @param tableRowList 数据行列表
  */
-class InsertSqlBuilder (sqlGenerator: SqlGenerator, val tableRowList: Collection<TableRow>): DmlSqlBuilder(sqlGenerator) {
+class InsertSqlBuilder(sqlGenerator: SqlGenerator, val tableRowList: Collection<TableRow>) :
+    DmlSqlBuilder(sqlGenerator) {
     /**
      * 内部insert语句的列，小写存储
      */
@@ -19,13 +20,13 @@ class InsertSqlBuilder (sqlGenerator: SqlGenerator, val tableRowList: Collection
     /**
      * 覆盖insert语句的列
      */
-    fun columns(vararg columns: String){
-        this.overrideLowerColumnSet(lowerInsertColumnSet,columns)
+    fun columns(vararg columns: String) {
+        this.overrideLowerColumnSet(lowerInsertColumnSet, columns)
     }
 
 
     override fun build(): String {
-        val valueRowList = this.mapToPosRowList(tableRowList, Position.VALUE,lowerInsertColumnSet)
+        val valueRowList = this.mapToPosRowList(tableRowList, Position.VALUE, lowerInsertColumnSet)
         val prefix = "${style("insert into")} ${sqlGenerator.transformedTableName}(${
             lowerInsertColumnSet.joinToString(", ") {
                 sqlGenerator.transformIfIsKeyword(
@@ -34,8 +35,8 @@ class InsertSqlBuilder (sqlGenerator: SqlGenerator, val tableRowList: Collection
             }
         }) ${style("values")} ("
 
-        return valueRowList.joinToString("\n"){
-            "$prefix${this.computeColumnJoin(it,lowerInsertColumnSet,", ", Position.VALUE)});"
+        return valueRowList.joinToString("\n") {
+            "$prefix${this.computeColumnJoin(it, lowerInsertColumnSet, ", ", Position.VALUE)});"
         }
     }
 

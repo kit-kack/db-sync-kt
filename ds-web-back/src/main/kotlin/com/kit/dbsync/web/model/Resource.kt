@@ -42,13 +42,15 @@ open class Resource {
 }
 
 @Mapper
-interface ResourceMapper : BaseMapper<Resource>{
+interface ResourceMapper : BaseMapper<Resource> {
 
 
-    @Delete("""
+    @Delete(
+        """
         delete from db_sync_resources r where not exists (
             select 1 from db_sync_scene s where s.logo_id = r.id or s.bg_id = r.id
         )
-    """)
+    """
+    )
     fun cleanUnusedResources()
 }

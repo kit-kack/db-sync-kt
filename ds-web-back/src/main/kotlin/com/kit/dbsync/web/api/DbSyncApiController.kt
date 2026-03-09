@@ -13,14 +13,19 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 /**
  * 场景配置请求
  */
-data class DbSyncSceneRequest(val sceneId: String, val configuration: String, val runtimeTableRuleList: List<RuntimeTableRule>?)
+data class DbSyncSceneRequest(
+    val sceneId: String,
+    val configuration: String,
+    val runtimeTableRuleList: List<RuntimeTableRule>?
+)
 
 data class DbSyncLoadTableRequest(val sceneId: String, val configuration: String, val env: Env)
 
 @RestController
 @RequestMapping("/api/dbsync")
 class DbSyncApiController(
-    private val dbSyncService: DbSyncService) {
+    private val dbSyncService: DbSyncService
+) {
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncApiController::class.java)
     }
@@ -31,7 +36,7 @@ class DbSyncApiController(
      */
     @PostMapping
     @UserVisit
-    fun runDbSync( @RequestBody request: DbSyncSceneRequest): SseEmitter {
+    fun runDbSync(@RequestBody request: DbSyncSceneRequest): SseEmitter {
         val (isNew, sseEmitter) = dbSyncService.newSseEmitter(request)
         log.info("db sync scene[{}] isNew: {}", request.sceneId, isNew)
         return sseEmitter
@@ -43,7 +48,7 @@ class DbSyncApiController(
      */
     @DeleteMapping
     @UserVisit
-    fun terminate(@RequestParam sceneId: String){
+    fun terminate(@RequestParam sceneId: String) {
         dbSyncService.terminate(sceneId)
     }
 
@@ -52,6 +57,7 @@ class DbSyncApiController(
      * 加载表格数据，用于可视化编辑
      */
     @PostMapping("/load-table")
+    @UserVisit
     fun loadTableList(@RequestBody request: DbSyncLoadTableRequest): List<Table> {
         return dbSyncService.loadTableList(request.sceneId, request.configuration, request.env)
     }

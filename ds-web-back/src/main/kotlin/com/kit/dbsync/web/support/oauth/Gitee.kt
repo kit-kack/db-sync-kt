@@ -7,20 +7,21 @@ import org.springframework.web.client.getForObject
 import org.springframework.web.client.postForObject
 import org.springframework.web.util.UriComponentsBuilder
 
-@Suppress("DuplicatedCode","unused")
+@Suppress("DuplicatedCode", "unused")
 @Search(["gitee"])
-class Gitee: OAuthPlatform() {
-    override val redirectUrl: String get() = try{
-        UriComponentsBuilder.fromUriString(this.url)
-            .path("/oauth/authorize")
-            .queryParam("client_id",this.clientId)
-            .queryParam("redirect_uri",this.oauthCallbackUrl)
-            .queryParam("response_type","code")
-            .queryParam("scope","user_info")
-            .build().toUriString()
-    }catch (_:Exception){
-        ""
-    }
+class Gitee : OAuthPlatform() {
+    override val redirectUrl: String
+        get() = try {
+            UriComponentsBuilder.fromUriString(this.url)
+                .path("/oauth/authorize")
+                .queryParam("client_id", this.clientId)
+                .queryParam("redirect_uri", this.oauthCallbackUrl)
+                .queryParam("response_type", "code")
+                .queryParam("scope", "user_info")
+                .build().toUriString()
+        } catch (_: Exception) {
+            ""
+        }
     override val codeKey: String = "code"
 
     /**
@@ -32,11 +33,11 @@ class Gitee: OAuthPlatform() {
     ): OAuthUser {
         val requestUrl = UriComponentsBuilder.fromUriString(this.url)
             .path("/oauth/token")
-            .queryParam("grant_type","authorization_code")
-            .queryParam("code",code)
-            .queryParam("client_id",this.clientId)
-            .queryParam("client_secret",this.clientSecret)
-            .queryParam("redirect_uri",this.oauthCallbackUrl)
+            .queryParam("grant_type", "authorization_code")
+            .queryParam("code", code)
+            .queryParam("client_id", this.clientId)
+            .queryParam("client_secret", this.clientSecret)
+            .queryParam("redirect_uri", this.oauthCallbackUrl)
             .build().toUriString()
         val response = restTemplate.postForObject<Map<String, Any>>(requestUrl)
 
@@ -45,7 +46,7 @@ class Gitee: OAuthPlatform() {
         val userInfo = restTemplate.getForObject<Map<String, Any>>(
             UriComponentsBuilder.fromUriString(this.url)
                 .path("/api/v5/user")
-                .queryParam("access_token",accessToken)
+                .queryParam("access_token", accessToken)
                 .toUriString()
         )
         return OAuthUser(

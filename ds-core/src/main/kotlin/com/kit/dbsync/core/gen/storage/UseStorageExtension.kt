@@ -12,15 +12,15 @@ import com.kit.dbsync.core.gen.storage.writer.MemoryWriterSqlStorage
  * 当前上下文使用指定的[SqlStorage]
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
-fun ConfigFlyweight.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = false,block: AdvancedActionBlock){
+fun ConfigFlyweight.useSqlStorage(sqlStorage: SqlStorage, manualClose: Boolean = false, block: AdvancedActionBlock) {
     this.sqlStorageDeque.addFirst(sqlStorage)
-    if(!sqlStorage.isInitTriggered){
+    if (!sqlStorage.isInitTriggered) {
         sqlStorage.init()
     }
-    doAdvancedAction(this,block)
+    doAdvancedAction(this, block)
 
-    if(!manualClose){
-        if(!sqlStorage.isCloseTriggered){
+    if (!manualClose) {
+        if (!sqlStorage.isCloseTriggered) {
             sqlStorage.close()
         }
         return
@@ -34,8 +34,8 @@ fun ConfigFlyweight.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = 
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 @Suppress("unused")
-fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = false,block: AdvancedActionBlock){
-    this.configFlyweight.useSqlStorage(sqlStorage,manualClose,block)
+fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage, manualClose: Boolean = false, block: AdvancedActionBlock) {
+    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
@@ -43,9 +43,13 @@ fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage,manualClose: Boolean = fals
  * 当前上下文使用指定的[SqlStorage]
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
-fun SqlTemplate.useFileSqlStorage(targetDirname: String? = null,manualClose: Boolean = false,block: AdvancedActionBlock): SqlStorage{
+fun SqlTemplate.useFileSqlStorage(
+    targetDirname: String? = null,
+    manualClose: Boolean = false,
+    block: AdvancedActionBlock
+): SqlStorage {
     val sqlStorage = FileWriterSqlStorage(this.configFlyweight, targetDirname)
-    this.configFlyweight.useSqlStorage(sqlStorage,manualClose,block)
+    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
     return sqlStorage
 }
 
@@ -54,9 +58,9 @@ fun SqlTemplate.useFileSqlStorage(targetDirname: String? = null,manualClose: Boo
  * 当前上下文使用指定的[SqlStorage]
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
-fun SqlTemplate.useMemorySqlStorage(manualClose: Boolean = false,block: AdvancedActionBlock): SqlStorage{
+fun SqlTemplate.useMemorySqlStorage(manualClose: Boolean = false, block: AdvancedActionBlock): SqlStorage {
     val sqlStorage = MemoryWriterSqlStorage(this.configFlyweight)
-    this.configFlyweight.useSqlStorage(sqlStorage,manualClose,block)
+    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
     return sqlStorage
 }
 
@@ -66,8 +70,12 @@ fun SqlTemplate.useMemorySqlStorage(manualClose: Boolean = false,block: Advanced
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 @Suppress("unused")
-fun SqlTemplate.useDelegateSqlStorage(vararg sqlStorageList: SqlStorage,manualClose: Boolean = false,block: AdvancedActionBlock): SqlStorage{
+fun SqlTemplate.useDelegateSqlStorage(
+    vararg sqlStorageList: SqlStorage,
+    manualClose: Boolean = false,
+    block: AdvancedActionBlock
+): SqlStorage {
     val sqlStorage = DelegateSqlStorage(sqlStorageList.toList())
-    this.configFlyweight.useSqlStorage(sqlStorage,manualClose,block)
+    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
     return sqlStorage
 }

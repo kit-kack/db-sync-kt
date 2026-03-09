@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 
-abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight): SqlStorage() {
+abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight) : SqlStorage() {
     protected val writerPool = ConcurrentHashMap<String, Writer>()
 
     /**
@@ -22,13 +22,15 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
     /**
      * 计算最终的场景
      */
-    protected fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String{
-        val st = if(statementType != null && isSplitStatementType){
+    protected fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String {
+        val st = if (statementType != null && isSplitStatementType) {
             statementType.name.lowercase()
-        } else { "common" }
-        return if(scene != null){
+        } else {
+            "common"
+        }
+        return if (scene != null) {
             "$scene-$st"
-        }else{
+        } else {
             st
         }
     }
@@ -44,7 +46,7 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
      * 获取输出流，不存在则创建并写入开头内容
      */
     private fun computedWriter(scene: String): Writer {
-        return writerPool.computeIfAbsent(scene){ key->
+        return writerPool.computeIfAbsent(scene) { key ->
             val writer = createWriter(key)
             this.doWriteFirstCommentInfo(writer)
             writer
@@ -70,11 +72,11 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
         sqlList: List<SqlResult>,
         scene: String?
     ) {
-        if(sqlList.isEmpty()){
+        if (sqlList.isEmpty()) {
             return
         }
-        if(!isSplitStatementType){
-            this.doWriteSqlResultDirectly(tableName,scene,null,sqlList)
+        if (!isSplitStatementType) {
+            this.doWriteSqlResultDirectly(tableName, scene, null, sqlList)
             return
         }
 
@@ -83,17 +85,17 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
         }
 
         map.forEach { (statementType, sqlList) ->
-            this.doWriteSqlResultDirectly(tableName,scene,statementType,sqlList)
+            this.doWriteSqlResultDirectly(tableName, scene, statementType, sqlList)
         }
     }
 
     /**
      * 写入原始文本
      */
-    override fun writeRaw(content: String, scene: String? , statementType: StatementType?) {
-        val writer = computedWriter(this.computedFinalScene(scene,statementType))
+    override fun writeRaw(content: String, scene: String?, statementType: StatementType?) {
+        val writer = computedWriter(this.computedFinalScene(scene, statementType))
         // 保证并发写入安全
-        synchronized(writer){
+        synchronized(writer) {
             writer.append(content)
         }
     }
@@ -102,11 +104,16 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
     /**
      * 直接写入sql结果的方法
      */
-    private fun doWriteSqlResultDirectly(tableName: String,scene: String?,statementType: StatementType?, sqlList: List<SqlResult>){
-        val writer = computedWriter(this.computedFinalScene(scene,statementType))
+    private fun doWriteSqlResultDirectly(
+        tableName: String,
+        scene: String?,
+        statementType: StatementType?,
+        sqlList: List<SqlResult>
+    ) {
+        val writer = computedWriter(this.computedFinalScene(scene, statementType))
         // 保证并发写入安全
-        synchronized(writer){
-            this.doWriteTableCommentInfo(writer,tableName)
+        synchronized(writer) {
+            this.doWriteTableCommentInfo(writer, tableName)
             sqlList.forEach {
                 writer.appendLine(it.sql)
             }
@@ -117,8 +124,9 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
     /**
      * 默认的写入文件开始信息
      */
-    internal open fun doWriteFirstCommentInfo(writer: Writer){
-        val fileLine = "-- 创建于 ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
+    internal open fun doWriteFirstCommentInfo(writer: Writer) {
+        val fileLine =
+            "-- 创建于 ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
         writer.append(fileLine)
     }
 
@@ -126,10 +134,10 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight):
     /**
      * 默认的写入表备注信息
      */
-    internal open fun doWriteTableCommentInfo(writer: Writer,tableName: String){
+    internal open fun doWriteTableCommentInfo(writer: Writer, tableName: String) {
         writer.append("-- ").append(tableName)
         val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
-        if(tableRef != null && !tableRef.tableComment.isNullOrBlank()){
+        if (tableRef != null && !tableRef.tableComment.isNullOrBlank()) {
             writer.append(": ").append(tableRef.tableComment)
         }
         writer.appendLine()

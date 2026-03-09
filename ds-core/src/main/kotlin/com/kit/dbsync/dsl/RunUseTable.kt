@@ -11,7 +11,7 @@ import com.kit.dbsync.dsl.support.FuncContext
 @Suppress("UNUSED")
 class RunUseTable : FuncContext() {
     internal val runStack = mutableListOf<MockTable>()
-    internal val topMockTable = MockTable("<ROOT>",this)
+    internal val topMockTable = MockTable("<ROOT>", this)
     internal val mockTableStack = ArrayDeque<MockTable>().also {
         it.add(topMockTable)
     }
@@ -21,15 +21,19 @@ class RunUseTable : FuncContext() {
     }
 }
 
-fun AdvancedAction.runUseTable(env: Env = Env.DEV,mode: GenerateMode = GenerateMode.FULL, block: RunUseTable.() -> Unit) {
+fun AdvancedAction.runUseTable(
+    env: Env = Env.DEV,
+    mode: GenerateMode = GenerateMode.FULL,
+    block: RunUseTable.() -> Unit
+) {
     val run = RunUseTable()
     run.block()
-    this.recursiveGenerate(run.topMockTable,env,mode)
+    this.recursiveGenerate(run.topMockTable, env, mode)
 }
 
-private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode: GenerateMode){
+private fun AdvancedAction.recursiveGenerate(mockTable: MockTable, env: Env, mode: GenerateMode) {
     val data = mockTable.children
-    if(data.isEmpty()){
+    if (data.isEmpty()) {
         return;
     }
     // 进行分组
@@ -37,12 +41,14 @@ private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode:
         it.tableName
     }
     group.forEach {
-        val table =  this.configFlyweight.sqlTemplate.viewTable(env,it.key) ?: throw IllegalStateException(env.name+"环境不存在表${it.key}")
+        val table = this.configFlyweight.sqlTemplate.viewTable(env, it.key)
+            ?: throw IllegalStateException(env.name + "环境不存在表${it.key}")
         // 判断是否存在lookupKeys
-        val isExistAnyRelatedKey = it.value.any { mockTable -> mockTable.internalLookupKeys.isNotEmpty() || mockTable.internalGroupKeys.isNotEmpty() }
-        val devTableDataList = if(isExistAnyRelatedKey){
-            this.configFlyweight.sqlTemplate.queryTableData(env,it.key)
-        }else{
+        val isExistAnyRelatedKey =
+            it.value.any { mockTable -> mockTable.internalLookupKeys.isNotEmpty() || mockTable.internalGroupKeys.isNotEmpty() }
+        val devTableDataList = if (isExistAnyRelatedKey) {
+            this.configFlyweight.sqlTemplate.queryTableData(env, it.key)
+        } else {
             emptyList()
         }
 
@@ -53,12 +59,12 @@ private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode:
         val groupMap = it.value.groupBy { mockTable ->
             mockTable.internalGroupKeys
         }
-        for((groupData,mockTableList) in groupMap){
+        for ((groupData, mockTableList) in groupMap) {
             val nonGroup = groupData.isEmpty()
             // 搜集devTableData中的数据
-            val devGroupDataList = if(nonGroup){
+            val devGroupDataList = if (nonGroup) {
                 devTableDataList
-            }else{
+            } else {
                 val list = devTableDataList.filter { devData ->
                     groupData.all { entry ->
                         devData[entry.key] == entry.value
@@ -69,10 +75,10 @@ private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode:
                 list
             }
 
-            for(mockTable in mockTableList){
+            for (mockTable in mockTableList) {
                 // 匹配一行数据
-                val matchedRow = matchRowByLookupKeys(mockTable,devGroupDataList)
-                if(matchedRow != null && nonGroup){
+                val matchedRow = matchRowByLookupKeys(mockTable, devGroupDataList)
+                if (matchedRow != null && nonGroup) {
                     // 添加到匹配组中
                     matchedMap.add(matchedRow)
                 }
@@ -83,22 +89,22 @@ private fun AdvancedAction.recursiveGenerate(mockTable: MockTable,env: Env,mode:
                 mockTable.internalInitializer.forEach { initializer ->
                     initializer.accept(finalRow)
                     // 递归处理
-                    this.recursiveGenerate(mockTable,env,mode)
+                    this.recursiveGenerate(mockTable, env, mode)
                 }
                 toCompareList.add(finalRow)
             }
         }
-        val testData = if(mode == GenerateMode.FULL){
+        val testData = if (mode == GenerateMode.FULL) {
             emptyList()
-        }else{
+        } else {
             matchedMap.toList()
         }
-        this.output(this.manualDiffDataOverride(table,toCompareList,testData,false))
+        this.output(this.manualDiffDataOverride(table, toCompareList, testData, false))
     }
 }
 
-private fun matchRowByLookupKeys(mockTable: MockTable, devDataList: List<TableRow>): TableRow?{
-    if(mockTable.internalLookupKeys.isEmpty()){
+private fun matchRowByLookupKeys(mockTable: MockTable, devDataList: List<TableRow>): TableRow? {
+    if (mockTable.internalLookupKeys.isEmpty()) {
         return null
     }
     val list = devDataList.filter { devData ->
@@ -106,10 +112,10 @@ private fun matchRowByLookupKeys(mockTable: MockTable, devDataList: List<TableRo
             devData[entry.key] == entry.value
         }
     }
-    if(list.isEmpty()){
+    if (list.isEmpty()) {
         return null
     }
-    check(list.size == 1){
+    check(list.size == 1) {
         val condition = mockTable.internalLookupKeys.entries.joinToString(",") {
             "${it.key}=${it.value}"
         }
@@ -121,20 +127,20 @@ private fun matchRowByLookupKeys(mockTable: MockTable, devDataList: List<TableRo
 /**
  * 填充属性转换成TableRow
  */
-private fun convertMockTableToTableRow(mockTable: MockTable, devData: TableRow?,tableRef: Table): TableRow{
+private fun convertMockTableToTableRow(mockTable: MockTable, devData: TableRow?, tableRef: Table): TableRow {
     val newRow = TableRow(tableRef)
-    addLowercaseColumnValue(newRow,mockTable.internalGroupKeys)
-    addLowercaseColumnValue(newRow,mockTable.internalLookupKeys)
-    if(devData == null){
-        addLowercaseColumnValue(newRow,mockTable.internalOnlyDefaultUpdateColumns)
-    }else{
+    addLowercaseColumnValue(newRow, mockTable.internalGroupKeys)
+    addLowercaseColumnValue(newRow, mockTable.internalLookupKeys)
+    if (devData == null) {
+        addLowercaseColumnValue(newRow, mockTable.internalOnlyDefaultUpdateColumns)
+    } else {
         newRow.putAll(devData)
     }
-    addLowercaseColumnValue(newRow,mockTable.internalForceUpdateColumns)
+    addLowercaseColumnValue(newRow, mockTable.internalForceUpdateColumns)
     return newRow
 }
 
-private fun addLowercaseColumnValue(row: TableRow,columns: MutableMap<String, Any?>){
+private fun addLowercaseColumnValue(row: TableRow, columns: MutableMap<String, Any?>) {
     columns.forEach {
         row[it.key.lowercase()] = it.value
     }

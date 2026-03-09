@@ -6,12 +6,12 @@ import com.kit.dbsync.core.model.Row
  * 如果几行数据有(keys.size -1)个字段是相同的，那么就归为一组
  * 其中只有一个字段的时候，全体归为一组
  */
-fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem>{
-    if(keys.size == 1){
-        return listOf(GroupifyItem(rowList,emptyList()))
+fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem> {
+    if (keys.size == 1) {
+        return listOf(GroupifyItem(rowList, emptyList()))
     }
     val groupifyItemList = combinationsDP(keys, keys.size - 1)
-    if(groupifyItemList.isEmpty()){
+    if (groupifyItemList.isEmpty()) {
         return listOf(GroupifyItem(rowList, null))
     }
 
@@ -23,7 +23,7 @@ fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem>{
             val key = items.joinToString("_") {
                 "${it}${Char.MAX_VALUE}${row[it].toString()}"
             }
-            groupifyMap.computeIfAbsent(key){
+            groupifyMap.computeIfAbsent(key) {
                 mutableSetOf()
             }.add(row)
             groupifyKeysMap[key] = items
@@ -32,7 +32,7 @@ fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem>{
 
     // 先寻找数量最多的集合
     val groupList = mutableListOf<GroupifyItem>()
-    findMaxCountGroupItem(groupifyMap,groupifyKeysMap,groupList)
+    findMaxCountGroupItem(groupifyMap, groupifyKeysMap, groupList)
 
     return groupList
 
@@ -41,14 +41,14 @@ fun groupify(rowList: Collection<Row>, keys: List<String>): List<GroupifyItem>{
 /**
  * 遍历移除掉已分组元素
  */
-private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>, items: Collection<Row>){
+private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>, items: Collection<Row>) {
     val iterator = groupifyMap.iterator()
     val itemSet = items.toSet()
-    while (iterator.hasNext()){
+    while (iterator.hasNext()) {
         val entry = iterator.next()
         val set = entry.value
         set.removeAll(itemSet)
-        if(set.isEmpty()){
+        if (set.isEmpty()) {
             iterator.remove()
         }
     }
@@ -58,24 +58,28 @@ private fun traverseRemoveItems(groupifyMap: MutableMap<String, MutableSet<Row>>
  * 递归遍历查找分组下行数量最大的一条，找到后全局移除该分组下的所有元素，直到分组下行数量为1或没有时结束
  * 其中最终分组下行数据为1的数据全部合为一组（没有共同项）
  */
-private fun findMaxCountGroupItem(groupifyMap: MutableMap<String, MutableSet<Row>>, groupifyKeyMap: Map<String, List<String>>, groupList: MutableList<GroupifyItem>){
-    if(groupifyMap.isEmpty()){
+private fun findMaxCountGroupItem(
+    groupifyMap: MutableMap<String, MutableSet<Row>>,
+    groupifyKeyMap: Map<String, List<String>>,
+    groupList: MutableList<GroupifyItem>
+) {
+    if (groupifyMap.isEmpty()) {
         return
     }
     val maxCountEntry = groupifyMap.entries.maxBy { it.value.size }
-    if(maxCountEntry.value.size <= 1){
+    if (maxCountEntry.value.size <= 1) {
         val remainingRows = groupifyMap.values.flatten().toSet()
-        groupList.add(GroupifyItem(remainingRows,null))
+        groupList.add(GroupifyItem(remainingRows, null))
         return
     }
     val commonKeys = groupifyKeyMap[maxCountEntry.key]
     val newGroupifyItem = GroupifyItem(mutableListOf<Row>().also {
         it.addAll(maxCountEntry.value)
-    },commonKeys)
+    }, commonKeys)
     groupList.add(newGroupifyItem)
     traverseRemoveItems(groupifyMap, newGroupifyItem.tableRowList)
     // 继续递归
-    findMaxCountGroupItem(groupifyMap,groupifyKeyMap,groupList)
+    findMaxCountGroupItem(groupifyMap, groupifyKeyMap, groupList)
 }
 
 /**
@@ -108,4 +112,3 @@ fun <T> combinationsDP(list: List<T>, k: Int): List<List<T>> {
  * @param commonKeys 如果为不为空（keys.size -1个或0个）表示有共同项（剩下的一个为差异项，后续使用in进行拼接sql），为null表示没有共同项
  */
 class GroupifyItem(val tableRowList: Collection<Row>, val commonKeys: List<String>?)
-

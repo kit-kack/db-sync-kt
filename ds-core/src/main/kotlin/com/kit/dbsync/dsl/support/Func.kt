@@ -5,11 +5,11 @@ import cn.hutool.core.lang.generator.SnowflakeGenerator
 import java.util.*
 import kotlin.random.Random
 
-private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(13,14)
+private val SNOWFLAKE_GENERATOR = SnowflakeGenerator(13, 14)
 
 
 @Suppress("UNUSED")
-open class FuncContext{
+open class FuncContext {
     private val random = Random(System.currentTimeMillis())
     private val _now by lazy { Date() }
 
@@ -17,7 +17,7 @@ open class FuncContext{
      * 生成uuid
      */
     fun uuid(): String {
-        return UUID.randomUUID().toString().replace("-","")
+        return UUID.randomUUID().toString().replace("-", "")
     }
 
     /**
@@ -64,5 +64,4 @@ open class FuncContext{
 @Suppress("UNUSED")
 class FuncContextWithParent(
     val parent: Map<String, Any?> = mutableMapOf()
-): FuncContext()
-
+) : FuncContext()

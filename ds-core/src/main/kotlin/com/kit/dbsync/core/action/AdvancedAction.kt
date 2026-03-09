@@ -7,8 +7,9 @@ import com.kit.dbsync.core.gen.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 
-interface AdvancedAction{
+interface AdvancedAction {
     val configFlyweight: ConfigFlyweight
+
     /**
      * 创建表
      */
@@ -40,7 +41,12 @@ interface AdvancedAction{
      * 根据提供的数据，手动进行差异数据覆盖
      * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
      */
-    fun manualDiffDataOverride(table: Table, devData: List<TableRow>, testData: List<TableRow>, isConvertToInsertForUpdateSt: Boolean): Chain
+    fun manualDiffDataOverride(
+        table: Table,
+        devData: List<TableRow>,
+        testData: List<TableRow>,
+        isConvertToInsertForUpdateSt: Boolean
+    ): Chain
 
     /**
      * 查询表结构，差异生成ddl语句
@@ -50,15 +56,15 @@ interface AdvancedAction{
     /**
      * 手动提供表结构，差异生成ddl语句
      */
-    fun manualDiffTableStructure(devTable: Table, testTable: Table?) : Chain
+    fun manualDiffTableStructure(devTable: Table, testTable: Table?): Chain
 }
 
 
-typealias AdvancedActionBlock = AdvancedAction.()-> Unit
+typealias AdvancedActionBlock = AdvancedAction.() -> Unit
 
-internal fun doAdvancedAction(configFlyweight: ConfigFlyweight, block: AdvancedActionBlock){
+internal fun doAdvancedAction(configFlyweight: ConfigFlyweight, block: AdvancedActionBlock) {
     val sqlResultOutputHelper = SqlResultOutputHelper(configFlyweight)
-    val advancedAction = AdvancedActionImpl(configFlyweight,sqlResultOutputHelper)
+    val advancedAction = AdvancedActionImpl(configFlyweight, sqlResultOutputHelper)
     block(advancedAction)
     // clean up
     sqlResultOutputHelper.finalOutputFilter()

@@ -26,18 +26,27 @@ const val CORE_PACKAGE = "com.kit.dbsync.core"
 @Suppress("UNUSED")
 object DbKits {
 
-    fun execute(profile: String = "default",runtimeTableRuleList: List<RuntimeTableRule>? = null, command: RunSqlCommand) {
+    fun execute(
+        profile: String = "default",
+        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        command: RunSqlCommand
+    ) {
         val configuration = readSyncYmlContent(profile)
-        execute(profile,configuration,runtimeTableRuleList,command)
+        execute(profile, configuration, runtimeTableRuleList, command)
     }
 
-    fun execute(profile: String = "default", configuration: String,runtimeTableRuleList: List<RuntimeTableRule>? = null,command: RunSqlCommand){
+    fun execute(
+        profile: String = "default",
+        configuration: String,
+        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        command: RunSqlCommand
+    ) {
         val applicationContext = AnnotationConfigApplicationContext()
-        applicationContext.environment.setActiveProfiles("core",profile)
+        applicationContext.environment.setActiveProfiles("core", profile)
         // 扫包
         applicationContext.scan(CORE_PACKAGE)
         // 创建配置类
-        val configFlyweight = createConfigFlyweight(profile,applicationContext,configuration,runtimeTableRuleList)
+        val configFlyweight = createConfigFlyweight(profile, applicationContext, configuration, runtimeTableRuleList)
         // 刷新上下文
         applicationContext.refresh()
 
@@ -46,9 +55,15 @@ object DbKits {
         applicationContext.close()
     }
 
-    fun execute(profile: String = "default", configuration: String,applicationContext: GenericApplicationContext,runtimeTableRuleList: List<RuntimeTableRule>? = null,command: RunSqlCommand){
+    fun execute(
+        profile: String = "default",
+        configuration: String,
+        applicationContext: GenericApplicationContext,
+        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        command: RunSqlCommand
+    ) {
         // 创建ConfigFlyweight并执行
-        createConfigFlyweight(profile, applicationContext, configuration,runtimeTableRuleList)
+        createConfigFlyweight(profile, applicationContext, configuration, runtimeTableRuleList)
             .execute(command)
     }
 }
@@ -57,12 +72,12 @@ object DbKits {
 /**
  * 读取类路径下的sync-[profile].yml文件
  */
-private fun readSyncYmlContent(profile: String): String{
-    val filename = if(profile.isBlank() || profile == "default") "sync.yml" else "sync-$profile.yml"
-    try{
+private fun readSyncYmlContent(profile: String): String {
+    val filename = if (profile.isBlank() || profile == "default") "sync.yml" else "sync-$profile.yml"
+    try {
         return Thread.currentThread().contextClassLoader.getResourceAsStream(filename)!!.bufferedReader().readText()
-    }catch (e: Exception){
-        throw RuntimeException("请在类路径下提供有效的$filename",e)
+    } catch (e: Exception) {
+        throw RuntimeException("请在类路径下提供有效的$filename", e)
     }
 }
 
@@ -71,7 +86,12 @@ private fun readSyncYmlContent(profile: String): String{
  * 优先使用[configuration]配置内容，为空则读取类路径下的sync-[profile].yml文件内容
  */
 @Suppress("UNCHECKED_CAST")
-private fun createConfigFlyweight(profile: String,applicationContext: GenericApplicationContext,configuration: String,runtimeTableRuleList: List<RuntimeTableRule>?): ConfigFlyweight{
+private fun createConfigFlyweight(
+    profile: String,
+    applicationContext: GenericApplicationContext,
+    configuration: String,
+    runtimeTableRuleList: List<RuntimeTableRule>?
+): ConfigFlyweight {
     val config = parseSyncYml(configuration)
 
     val configFlyweight = ConfigFlyweight(
@@ -87,5 +107,3 @@ private fun createConfigFlyweight(profile: String,applicationContext: GenericApp
 
     return configFlyweight
 }
-
-

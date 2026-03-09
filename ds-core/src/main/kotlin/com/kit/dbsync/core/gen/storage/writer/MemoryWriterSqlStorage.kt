@@ -7,7 +7,7 @@ import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import java.io.StringWriter
 
 
-class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight): WriterSqlStorage(configFlyweight) {
+class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight) : WriterSqlStorage(configFlyweight) {
     /**
      * 是否拆分语句类型
      */

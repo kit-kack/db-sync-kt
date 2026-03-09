@@ -11,13 +11,17 @@ annotation class Search(val names: Array<String>)
 
 object ClassScanHelper {
 
-     fun <T> scan(parentClass: Class<*>, backPackage: String, convert: (target: KClass<*>) -> T): Pair<MutableMap<String, T>, MutableList<T>> {
+    fun <T> scan(
+        parentClass: Class<*>,
+        backPackage: String,
+        convert: (target: KClass<*>) -> T
+    ): Pair<MutableMap<String, T>, MutableList<T>> {
         val lookupMap = mutableMapOf<String, T>()
         val list = mutableListOf<T>()
         // 扫描所有rule实现类
         val scanner = ClassPathScanningCandidateComponentProvider(false)
         scanner.addIncludeFilter(AssignableTypeFilter(parentClass))
-        val components= scanner.findCandidateComponents(backPackage)
+        val components = scanner.findCandidateComponents(backPackage)
 
         for (beanDefinition in components) {
             val targetClass = Class.forName(beanDefinition.beanClassName!!).kotlin

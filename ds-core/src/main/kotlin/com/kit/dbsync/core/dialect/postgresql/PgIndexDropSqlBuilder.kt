@@ -11,7 +11,7 @@ import com.kit.dbsync.core.model.TableIndex
  */
 class PgIndexDropSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        if(index.isType(IndexType.PRIMARY) || index.isType(IndexType.UNIQUE)){
+        if (index.isType(IndexType.PRIMARY) || index.isType(IndexType.UNIQUE)) {
             val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
             return "$prefix ${style("drop constraint")} ${sqlGenerator.transformIfIsKeyword(index.indexName)};"
         }

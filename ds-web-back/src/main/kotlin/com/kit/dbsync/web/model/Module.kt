@@ -14,7 +14,7 @@ import org.apache.ibatis.annotations.Select
 import org.apache.ibatis.annotations.Update
 
 @Table("db_sync_module")
-open class Module : ModuleTemplate(){
+open class Module : ModuleTemplate() {
     /**
      * scene id
      */
@@ -34,25 +34,35 @@ open class Module : ModuleTemplate(){
 interface ModuleMapper : BaseMapper<Module> {
 
 
-    @Select("""
+    @Select(
+        """
         select *
         from db_sync_module dsm
         where dsm.scene_id = #{sceneId}
-    """)
+    """
+    )
     fun listAllOfScene(@Param("sceneId") sceneId: String): List<Module>
 
 
-    @Select("""
+    @Select(
+        """
         select *
         from db_sync_module dsm
         where dsm.scene_id = #{sceneId} and dsm.domain = #{domain}
-    """)
-    fun listAllOfSceneDomain(@Param("sceneId") sceneId: String,@Param("domain") domain: String): List<ModuleTemplate>
+    """
+    )
+    fun listAllOfSceneDomain(@Param("sceneId") sceneId: String, @Param("domain") domain: String): List<ModuleTemplate>
 
 
-    @Update("""
+    @Update(
+        """
         update db_sync_module set profile = #{profile}
         where scene_id = #{sceneId} and domain = #{domain}
-    """)
-    fun updateProfile(@Param("sceneId") sceneId: String,@Param("domain") domain: String, @Param("profile") profile: String)
+    """
+    )
+    fun updateProfile(
+        @Param("sceneId") sceneId: String,
+        @Param("domain") domain: String,
+        @Param("profile") profile: String
+    )
 }

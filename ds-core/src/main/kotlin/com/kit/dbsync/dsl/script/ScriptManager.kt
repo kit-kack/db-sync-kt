@@ -48,15 +48,15 @@ object ScriptManager {
 
     private val host = BasicJvmScriptingHost()
 
-    private suspend fun compileScript(script: String,uniqueId: String?): CompiledScript {
+    private suspend fun compileScript(script: String, uniqueId: String?): CompiledScript {
         val finalUniqueId = uniqueId ?: script
         val cache = scriptCache[finalUniqueId]
         if (cache != null) return cache
         return mutex.withLock {
             val cache2 = scriptCache[finalUniqueId]
-            if(cache2 != null){
+            if (cache2 != null) {
                 cache2
-            }else{
+            } else {
                 val source = StringScriptSource(script)
                 val result = host.compiler(source, SafeScriptCompilationConfiguration).valueOrThrow()
                 scriptCache[finalUniqueId] = result
@@ -68,8 +68,12 @@ object ScriptManager {
     /**
      * 执行脚本
      */
-    suspend fun evalScript(script: String, context: ScriptContext,uniqueId: String? = null): ResultWithDiagnostics<EvaluationResult> {
-        val compiled = compileScript(script,uniqueId)
+    suspend fun evalScript(
+        script: String,
+        context: ScriptContext,
+        uniqueId: String? = null
+    ): ResultWithDiagnostics<EvaluationResult> {
+        val compiled = compileScript(script, uniqueId)
         return host.evaluator(compiled, ScriptEvaluationConfiguration {
             providedProperties("context" to context)
         })
@@ -79,13 +83,13 @@ object ScriptManager {
     /**
      * 删除脚本缓存
      */
-    fun deleteScriptCachePrefix(prefix: String){
+    fun deleteScriptCachePrefix(prefix: String) {
         runBlocking {
             mutex.withLock {
                 val iterator = scriptCache.iterator()
-                while (iterator.hasNext()){
+                while (iterator.hasNext()) {
                     val next = iterator.next()
-                    if(next.key.startsWith(prefix)){
+                    if (next.key.startsWith(prefix)) {
                         iterator.remove()
                     }
                 }

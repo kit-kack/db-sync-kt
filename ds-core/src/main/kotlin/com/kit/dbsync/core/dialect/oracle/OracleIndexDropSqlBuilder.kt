@@ -11,7 +11,7 @@ import com.kit.dbsync.core.model.TableIndex
  */
 class OracleIndexDropSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        if(index.isType(IndexType.PRIMARY)){
+        if (index.isType(IndexType.PRIMARY)) {
             val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
             return "$prefix ${style("drop primary key")};"
         }

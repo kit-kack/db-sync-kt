@@ -64,6 +64,7 @@ open class ModuleTemplate {
      */
     @JsonView(AdminView::class)
     var language: String? = null
+
     /**
      * 代码实现，只有管理员能够修改访问
      */
@@ -72,28 +73,33 @@ open class ModuleTemplate {
 }
 
 @Mapper
-interface ModuleTemplateMapper : BaseMapper<ModuleTemplate>{
+interface ModuleTemplateMapper : BaseMapper<ModuleTemplate> {
 
-    @Select("""
+    @Select(
+        """
         select *
         from db_sync_module_template dsmt
         where dsmt.lookup = 'ROOT'
-    """)
+    """
+    )
     fun listAllRootTemplate(): List<ModuleTemplate>
 
 
-
-    @Select("""
+    @Select(
+        """
         select *
         from db_sync_module_template dsmt
         where dsmt.domain = #{domain} and dsmt.profile = #{profile}
-    """)
-    fun listTemplateAsModule(@Param("domain") domain: String,@Param("profile") profile: String): List<Module>
+    """
+    )
+    fun listTemplateAsModule(@Param("domain") domain: String, @Param("profile") profile: String): List<Module>
 
 
-    @Delete("""
+    @Delete(
+        """
         delete from db_sync_module_template 
         where domain = #{domain} and profile = #{profile}
-    """)
-    fun deleteTemplateWith(@Param("domain") domain: String,@Param("profile") profile: String)
+    """
+    )
+    fun deleteTemplateWith(@Param("domain") domain: String, @Param("profile") profile: String)
 }

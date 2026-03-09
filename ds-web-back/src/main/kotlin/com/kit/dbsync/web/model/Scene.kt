@@ -15,7 +15,7 @@ import org.apache.ibatis.annotations.Select
 
 @Table("db_sync_scene")
 @Suppress("unused")
-open class Scene{
+open class Scene {
     /**
      * 主键
      */
@@ -68,7 +68,7 @@ open class Scene{
 
     @Column(ignore = true)
     @JsonView(GeneralView::class)
-    var moduleList: List<Module>  = emptyList()
+    var moduleList: List<Module> = emptyList()
 
     @JsonIgnore
     var testPwd: String? = null
@@ -78,9 +78,10 @@ open class Scene{
 }
 
 @Mapper
-interface SceneMapper : BaseMapper<Scene>{
+interface SceneMapper : BaseMapper<Scene> {
 
-    @Select("""
+    @Select(
+        """
       select count(1)
       from db_sync_scene s
       where s.id = #{sceneId}
@@ -88,39 +89,47 @@ interface SceneMapper : BaseMapper<Scene>{
              s.policy = 'public' 
                 or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
           )
-    """)
+    """
+    )
     fun countCurrentScene(@Param("username") username: String, @Param("sceneId") sceneId: String): Int
 
 
-
-    @Select("""
+    @Select(
+        """
        select s.*
        from db_sync_scene s
        where s.policy = 'public' 
             or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
        order by sort,id
-    """)
+    """
+    )
     fun listAllWithPolicy(@Param("username") username: String): List<Scene>
 
 
-    @Select("""
+    @Select(
+        """
         select *
         from db_sync_scene
         order by sort,id
-    """)
+    """
+    )
     fun listAll(): List<Scene>
 
-    @Select("""
+    @Select(
+        """
         select distinct group_name
         from db_sync_scene
         where group_name is not null
-    """)
+    """
+    )
     fun listAllValidGroupNameList(): List<String>
 
 
-    @Select("""
+    @Select(
+        """
        select coalesce(max(sort),0)
        from db_sync_scene
-    """)
+    """
+    )
     fun selectMaxSort(): Int
 }

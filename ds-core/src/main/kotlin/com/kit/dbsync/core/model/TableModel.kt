@@ -26,27 +26,26 @@ class TableColumnType(
      */
     val charOctetLength: Int
 
-){
+) {
     /**
      * human-readable column type
      */
     var humanReadableType: String? = NOT_SUPPORT
 
     companion object Constants {
-        val TEXT_TYPE = TableColumnType("text",0,0,0,)
+        val TEXT_TYPE = TableColumnType("text", 0, 0, 0)
 
         val NOT_SUPPORT: String? = null
     }
 
 
     fun getSafeHumanReadableType(): String {
-        checkNotNull(humanReadableType){
+        checkNotNull(humanReadableType) {
             "当前dialect不支持处理SQL类型: $name"
         }
         return humanReadableType!!
     }
 }
-
 
 
 /**
@@ -57,7 +56,13 @@ class TableColumnType(
  * @param defaultEl 默认值
  * @param nonNull 是否非空
  */
-class TableColumn(val columnName: String, val columnType: TableColumnType,val nonNull: Boolean, val defaultEl: String?, val remarks: String?){
+class TableColumn(
+    val columnName: String,
+    val columnType: TableColumnType,
+    val nonNull: Boolean,
+    val defaultEl: String?,
+    val remarks: String?
+) {
 
     override fun toString(): String {
         return "TableColumn($columnName,${columnType.humanReadableType ?: columnType.name}, $remarks)"
@@ -77,16 +82,16 @@ class TableIndex(
      * 列（可能是列名，也有可能是表达式）
      */
     val columnOrElList: List<QuoteStr>,
-){
+) {
     val attrs = AttrHolder<TableIndex>()
 
     /**
      * 主键索引名称不比较，统一为PRIMARY
      */
-    internal val internalCompareIndexName: String  =
-        if(this.isType(IndexType.PRIMARY)){
+    internal val internalCompareIndexName: String =
+        if (this.isType(IndexType.PRIMARY)) {
             IndexType.PRIMARY.keyword
-        }else{
+        } else {
             this.indexName
         }
 
@@ -98,6 +103,7 @@ class TableIndex(
                         && this.columnOrElList == other.columnOrElList
                         && this.attrs == other.attrs
             }
+
             else -> false
         }
     }
@@ -149,12 +155,12 @@ class TableIndex(
     }
 
 
-    fun checkSupport(lookups: List<Lookup<TableIndex, *>>,dialect: String){
-        check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialect)){
+    fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialect: String) {
+        check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialect)) {
             "当前dialect不支持索引类型: ${this.type.keyword} (${indexName})"
         }
         this.attrs.attrs.keys.forEach { lookup ->
-            check(lookups.indexOfFirst { it.key == lookup } >= 0){
+            check(lookups.indexOfFirst { it.key == lookup } >= 0) {
                 "当前dialect不支持索引属性: $lookup (${indexName})"
             }
         }
@@ -164,7 +170,7 @@ class TableIndex(
         return this.type.keyword == indexType.keyword
     }
 
-    fun joinColumnOrElList(sqlGenerator: SqlGenerator,separator: String = ", "): String{
+    fun joinColumnOrElList(sqlGenerator: SqlGenerator, separator: String = ", "): String {
         return this.columnOrElList.joinToString(separator) {
             it.buildStr(sqlGenerator)
         }
@@ -172,23 +178,31 @@ class TableIndex(
 }
 
 /**
-* 表信息
+ * 表信息
  * @param tableName 表名
  * @param tableComment 表注释
  * @param columnList 字段列表
  * @param primaryKeys 主键列表
  */
-class Table(val tableName: String,val tableComment: String?, val columnList: List<TableColumn>,val primaryKeys: MutableSet<String>){
+class Table(
+    val tableName: String,
+    val tableComment: String?,
+    val columnList: List<TableColumn>,
+    val primaryKeys: MutableSet<String>
+) {
     @get:JsonIgnore
     val indexList: MutableList<TableIndex> = mutableListOf()
+
     @get:JsonIgnore
-    internal val lowerColumnTypeLookupMap : Map<String, TableColumnType> by lazy {
+    internal val lowerColumnTypeLookupMap: Map<String, TableColumnType> by lazy {
         this.columnList.associate {
             it.columnName.lowercase() to it.columnType
         }
     }
+
     @get:JsonIgnore
     internal val lowerLogicPrimaryKeys = mutableSetOf<String>()
+
     @get:JsonIgnore
     internal val lowerColumnNameLookupMap: Map<String, String> by lazy {
         this.columnList.associate {
@@ -197,13 +211,13 @@ class Table(val tableName: String,val tableComment: String?, val columnList: Lis
     }
 
     fun assertColumnExist(columnName: String) {
-        check(this.lowerColumnNameLookupMap.containsKey(columnName.lowercase())){
+        check(this.lowerColumnNameLookupMap.containsKey(columnName.lowercase())) {
             "表${this.tableName}中不存在字段${columnName}"
         }
     }
 
 
-    fun getOriginColumnName(lowerColumnName: String): String{
+    fun getOriginColumnName(lowerColumnName: String): String {
         return this.lowerColumnNameLookupMap[lowerColumnName]!!
     }
 }

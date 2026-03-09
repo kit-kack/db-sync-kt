@@ -6,16 +6,18 @@ import com.kit.dbsync.core.config.rule.RuleHelper
 import com.kit.dbsync.core.utils.Search
 
 
-enum class GenerateMode{
+enum class GenerateMode {
     /**
      * 全量生成
      */
     FULL,
+
     /**
      * 增量生成
      */
     DIFF
 }
+
 /**
  * 在对比表数据时，指定特定的表可全量生成(FULL)，或者增量生成(DIFF)
  * ```yml
@@ -24,10 +26,10 @@ enum class GenerateMode{
  *   - gen: <DIFF> #增量生成
  * ```
  */
-@Search(["gen","generate"])
-class GenerateRule(lowerMountedTableName: String,val mode: GenerateMode) : Rule(lowerMountedTableName) {
+@Search(["gen", "generate"])
+class GenerateRule(lowerMountedTableName: String, val mode: GenerateMode) : Rule(lowerMountedTableName) {
 
-    companion object : RuleHelper<GenerateRule>(GenerateRule::class){
+    companion object : RuleHelper<GenerateRule>(GenerateRule::class) {
         /**
          * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
@@ -36,15 +38,15 @@ class GenerateRule(lowerMountedTableName: String,val mode: GenerateMode) : Rule(
             lowerMountedTableName: String,
             context: RuleContext
         ) {
-            val mode = try{
+            val mode = try {
                 GenerateMode.valueOf(param.slice(1 until param.length - 1).uppercase())
-            }catch (_: Exception){
-                val supportedModes = GenerateMode.entries.joinToString(","){
+            } catch (_: Exception) {
+                val supportedModes = GenerateMode.entries.joinToString(",") {
                     "<$it>"
                 }
                 error("${friendlyRuleName}规则参数错误，只支持$supportedModes,当前传入了$param")
             }
-            context.registerRule(GenerateRule(lowerMountedTableName,mode))
+            context.registerRule(GenerateRule(lowerMountedTableName, mode))
         }
 
     }

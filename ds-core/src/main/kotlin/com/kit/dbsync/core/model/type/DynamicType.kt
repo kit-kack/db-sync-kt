@@ -8,14 +8,14 @@ import java.util.regex.Pattern
 /**
  * 动态类型示例: DECIMAL(${size_precision}, ${scale})
  */
-class DynamicType(val typeStr: String){
+class DynamicType(val typeStr: String) {
     private val pureTextOrElList by lazy {
         parseTypeDesc(typeStr)
     }
 
     fun ensureType(columnType: TableColumnType): String {
         return pureTextOrElList.joinToString("") {
-            when(it){
+            when (it) {
                 is String -> it
                 is Expression -> it.getValue(columnType).toString()
                 else -> throw IllegalArgumentException("unsupported type: $it")
@@ -23,8 +23,10 @@ class DynamicType(val typeStr: String){
         }
     }
 }
+
 private val typeStrPattern = Pattern.compile("\\$\\{([^}]*)}|([^$]+)|\\$")
 private val typeElParser = SpelExpressionParser()
+
 /**
  * 解析格式示例： DECIMAL(${size_precision}, ${scale})
  */

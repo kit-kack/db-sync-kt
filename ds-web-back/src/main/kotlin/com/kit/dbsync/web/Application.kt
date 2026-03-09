@@ -13,30 +13,32 @@ import org.springframework.stereotype.Component
 
 internal const val WEB_PACKAGE = "com.kit.dbsync.web"
 
-@SpringBootApplication(scanBasePackages = [CORE_PACKAGE,WEB_PACKAGE])
+@SpringBootApplication(scanBasePackages = [CORE_PACKAGE, WEB_PACKAGE])
 @EnableScheduling
 @EnableCaching
 @MapperScan(WEB_PACKAGE)
 class Application
 
 @Component
-class MyCommandRunner: CommandLineRunner {
+class MyCommandRunner : CommandLineRunner {
     @Value($$"${server.port:8080}")
     private lateinit var port: String
     override fun run(vararg args: String?) {
-        println("""
+        println(
+            """
             ---------------------------------------------------------
              Application is running !
                  View:       http://localhost:$port
             ---------------------------------------------------------
-        """.trimIndent())
+        """.trimIndent()
+        )
     }
 }
 
 
-fun main(args: Array<String>){
-    runApplication<Application>(*args){
+fun main(args: Array<String>) {
+    runApplication<Application>(*args) {
         // 指定profile
-        setAdditionalProfiles("core","web","local")
+        setAdditionalProfiles("core", "web", "local")
     }
 }

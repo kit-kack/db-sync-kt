@@ -8,7 +8,8 @@ import com.kit.dbsync.core.model.TableColumnType
 /**
  * mysql表注释修改SQL
  */
-class MysqlTableCommentModifySqlBuilder(sqlGenerator: SqlGenerator,val tableComment: String): SqlBuilder(sqlGenerator) {
+class MysqlTableCommentModifySqlBuilder(sqlGenerator: SqlGenerator, val tableComment: String) :
+    SqlBuilder(sqlGenerator) {
     override fun build(): String {
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
         val comment = sqlGenerator.translateEscapeCharsWhenStorage(tableComment, TableColumnType.TEXT_TYPE)

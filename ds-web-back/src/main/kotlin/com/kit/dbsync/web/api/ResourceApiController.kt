@@ -53,7 +53,7 @@ class ResourceApiController(
      * 每天凌晨0点执行，删除未被使用的资源
      */
     @Scheduled(cron = "0 0 0 * * *")
-    fun cleanUnusedResources(){
+    fun cleanUnusedResources() {
         resourceMapper.cleanUnusedResources()
     }
 }

@@ -16,7 +16,7 @@ class ConfigController(private val configService: ConfigService) {
      */
     @SuperAdminVisit
     @GetMapping("/{item}")
-    fun getConfig(@PathVariable item: String): Map<String,Any?> {
+    fun getConfig(@PathVariable item: String): Map<String, Any?> {
         return configService.getConfig(item)?.json ?: mapOf()
     }
 
@@ -26,7 +26,7 @@ class ConfigController(private val configService: ConfigService) {
      */
     @SuperAdminVisit
     @PostMapping
-    fun saveConfig(@RequestBody config: Config){
+    fun saveConfig(@RequestBody config: Config) {
         configService.refreshConfig(config)
     }
 

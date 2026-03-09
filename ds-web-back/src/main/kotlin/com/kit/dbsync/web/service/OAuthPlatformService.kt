@@ -9,7 +9,7 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 import kotlin.reflect.full.createInstance
 
-private const  val OAUTH_PLAFORM_CACHE_NAME = "config.oauth-platform"
+private const val OAUTH_PLAFORM_CACHE_NAME = "config.oauth-platform"
 private const val CONFIG_KEY = "oauth"
 
 @Service
@@ -19,13 +19,12 @@ class OAuthPlatformService(
 ) {
 
 
-
     @Suppress("UNCHECKED_CAST")
     private val presetOAuthPlatformLookupMap by lazy {
-        ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName){
-            try{
+        ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName) {
+            try {
                 it.createInstance() as OAuthPlatform
-            }catch (_: Exception){
+            } catch (_: Exception) {
                 error("OAuthPlatform实现类必须提供无参构造函数")
             }
         }.first
@@ -35,8 +34,8 @@ class OAuthPlatformService(
      * 获取OAuth平台
      */
     @Cacheable(cacheNames = [OAUTH_PLAFORM_CACHE_NAME])
-    fun getOAuthPlatform(): OAuthPlatform?{
-        val config  = configService.getConfig(CONFIG_KEY) ?: return null
+    fun getOAuthPlatform(): OAuthPlatform? {
+        val config = configService.getConfig(CONFIG_KEY) ?: return null
         val map = config.json ?: return null
         val platform = MapUtil.getStr(map, "platform") ?: return null
         val url = MapUtil.getStr(map, "url") ?: return null
@@ -57,8 +56,8 @@ class OAuthPlatformService(
      * 对应OAuth配置变动时需要清除上面方法的缓存
      */
     @EventListener(ConfigRefreshEvent::class)
-    fun clearCache( event: ConfigRefreshEvent){
-        if(event.item != CONFIG_KEY){
+    fun clearCache(event: ConfigRefreshEvent) {
+        if (event.item != CONFIG_KEY) {
             return
         }
         // 清除缓存

@@ -6,20 +6,20 @@ import org.jgrapht.Graph
 /**
  * 依赖图查找，从source是否可以到达target
  */
-fun <V,E> Graph<V,E>.isReachable(source: V,target: V): Boolean {
-    if(!this.containsVertex(source) || !this.containsVertex(target)){
+fun <V, E> Graph<V, E>.isReachable(source: V, target: V): Boolean {
+    if (!this.containsVertex(source) || !this.containsVertex(target)) {
         return false
     }
-    if(source == target){
+    if (source == target) {
         return true
     }
     val edges = this.outgoingEdgesOf(source)
-    if(edges.isNullOrEmpty()){
+    if (edges.isNullOrEmpty()) {
         return false
     }
-    for(edge in edges){
+    for (edge in edges) {
         val next = this.getEdgeTarget(edge)
-        if(this.isReachable(next,target)){
+        if (this.isReachable(next, target)) {
             return true
         }
     }
@@ -29,20 +29,24 @@ fun <V,E> Graph<V,E>.isReachable(source: V,target: V): Boolean {
 /**
  * 遍历所有入度顶点，递归调用block
  */
-fun <V,E> Graph<V,E>.traverseAllIncomingVertex(target: V, visitedVertexSet: MutableSet<V> = mutableSetOf(), block: (vertex: V, edge: E) -> Unit){
-    if(!this.containsVertex(target)){
+fun <V, E> Graph<V, E>.traverseAllIncomingVertex(
+    target: V,
+    visitedVertexSet: MutableSet<V> = mutableSetOf(),
+    block: (vertex: V, edge: E) -> Unit
+) {
+    if (!this.containsVertex(target)) {
         return
     }
     val incomingEdges = this.incomingEdgesOf(target)
-    if(incomingEdges.isNullOrEmpty()){
+    if (incomingEdges.isNullOrEmpty()) {
         return
     }
-    for(edge in incomingEdges){
+    for (edge in incomingEdges) {
         val prev = this.getEdgeSource(edge)
-        if(prev in visitedVertexSet){
+        if (prev in visitedVertexSet) {
             continue
         }
-        block(prev,edge)
+        block(prev, edge)
         visitedVertexSet.add(prev)
 
         this.traverseAllIncomingVertex(prev, visitedVertexSet, block)

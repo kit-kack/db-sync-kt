@@ -43,22 +43,27 @@ class OracleDialect : Dialect {
         columnType: TableColumnType,
         context: GenContext
     ): String {
-        if(value is Number){
+        if (value is Number) {
             return value.toString()
         }
-        if(value is Boolean){
-            return if(value) "1" else "0"
+        if (value is Boolean) {
+            return if (value) "1" else "0"
         }
-        if(value is ByteArray){
-            return "${context.style("hextoraw")}(" +  value.toHexStringFast(context.configFlyweight.sqlOutputStyle) + ")"
+        if (value is ByteArray) {
+            return "${context.style("hextoraw")}(" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle) + ")"
         }
-        if(value is Date){
-            if("date".equals(columnType.name,true)){
-                return "${context.style("to_date")}('${DateTime.of(value).toString(DATE_FORMAT_PATTERN_FOR_JAVA)}','${DATE_FORMAT_PATTERN_FOR_SQL}')"
+        if (value is Date) {
+            if ("date".equals(columnType.name, true)) {
+                return "${context.style("to_date")}('${
+                    DateTime.of(value).toString(DATE_FORMAT_PATTERN_FOR_JAVA)
+                }','${DATE_FORMAT_PATTERN_FOR_SQL}')"
             }
-            if(columnType.name.contains("timestamp",true)){
-                val (timestampFormatForJava,timestampFormatForSql) = genTimestampFormatByScale(columnType.scale)
-                return "${context.style("to_timestamp")}('${DateTimeFormatter.ofPattern(timestampFormatForJava).format(LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault()))}','${timestampFormatForSql}')"
+            if (columnType.name.contains("timestamp", true)) {
+                val (timestampFormatForJava, timestampFormatForSql) = genTimestampFormatByScale(columnType.scale)
+                return "${context.style("to_timestamp")}('${
+                    DateTimeFormatter.ofPattern(timestampFormatForJava)
+                        .format(LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault()))
+                }','${timestampFormatForSql}')"
             }
         }
 
@@ -89,20 +94,23 @@ class OracleDialect : Dialect {
         sqlGenerator: SqlGenerator,
         params: GenParams
     ): Option<SqlBuilder> {
-        return when(sqlType){
+        return when (sqlType) {
             SqlType.ADD_COLUMN -> OracleColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_COLUMN -> OracleColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> OracleIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> OracleIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
-            SqlType.MODIFY_TABLE_COMMENT -> OracleTableCommentModifySqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            SqlType.MODIFY_TABLE_COMMENT -> OracleTableCommentModifySqlBuilder(
+                sqlGenerator,
+                params.getChangedItem(sqlType)
+            )
+
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
 
 
-
-    private fun genTimestampFormatByScale(scale: Int): Pair<String,String>{
-        if( scale == 0){
+    private fun genTimestampFormatByScale(scale: Int): Pair<String, String> {
+        if (scale == 0) {
             return TIMESTAMP_FORMAT_PATTERN_FOR_JAVA to TIMESTAMP_FORMAT_PATTERN_FOR_SQL
         }
         return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "n".repeat(scale)) to ("$TIMESTAMP_FORMAT_PATTERN_FOR_SQL.FF$scale")
@@ -156,38 +164,40 @@ class OracleDialect : Dialect {
         return list.groupBy { it["index_name"].toString() }.map { group ->
             val indexName = group.key
             val first = group.value.first()
-            val indexType =  resolveIndexType(first)
+            val indexType = resolveIndexType(first)
 
             var hasExpression = false
             val columnOrElList = group.value.map {
-                val columnNameOrEl = removeQuote(if(!ObjectUtils.isEmpty(it["column_expression"])){
-                    it["column_expression"].toString()
-                }else {
-                    it["column_name"].toString()
-                }, table)
+                val columnNameOrEl = removeQuote(
+                    if (!ObjectUtils.isEmpty(it["column_expression"])) {
+                        it["column_expression"].toString()
+                    } else {
+                        it["column_name"].toString()
+                    }, table
+                )
 
                 // 由于 xxx desc 中oracle会将 xxx也作为expression
                 // 这里去进行判断
-                if(!hasExpression && !table.lowerColumnNameLookupMap.containsKey(columnNameOrEl.lowercase())){
+                if (!hasExpression && !table.lowerColumnNameLookupMap.containsKey(columnNameOrEl.lowercase())) {
                     hasExpression = true
                 }
-                val order = if(it["descend"] == "DESC"){
+                val order = if (it["descend"] == "DESC") {
                     " DESC"
-                }else{
+                } else {
                     ""
                 }
-                QuoteStr.newQuoteStr("${columnNameOrEl}${order}",this)
+                QuoteStr.newQuoteStr("${columnNameOrEl}${order}", this)
             }
             TableIndex(
                 indexName = indexName,
                 type = indexType,
-                columnOrElList =  columnOrElList,
+                columnOrElList = columnOrElList,
             ).also {
-                if(hasExpression){
+                if (hasExpression) {
                     it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
                 }
-                if(!ObjectUtils.isEmpty(first["suffix"])){
-                    it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] = QuoteStr.newQuoteStr(first["suffix"].toString(),this)
+                if (!ObjectUtils.isEmpty(first["suffix"])) {
+                    it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] = QuoteStr.newQuoteStr(first["suffix"].toString(), this)
                 }
             }
         }
@@ -197,13 +207,13 @@ class OracleDialect : Dialect {
 /**
  * 解析索引类型
  */
-private fun resolveIndexType(item: Map<String,Any?>): IndexType{
-    if(item["is_primary_key"].asTrue()){
+private fun resolveIndexType(item: Map<String, Any?>): IndexType {
+    if (item["is_primary_key"].asTrue()) {
         return IndexType.PRIMARY
     }
-    return when(item["index_type"]){
-        "BITMAP" -> IndexType(keyword = "BITMAP",supportDialect = listOf("oracle"))
-        else -> if(item["uniqueness"] == "UNIQUE") IndexType.UNIQUE else IndexType.NORMAL
+    return when (item["index_type"]) {
+        "BITMAP" -> IndexType(keyword = "BITMAP", supportDialect = listOf("oracle"))
+        else -> if (item["uniqueness"] == "UNIQUE") IndexType.UNIQUE else IndexType.NORMAL
     }
 }
 
@@ -212,10 +222,10 @@ private val ORACLE_QUOTE_REGEX = Regex("\"([^\"]+)\"")
 /**
  * oracle返回列中包含双引号，需要去掉
  */
-private fun removeQuote(str: String,table: Table): String {
-    return str.replace(ORACLE_QUOTE_REGEX){ matchResult ->
+private fun removeQuote(str: String, table: Table): String {
+    return str.replace(ORACLE_QUOTE_REGEX) { matchResult ->
         val groupValue = matchResult.groupValues[1]
-        if(table.lowerColumnNameLookupMap.containsKey(groupValue.lowercase())){
+        if (table.lowerColumnNameLookupMap.containsKey(groupValue.lowercase())) {
             return@replace groupValue
         }
         return@replace matchResult.value

@@ -12,14 +12,14 @@ import org.springframework.expression.spel.standard.SpelExpressionParser
 /**
  * 使用Spel表达式进行过滤
  */
-@Search(["filter","filtered","filterBy","where","on"])
+@Search(["filter", "filtered", "filterBy", "where", "on"])
 class FilterRule(lowerMountedTableName: String, expr: String) : Rule(lowerMountedTableName) {
 
     val condition = SpelExpressionParser().parseExpression(expr)
 
 
     @DependsOn("RelationRule")
-    companion object : RuleHelper<FilterRule>(FilterRule::class){
+    companion object : RuleHelper<FilterRule>(FilterRule::class) {
         override fun resolveRule(param: String, lowerMountedTableName: String, context: RuleContext) {
             context.registerRule(FilterRule(lowerMountedTableName, param))
         }
@@ -29,7 +29,7 @@ class FilterRule(lowerMountedTableName: String, expr: String) : Rule(lowerMounte
          * 所有规则解析完成后调用
          */
         override fun afterAllRulesResolved(context: RuleContext) {
-            synchronized(RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET){
+            synchronized(RULE_CONTEXT_SUPPORT_FILTER_TABLE_SET) {
                 initSupportFilterTableSet(context)
             }
         }

@@ -34,7 +34,7 @@ class UserAuthService(
     private val superadminUser = User().apply {
         this.username = superadminUsername
         this.salt = WebMisc.nanoid()
-        this.password = WebMisc.encrypt(superadminPassword,this.salt)
+        this.password = WebMisc.encrypt(superadminPassword, this.salt)
         this.role = UserRole.SUPER_ADMIN.value
     }
 
@@ -44,25 +44,25 @@ class UserAuthService(
     @Transactional(readOnly = true)
     fun login(username: String, password: String): AuthResult {
         val user = checkNotNull(
-            if(username == superadminUsername){
+            if (username == superadminUsername) {
                 superadminUser
-            }else{
+            } else {
                 QueryChain<User>()
                     .whereWith {
                         User::username eq username
                     }.one()
             }
-        ){
+        ) {
             "用户名或密码错误"
         }
         Assert.hasText(password, "用户名或密码错误")
-        check(!user.password.isNullOrBlank()){
+        check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        check(WebMisc.encrypt(password,user.salt) == user.password){
+        check(WebMisc.encrypt(password, user.salt) == user.password) {
             "用户名或密码错误"
         }
-        check(!UserRole.DISABLED.isScoped(user.role)){
+        check(!UserRole.DISABLED.isScoped(user.role)) {
             "该用户被禁用"
         }
 
@@ -74,19 +74,19 @@ class UserAuthService(
      * OAuth登录
      */
     @Transactional
-     fun oauthLogin(request: HttpServletRequest): AuthResult{
+    fun oauthLogin(request: HttpServletRequest): AuthResult {
         val oAuthPlatform = oauthPlatformService.getOAuthPlatform()
         checkNotNull(oAuthPlatform) {
             "不支持OAuth登录"
         }
         val codeKey = oAuthPlatform.codeKey
-        check(codeKey.isNotBlank()){
+        check(codeKey.isNotBlank()) {
             "不支持OAuth登录"
         }
         val code = request.getParameter(codeKey)
-        if(StpUtil.isLogin()){
+        if (StpUtil.isLogin()) {
             val username = StpUtil.getLoginIdAsString()
-            check(username != superadminUsername){
+            check(username != superadminUsername) {
                 "超级管理员不支持该操作"
             }
             // 查询用户
@@ -104,20 +104,20 @@ class UserAuthService(
             }.one() ?: User()
         val isNew = user.username.isNullOrBlank()
         user.apply {
-            if(isNew){
+            if (isNew) {
 
-                this.username = if(oauthUser.username == superadminUsername){
-                    oauthUser.username + "_"+ WebMisc.nanoid()
+                this.username = if (oauthUser.username == superadminUsername) {
+                    oauthUser.username + "_" + WebMisc.nanoid()
                 } else oauthUser.username
             }
             this.realname = oauthUser.realname
             this.oauthUserId = oauthUser.id
             this.oauthToken = oauthUser.accessToken
             this.oauthPlatform = oAuthPlatform.platformName
-            this.avatarId = uploadUserAvatar(restTemplate,oauthUser.avatarUrl, user.avatarId)
+            this.avatarId = uploadUserAvatar(restTemplate, oauthUser.avatarUrl, user.avatarId)
         }
 
-        check((if(isNew) userMapper.insert(user) else userMapper.update(user)) > 0){
+        check((if (isNew) userMapper.insert(user) else userMapper.update(user)) > 0) {
             "用户保存失败"
         }
         StpUtil.login(user.username)
@@ -128,8 +128,8 @@ class UserAuthService(
     /**
      * 上传用户头像
      */
-    private fun uploadUserAvatar(restTemplate: RestTemplate,avatarUrl: String,avatarId: String? = null):  String?{
-        if(avatarUrl.isBlank()){
+    private fun uploadUserAvatar(restTemplate: RestTemplate, avatarUrl: String, avatarId: String? = null): String? {
+        if (avatarUrl.isBlank()) {
             return avatarId
         }
         val res = restTemplate.getForObject<ByteArray>(avatarUrl)
@@ -139,7 +139,7 @@ class UserAuthService(
             this.res = res
             this.remark = "avatar"
         }
-        if(avatarId != null){
+        if (avatarId != null) {
             resourceMapper.deleteById(avatarId)
         }
         check(resourceMapper.insert(resource) > 0)
@@ -150,9 +150,9 @@ class UserAuthService(
      * 修改当前用户密码
      */
     @Transactional
-    fun changeCurrentUserPassword(oldPassword: String,newPassword: String) {
+    fun changeCurrentUserPassword(oldPassword: String, newPassword: String) {
         val username = StpUtil.getLoginIdAsString()
-        check(username != superadminUsername){
+        check(username != superadminUsername) {
             "超级管理员不支持该操作"
         }
         val user = checkNotNull(
@@ -166,15 +166,14 @@ class UserAuthService(
         check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        check(WebMisc.encrypt(oldPassword,user.salt) == user.password) {
+        check(WebMisc.encrypt(oldPassword, user.salt) == user.password) {
             "旧密码错误"
         }
-        user.password = WebMisc.encrypt(newPassword,user.salt)
+        user.password = WebMisc.encrypt(newPassword, user.salt)
         check(userMapper.update(user) > 0) {
             "密码修改失败"
         }
     }
-
 
 
 }

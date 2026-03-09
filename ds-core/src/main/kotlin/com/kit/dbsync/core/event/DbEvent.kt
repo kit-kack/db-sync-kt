@@ -8,9 +8,10 @@ import org.springframework.context.ApplicationEvent
 /**
  * 事件基类
  */
-abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"){
+abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType") {
     @JvmField
     var configFlyweightId: String = ""
+
     @JvmField
     var profile: String = ""
 
@@ -23,7 +24,7 @@ abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"
  * @param content 日志内容
  * @param env 环境
  */
-class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log"){
+class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log") {
     override fun log() = content
 }
 
@@ -32,7 +33,12 @@ class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log"){
  * @param content 错误内容
  * @param env 环境
  */
-class ErrorEvent(val content: String, val stackTrace: String? = null, val env: Env = Env.DEV,@JsonIgnore val throwable: Throwable) : DbEvent("error"){
+class ErrorEvent(
+    val content: String,
+    val stackTrace: String? = null,
+    val env: Env = Env.DEV,
+    @JsonIgnore val throwable: Throwable
+) : DbEvent("error") {
     override fun log() = content
 }
 
@@ -41,7 +47,7 @@ class ErrorEvent(val content: String, val stackTrace: String? = null, val env: E
  * @param tableName 表名
  * @param result 多条SQL语句
  */
-class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-gen"){
+class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-gen") {
     override fun log(): String {
         return "-- $tableName : ${result.sqlType.remark}\n${result.sql}"
     }
@@ -51,7 +57,7 @@ class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-g
 /**
  * 完成事件
  */
-class FinishEvent: DbEvent("finish"){
+class FinishEvent : DbEvent("finish") {
     override fun log(): String {
         return "完成"
     }

@@ -44,23 +44,26 @@ class DbSyncService(
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncService::class.java)
     }
+
     data class RunningSessionInfo(
         val execIpAddr: String,
         val sessionId: String,
         @JsonIgnore val dbSyncThread: DbSyncThread
     )
+
     /**
      * 运行会话主要执行人map
      */
     internal val mainRunningSessionInfoMap = ConcurrentHashMap<String, RunningSessionInfo>()
-    internal val sseEmitterConsumerMap = ConcurrentHashMap<String, ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>>>()
+    internal val sseEmitterConsumerMap =
+        ConcurrentHashMap<String, ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>>>()
 
-    private fun removeSseEmitter(sessionId: String,sceneId: String){
+    private fun removeSseEmitter(sessionId: String, sceneId: String) {
         // 会话离开事件
-        this.noticeSessionJoinOrLeaveEvent(sceneId,false)
+        this.noticeSessionJoinOrLeaveEvent(sceneId, false)
         val emitters = sseEmitterConsumerMap[sceneId]
         emitters?.remove(sessionId)
-        if(emitters.isNullOrEmpty()){
+        if (emitters.isNullOrEmpty()) {
             sseEmitterConsumerMap.remove(sceneId)
             mainRunningSessionInfoMap.remove(sceneId)
         }
@@ -69,21 +72,21 @@ class DbSyncService(
     /**
      * 新建一个SseEmitter并新增或加入db-sync
      */
-    fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean,SseEmitter> {
+    fun newSseEmitter(request: DbSyncSceneRequest): Pair<Boolean, SseEmitter> {
         val sceneId = request.sceneId
         val scene = sceneService.detail(sceneId, false)
         val sceneIdDesc = scene.name
         val sessionId = StpUtil.getLoginIdAsString()
         val isNew = !mainRunningSessionInfoMap.containsKey(sceneId)
-        mainRunningSessionInfoMap.computeIfAbsent(sceneId){ _ ->
+        mainRunningSessionInfoMap.computeIfAbsent(sceneId) { _ ->
             // 获取当前请求ip地址
             val execIpAddr = WebMisc.getCurrentIpAddr()
-            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request,scene).also {
+            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request, scene).also {
                 log.info("start a new DbSyncThread for sceneId: $sceneIdDesc")
                 it.start()
             })
         }
-        val sseEmitter = SseEmitter( 0L).apply {
+        val sseEmitter = SseEmitter(0L).apply {
             this.onCompletion {
                 log.info("SseEmitter is removed onCompletion: $sceneIdDesc")
                 removeSseEmitter(sessionId, sceneId)
@@ -97,9 +100,9 @@ class DbSyncService(
                 removeSseEmitter(sessionId, sceneId)
             }
         }
-        sseEmitterConsumerMap.computeIfAbsent(sceneId){ _ ->
+        sseEmitterConsumerMap.computeIfAbsent(sceneId) { _ ->
             ConcurrentHashMap()
-        }.computeIfAbsent(sessionId){ _ ->
+        }.computeIfAbsent(sessionId) { _ ->
             CopyOnWriteArrayList()
         }.add(sseEmitter)
 
@@ -107,7 +110,7 @@ class DbSyncService(
         sseEmitter.send(SseEmitter.event().data(RunningEvent()).id(sceneId))
 
         // 加入会话
-        this.noticeSessionJoinOrLeaveEvent(sceneId,true)
+        this.noticeSessionJoinOrLeaveEvent(sceneId, true)
 
 
         return isNew to sseEmitter
@@ -116,8 +119,9 @@ class DbSyncService(
     /**
      * 通知会话加入或离开事件
      */
-    fun noticeSessionJoinOrLeaveEvent(sceneId: String, isJoin: Boolean){
-        val log = "用户[${WebMisc.getCurrentIpAddr()}](${StpUtil.getLoginIdAsString()})" + (if(isJoin) "加入" else "离开") + "会话"
+    fun noticeSessionJoinOrLeaveEvent(sceneId: String, isJoin: Boolean) {
+        val log =
+            "用户[${WebMisc.getCurrentIpAddr()}](${StpUtil.getLoginIdAsString()})" + (if (isJoin) "加入" else "离开") + "会话"
 
         this.notifyDbEvent(LogEvent(log).also {
             it.profile = sceneId
@@ -126,56 +130,59 @@ class DbSyncService(
 
 
     @EventListener
-    fun notifyDbEvent(event: DbEvent){
+    fun notifyDbEvent(event: DbEvent) {
         val consumers = sseEmitterConsumerMap[event.profile] ?: return
         log.info("sseEmitter send event: {}", event)
         val message = SseEmitter.event().data(event).id(event.profile)
         try {
             consumers.values.forEach { emitters ->
                 emitters.forEach {
-                    try{
+                    try {
                         it.send(message)
-                    }catch (e: Exception){
-                        if(e.message?.contains("你的主机中的软件中止了一个已建立的连接。") == true){
+                    } catch (e: Exception) {
+                        if (e.message?.contains("你的主机中的软件中止了一个已建立的连接。") == true) {
                             log.info("terminate session because of IOException: ${e.message}")
                             it.completeWithError(e)
-                        }
-                        else{
-                            it.send(SseEmitter.event().data(ErrorEvent(e.message ?: "IOException", throwable = e)).id(event.profile))
-                            log.error("ignore IOException: ${e.message}",e)
+                        } else {
+                            it.send(
+                                SseEmitter.event().data(ErrorEvent(e.message ?: "IOException", throwable = e))
+                                    .id(event.profile)
+                            )
+                            log.error("ignore IOException: ${e.message}", e)
                         }
                     }
 
 
-                    if(event is FinishEvent){
+                    if (event is FinishEvent) {
                         it.complete()
-                    } else if(event is ErrorEvent){
+                    } else if (event is ErrorEvent) {
                         it.completeWithError(event.throwable)
                     }
                 }
             }
-        }catch (e: Exception){
-            log.error("send event error: ${e.message}",e)
+        } catch (e: Exception) {
+            log.error("send event error: ${e.message}", e)
         }
 
-        if(event is FinishEvent || event is ErrorEvent){
+        if (event is FinishEvent || event is ErrorEvent) {
             terminate(event.profile)
         }
 
     }
 
 
-    fun terminate(sceneId: String){
-        if(mainRunningSessionInfoMap.containsKey(sceneId)){
+    fun terminate(sceneId: String) {
+        sceneService.checkSceneOperate(sceneId)
+        if (mainRunningSessionInfoMap.containsKey(sceneId)) {
             log.info("请求终止场景[$sceneId]")
             mainRunningSessionInfoMap.remove(sceneId)
             sseEmitterConsumerMap.remove(sceneId)
             // 这里强制终止线程
-            try{
+            try {
                 val thread = mainRunningSessionInfoMap[sceneId]?.dbSyncThread
                 thread?.interrupt()
-            }catch (e: Exception){
-                log.error("stop db-sync thread error",e)
+            } catch (e: Exception) {
+                log.error("stop db-sync thread error", e)
             }
 
             log.info("db-sync scene[$sceneId] is terminated")
@@ -184,27 +191,27 @@ class DbSyncService(
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun loadTableList(sceneId: String,configuration: String,env: Env): List<Table>{
+    fun loadTableList(sceneId: String, configuration: String, env: Env): List<Table> {
         val scene = sceneService.detail(sceneId, false)
         val config = initialConfig(scene, configuration)
         val datasourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>
-        val base = datasourceConfig["base"] as? Map<String,Any> ?: mapOf()
-        val target = datasourceConfig[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
+        val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
+        val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
 
-        val currentDialect = DatasourceConfig.readDataSourceProperties("dialect",true,target,base)!!
+        val currentDialect = DatasourceConfig.readDataSourceProperties("dialect", true, target, base)!!
         val typeMappingHelper = TypeMappingHelper { currentDialect }
-        val datasourceHelper = DatasourceHelper(typeMappingHelper,currentDialect)
+        val datasourceHelper = DatasourceHelper(typeMappingHelper, currentDialect)
 
         val datasource = DriverDataSource(
-            readDataSourceProperties("jdbcUrl",true,target,base),
-            readDataSourceProperties("driverClassName",true,target,base),
+            readDataSourceProperties("jdbcUrl", true, target, base),
+            readDataSourceProperties("driverClassName", true, target, base),
             Properties(),
-            readDataSourceProperties("username",true,target,base),
-            readDataSourceProperties("password",true,target,base),
+            readDataSourceProperties("username", true, target, base),
+            readDataSourceProperties("password", true, target, base),
         )
 
         return datasource.connection.use {
-            datasourceHelper.resolveAllTable(it,readDataSourceProperties("schema",false,target,base))
+            datasourceHelper.resolveAllTable(it, readDataSourceProperties("schema", false, target, base))
         }
 
     }
@@ -218,7 +225,7 @@ class DbSyncService(
         isolated: Boolean = false,
         runtimeTableRuleList: List<RuntimeTableRule>? = null,
         command: RunSqlCommand,
-    ){
+    ) {
         val config = initialConfig(scene, configuration)
         val configFlyweight = ConfigFlyweight(
             scene.id!!,
@@ -227,27 +234,27 @@ class DbSyncService(
             runtimeTableRuleList
         )
 
-        val context = if(isolated){
+        val context = if (isolated) {
             AnnotationConfigApplicationContext().also {
-                it.environment.setActiveProfiles("core", scene.id!!,scene.name!!)
+                it.environment.setActiveProfiles("core", scene.id!!, scene.name!!)
                 // 扫包
                 it.scan(CORE_PACKAGE)
             }
-        }else{
+        } else {
             applicationContext
         }
         // 进行注册
         context.defaultListableBeanFactory.isAllowBeanDefinitionOverriding = true
         context.registerBean(ConfigFlyweight::class.java, Supplier { configFlyweight })
 
-        if(isolated){
+        if (isolated) {
             // 刷新上下文
             context.refresh()
 
             configFlyweight.execute(command)
 
             context.close()
-        }else{
+        } else {
             configFlyweight.execute(command)
         }
     }
@@ -256,12 +263,12 @@ class DbSyncService(
      * 初始化配置
      */
     @Suppress("UNCHECKED_CAST")
-    private fun initialConfig(scene: Scene,configuration: String): Map<String, Any> {
-        val config = parseSyncYml(requireNotBlank(configuration){
+    private fun initialConfig(scene: Scene, configuration: String): Map<String, Any> {
+        val config = parseSyncYml(requireNotBlank(configuration) {
             "场景配置为空,请检查配置"
         })
-        overridePwdIfBlank(config, Env.DEV,scene.devPwd)
-        overridePwdIfBlank(config, Env.TEST,scene.testPwd)
+        overridePwdIfBlank(config, Env.DEV, scene.devPwd)
+        overridePwdIfBlank(config, Env.TEST, scene.testPwd)
         return config
     }
 
@@ -270,8 +277,8 @@ class DbSyncService(
      * 覆盖密码
      */
     @Suppress("UNCHECKED_CAST")
-    private fun overridePwdIfBlank(config: Map<String, Any>,env: Env,pwd: String?){
-        if(pwd.isNullOrBlank()){
+    private fun overridePwdIfBlank(config: Map<String, Any>, env: Env, pwd: String?) {
+        if (pwd.isNullOrBlank()) {
             return
         }
 
@@ -279,7 +286,7 @@ class DbSyncService(
         val base = dataSourceConfig["base"] as? MutableMap<String, Any> ?: mutableMapOf()
         val target = dataSourceConfig[env.name.lowercase()] as? MutableMap<String, Any> ?: mutableMapOf()
         val result = (target["password"] ?: base["password"])?.toString()
-        if(result.isNullOrBlank()){
+        if (result.isNullOrBlank()) {
             target["password"] = pwd
             dataSourceConfig[env.name.lowercase()] = target
         }
@@ -289,31 +296,38 @@ class DbSyncService(
     /**
      * 内部运行数据框同步线程
      */
-    inner class DbSyncThread(private val request: DbSyncSceneRequest,private val scene: Scene) : Thread("sync[${scene.name}]"){
+    inner class DbSyncThread(private val request: DbSyncSceneRequest, private val scene: Scene) :
+        Thread("sync[${scene.name}]") {
         override fun run() {
-            try{
-                this@DbSyncService.runDbSync(scene,request.configuration, runtimeTableRuleList = request.runtimeTableRuleList){
-                    it.useFileSqlStorage{
+            try {
+                this@DbSyncService.runDbSync(
+                    scene,
+                    request.configuration,
+                    runtimeTableRuleList = request.runtimeTableRuleList
+                ) {
+                    it.useFileSqlStorage {
                         syncStructureAndData {
-                            check(!isInterrupted){
+                            check(!isInterrupted) {
                                 "用户中断操作"
                             }
                         }
                     }
                 }
-            }catch (e: Exception){
-                log.error("db-sync error",e)
-                this@DbSyncService.notifyDbEvent(ErrorEvent(
-                    content = "执行失败，回滚: ${e.message}",
-                    stackTrace = "执行失败，回滚: ${e.stackTraceToString()}", throwable = e).also {
-                    it.profile = request.sceneId
-                })
+            } catch (e: Exception) {
+                log.error("db-sync error", e)
+                this@DbSyncService.notifyDbEvent(
+                    ErrorEvent(
+                        content = "执行失败，回滚: ${e.message}",
+                        stackTrace = "执行失败，回滚: ${e.stackTraceToString()}", throwable = e
+                    ).also {
+                        it.profile = request.sceneId
+                    })
             }
         }
     }
 
 }
 
-class RunningEvent: DbEvent("running"){
+class RunningEvent : DbEvent("running") {
     override fun log() = "正在运行..."
 }

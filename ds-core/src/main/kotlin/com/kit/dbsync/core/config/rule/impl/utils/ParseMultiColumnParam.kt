@@ -13,8 +13,8 @@ private const val ALL_MAGIC_VALUE = "<ALL>"
  *
  * 该方法解析上述格式，并返回相应列的小写格式
  */
-internal fun parseParamAsMultiLowerColumns(param: String,table: Table): List<String>{
-    if(ALL_MAGIC_VALUE.equals(param, ignoreCase = true)){
+internal fun parseParamAsMultiLowerColumns(param: String, table: Table): List<String> {
+    if (ALL_MAGIC_VALUE.equals(param, ignoreCase = true)) {
         return table.columnList.map { it.columnName.lowercase() }
     }
     val excludeColumnSet = mutableSetOf<String>()
@@ -23,21 +23,21 @@ internal fun parseParamAsMultiLowerColumns(param: String,table: Table): List<Str
     param.split(",").forEach {
         var columnName = it.trim().lowercase()
         val isExclude = columnName.startsWith("!")
-        if(isExclude){
+        if (isExclude) {
             columnName = columnName.substring(1)
         }
         table.assertColumnExist(columnName)
-        if(isExclude){
+        if (isExclude) {
             excludeColumnSet.add(columnName)
-        }else{
+        } else {
             lowerColumnList.add(columnName)
         }
     }
 
-    if(excludeColumnSet.isNotEmpty()){
+    if (excludeColumnSet.isNotEmpty()) {
         table.columnList.forEach { column ->
             val lowercaseColumnName = column.columnName.lowercase()
-            if(!excludeColumnSet.contains(lowercaseColumnName)  && !lowerColumnList.contains(lowercaseColumnName)){
+            if (!excludeColumnSet.contains(lowercaseColumnName) && !lowerColumnList.contains(lowercaseColumnName)) {
                 lowerColumnList.add(lowercaseColumnName)
             }
         }

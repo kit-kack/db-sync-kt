@@ -12,21 +12,22 @@ open class User : AbstractAttrs<User>() {
     @Id
     var username: String? = null
     var realname: String? = null
+
     @JsonIgnore
     var password: String? = null
+
     @JsonIgnore
     var salt: String? = null
     var role: String? = null
+
     @JsonIgnore
     var oauthUserId: String? = null
+
     @JsonIgnore
     var oauthToken: String? = null
     var oauthPlatform: String? = null
     var avatarId: String? = null
 }
-
-
-
 
 
 @Mapper

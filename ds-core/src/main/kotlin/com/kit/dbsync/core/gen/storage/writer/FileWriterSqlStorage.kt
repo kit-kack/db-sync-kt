@@ -17,23 +17,23 @@ import kotlin.io.path.Path
 import kotlin.io.path.exists
 
 
-internal const val LATEST_SUFFIX =  "●latest●"
+internal const val LATEST_SUFFIX = "●latest●"
 
 private val ConfigFlyweight.isSqlFileSplit: Boolean
     get() = this.genConfig["sql-file-split"].asTrue()
 
 private val ConfigFlyweight.retainOldFileCount: Int
-    get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt()?: 3
+    get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt() ?: 3
 
-class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetDirname: String? = null)
-    : WriterSqlStorage(configFlyweight) {
+class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetDirname: String? = null) :
+    WriterSqlStorage(configFlyweight) {
     val sceneFilenameMapping = ConcurrentHashMap<String, String>()
 
     /**
      * 存放sql文件的目录
      */
     private val sqlDir by lazy {
-        Path(System.getProperty("user.dir"),"sql",targetDirname ?: configFlyweight.profile)
+        Path(System.getProperty("user.dir"), "sql", targetDirname ?: configFlyweight.profile)
     }
 
     /**
@@ -47,17 +47,17 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
      */
     override fun init() {
         // 判断目录是否存在,不存在不需要筛选latest标识
-        if(!sqlDir.exists()) return
+        if (!sqlDir.exists()) return
         // 查看目录
         val dir = sqlDir.toFile()
         val list = dir.list() ?: return
         // 获取所有阶段的文件并进行分组
         val allStageFiles = list.asSequence()
             .filterNotNull()
-            .sortedWith{ a, b ->
-                if(a.endsWith(LATEST_SUFFIX)){
-                    if(b.endsWith(LATEST_SUFFIX)) b.compareTo(a) else 1
-                } else if(b.endsWith(LATEST_SUFFIX)) -1 else b.compareTo(a)
+            .sortedWith { a, b ->
+                if (a.endsWith(LATEST_SUFFIX)) {
+                    if (b.endsWith(LATEST_SUFFIX)) b.compareTo(a) else 1
+                } else if (b.endsWith(LATEST_SUFFIX)) -1 else b.compareTo(a)
             }
             .groupBy {
                 it.substring(it.lastIndexOf('-'))
@@ -66,14 +66,14 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
         allStageFiles.values.forEach {
             var count = 0
             it.forEach { filename ->
-                val path = Path(sqlDir.toString(),filename)
-                if(count >= configFlyweight.retainOldFileCount){
+                val path = Path(sqlDir.toString(), filename)
+                if (count >= configFlyweight.retainOldFileCount) {
                     Files.deleteIfExists(path)
-                }else if(filename.contains(LATEST_SUFFIX)){
+                } else if (filename.contains(LATEST_SUFFIX)) {
                     // 移除LATEST标志
                     Files.move(
                         path,
-                        Path(sqlDir.toString(),filename.replace(LATEST_SUFFIX,   "${System.currentTimeMillis()}"))
+                        Path(sqlDir.toString(), filename.replace(LATEST_SUFFIX, "${System.currentTimeMillis()}"))
                     )
                 }
                 count++
@@ -97,13 +97,13 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
      */
     override fun createWriter(scene: String): Writer {
         // 先看目录是否存在
-        if(!sqlDir.exists()){
+        if (!sqlDir.exists()) {
             Files.createDirectories(sqlDir)
         }
         val now = LocalDateTime.now()
         val filename = "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${LATEST_SUFFIX}-${scene}.sql"
         this.sceneFilenameMapping[filename] = scene
-        val writer = Files.newOutputStream(Path(sqlDir.toString(),filename)).bufferedWriter()
+        val writer = Files.newOutputStream(Path(sqlDir.toString(), filename)).bufferedWriter()
         // 发布创建开始事件
         configFlyweight.triggerEvent(FileEvent(FileEventType.GENERATE_START, filename))
         return writer
@@ -119,6 +119,6 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
         val finalScene = computedFinalScene(scene, statementType)
         val filename = sceneFilenameMapping[finalScene] ?: return null
         // 读取文件内容
-        return Files.readString(Path(sqlDir.toString(),filename))
+        return Files.readString(Path(sqlDir.toString(), filename))
     }
 }

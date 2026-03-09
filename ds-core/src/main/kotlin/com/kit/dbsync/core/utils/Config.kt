@@ -3,13 +3,18 @@ package com.kit.dbsync.core.utils
 
 import org.springframework.util.StringUtils
 
-object DatasourceConfig{
+object DatasourceConfig {
     /**
      * 读取数据源配置项
      */
-    fun readDataSourceProperties(key: String,required: Boolean,target: Map<String,Any>, base: Map<String,Any>): String? {
+    fun readDataSourceProperties(
+        key: String,
+        required: Boolean,
+        target: Map<String, Any>,
+        base: Map<String, Any>
+    ): String? {
         val result = (target[key] ?: base[key])?.toString()
-        check(!required || StringUtils.hasText(result)){
+        check(!required || StringUtils.hasText(result)) {
             "dataSource配置文件中缺少$key"
         }
         return result

@@ -13,36 +13,39 @@ import java.sql.Types
 /**
  * 行数据解析
  */
-internal class TableColumnRowMapper(private val typeMappingHelper: TypeMappingHelper, private val sourceDialect: String) : RowMapper<TableColumn> {
+internal class TableColumnRowMapper(
+    private val typeMappingHelper: TypeMappingHelper,
+    private val sourceDialect: String
+) : RowMapper<TableColumn> {
     /**
      * 映射转换
      */
     @Throws(SQLException::class)
     override fun mapRow(rs: ResultSet, rowNum: Int): TableColumn {
         val allMap = LowercaseColumnMapRowMapper.INSTANCE.mapRow(rs, rowNum)
-        val columnName = MapUtil.getStr(allMap,"column_name")
-        val remarks = MapUtil.getStr(allMap,"remarks")
+        val columnName = MapUtil.getStr(allMap, "column_name")
+        val remarks = MapUtil.getStr(allMap, "remarks")
 
         val columnType = TableColumnType(
-            MapUtil.getStr(allMap,"type_name"),
-            MapUtil.getInt(allMap,"column_size",-1),
-            MapUtil.getInt(allMap,"decimal_digits",-1),
-            MapUtil.getInt(allMap,"char_octet_length",-1),
+            MapUtil.getStr(allMap, "type_name"),
+            MapUtil.getInt(allMap, "column_size", -1),
+            MapUtil.getInt(allMap, "decimal_digits", -1),
+            MapUtil.getInt(allMap, "char_octet_length", -1),
         )
         columnType.humanReadableType = typeMappingHelper.convertType(columnType, sourceDialect)
 
 
-
-        val defaultEl = MapUtil.getStr(allMap,"column_def")?.let {
-            if(it.startsWith("'") && it.endsWith("'")){
+        val defaultEl = MapUtil.getStr(allMap, "column_def")?.let {
+            if (it.startsWith("'") && it.endsWith("'")) {
                 it
-            }else{
+            } else {
                 // 判断数据类型是否为数字
-                val sqlType = MapUtil.getInt(allMap,"data_type",-999999)
-                when(sqlType){
+                val sqlType = MapUtil.getInt(allMap, "data_type", -999999)
+                when (sqlType) {
                     Types.BIT, Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT, Types.FLOAT, Types.REAL, Types.DOUBLE, Types.NUMERIC, Types.DECIMAL -> {
                         it
                     }
+
                     else -> "'$it'"
                 }
 
@@ -52,7 +55,7 @@ internal class TableColumnRowMapper(private val typeMappingHelper: TypeMappingHe
         return TableColumn(
             columnName,
             columnType,
-            MapUtil.getInt(allMap,"nullable",-1) == DatabaseMetaData.typeNoNulls,
+            MapUtil.getInt(allMap, "nullable", -1) == DatabaseMetaData.typeNoNulls,
             defaultEl,
             remarks
         )
@@ -73,7 +76,7 @@ internal class TablePrimaryKeyRowMapper : RowMapper<Pair<String, String>> {
 /**
  * 转小写列名存储的行数据解析
  */
-internal class LowercaseColumnMapRowMapper: ColumnMapRowMapper(){
+internal class LowercaseColumnMapRowMapper : ColumnMapRowMapper() {
     override fun getColumnKey(columnName: String): String {
         return columnName.lowercase()
     }
@@ -82,7 +85,7 @@ internal class LowercaseColumnMapRowMapper: ColumnMapRowMapper(){
         return mutableMapOf()
     }
 
-    companion object{
+    companion object {
         val INSTANCE = LowercaseColumnMapRowMapper()
     }
 }

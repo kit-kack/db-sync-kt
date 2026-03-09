@@ -8,13 +8,13 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 /**
  * 同步表结构和数据
  */
-fun AdvancedAction.syncStructureAndData(){
-    internalSyncTableStructure(this.configFlyweight,this,interrupt = {})
+fun AdvancedAction.syncStructureAndData() {
+    internalSyncTableStructure(this.configFlyweight, this, interrupt = {})
 }
 
 /**
  * 同步表结构和数据
  */
-fun AdvancedAction.syncStructureAndData(interrupt: (ConfigFlyweight)-> Unit){
-    internalSyncTableStructure(this.configFlyweight,this,interrupt)
+fun AdvancedAction.syncStructureAndData(interrupt: (ConfigFlyweight) -> Unit) {
+    internalSyncTableStructure(this.configFlyweight, this, interrupt)
 }

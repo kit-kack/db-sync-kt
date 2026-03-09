@@ -28,7 +28,7 @@ class SceneApiController(
      */
     @UserVisit
     @GetMapping("/all")
-    fun listAll(): List<Scene>{
+    fun listAll(): List<Scene> {
         return sceneService.listAllForCurrentUser()
     }
 
@@ -38,8 +38,8 @@ class SceneApiController(
     @UserVisit
     @GetMapping("/detail/{sceneId}")
     @JsonView(GeneralView::class)
-    fun detail(@PathVariable sceneId: String): Scene{
-        return sceneService.detail(sceneId,true)
+    fun detail(@PathVariable sceneId: String): Scene {
+        return sceneService.detail(sceneId, true)
     }
 
 
@@ -48,7 +48,7 @@ class SceneApiController(
      */
     @PostMapping
     @AdminVisit
-    fun saveScene(@RequestBody scene: Scene): Scene{
+    fun saveScene(@RequestBody scene: Scene): Scene {
         val finalScene = sceneService.saveScene(scene)
 
         // 清除编译缓存
@@ -66,7 +66,7 @@ class SceneApiController(
      */
     @DeleteMapping("/{sceneId}")
     @AdminVisit
-    fun deleteScene(@PathVariable sceneId: String){
+    fun deleteScene(@PathVariable sceneId: String) {
         return sceneService.deleteScene(sceneId).also {
             // 清除编译缓存
             val uniqueId = WebMisc.genUniqueScriptId(
@@ -77,9 +77,8 @@ class SceneApiController(
     }
 
 
-
     @JsonView(GeneralView::class)
-    class SceneFormInfo{
+    class SceneFormInfo {
         var groupList: List<String>? = null
         var templateList: List<ModuleTemplate>? = null
     }
@@ -90,7 +89,7 @@ class SceneApiController(
     @GetMapping("/info")
     @AdminVisit
     @JsonView(GeneralView::class)
-    fun info(): SceneFormInfo{
+    fun info(): SceneFormInfo {
         return sceneService.info()
     }
 
@@ -100,7 +99,7 @@ class SceneApiController(
      */
     @AdminVisit
     @GetMapping("/pwd/{sceneId}/{env}")
-    fun pwd(@PathVariable sceneId: String, @PathVariable env: Env): String?{
+    fun pwd(@PathVariable sceneId: String, @PathVariable env: Env): String? {
         return sceneService.pwd(sceneId, env)
     }
 
@@ -115,8 +114,8 @@ class SceneApiController(
      */
     @AdminVisit
     @PostMapping("/pwd")
-    fun pwd(@RequestBody @Validated changeScenePwdVo: ChangeScenePwdVo){
-        sceneService.changeEnvPwd(changeScenePwdVo.sceneId,changeScenePwdVo.env,changeScenePwdVo.pwd)
+    fun pwd(@RequestBody @Validated changeScenePwdVo: ChangeScenePwdVo) {
+        sceneService.changeEnvPwd(changeScenePwdVo.sceneId, changeScenePwdVo.env, changeScenePwdVo.pwd)
     }
 
 }

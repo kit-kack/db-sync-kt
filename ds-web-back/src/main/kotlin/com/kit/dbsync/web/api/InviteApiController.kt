@@ -33,7 +33,6 @@ class InviteApiController(
     }
 
 
-    
     data class GenerateInviteCodeRequest(
         @field:NotBlank val sceneId: String,
         val inviteRole: String?,
@@ -48,10 +47,8 @@ class InviteApiController(
     @PostMapping("/generate")
     @AdminVisit
     fun generateInviteCode(@RequestBody @Validated request: GenerateInviteCodeRequest): InviteCode {
-        return inviteService.generateInviteCode(request.sceneId,request.inviteRole,request.day,request.count)
+        return inviteService.generateInviteCode(request.sceneId, request.inviteRole, request.day, request.count)
     }
-
-
 
 
     /**
@@ -68,10 +65,9 @@ class InviteApiController(
      */
     @DeleteMapping("/{inviteCode}")
     @AdminVisit
-    fun deleteInviteCode(@PathVariable inviteCode: String){
+    fun deleteInviteCode(@PathVariable inviteCode: String) {
         inviteService.deleteInviteCode(inviteCode)
     }
-
 
 
     data class DeleteInviteUserRequest(
@@ -85,6 +81,6 @@ class InviteApiController(
     @PostMapping("/delete")
     @AdminVisit
     fun deleteInviteCodes(@RequestBody @Validated request: DeleteInviteUserRequest) {
-        inviteService.deleteInviteCodes(request.sceneId,request.userList)
+        inviteService.deleteInviteCodes(request.sceneId, request.userList)
     }
 }

@@ -19,10 +19,11 @@ internal class InternalEventOutputHandler {
         private val logger = LoggerFactory.getLogger(this::class.java)
         private val marker = MarkerFactory.getMarker("db-sync")
     }
+
     @EventListener
-    fun log(event: DbEvent){
-        if(logger.isInfoEnabled(marker)){
-            logger.info(marker,"[db-sync] "+event.log())
+    fun log(event: DbEvent) {
+        if (logger.isInfoEnabled(marker)) {
+            logger.info(marker, "[db-sync] " + event.log())
         }
     }
 

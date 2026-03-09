@@ -61,7 +61,7 @@ object ValueEqualsHelper {
         return a.toString() == b.toString()
     }
 
-    private fun isTrueStr(value: String): Boolean{
+    private fun isTrueStr(value: String): Boolean {
         return "true".equals(value, ignoreCase = true)
                 || "1" == value
                 || "on".equals(value, ignoreCase = true)

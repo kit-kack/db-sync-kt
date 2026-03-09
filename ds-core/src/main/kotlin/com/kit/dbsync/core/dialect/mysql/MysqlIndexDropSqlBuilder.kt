@@ -13,7 +13,7 @@ class MysqlIndexDropSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex
     override fun build(): String {
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
 
-        if(index.isType(IndexType.PRIMARY)){
+        if (index.isType(IndexType.PRIMARY)) {
             return "$prefix ${style("drop primary key")};"
         }
         return "${style("drop index")} ${sqlGenerator.transformIfIsKeyword(index.indexName)} ${style("on")} ${sqlGenerator.transformedTableName};"

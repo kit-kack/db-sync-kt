@@ -24,7 +24,7 @@ class UserService(
      * 获取用户列表
      */
     @Transactional(readOnly = true)
-    fun list(): List<User>{
+    fun list(): List<User> {
         return userMapper.selectAll().sortedBy { it.username }
     }
 
@@ -33,11 +33,11 @@ class UserService(
      * 创建用户
      */
     @Transactional
-    fun createUser(username: String,realname: String,password: String){
-        check(superadminUsername != username){
+    fun createUser(username: String, realname: String, password: String) {
+        check(superadminUsername != username) {
             "用户名不能与超级管理员用户名相同"
         }
-        check(userMapper.selectCountByCondition(User::username eq username) == 0L){
+        check(userMapper.selectCountByCondition(User::username eq username) == 0L) {
             "用户已存在"
         }
         val genSalt = WebMisc.nanoid()
@@ -45,9 +45,9 @@ class UserService(
             this.username = username
             this.realname = realname
             this.salt = genSalt
-            this.password = WebMisc.encrypt(password,genSalt)
+            this.password = WebMisc.encrypt(password, genSalt)
         }
-        check(userMapper.insert(userEntity) > 0){
+        check(userMapper.insert(userEntity) > 0) {
             "用户添加失败"
         }
     }
@@ -57,14 +57,14 @@ class UserService(
      */
     @Cacheable(cacheNames = ["user.role"], key = "#username")
     @Transactional(readOnly = true)
-    fun getRole(username: String): String?{
-        if(superadminUsername == username){
+    fun getRole(username: String): String? {
+        if (superadminUsername == username) {
             return UserRole.SUPER_ADMIN.value
         }
         val user = userMapper.selectOneByCondition(User::username eq username)
-        return if(user == null){
+        return if (user == null) {
             UserRole.DISABLED.value
-        }else{
+        } else {
             user.role
         }
     }
@@ -74,16 +74,16 @@ class UserService(
      */
     @CacheEvict(cacheNames = ["user.role"], key = "#username")
     @Transactional
-    fun changeRole(username: String,role: String?){
-        check(superadminUsername != username){
+    fun changeRole(username: String, role: String?) {
+        check(superadminUsername != username) {
             "超级管理员不支持该操作"
         }
         val user = userMapper.selectOneByCondition(User::username eq username)
-        check(user != null){
+        check(user != null) {
             "用户不存在"
         }
         user.role = role
-        check(userMapper.update(user) > 0){
+        check(userMapper.update(user) > 0) {
             "用户角色修改失败"
         }
     }
@@ -93,11 +93,11 @@ class UserService(
      */
     @CacheEvict(cacheNames = ["user.role"], key = "#username")
     @Transactional
-    fun deleteUser(username: String){
-        check(superadminUsername != username){
+    fun deleteUser(username: String) {
+        check(superadminUsername != username) {
             "超级管理员不支持该操作"
         }
-        check(userMapper.deleteByCondition(User::username eq username) > 0){
+        check(userMapper.deleteByCondition(User::username eq username) > 0) {
             "用户删除失败"
         }
     }

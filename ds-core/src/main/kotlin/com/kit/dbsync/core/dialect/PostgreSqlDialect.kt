@@ -22,7 +22,7 @@ import org.springframework.util.ObjectUtils
 
 
 @Suppress("unused")
-open class PostgreSqlDialect : Dialect{
+open class PostgreSqlDialect : Dialect {
     /**
      * SQL关键字转义符号
      */
@@ -31,14 +31,14 @@ open class PostgreSqlDialect : Dialect{
     /**
      * 保存到本地文件内容时处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: Any,columnType: TableColumnType,context: GenContext): String {
-        if(value is Number){
+    override fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType, context: GenContext): String {
+        if (value is Number) {
             return value.toString()
         }
-        if(value is Boolean){
-            return context.style(if(value) "true" else "false")
+        if (value is Boolean) {
+            return context.style(if (value) "true" else "false")
         }
-        if(value is ByteArray){
+        if (value is ByteArray) {
             return "'\\x${value.toHexStringFast(context.configFlyweight.sqlOutputStyle)}'"
         }
 
@@ -50,13 +50,13 @@ open class PostgreSqlDialect : Dialect{
             when (it.value) {
                 "\r" -> "\\r"
                 "\n" -> "\\n"
-                "\\" -> if(isNeedEPrefix) "\\\\" else "\\"
+                "\\" -> if (isNeedEPrefix) "\\\\" else "\\"
                 "'" -> "''"
                 else -> it.value
             }
         }
 
-        if(isNeedEPrefix){
+        if (isNeedEPrefix) {
             return "${context.style("e")}'${str}'"
         }
         return "'${str}'"
@@ -72,12 +72,12 @@ open class PostgreSqlDialect : Dialect{
         sqlGenerator: SqlGenerator,
         params: GenParams
     ): Option<SqlBuilder> {
-        return when(sqlType){
-            SqlType.ADD_COLUMN -> PgColumnAddSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
-            SqlType.MODIFY_COLUMN -> PgColumnModifySqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
-            SqlType.ADD_INDEX -> PgIndexCreateSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
-            SqlType.DROP_INDEX -> PgIndexDropSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
-            SqlType.MODIFY_TABLE_COMMENT -> PgTableCommentModifySqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+        return when (sqlType) {
+            SqlType.ADD_COLUMN -> PgColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_COLUMN -> PgColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_INDEX -> PgIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.DROP_INDEX -> PgIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_TABLE_COMMENT -> PgTableCommentModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
@@ -126,65 +126,70 @@ open class PostgreSqlDialect : Dialect{
 
         val list = sqlTemplate.querySql(env, sql)
         return list.groupBy { it["index_name"].toString() }.map { group ->
-                val indexName = group.key
-                val first = group.value.first()
-                val indexType =  resolveIndexType(first)
+            val indexName = group.key
+            val first = group.value.first()
+            val indexType = resolveIndexType(first)
 
-                var hasExpression = false
-                var hasOps = false
-                val columnOrElList = group.value.map {
-                    if(it["is_expression"].asTrue()){
-                        hasExpression = true
-                    }
-                    val prefix = PgExplicitTypeRemover.removeExplicitType(it["index_column"].toString())
-                    val opsclass = if(!ObjectUtils.isEmpty(it["opclass_name"])){
-                        hasOps = true
-                        " ${it["opclass_name"]}"
-                    }else{
-                        ""
-                    }
-                    val order = if(it["index_order"] == "D"){
-                        " DESC"
-                    }else{
-                         ""
-                    }
-                    QuoteStr.newQuoteStr("${prefix}${opsclass}${order}",this)
-
+            var hasExpression = false
+            var hasOps = false
+            val columnOrElList = group.value.map {
+                if (it["is_expression"].asTrue()) {
+                    hasExpression = true
                 }
-                TableIndex(
-                    indexName = indexName,
-                    type = indexType,
-                    columnOrElList =  columnOrElList,
-                ).also {
-                    if(hasExpression){
-                        it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
-                    }
-                    if(hasOps){
-                        it.attrs[TableIndex.PG_HAS_OPS] = true
-                    }
-                    if(!ObjectUtils.isEmpty(first["index_options"])){
-                        it.attrs[TableIndex.PG_WITH_PARAMS] = QuoteStr.newQuoteStr(PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString()),this)
-                    }
-                    if(!ObjectUtils.isEmpty(first["index_predicate"])){
-                        it.attrs[TableIndex.COMMON_FILTER_CONDITION] = QuoteStr.newQuoteStr(PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString()),this)
-                    }
+                val prefix = PgExplicitTypeRemover.removeExplicitType(it["index_column"].toString())
+                val opsclass = if (!ObjectUtils.isEmpty(it["opclass_name"])) {
+                    hasOps = true
+                    " ${it["opclass_name"]}"
+                } else {
+                    ""
+                }
+                val order = if (it["index_order"] == "D") {
+                    " DESC"
+                } else {
+                    ""
+                }
+                QuoteStr.newQuoteStr("${prefix}${opsclass}${order}", this)
+
+            }
+            TableIndex(
+                indexName = indexName,
+                type = indexType,
+                columnOrElList = columnOrElList,
+            ).also {
+                if (hasExpression) {
+                    it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
+                }
+                if (hasOps) {
+                    it.attrs[TableIndex.PG_HAS_OPS] = true
+                }
+                if (!ObjectUtils.isEmpty(first["index_options"])) {
+                    it.attrs[TableIndex.PG_WITH_PARAMS] = QuoteStr.newQuoteStr(
+                        PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString()),
+                        this
+                    )
+                }
+                if (!ObjectUtils.isEmpty(first["index_predicate"])) {
+                    it.attrs[TableIndex.COMMON_FILTER_CONDITION] = QuoteStr.newQuoteStr(
+                        PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString()),
+                        this
+                    )
                 }
             }
+        }
     }
-
 
 
     /**
      * 解析索引类型
      */
-    private fun resolveIndexType(item: Map<String,Any?>): IndexType{
-        if(item["is_primary"].asTrue()){
+    private fun resolveIndexType(item: Map<String, Any?>): IndexType {
+        if (item["is_primary"].asTrue()) {
             return IndexType.PRIMARY
         }
-        return when(val str = item["index_type"]){
+        return when (val str = item["index_type"]) {
             "HASH" -> IndexType.HASH
-            "BTREE" -> if(item["indisunique"].asTrue()) IndexType.UNIQUE else IndexType.NORMAL
-            else -> IndexType(keyword = str as String,supportDialect = listOf("postgresql"))
+            "BTREE" -> if (item["indisunique"].asTrue()) IndexType.UNIQUE else IndexType.NORMAL
+            else -> IndexType(keyword = str as String, supportDialect = listOf("postgresql"))
         }
     }
 }

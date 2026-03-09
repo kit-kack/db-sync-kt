@@ -8,6 +8,7 @@ object Constants {
          * 默认profile
          */
         const val DEFAULT_PROFILE = "DEFAULT"
+
         /**
          * 模块根配置名
          */

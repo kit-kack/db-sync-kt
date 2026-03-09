@@ -9,23 +9,24 @@ import org.springframework.stereotype.Service
 class RoleChecker(private val userService: UserService) {
 
     @PostConstruct
-    fun init(){
+    fun init() {
         RoleChecker.userService = userService
     }
 
     companion object {
         private lateinit var userService: UserService
+
         /**
          * 是否拥有角色
          */
-        fun hasRoleForCurrentUser(role: UserRole): Boolean{
+        fun hasRoleForCurrentUser(role: UserRole): Boolean {
             val nowRole = userService.getRole(StpUtil.getLoginIdAsString())
             return role.isScoped(nowRole)
         }
     }
 }
 
-enum class UserRole(val value: String){
+enum class UserRole(val value: String) {
     SUPER_ADMIN("superadmin"),
     ADMIN("admin"),
     DISABLED("disabled"),
@@ -36,10 +37,10 @@ enum class UserRole(val value: String){
      * 是否在角色范围内
      */
     fun isScoped(role: String?): Boolean {
-        if(role == DISABLED.value){
+        if (role == DISABLED.value) {
             return this == DISABLED
         }
-        return when(this){
+        return when (this) {
             SUPER_ADMIN -> role == SUPER_ADMIN.value
             ADMIN -> role == ADMIN.value || role == SUPER_ADMIN.value
             USER -> true

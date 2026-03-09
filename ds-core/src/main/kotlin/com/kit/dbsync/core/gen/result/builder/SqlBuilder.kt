@@ -10,8 +10,6 @@ import com.kit.dbsync.core.gen.result.support.GroupifyItem
 typealias SqlBuilderCallback = (SqlBuilder) -> Unit
 
 
-
-
 /**
  * 基本的SQL语句构建器
  */
@@ -23,14 +21,11 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     var delegatedBuilder: SqlBuilder? = null
 
 
-
-
-
-    internal fun allBuild(): String{
+    internal fun allBuild(): String {
         val prefixSql = this.prefixBuilder?.allBuild()
-        val sql = if(this.delegatedBuilder != null) this.delegatedBuilder!!.allBuild() else this.build()
+        val sql = if (this.delegatedBuilder != null) this.delegatedBuilder!!.allBuild() else this.build()
         val suffixSql = this.suffixBuilder?.allBuild()
-        return listOfNotNull(prefixSql,sql,suffixSql).joinToString("\n")
+        return listOfNotNull(prefixSql, sql, suffixSql).joinToString("\n")
     }
 
 
@@ -48,7 +43,7 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 覆盖默认小写列set
      */
-    protected fun overrideLowerColumnSet(lowerColumnSet: MutableSet<String>, columnNames: Array<out String>){
+    protected fun overrideLowerColumnSet(lowerColumnSet: MutableSet<String>, columnNames: Array<out String>) {
         columnNames.forEach {
             sqlGenerator.table.assertColumnExist(it)
         }
@@ -62,16 +57,19 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 对分组元素拼接行字符串转换
      */
-    fun List<GroupifyItem>.joinToLineString(lowerAllKeySet: Set<String>, callback: (groupifyItem: GroupifyItem, normal: Boolean, originRemainKey: String?) -> String): String{
+    fun List<GroupifyItem>.joinToLineString(
+        lowerAllKeySet: Set<String>,
+        callback: (groupifyItem: GroupifyItem, normal: Boolean, originRemainKey: String?) -> String
+    ): String {
         return this.joinToString("\n") { groupifyItem ->
             // 如果没有共同项或者组下只有一个元素，将使用普通的方式
             val normal: Boolean = groupifyItem.commonKeys == null || groupifyItem.tableRowList.size == 1
-            if(!normal){
+            if (!normal) {
                 val remainKeySet = lowerAllKeySet.subtract(groupifyItem.commonKeys.toSet())
                 val remainKey = sqlGenerator.table.getOriginColumnName(remainKeySet.first())
                 callback(groupifyItem, false, remainKey)
-            }else{
-                callback(groupifyItem, true,  null)
+            } else {
+                callback(groupifyItem, true, null)
             }
         }
     }

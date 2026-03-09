@@ -12,7 +12,11 @@ import com.kit.dbsync.core.model.TableRow
  * @param deleteKeyList 初始传入的delete语句where列，一般情况下为相应表的主键列表
  * @param tableRowList 数据行列表
  */
-class DeleteSqlBuilder (sqlGenerator: SqlGenerator, deleteKeyList: Collection<String>, val tableRowList: Collection<TableRow>): DmlSqlBuilder(sqlGenerator) {
+class DeleteSqlBuilder(
+    sqlGenerator: SqlGenerator,
+    deleteKeyList: Collection<String>,
+    val tableRowList: Collection<TableRow>
+) : DmlSqlBuilder(sqlGenerator) {
     /**
      * 内部delete语句where的列，小写存储
      */
@@ -23,35 +27,47 @@ class DeleteSqlBuilder (sqlGenerator: SqlGenerator, deleteKeyList: Collection<St
     /**
      * 覆盖delete的where列
      */
-    fun where(vararg columns: String){
-        this.overrideLowerColumnSet(lowerInternalDeleteWhereSet,columns)
+    fun where(vararg columns: String) {
+        this.overrideLowerColumnSet(lowerInternalDeleteWhereSet, columns)
     }
 
 
     override fun build(): String {
-        val whereRowList = this.mapToPosRowList(tableRowList, Position.WHERE_CONDITION,lowerInternalDeleteWhereSet)
+        val whereRowList = this.mapToPosRowList(tableRowList, Position.WHERE_CONDITION, lowerInternalDeleteWhereSet)
         val prefix = "${style("delete from ")}${sqlGenerator.transformedTableName} ${style("where")}"
         // 可以抽取where的相同条件进行分组
         val groupifyItemList = groupify(whereRowList, lowerInternalDeleteWhereSet.toList())
         val andLinkStr = style(" and ")
 
-        return groupifyItemList.joinToLineString(lowerInternalDeleteWhereSet){ groupifyItem, normal, originRemainKey ->
-            if(normal){
+        return groupifyItemList.joinToLineString(lowerInternalDeleteWhereSet) { groupifyItem, normal, originRemainKey ->
+            if (normal) {
                 // 没有分组情况下，使用普通的方式
                 groupifyItem.tableRowList.joinToString("\n") {
-                    "$prefix ${this.computeColumnJoin(it,lowerInternalDeleteWhereSet, andLinkStr, Position.WHERE_CONDITION)};"
+                    "$prefix ${
+                        this.computeColumnJoin(
+                            it,
+                            lowerInternalDeleteWhereSet,
+                            andLinkStr,
+                            Position.WHERE_CONDITION
+                        )
+                    };"
                 }
-            }else{
+            } else {
                 val firstRow = groupifyItem.tableRowList.first()
-                val groupPrefix = if(groupifyItem.commonKeys!!.isEmpty()){
+                val groupPrefix = if (groupifyItem.commonKeys!!.isEmpty()) {
                     ""
-                }else{
-                    this.computeColumnJoin(firstRow, groupifyItem.commonKeys, andLinkStr, Position.WHERE_CONDITION) + andLinkStr
+                } else {
+                    this.computeColumnJoin(
+                        firstRow,
+                        groupifyItem.commonKeys,
+                        andLinkStr,
+                        Position.WHERE_CONDITION
+                    ) + andLinkStr
                 }
 
                 // 最后一个不同字段值使用in (...)方法
                 val lastDifferentValueInSql = groupifyItem.tableRowList.joinToString(", ") {
-                    this.getColumnValue(it,originRemainKey!!.lowercase())
+                    this.getColumnValue(it, originRemainKey!!.lowercase())
                 }
 
                 "$prefix $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} ${style("in")} ( $lastDifferentValueInSql );"

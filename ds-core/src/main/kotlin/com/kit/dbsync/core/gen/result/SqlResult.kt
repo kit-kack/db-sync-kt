@@ -11,7 +11,7 @@ import org.intellij.lang.annotations.Language
 /**
  * SQL语句类型
  */
-enum class StatementType{
+enum class StatementType {
     DML,
     DDL
 }
@@ -22,35 +22,48 @@ enum class StatementType{
  * @param remark 后续作为备注生成在文件中的注释信息
  */
 @Suppress("unused")
-class SqlType<P>(val sqlKey: String,val remark: String,val statementType: StatementType){
-
-
+class SqlType<P>(val sqlKey: String, val remark: String, val statementType: StatementType) {
 
 
     companion object {
-        val BATCH_INSERT = SqlType<LookupKey<Collection<TableRow>>>("batchInsert","批量插入表数据", StatementType.DML)
-        val BATCH_INSERT_WITHOUT_DELETE = SqlType<LookupKey<Collection<TableRow>>>("batchInsertWithoutDelete","批量插入表数据", StatementType.DML)
+        val BATCH_INSERT = SqlType<LookupKey<Collection<TableRow>>>("batchInsert", "批量插入表数据", StatementType.DML)
+        val BATCH_INSERT_WITHOUT_DELETE =
+            SqlType<LookupKey<Collection<TableRow>>>("batchInsertWithoutDelete", "批量插入表数据", StatementType.DML)
+
         // 更新表数据
-        val BATCH_UPDATE_ALL = SqlType<LookupKey<Collection<TableRow>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
-        val BATCH_UPDATE_DIFF = SqlType<LookupKey<Collection<TableRow>>>("batchUpdateDiff","批量更新表数据(差异)", StatementType.DML)
+        val BATCH_UPDATE_ALL =
+            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+        val BATCH_UPDATE_DIFF =
+            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
+
         // 删除表数据
         val BATCH_DELETE = SqlType<LookupKey<Collection<TableRow>>>("batchDelete", "批量删除表数据", StatementType.DML)
+
         // 删除表数据（分组）
-        val BATCH_DELETE_GROUP = SqlType<LookupKey<Collection<TableRow>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
+        val BATCH_DELETE_GROUP =
+            SqlType<LookupKey<Collection<TableRow>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
+
         // 清空表数据
         val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
+
         // 修改表名
         val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
+
         // 创建表
         val CREATE_TABLE = SqlType<Unit>("createTableSql", "创建表", StatementType.DDL)
+
         // 添加列
         val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("addColumnSql", "增加列", StatementType.DDL)
+
         // 修改列
         val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("modifyColumnSql", "修改列", StatementType.DDL)
+
         // 删除列
         val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("dropColumnSql", "删除列", StatementType.DDL)
+
         // 删除索引
         val DROP_INDEX = SqlType<LookupKey<TableIndex>>("dropIndexSql", "删除索引", StatementType.DDL)
+
         // 创建索引
         val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
     }
@@ -62,5 +75,3 @@ class SqlType<P>(val sqlKey: String,val remark: String,val statementType: Statem
  * @param sql 生成的sql语句
  */
 class SqlResult(val sqlType: SqlType<*>, @field:Language("sql") val sql: String)
-
-

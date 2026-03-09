@@ -14,7 +14,11 @@ import java.util.function.Consumer
  * 同步配置文件中的表结构和数据
  * @param interrupt 用于检测中断，快速停止
  */
-internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advancedAction: AdvancedAction,interrupt: Consumer<ConfigFlyweight>){
+internal fun internalSyncTableStructure(
+    configFlyweight: ConfigFlyweight,
+    advancedAction: AdvancedAction,
+    interrupt: Consumer<ConfigFlyweight>
+) {
     val checkInterrupt = {
         interrupt.accept(configFlyweight)
     }
@@ -27,29 +31,41 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
     val totalStructureCount = configFlyweight.structTableList.size
     // 剩余待处理的表数量
     val residueDataCount = AtomicInteger(0)
-    val residueStructureCount =  AtomicInteger(0)
+    val residueStructureCount = AtomicInteger(0)
 
     multiSync(
         configFlyweight,
         // 表结构处理
         { tableName ->
             checkInterrupt()
-            configFlyweight.triggerEvent(SyncEvent.ofStructureStart(tableName,residueStructureCount.get(),totalStructureCount))
+            configFlyweight.triggerEvent(
+                SyncEvent.ofStructureStart(
+                    tableName,
+                    residueStructureCount.get(),
+                    totalStructureCount
+                )
+            )
             checkInterrupt()
             advancedAction.output(advancedAction.diffTableStructure(tableName))
             checkInterrupt()
-            configFlyweight.triggerEvent(SyncEvent.ofStructureEnd(tableName,residueStructureCount.incrementAndGet(),totalStructureCount))
+            configFlyweight.triggerEvent(
+                SyncEvent.ofStructureEnd(
+                    tableName,
+                    residueStructureCount.incrementAndGet(),
+                    totalStructureCount
+                )
+            )
             checkInterrupt()
         },
         // 表数据处理
         { tableName ->
             checkInterrupt()
-            configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName,residueDataCount.get(),totalDataCount))
+            configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName, residueDataCount.get(), totalDataCount))
             // 获取GenerateRule
             checkInterrupt()
-            val rule = configFlyweight.ruleResolver.getFirstMatchRule(tableName,GenerateRule::class)
+            val rule = configFlyweight.ruleResolver.getFirstMatchRule(tableName, GenerateRule::class)
             checkInterrupt()
-            val finalFullTableDataSync = if(rule != null){
+            val finalFullTableDataSync = if (rule != null) {
                 rule.mode == GenerateMode.FULL
             } else {
                 isFullTableDataSync
@@ -63,15 +79,24 @@ internal fun internalSyncTableStructure(configFlyweight: ConfigFlyweight,advance
                 }
             )
             checkInterrupt()
-            configFlyweight.triggerEvent(SyncEvent.ofDataEnd(tableName,residueDataCount.incrementAndGet(),totalDataCount))
+            configFlyweight.triggerEvent(
+                SyncEvent.ofDataEnd(
+                    tableName,
+                    residueDataCount.incrementAndGet(),
+                    totalDataCount
+                )
+            )
             checkInterrupt()
         }
     )
 }
 
 
-
-private fun multiSync(configFlyweight: ConfigFlyweight,structure: (tableName: String)-> Unit, data: (tableName: String) -> Unit){
+private fun multiSync(
+    configFlyweight: ConfigFlyweight,
+    structure: (tableName: String) -> Unit,
+    data: (tableName: String) -> Unit
+) {
     CompletableFuture.allOf(
         CompletableFuture.runAsync {
             configFlyweight.structTableList.parallelStream().forEach {

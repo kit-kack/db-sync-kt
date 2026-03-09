@@ -7,17 +7,17 @@ class MockTable internal constructor(
     internal val tableName: String,
     private val runUseTable: RunUseTable,
 ) {
-    internal val internalForceUpdateColumns : MutableMap<String, Any?> = mutableMapOf()
-    internal val internalOnlyDefaultUpdateColumns : MutableMap<String, Any?> = mutableMapOf()
-    internal val internalLookupKeys : MutableMap<String, Any?> = mutableMapOf()
-    internal val internalGroupKeys : MutableMap<String, Any?> = mutableMapOf()
+    internal val internalForceUpdateColumns: MutableMap<String, Any?> = mutableMapOf()
+    internal val internalOnlyDefaultUpdateColumns: MutableMap<String, Any?> = mutableMapOf()
+    internal val internalLookupKeys: MutableMap<String, Any?> = mutableMapOf()
+    internal val internalGroupKeys: MutableMap<String, Any?> = mutableMapOf()
     internal val internalInitializer: MutableList<Consumer<TableRow>> = mutableListOf()
     internal val children = mutableListOf<MockTable>()
 
     /**
      * 用于匹配查找 数据库中的 同一条数据
      */
-    fun lookupKeys(vararg lookupKeys: Pair<String,Any?>): MockTable{
+    fun lookupKeys(vararg lookupKeys: Pair<String, Any?>): MockTable {
         this.internalLookupKeys.putAll(lookupKeys)
         return this
     }
@@ -25,7 +25,7 @@ class MockTable internal constructor(
     /**
      * 用于匹配查找 一组数据
      */
-    fun groupKeys(vararg groupKeys: Pair<String,Any?>): MockTable{
+    fun groupKeys(vararg groupKeys: Pair<String, Any?>): MockTable {
         this.internalGroupKeys.putAll(groupKeys)
         return this
     }
@@ -33,7 +33,7 @@ class MockTable internal constructor(
     /**
      * 添加列
      */
-    fun columnsWithForceOverride(vararg columns: Pair<String,Any?>): MockTable{
+    fun columnsWithForceOverride(vararg columns: Pair<String, Any?>): MockTable {
         this.internalForceUpdateColumns.putAll(columns)
         return this
     }
@@ -41,25 +41,25 @@ class MockTable internal constructor(
     /**
      * 添加列,如果列对应不存在值时进行覆盖
      */
-    fun columnsWithDefault(vararg columns: Pair<String,Any?>): MockTable{
+    fun columnsWithDefault(vararg columns: Pair<String, Any?>): MockTable {
         this.internalOnlyDefaultUpdateColumns.putAll(columns)
         return this
     }
 
 
-    fun gen(): MockTable{
+    fun gen(): MockTable {
         runUseTable.mockTableStack.first().children.add(this)
-        return  this
+        return this
     }
 
 
-    fun gen(initializer: Consumer<TableRow>): MockTable{
+    fun gen(initializer: Consumer<TableRow>): MockTable {
         this.gen()
         this.internalInitializer.add({ row ->
             runUseTable.mockTableStack.addFirst(this)
             initializer.accept(row)
             runUseTable.mockTableStack.removeFirst()
         })
-        return  this
+        return this
     }
 }

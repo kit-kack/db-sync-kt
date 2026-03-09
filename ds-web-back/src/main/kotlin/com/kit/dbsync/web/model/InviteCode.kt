@@ -42,11 +42,11 @@ class InviteCode {
     /**
      * 判断是否有效
      */
-    fun ensureValid(): Boolean{
-        if(remainCount != null && remainCount == 0){
+    fun ensureValid(): Boolean {
+        if (remainCount != null && remainCount == 0) {
             return false
         }
-        if(expireTime != null && expireTime!!.isBefore(LocalDateTime.now())){
+        if (expireTime != null && expireTime!!.isBefore(LocalDateTime.now())) {
             return false
         }
         return true

@@ -8,9 +8,9 @@ import com.kit.dbsync.core.model.TableColumnType
 /**
  * PG表注释修改SQL
  */
-class PgTableCommentModifySqlBuilder(sqlGenerator: SqlGenerator,val tableComment: String): SqlBuilder(sqlGenerator) {
+class PgTableCommentModifySqlBuilder(sqlGenerator: SqlGenerator, val tableComment: String) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        val comment = sqlGenerator.translateEscapeCharsWhenStorage(tableComment,TableColumnType.TEXT_TYPE)
+        val comment = sqlGenerator.translateEscapeCharsWhenStorage(tableComment, TableColumnType.TEXT_TYPE)
         return "${style("comment on table")} ${sqlGenerator.transformedTableName} ${style("is")} $comment;"
     }
 }

@@ -8,18 +8,18 @@ import java.io.StringReader
  * PG显式类型移除工具类
  */
 object PgExplicitTypeRemover {
-    class ObjectContainer(var property: String,val value: String = "") {
+    class ObjectContainer(var property: String, val value: String = "") {
         var children: MutableList<ObjectContainer> = ArrayList<ObjectContainer>()
 
         companion object {
-            val SPACE = ObjectContainer("plain"," ")
+            val SPACE = ObjectContainer("plain", " ")
         }
     }
 
     fun removeExplicitType(sql: String): String {
         val tz = SyntaxTokenizer(StringReader(sql))
         var root = ObjectContainer("root")
-        resolve(root,-1,tz)
+        resolve(root, -1, tz)
         root = optimize(root)!!
         root.property = "root"
         return format(root)
@@ -30,7 +30,7 @@ object PgExplicitTypeRemover {
             return node.value
         }
         // bracket
-        val str: String = node.children.joinToString(""){
+        val str: String = node.children.joinToString("") {
             this.format(it)
         }
         if ("root" == node.property) {
@@ -71,9 +71,9 @@ object PgExplicitTypeRemover {
         return node
     }
 
-    private fun addNewPlainIfNotEmpty(sb: StringBuilder, parent: ObjectContainer){
+    private fun addNewPlainIfNotEmpty(sb: StringBuilder, parent: ObjectContainer) {
         if (sb.isNotEmpty()) {
-            val plain = ObjectContainer("plain",sb.toString())
+            val plain = ObjectContainer("plain", sb.toString())
             parent.children.add(plain)
             sb.setLength(0)
         }
@@ -98,7 +98,7 @@ object PgExplicitTypeRemover {
             if (ch == ':'.code && ph == ':'.code) {
                 tz.next()
                 addNewPlainIfNotEmpty(sb, parent)
-                val type = ObjectContainer("type",resolveTypeCast(tz))
+                val type = ObjectContainer("type", resolveTypeCast(tz))
                 parent.children.add(type)
                 continue
                 // resolve type

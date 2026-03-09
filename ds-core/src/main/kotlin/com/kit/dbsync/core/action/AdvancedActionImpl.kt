@@ -16,6 +16,7 @@ internal class AdvancedActionImpl internal constructor(
     private val sqlResultOutputHelper: SqlResultOutputHelper
 ) : AdvancedAction {
     override val configFlyweight = instance
+
     /**
      * 创建表
      */
@@ -27,17 +28,17 @@ internal class AdvancedActionImpl internal constructor(
      * 将chain产生的数据转换为sql结果输出
      */
     override fun output(chain: Chain, callback: SqlBuilderCallback?) {
-        if(chain.tableName.isBlank()){
+        if (chain.tableName.isBlank()) {
             return
         }
-        sqlResultOutputHelper.deal(chain.tableName.lowercase(),chain.toDealDataList,callback)
+        sqlResultOutputHelper.deal(chain.tableName.lowercase(), chain.toDealDataList, callback)
     }
 
     /**
      * 查询表数据，进行全表数据覆盖
      */
     override fun fullDataOverride(tableName: String): Chain {
-        return internalFullDataOverride(configFlyweight,tableName)
+        return internalFullDataOverride(configFlyweight, tableName)
     }
 
     /**
@@ -51,13 +52,19 @@ internal class AdvancedActionImpl internal constructor(
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(tableName)
         // 0.先获取测试环境表,当不存在进行全表数据覆盖
-        if(sqlTemplate.viewTable(Env.TEST,tableName) == null){
+        if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
             return this.fullDataOverride(tableName)
         }
-        val devData = sqlTemplate.queryTableData(Env.DEV,tableName)
-        val testData = sqlTemplate.queryTableData(Env.TEST,tableName)
+        val devData = sqlTemplate.queryTableData(Env.DEV, tableName)
+        val testData = sqlTemplate.queryTableData(Env.TEST, tableName)
         // 上面已经是小写字段名的数据,无需再转换
-        return internalManualDiffDataOverride(this.configFlyweight,devTable,devData,testData,isConvertToInsertForUpdateSt)
+        return internalManualDiffDataOverride(
+            this.configFlyweight,
+            devTable,
+            devData,
+            testData,
+            isConvertToInsertForUpdateSt
+        )
     }
 
     /**
@@ -67,7 +74,7 @@ internal class AdvancedActionImpl internal constructor(
         table: Table,
         devData: List<TableRow>
     ): Chain {
-        return this.manualDiffDataOverride(table,convertDataRowFieldToLower(devData),emptyList(),false)
+        return this.manualDiffDataOverride(table, convertDataRowFieldToLower(devData), emptyList(), false)
     }
 
     /**
@@ -80,9 +87,11 @@ internal class AdvancedActionImpl internal constructor(
         testData: List<TableRow>,
         isConvertToInsertForUpdateSt: Boolean
     ): Chain {
-        return internalManualDiffDataOverride(this.configFlyweight,table,
+        return internalManualDiffDataOverride(
+            this.configFlyweight, table,
             convertDataRowFieldToLower(devData),
-            convertDataRowFieldToLower(testData),isConvertToInsertForUpdateSt)
+            convertDataRowFieldToLower(testData), isConvertToInsertForUpdateSt
+        )
     }
 
     /**
@@ -90,11 +99,11 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun diffTableStructure(tableName: String): Chain {
         val sqlTemplate = this.configFlyweight.sqlTemplate
-        val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV,tableName)){
+        val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
-        val testTable = sqlTemplate.viewTable(Env.TEST,tableName)
-        return this.manualDiffTableStructure(devTable,testTable)
+        val testTable = sqlTemplate.viewTable(Env.TEST, tableName)
+        return this.manualDiffTableStructure(devTable, testTable)
     }
 
     /**
@@ -104,7 +113,7 @@ internal class AdvancedActionImpl internal constructor(
         devTable: Table,
         testTable: Table?
     ): Chain {
-        return internalDiffTableStructure(devTable,testTable)
+        return internalDiffTableStructure(devTable, testTable)
     }
 }
 

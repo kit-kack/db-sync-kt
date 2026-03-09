@@ -11,17 +11,17 @@ import com.kit.dbsync.core.model.TableIndex
 /**
  * 对比表结构差异生成ddl语句
  */
-internal fun internalDiffTableStructure(devTable: Table,testTable: Table?): Chain{
+internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Chain {
     val chain = Chain(devTable.tableName)
     // 0.表不存在进行创建
-    if(testTable == null){
+    if (testTable == null) {
         chain.collect(SqlType.CREATE_TABLE)
         return chain
     }
 
     // 1.对比表注释
-    if(devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()){
-        chain.collect(SqlType.MODIFY_TABLE_COMMENT,devTable.tableComment)
+    if (devTable.tableComment != testTable.tableComment && !devTable.tableComment.isNullOrBlank()) {
+        chain.collect(SqlType.MODIFY_TABLE_COMMENT, devTable.tableComment)
     }
 
     // 2.对比表字段
@@ -31,16 +31,16 @@ internal fun internalDiffTableStructure(devTable: Table,testTable: Table?): Chai
     devTable.columnList.forEach {
         val testTableColumn = testColumnMap.remove(it.columnName)
 
-        if(testTableColumn == null){
+        if (testTableColumn == null) {
             // 测试环境没有该字段，需要新增字段
             // 新增字段
             chain.collect(SqlType.ADD_COLUMN, it)
-        }else if(
+        } else if (
             it.nonNull != testTableColumn.nonNull
             || it.defaultEl != testTableColumn.defaultEl
             || it.remarks != testTableColumn.remarks
             || it.columnType.humanReadableType != testTableColumn.columnType.humanReadableType
-        ){
+        ) {
             // 字段类型不一致，需要修改字段类型
             chain.collect(SqlType.MODIFY_COLUMN, it)
         }
@@ -59,10 +59,10 @@ internal fun internalDiffTableStructure(devTable: Table,testTable: Table?): Chai
     devTable.indexList.forEach {
         val testTableIndex = testIndexMap.remove(it.internalCompareIndexName)
 
-        if(testTableIndex == null){
+        if (testTableIndex == null) {
             // 测试环境没有该索引，需要新增索引
             chain.collect(SqlType.ADD_INDEX, it)
-        }else if(it != testTableIndex){
+        } else if (it != testTableIndex) {
             // 索引类型不一致，需要修改索引类型
             chain.collect(SqlType.DROP_INDEX, testTableIndex)
             chain.collect(SqlType.ADD_INDEX, it)
@@ -95,4 +95,3 @@ private fun convertIndexListToMap(indexList: List<TableIndex>): MutableMap<Strin
         it.internalCompareIndexName
     }
 }
-

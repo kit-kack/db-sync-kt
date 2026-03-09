@@ -12,15 +12,15 @@ import com.kit.dbsync.core.model.TableIndex
 class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
         // 校验索引支持范围
-        index.checkSupport(listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),"oracle")
+        index.checkSupport(listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS), "oracle")
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
-        if(index.isType(IndexType.PRIMARY)){
+        if (index.isType(IndexType.PRIMARY)) {
             return "$prefix ${style("add constraint")} $indexName ${style("primary key")}($bracketContent);"
         }
-        val keyword = if(index.type.isKeyword) " "+style(index.type.keyword.lowercase()) else ""
-        val suffix =  index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] ?.let {
+        val keyword = if (index.type.isKeyword) " " + style(index.type.keyword.lowercase()) else ""
+        val suffix = index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS]?.let {
             " ${style(it.buildStr(sqlGenerator).lowercase())}"
         } ?: ""
         return "${style("create")}${keyword} ${style("index")} $indexName ${style("on")} ${sqlGenerator.transformedTableName} ($bracketContent)${suffix};"

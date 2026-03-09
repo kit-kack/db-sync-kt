@@ -10,18 +10,19 @@ import org.springframework.web.util.UriComponentsBuilder
 @Search(["github"])
 @Suppress("unused")
 class Github : OAuthPlatform() {
-    override val redirectUrl: String get() = try {
-        UriComponentsBuilder.fromUriString(this.url)
-            .path("/login/oauth/authorize")
-            .queryParam("client_id", this.clientId)
-            .queryParam("client_secret", this.clientSecret)
-            .queryParam("redirect_uri", this.oauthCallbackUrl)
-            .queryParam("response_type", "code")
-            .queryParam("scope", "read:user")
-            .build().toUriString()
-    } catch (_: Exception) {
-        ""
-    }
+    override val redirectUrl: String
+        get() = try {
+            UriComponentsBuilder.fromUriString(this.url)
+                .path("/login/oauth/authorize")
+                .queryParam("client_id", this.clientId)
+                .queryParam("client_secret", this.clientSecret)
+                .queryParam("redirect_uri", this.oauthCallbackUrl)
+                .queryParam("response_type", "code")
+                .queryParam("scope", "read:user")
+                .build().toUriString()
+        } catch (_: Exception) {
+            ""
+        }
 
     override val codeKey: String = "code"
 
