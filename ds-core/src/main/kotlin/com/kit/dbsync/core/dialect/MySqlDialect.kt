@@ -33,17 +33,17 @@ class MySqlDialect : Dialect {
     /**
      * 处理转义字符
      */
-    override fun translateEscapeCharsWhenStorage(value: Any,columnType: TableColumnType,context: GenContext): String {
-        if(value is Number){
+    override fun translateEscapeCharsWhenStorage(value: Any, columnType: TableColumnType, context: GenContext): String {
+        if (value is Number) {
             return value.toString()
         }
-        if(value is Boolean){
-            return if(value) "1" else "0"
+        if (value is Boolean) {
+            return if (value) "1" else "0"
         }
-        if(value is ByteArray){
-            return  "0x" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle)
+        if (value is ByteArray) {
+            return "0x" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle)
         }
-        if(value is Date && "year".equals(columnType.name,true)){
+        if (value is Date && "year".equals(columnType.name, true)) {
             return "'${DateTime.of(value).year()}'"
         }
 
@@ -73,12 +73,16 @@ class MySqlDialect : Dialect {
         sqlGenerator: SqlGenerator,
         params: GenParams
     ): Option<SqlBuilder> {
-        return when(sqlType){
-            SqlType.ADD_COLUMN -> MysqlColumnAddSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+        return when (sqlType) {
+            SqlType.ADD_COLUMN -> MysqlColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_COLUMN -> MysqlColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
-            SqlType.ADD_INDEX -> MysqlIndexCreateSqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            SqlType.ADD_INDEX -> MysqlIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> MysqlIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
-            SqlType.MODIFY_TABLE_COMMENT -> MysqlTableCommentModifySqlBuilder(sqlGenerator,params.getChangedItem(sqlType))
+            SqlType.MODIFY_TABLE_COMMENT -> MysqlTableCommentModifySqlBuilder(
+                sqlGenerator,
+                params.getChangedItem(sqlType)
+            )
+
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
@@ -93,9 +97,9 @@ class MySqlDialect : Dialect {
         env: Env
     ): List<TableIndex> {
         val sql = """
-            show index from [[${table.tableName}]]
+            show index from ${table.tableName}
         """.trimIndent()
-        val list = sqlTemplate.querySql(env,sql)
+        val list = sqlTemplate.querySql(env, sql)
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
         // key_name: 索引名称
@@ -110,40 +114,40 @@ class MySqlDialect : Dialect {
             .map { group ->
                 val indexName = group.key
                 val first = group.value.first()
-                val indexType =  resolveIndexType(first)
+                val indexType = resolveIndexType(first)
                 val sameIndexList = group.value
 
                 var hasExpression = false
                 var hasPrefixIndex = false
                 val columnOrElList = group.value.sortedBy { it["seq_in_index"].toString() }
                     .map {
-                        val prefix = if(!ObjectUtils.isEmpty(it["expression"])){
+                        val prefix = if (!ObjectUtils.isEmpty(it["expression"])) {
                             hasExpression = true
                             it["expression"]
-                        }else{
+                        } else {
                             it["column_name"]
                         }
-                        val subpart = if(!ObjectUtils.isEmpty(it["sub_part"])) {
+                        val subpart = if (!ObjectUtils.isEmpty(it["sub_part"])) {
                             hasPrefixIndex = true
                             "(${it["sub_part"]})"
                         } else ""
-                        QuoteStr.newQuoteStr("${prefix}${subpart}${if(it["collation"] == "D" ) " DESC" else ""}",this)
+                        QuoteStr.newQuoteStr("${prefix}${subpart}${if (it["collation"] == "D") " DESC" else ""}", this)
                     }
 
                 TableIndex(
                     indexName = indexName,
                     type = indexType,
-                    columnOrElList =  columnOrElList,
+                    columnOrElList = columnOrElList,
                 ).also {
-                    if(hasExpression){
+                    if (hasExpression) {
                         it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
                     }
 
-                    if(hasPrefixIndex){
+                    if (hasPrefixIndex) {
                         it.attrs[TableIndex.MYSQL_IS_PREFIX] = true
                     }
                     val comment = sameIndexList.first()["index_comment"]?.toString()
-                    if(StringUtils.hasLength(comment)){
+                    if (StringUtils.hasLength(comment)) {
                         it.attrs[TableIndex.COMMON_REMARKS] = comment!!
                     }
                 }
@@ -154,14 +158,14 @@ class MySqlDialect : Dialect {
     /**
      * 解析索引类型
      */
-    private fun resolveIndexType(item: Map<String,Any?>): IndexType{
-        if("PRIMARY" == item["key_name"]){
+    private fun resolveIndexType(item: Map<String, Any?>): IndexType {
+        if ("PRIMARY" == item["key_name"]) {
             return IndexType.PRIMARY
         }
-        return when(val str = item["index_type"]){
+        return when (val str = item["index_type"]) {
             "HASH" -> IndexType.HASH
-            "BTREE" -> if(item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
-            else -> IndexType(str.toString(),isKeyword = true,supportDialect = listOf("mysql"))
+            "BTREE" -> if (item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
+            else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf("mysql"))
         }
     }
 }

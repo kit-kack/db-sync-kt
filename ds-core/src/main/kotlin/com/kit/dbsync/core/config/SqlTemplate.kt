@@ -3,17 +3,15 @@
 package com.kit.dbsync.core.config
 
 
-
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
-import org.springframework.util.Assert
 
 @Suppress("UNUSED")
 @DbSyncDsl
-open class SqlTemplate(val configFlyweight: ConfigFlyweight){
+open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
 
 //    /**
 //     * 执行sql,其中表名需要以[[...]]包裹
@@ -26,22 +24,21 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
 //    }
 
     /**
-     * 查询sql,其中表名需要以[[...]]包裹
+     * 查询sql
      */
-    fun querySql(env: Env, @Language("sql")  sql: String): List<Map<String,Any?>> {
-        val selectSql = resolveSchema(env,sql)
+    fun querySql(env: Env, @Language("sql") sql: String): List<Map<String, Any?>> {
         return configFlyweight.jdbcTemplate
-            .executeWith(env){
-                this.query(selectSql, LowercaseColumnMapRowMapper.INSTANCE)
+            .executeWith(env) {
+                this.query(sql, LowercaseColumnMapRowMapper.INSTANCE)
             }
     }
 
     /**
-     * 查询sql,其中表名需要以[[...]]包裹
+     * 查询sql
      */
-    fun querySqlWithTable(env: Env,table: String, @Language("sql")  sql: String): List<TableRow>  {
+    fun querySqlWithTable(env: Env, tableName: String, @Language("sql") sql: String): List<TableRow> {
         val list = this.querySql(env, sql)
-        val table = this.viewTable(Env.DEV, table)!!
+        val table = this.viewTable(Env.DEV, tableName)!!
         return list.map {
             TableRow(table).apply {
                 putAll(it)
@@ -53,52 +50,27 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight){
     /**
      * 查询表数据
      */
-    fun queryTableData(env: Env, tableName: String): List<TableRow>  {
-        return this.querySqlWithTable(env, tableName, "select * from [[$tableName]]")
+    fun queryTableData(env: Env, tableName: String): List<TableRow> {
+        return this.querySqlWithTable(env, tableName, "select * from $tableName")
     }
 
 
     /**
      * 查看表结构
      */
-    fun viewTable(env: Env, tableName: String): Table?{
+    fun viewTable(env: Env, tableName: String): Table? {
         // 获取数据源
-        val holder = if(env == Env.DEV) this.configFlyweight.devDatasourceHolder else this.configFlyweight.testDatasourceHolder
-        return holder.resolveTable(tableName)
+        return this.configFlyweight.datasourceHolder.executeWith(env) {
+            resolveTable(tableName)
+        }
     }
 
     /**
      * 查看表结构
      */
-    fun viewDevTable(tableName: String): Table{
-        return requireNotNull(viewTable(Env.DEV, tableName)){
+    fun viewDevTable(tableName: String): Table {
+        return requireNotNull(viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
     }
 }
-
-private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
-
-internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
-    Assert.hasText(sql,"sql can not be empty")
-    val holder = if(env == Env.DEV) configFlyweight.devDatasourceHolder else configFlyweight.testDatasourceHolder
-    val schema = holder.schema
-    val result = sql.replace(
-        TABLE_FILL_SCHEMA_REGEX,
-        if(schema.isNullOrBlank()) "$1" else "$schema.$1"
-    )
-    return result
-}
-
-///**
-// * 校验sql是否为select语句
-// */
-//private fun checkSelectSql(sql: String): String{
-//    try{
-//        val st = CCJSqlParserUtil.parse(sql)
-//        if(st is Select){
-//            return "select * from (${sql.trim().trimEnd(';')}) as t"
-//        }
-//    }catch (_: Exception){ }
-//    error("非法查询SQL: $sql")
-//}

@@ -13,7 +13,7 @@ import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.model.DatasourceHolder
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
-import com.kit.dbsync.core.utils.SceneHolder
+import com.kit.dbsync.core.utils.EnvHolder
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
@@ -35,24 +35,26 @@ class ConfigFlyweight(
     val config: Map<String, Any>,
     val applicationContext: ApplicationContext,
     val runtimeTableRuleList: List<RuntimeTableRule>?
-){
+) {
     @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
-    val typeMappingHelper = TypeMappingHelper{
-        testDatasourceHolder.dialect
+    val typeMappingHelper = TypeMappingHelper {
+        datasourceHolder.test.dialect
     }
+
     // datasourceHolder
-    val devDatasourceHolder = configureDatasource( requireNotNull(config["dataSource"]) as Map<String, Any>, Env.DEV)
-    val testDatasourceHolder = configureDatasource( requireNotNull(config["dataSource"]) as Map<String, Any>,Env.TEST)
+    val datasourceHolder = EnvHolder(Env.DEV to Env.TEST) {
+        configureDatasource(requireNotNull(config["dataSource"]) as Map<String, Any>, it)
+    }
 
 
     // jdbc
-    internal val jdbcTemplate  = SceneHolder(isJdbcUrlSame, arrayOf(devDatasourceHolder, testDatasourceHolder)) {
+    internal val jdbcTemplate = EnvHolder(datasourceHolder) {
         JdbcTemplate(it.datasource)
     }
     private val transactionManager =
-        SceneHolder<_, PlatformTransactionManager>(isJdbcUrlSame, arrayOf(devDatasourceHolder, testDatasourceHolder)) {
+        EnvHolder<_, PlatformTransactionManager>(datasourceHolder) {
             DataSourceTransactionManager(it.datasource)
         }
 
@@ -60,13 +62,14 @@ class ConfigFlyweight(
     // utils
     val sqlTemplate = SqlTemplate(this)
     val ruleResolver = RuleResolver(sqlTemplate)
+
     @Volatile
     var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
 
-
     val dataTableList = readTableList("data")
     val structTableList = readTableList("structure")
+
     init {
         // 支持conf配置
         readTableList("conf")
@@ -76,18 +79,18 @@ class ConfigFlyweight(
     val lowerIgnoreDiffColumns = readDiffIgnoreColumns()
     val sqlOutputStyle by lazy {
         val style = this.genConfig["sql-output-style"]
-        when(style){
-            "uppercase","upper" -> SqlOutputStyle.UPPERCASE
+        when (style) {
+            "uppercase", "upper" -> SqlOutputStyle.UPPERCASE
             else -> SqlOutputStyle.LOWERCASE
         }
     }
 
 
-    fun execute(command: RunSqlCommand){
+    fun execute(command: RunSqlCommand) {
         ruleResolver.finalResolve(runtimeTableRuleList)
         configLoaded = true
         // 提供外层事务包裹
-        val statusHolder = SceneHolder(isJdbcUrlSame, transactionManager) {
+        val statusHolder = EnvHolder(transactionManager) {
             it.getTransaction(DefaultTransactionDefinition())
         }
 
@@ -95,21 +98,21 @@ class ConfigFlyweight(
             command.execute(sqlTemplate)
             // 执行sqlStorage的close事件
             sqlStorageDeque.forEach {
-                if(!it.isCloseTriggered){
+                if (!it.isCloseTriggered) {
                     it.close()
                 }
             }
             this.triggerEvent(LogEvent("执行成功，提交"))
-            transactionManager.executeAll(statusHolder){
+            transactionManager.executeAll(statusHolder) {
                 this.commit(it)
             }
         } catch (e: Exception) {
             this.triggerEvent(ErrorEvent("执行失败，回滚: ${e.message}", throwable = e))
-            transactionManager.executeAll(statusHolder){
+            transactionManager.executeAll(statusHolder) {
                 this.rollback(it)
             }
             throw RuntimeException(e)
-        }finally {
+        } finally {
             // 触发完成事件
             this.triggerEvent(FinishEvent())
         }
@@ -118,16 +121,12 @@ class ConfigFlyweight(
 }
 
 
-internal val ConfigFlyweight.isJdbcUrlSame: Boolean
-    get() = devDatasourceHolder.jdbcUrl == testDatasourceHolder.jdbcUrl
-
-
 internal const val GEN_DIFF_IGNORE_COLUMNS_KEY = "diff-ignore-columns"
 
 @Suppress("UNCHECKED_CAST")
 private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
     val list: List<String>? = this.genConfig[GEN_DIFF_IGNORE_COLUMNS_KEY]?.let {
-        when(it){
+        when (it) {
             is String -> it.split(",").toList()
             is List<*> -> it
             else -> null
@@ -141,25 +140,24 @@ private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
 }
 
 
-
 @Suppress("UNCHECKED_CAST")
-private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any>, env: Env): DatasourceHolder {
-    val base = datasourceConfig["base"] as? Map<String,Any> ?: mapOf()
-    val target = datasourceConfig[env.name.lowercase()] as? Map<String,Any> ?: mapOf()
+private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, Any>, env: Env): DatasourceHolder {
+    val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
+    val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
 
     val datasource = DriverDataSource(
-        readDataSourceProperties("jdbcUrl",true,target,base),
-        readDataSourceProperties("driverClassName",true,target,base),
+        readDataSourceProperties("jdbcUrl", true, target, base),
+        readDataSourceProperties("driverClassName", true, target, base),
         Properties(),
-        readDataSourceProperties("username",true,target,base),
-        readDataSourceProperties("password",true,target,base),
+        readDataSourceProperties("username", true, target, base),
+        readDataSourceProperties("password", true, target, base),
     )
 
     return DatasourceHolder(
         datasource,
-        readDataSourceProperties("schema",false,target,base),
-        readDataSourceProperties("jdbcUrl",true,target,base)!!,
-        readDataSourceProperties("dialect",true,target,base)!!,
+        readDataSourceProperties("schema", false, target, base),
+        readDataSourceProperties("jdbcUrl", true, target, base)!!,
+        readDataSourceProperties("dialect", true, target, base)!!,
         env,
         this
     )
@@ -167,39 +165,38 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String,Any
 }
 
 
-
 const val RULE_CONFIG_KEY = "rules"
 
 /**
  * 解析yml中的表配置
  */
-internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
+internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String> {
     val tables = config[tableProperty] as List<*>?
-    if(tables.isNullOrEmpty()){
+    if (tables.isNullOrEmpty()) {
         return emptyList()
     }
     val tableSet = linkedSetOf<String>()
     tables.forEach {
         var tableName: String? = null
-        if(it is String){
+        if (it is String) {
             tableName = it
-        } else if(it is Map<*,*>){
+        } else if (it is Map<*, *>) {
             val entry = it.entries.first()
             tableName = (entry.key as String)
 
             val config = entry.value
-            if(config is Map<*,*>){
+            if (config is Map<*, *>) {
                 // 解析[rule]
                 val ruleTextList = config[RULE_CONFIG_KEY]
-                if(ruleTextList is List<*>){
-                    ruleResolver.registerRule(tableName,ruleTextList)
+                if (ruleTextList is List<*>) {
+                    ruleResolver.registerRule(tableName, ruleTextList)
                 }
             }
         }
         // 判断表名重复
-        if(tableName != null){
+        if (tableName != null) {
             val finalTableName = tableName.lowercase()
-            check(!finalTableName.contains(RULE_CONFIG_KEY)){
+            check(!finalTableName.contains(RULE_CONFIG_KEY)) {
                 "${tableProperty}中重复列举了${tableName}表"
             }
             tableSet.add(finalTableName)
@@ -212,7 +209,7 @@ internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String>{
 /**
  * 触发事件
  */
-internal fun ConfigFlyweight.triggerEvent(event: DbEvent){
+internal fun ConfigFlyweight.triggerEvent(event: DbEvent) {
     event.configFlyweightId = this.configFlyweightId
     event.profile = this.profile
     this.applicationContext.publishEvent(event)
