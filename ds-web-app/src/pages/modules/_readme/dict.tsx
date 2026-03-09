@@ -1,8 +1,8 @@
-import { Container, Divider, Group, Text, Badge } from '@mantine/core'
-import { ALL_GROUPS } from '../all-groups'
-import { useAtomValue } from 'jotai'
-import { $theme } from '@/store/ui'
-import { Editor } from '@monaco-editor/react'
+import {Badge, Container, Divider, Group, Text} from '@mantine/core'
+import {ALL_GROUPS} from '../all-groups'
+import {useAtomValue} from 'jotai'
+import {$theme} from '@/store/ui'
+import {Editor} from '@monaco-editor/react'
 
 const FETCH_DATA_SQL_EXAMPLE = `\
 -- 以下为SQL代码示例
@@ -12,8 +12,8 @@ select g.clsno as gcode, -- gcode: 字典组编码
        d.cnname as text,  -- text: 文本
        d.orderno as sort, -- sort: 排序
        null as id         -- id: 码值id(可选)
-from [[tm_sttc_datalist]] g  -- 相关表需要使用[[...]]包裹
-left join [[tm_sttc_datadict]] d on d.clsno = g.clsno
+from tm_sttc_datalist g
+left join tm_sttc_datadict d on d.clsno = g.clsno
 WHERE d.itemcode is not null or d.cnname is not null\
 `
 
@@ -45,7 +45,7 @@ export function DictReadMe() {
             />
             提供SQL去查询字典缓存, 用于页面快速选择和匹配
             <Editor
-                options={{ readOnly: true }}
+                options={{readOnly: true}}
                 theme={theme === 'dark' ? 'vs-dark' : 'light'}
                 value={FETCH_DATA_SQL_EXAMPLE}
                 language={lookups.FETCH_DATA.language}
@@ -67,7 +67,7 @@ export function DictReadMe() {
             />
             使用kotlin代码去自定义实现生成字典SQL逻辑
             <Editor
-                options={{ readOnly: true }}
+                options={{readOnly: true}}
                 theme={theme === 'dark' ? 'vs-dark' : 'light'}
                 value={GEN_SQL_EXAMPLE}
                 language={lookups.GEN_SQL.language}
