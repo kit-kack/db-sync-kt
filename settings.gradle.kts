@@ -1,11 +1,12 @@
 rootProject.name = "db-sync"
-include("ds-core")
-include("ds-web-back")
-if (File(rootDir, "ds-joyin-conf").exists()) {
-    include("ds-joyin-conf")
+rootDir.listFiles().forEach { file ->
+    if (file.isDirectory && file.name.startsWith("ds-")) {
+        // 判断是否存在build.gradle.kts文件
+        if (File(file, "build.gradle.kts").exists()) {
+            include(file.name)
+        }
+    }
 }
-include("ds-web-back-auth")
-include("ds-web-back-ext")
 
 
 pluginManagement {
