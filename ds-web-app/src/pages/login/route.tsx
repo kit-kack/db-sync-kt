@@ -44,7 +44,7 @@ export async function loginAction({ request }: ActionFunctionArgs) {
 }
 
 export function LoginPage() {
-    const { loginPlatform } = useLoaderData<GetLoaderData<typeof loginLoader>>()
+    const { loginPlatform } = useLoaderData<typeof loginLoader>()
     const navigate = useNavigate()
 
     const handleOAuthLogin = () => {

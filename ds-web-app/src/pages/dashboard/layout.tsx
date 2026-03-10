@@ -223,7 +223,7 @@ function NavLinkWithMenu({
 }
 
 export function DashboardLayout() {
-    const { sceneGroupList } = useLoaderData<GetLoaderData<typeof dashboardClientLoader>>()
+    const { sceneGroupList } = useLoaderData<typeof dashboardClientLoader>()
     const { navigate, navigateToScene } = useModuleNavigation()
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)

@@ -1,11 +1,11 @@
-import { atom } from 'jotai'
+import { atom, type Getter, type Setter } from 'jotai'
 import type { ModuleRootTemplate } from '@/pages/modules/type'
 import type { DatasourceItem, SceneConfiguration } from '@/utils/scene/configuration-def'
 import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
-import { initPaths } from '@/utils/paths'
 import { YAWN } from 'yawn-yaml'
 import { withImmer } from 'jotai-immer'
 import type { Table } from '@/utils/scene/database'
+import { notifications } from '@mantine/notifications'
 
 export interface SceneGroup {
     name: string
@@ -74,8 +74,13 @@ export const $nowDebouncedConfiguration = atom(
     (get, set, configuration: string, options?: { immediate?: boolean }) => {
         set($nowConfiguration, configuration)
         const runner = () => {
-            // set($nowScene, { ...get($nowScene), configuration: configuration })
-            const newYawnInstance = new YAWN(configuration)
+            let newYawnInstance: YAWN | null = null
+            try {
+                newYawnInstance = new YAWN(configuration)
+            } catch (e) {}
+            if (!newYawnInstance) {
+                return
+            }
             set($nowYawnYamlInstance, newYawnInstance)
             set($nowRuntimeConf, newYawnInstance.json)
         }
@@ -85,7 +90,7 @@ export const $nowDebouncedConfiguration = atom(
             // 清除上一次的定时器
             clearTimeout(($nowDebouncedConfiguration as any)._timer)
             // 设置新的定时器
-            ;($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 1000)
+            ;($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 2000)
         }
     },
 )
@@ -104,20 +109,7 @@ export const $testDatabase = atom(
         return convertDatasourceItemToDatabase(get($debouncedRuntimeConf), 'test')
     },
     (get, set, newDatabase: Database) => {
-        const scene = get($nowScene)
-        if (scene) {
-            const runtimeConf = updateDatabaseToDatasourceItem(
-                newDatabase,
-                get($debouncedRuntimeConf),
-                'test',
-            )
-            if (!runtimeConf) return
-            const newYawnInstance = get($nowYawnYamlInstance)
-            newYawnInstance.json = runtimeConf
-            const newConfiguration = newYawnInstance.yaml
-            // set($nowScene, { ...scene, configuration: newConfiguration })
-            set($nowConfiguration, newConfiguration)
-        }
+        updateDatabaseToConfiguration(get, set, newDatabase, 'test')
     },
 )
 export const $devDatabase = atom(
@@ -125,42 +117,94 @@ export const $devDatabase = atom(
         return convertDatasourceItemToDatabase(get($debouncedRuntimeConf), 'dev')
     },
     (get, set, newDatabase: Database) => {
-        const scene = get($nowScene)
-        if (scene) {
-            const runtimeConf = updateDatabaseToDatasourceItem(
-                newDatabase,
-                get($debouncedRuntimeConf),
-                'dev',
-            )
-            if (!runtimeConf) return
-            const newYawnInstance = get($nowYawnYamlInstance)
-            newYawnInstance.json = runtimeConf
-            const newConfiguration = newYawnInstance.yaml
-            // set($nowScene, { ...scene, configuration: newConfiguration })
-            set($nowConfiguration, newConfiguration)
-        }
+        updateDatabaseToConfiguration(get, set, newDatabase, 'dev')
     },
 )
+
+/**
+ * 更新数据库配置 至 整体配置文件
+ */
+function updateDatabaseToConfiguration(
+    get: Getter,
+    set: Setter,
+    newDatabase: Database,
+    env: 'test' | 'dev',
+) {
+    const scene = get($nowScene)
+    if (scene) {
+        const runtimeConf = updateDatabaseToDatasourceItem(
+            newDatabase,
+            get($debouncedRuntimeConf),
+            env,
+        )
+        if (!runtimeConf) return
+        const newYawnInstance = get($nowYawnYamlInstance)
+
+        // 原始对象
+        const originRuntimeConf = newYawnInstance.json
+        const originConfiguration = get($nowConfiguration)
+        try {
+            newYawnInstance.json = runtimeConf
+            const newConfiguration = newYawnInstance.yaml
+            set($nowConfiguration, newConfiguration)
+        } catch (e) {
+            notifications.show({
+                color: 'red',
+                title: '配置格式非法，无法保存',
+                message: '请先修改配置文件，确保其格式正确',
+            })
+
+            // 恢复原始对象
+            newYawnInstance.json = originRuntimeConf
+            set($nowConfiguration, originConfiguration)
+            throw e
+        }
+    }
+}
+
+const datasourceKeys: (keyof DatasourceItem)[] = [
+    'jdbcUrl',
+    'driverClassName',
+    'username',
+    'schema',
+    'dialect',
+]
+
+/**
+ * 获取安全的DatasourceItem，避免后续序列化失败
+ */
+function getSafeDatasourceItem(obj: object & any) {
+    const result = {} as DatasourceItem
+    for (const dataKey of datasourceKeys) {
+        const val = obj[dataKey]
+        if (val !== null && val !== void 0) {
+            if (typeof val === 'string' || typeof val === 'number') {
+                result[dataKey] = val.toString()
+            }
+        }
+    }
+    return result
+}
 
 function convertDatasourceItemToDatabase(
     runtimeConf: SceneConfiguration,
     env: 'test' | 'dev',
 ): Database {
-    const target = {
+    const target = getSafeDatasourceItem({
         ...runtimeConf?.dataSource?.base,
         ...runtimeConf?.dataSource?.[env],
+    }) as Database
+    if (target.jdbcUrl) {
+        const parse = parseJdbcUrl(target.jdbcUrl)
+        target.host = parse.host || ''
+        target.port = parse.port || ''
+        target.catalog = parse.catalog || ''
     }
-    const parse = parseJdbcUrl(target.jdbcUrl || '')
-    const result: Database = {
-        ...target,
-        host: parse.host || '',
-        port: parse.port || '',
-        catalog: parse.catalog || '',
+    if (target.dialect === 'oracle') {
+        target.catalog = target.username
     }
-    if (result.dialect === 'oracle') {
-        result.catalog = target.username
-    }
-    return result
+
+    return target
 }
 
 function updateDatabaseToDatasourceItem(
@@ -168,16 +212,14 @@ function updateDatabaseToDatasourceItem(
     runtimeConf: SceneConfiguration,
     env: 'test' | 'dev',
 ): SceneConfiguration | null {
-    const base = runtimeConf.dataSource?.base || ({} as DatasourceItem)
-
-    const target = runtimeConf.dataSource?.[env] || ({} as DatasourceItem)
-
-    const keys = ['jdbcUrl', 'driverClassName', 'username', 'schema', 'dialect']
     let trigger = false
 
-    const newItem = { ...base, ...target }
+    const newItem = getSafeDatasourceItem({
+        ...runtimeConf.dataSource?.base,
+        ...runtimeConf.dataSource?.[env],
+    })
 
-    keys.forEach((key: string) => {
+    datasourceKeys.forEach((key: string) => {
         // @ts-ignore
         const val = newItem[key]
         // @ts-ignore

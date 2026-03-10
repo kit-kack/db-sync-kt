@@ -147,7 +147,7 @@ export function DatabaseForm({
     })
 
     useEffect(() => {
-        form.setFieldValue('password',`${data || ''}`)
+        form.setFieldValue('password', `${data || ''}`)
     }, [data])
 
     if (error) {
@@ -157,9 +157,9 @@ export function DatabaseForm({
     const handleSubmit = form.onSubmit((values) => {
         const { password } = values
 
+        onSubmit?.({ ...values, password: void 0 })
         // @ts-ignore
         sceneApis.changeScenePwd({ sceneId, env: source.toUpperCase(), pwd: password }).then(() => {
-            onSubmit?.({ ...values, password: void 0 })
             doClose?.()
         })
     })
