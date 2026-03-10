@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.databind.json.JsonMapper
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
 import jakarta.servlet.http.HttpServletRequest

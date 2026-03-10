@@ -1,7 +1,7 @@
 package com.kit.dbsync.web.service
 
-import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.web.api.INVITE_ATTRS_USER
+import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.condition.and
@@ -13,6 +13,7 @@ import java.time.LocalDateTime
 
 @Service
 class InviteService(
+    private val securityService: SecurityService,
     private val inviteMapper: InviteMapper,
     private val inviteCodeMapper: InviteCodeMapper,
     private val userMapper: UserMapper,
@@ -30,16 +31,18 @@ class InviteService(
             "无效授权码"
         }
 
+        val currentUsername = securityService.getNowUsername()
+
         val inviteEntity = inviteMapper.selectOneByCondition(
             (Invite::sceneId eq inviteCodeEntity.sceneId)
-                    and (Invite::username eq StpUtil.getLoginId())
+                    and (Invite::username eq currentUsername)
         )
         if (inviteEntity == null) {
             // 添加授权
             val newInvite = Invite().apply {
                 this.inviteCode = inviteCode
                 this.sceneId = inviteCodeEntity.sceneId
-                this.username = StpUtil.getLoginIdAsString()
+                this.username = currentUsername
                 this.inviteRole = inviteCodeEntity.inviteRole
                 this.createTime = LocalDateTime.now()
             }

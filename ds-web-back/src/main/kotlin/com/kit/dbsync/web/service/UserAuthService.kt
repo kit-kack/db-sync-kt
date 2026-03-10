@@ -1,11 +1,11 @@
 package com.kit.dbsync.web.service
 
-import cn.dev33.satoken.stp.StpUtil
+import com.kit.dbsync.web.auth.SecurityService
+import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.model.Resource
 import com.kit.dbsync.web.model.ResourceMapper
 import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.model.UserMapper
-import com.kit.dbsync.web.support.UserRole
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.chain.QueryChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
@@ -20,6 +20,7 @@ import org.springframework.web.client.getForObject
 
 @Service
 class UserAuthService(
+    private val securityService: SecurityService,
     private val userMapper: UserMapper,
     private val resourceMapper: ResourceMapper,
     private val oauthPlatformService: OAuthPlatformService,
@@ -31,11 +32,13 @@ class UserAuthService(
         val user: User
     )
 
-    private val superadminUser = User().apply {
-        this.username = superadminUsername
-        this.salt = WebMisc.nanoid()
-        this.password = WebMisc.encrypt(superadminPassword, this.salt)
-        this.role = UserRole.SUPER_ADMIN.value
+    private val superadminUser by lazy {
+        User().apply {
+            this.username = superadminUsername
+            this.salt = WebMisc.nanoid()
+            this.password = securityService.encrypt(superadminPassword, this.salt)
+            this.role = UserRole.SUPER_ADMIN.value
+        }
     }
 
     /**
@@ -59,15 +62,13 @@ class UserAuthService(
         check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        check(WebMisc.encrypt(password, user.salt) == user.password) {
+        check(securityService.encrypt(password, user.salt) == user.password) {
             "用户名或密码错误"
         }
         check(!UserRole.DISABLED.isScoped(user.role)) {
             "该用户被禁用"
         }
-
-        StpUtil.login(username)
-        return AuthResult(StpUtil.getTokenValue(), user)
+        return AuthResult(securityService.login(username), user)
     }
 
     /**
@@ -84,14 +85,14 @@ class UserAuthService(
             "不支持OAuth登录"
         }
         val code = request.getParameter(codeKey)
-        if (StpUtil.isLogin()) {
-            val username = StpUtil.getLoginIdAsString()
+        if (securityService.isLogin()) {
+            val username = securityService.getNowUsername()
             check(username != superadminUsername) {
                 "超级管理员不支持该操作"
             }
             // 查询用户
             val user = userMapper.selectOneById(username)
-            return AuthResult(StpUtil.getTokenValue(), user)
+            return AuthResult(username, user)
         }
 
         val restTemplate = RestTemplate()
@@ -120,8 +121,7 @@ class UserAuthService(
         check((if (isNew) userMapper.insert(user) else userMapper.update(user)) > 0) {
             "用户保存失败"
         }
-        StpUtil.login(user.username)
-        return AuthResult(StpUtil.getTokenValue(), user)
+        return AuthResult(securityService.login(user.username!!), user)
     }
 
 
@@ -151,7 +151,7 @@ class UserAuthService(
      */
     @Transactional
     fun changeCurrentUserPassword(oldPassword: String, newPassword: String) {
-        val username = StpUtil.getLoginIdAsString()
+        val username = securityService.getNowUsername()
         check(username != superadminUsername) {
             "超级管理员不支持该操作"
         }
@@ -166,10 +166,10 @@ class UserAuthService(
         check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        check(WebMisc.encrypt(oldPassword, user.salt) == user.password) {
+        check(securityService.encrypt(oldPassword, user.salt) == user.password) {
             "旧密码错误"
         }
-        user.password = WebMisc.encrypt(newPassword, user.salt)
+        user.password = securityService.encrypt(newPassword, user.salt)
         check(userMapper.update(user) > 0) {
             "密码修改失败"
         }

@@ -9,7 +9,7 @@ import org.springframework.web.util.UriComponentsBuilder
 
 @Search(["github"])
 @Suppress("unused")
-class Github : OAuthPlatform() {
+internal class Github : OAuthPlatform() {
     override val redirectUrl: String
         get() = try {
             UriComponentsBuilder.fromUriString(this.url)

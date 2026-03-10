@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.api
 
 import com.kit.dbsync.dsl.script.ScriptManager
-import com.kit.dbsync.web.configuration.AdminVisit
+import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.service.ModuleService
 import com.kit.dbsync.web.support.Constants

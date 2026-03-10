@@ -1,7 +1,9 @@
 package com.kit.dbsync.web.support.oauth
 
 
+import com.kit.dbsync.core.utils.ClassScanHelper
 import org.springframework.web.client.RestTemplate
+import kotlin.reflect.full.createInstance
 
 abstract class OAuthPlatform {
     /**
@@ -36,6 +38,18 @@ abstract class OAuthPlatform {
     internal var platformName: String = ""
 
 
+    companion object {
+        @Suppress("UNCHECKED_CAST")
+        val presetOAuthPlatformMap by lazy {
+            ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName) {
+                try {
+                    it.createInstance() as OAuthPlatform
+                } catch (_: Exception) {
+                    error("OAuthPlatform实现类必须提供无参构造函数")
+                }
+            }.first
+        }
+    }
 }
 
 data class OAuthUser(

@@ -2,8 +2,8 @@
 package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.utils.Lookup
-import com.kit.dbsync.web.configuration.AdminVisit
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.AdminVisit
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.Invite
 import com.kit.dbsync.web.model.InviteCode
 import com.kit.dbsync.web.model.User

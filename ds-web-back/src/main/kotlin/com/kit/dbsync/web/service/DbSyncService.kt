@@ -1,7 +1,6 @@
 // Created by kitkack on 2026/2/3.
 package com.kit.dbsync.web.service
 
-import cn.dev33.satoken.stp.StpUtil
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.CORE_PACKAGE
 import com.kit.dbsync.core.RunSqlCommand
@@ -17,11 +16,11 @@ import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.sync.syncStructureAndData
-import com.kit.dbsync.core.utils.DatasourceConfig
 import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
+import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.support.WebMisc
 import com.zaxxer.hikari.util.DriverDataSource
@@ -39,6 +38,7 @@ import java.util.function.Supplier
 @Service
 class DbSyncService(
     private val sceneService: SceneService,
+    private val securityService: SecurityService,
     private val applicationContext: GenericApplicationContext
 ) {
     companion object {
@@ -76,7 +76,7 @@ class DbSyncService(
         val sceneId = request.sceneId
         val scene = sceneService.detail(sceneId, false)
         val sceneIdDesc = scene.name
-        val sessionId = StpUtil.getLoginIdAsString()
+        val sessionId = securityService.getNowUsername()
         val isNew = !mainRunningSessionInfoMap.containsKey(sceneId)
         mainRunningSessionInfoMap.computeIfAbsent(sceneId) { _ ->
             // 获取当前请求ip地址
@@ -121,7 +121,7 @@ class DbSyncService(
      */
     fun noticeSessionJoinOrLeaveEvent(sceneId: String, isJoin: Boolean) {
         val log =
-            "用户[${WebMisc.getCurrentIpAddr()}](${StpUtil.getLoginIdAsString()})" + (if (isJoin) "加入" else "离开") + "会话"
+            "用户[${WebMisc.getCurrentIpAddr()}](${securityService.getNowUsername()})" + (if (isJoin) "加入" else "离开") + "会话"
 
         this.notifyDbEvent(LogEvent(log).also {
             it.profile = sceneId
@@ -197,7 +197,7 @@ class DbSyncService(
         val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
         val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
 
-        val currentDialect = DatasourceConfig.readDataSourceProperties("dialect", true, target, base)!!
+        val currentDialect = readDataSourceProperties("dialect", true, target, base)!!
         val typeMappingHelper = TypeMappingHelper { currentDialect }
         val datasourceHelper = DatasourceHelper(typeMappingHelper, currentDialect)
 

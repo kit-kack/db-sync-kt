@@ -8,30 +8,10 @@ buildscript {
 }
 apply(plugin = "com.kit.kitool.web-resource-embed")
 plugins {
-    kotlin("jvm") version "2.1.20"
-    kotlin("plugin.spring") version "2.1.20"
-    id("org.springframework.boot") version "3.5.4"
-    id("io.spring.dependency-management") version "1.1.7"
-    id("com.gradleup.shadow") version "9.3.0"
+    id("com.gradleup.shadow")
     application
 }
 
-
-group = "com.kit"
-version = "0.0.1-SNAPSHOT"
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
-}
-
-repositories {
-    mavenLocal()
-    maven {
-        url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
-    }
-}
 
 dependencies {
     api(project(":ds-core"))
@@ -47,17 +27,9 @@ dependencies {
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
 
 
-
-    implementation("cn.dev33:sa-token-spring-boot3-starter:1.44.0")
-    implementation("cn.dev33:sa-token-jwt:1.44.0")
+    api(project(":ds-web-back-auth"))
     // nanoid
     implementation("com.aventrix.jnanoid:jnanoid:2.0.0")
-}
-
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xmulti-dollar-interpolation")
-    }
 }
 
 application {
@@ -86,10 +58,6 @@ tasks.shadowJar {
     exclude("**/application-local.yml")
     exclude("**/application-local.yaml")
     exclude("**/application-local.properties")
-}
-
-tasks.withType<Test> {
-    useJUnitPlatform()
 }
 
 configure<WebResourceEmbedExtension> {

@@ -3,9 +3,9 @@ package com.kit.dbsync.web.api
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.dsl.script.ScriptManager
-import com.kit.dbsync.web.configuration.AdminVisit
-import com.kit.dbsync.web.configuration.GeneralView
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.AdminVisit
+import com.kit.dbsync.web.auth.GeneralView
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.service.SceneService

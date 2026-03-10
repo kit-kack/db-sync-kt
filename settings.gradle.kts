@@ -1,4 +1,13 @@
 rootProject.name = "db-sync"
+include("ds-core")
+include("ds-web-back")
+if (File(rootDir, "ds-joyin-conf").exists()) {
+    include("ds-joyin-conf")
+}
+include("ds-web-back-auth")
+include("ds-web-back-ext")
+
+
 pluginManagement {
     repositories {
         mavenLocal()
@@ -10,8 +19,11 @@ pluginManagement {
 
     }
 }
-include("ds-core")
-include("ds-web-back")
-if(File(rootDir, "ds-joyin-conf").exists()){
-    include("ds-joyin-conf")
+
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("kit") {
+            from(files("versions.toml"))
+        }
+    }
 }

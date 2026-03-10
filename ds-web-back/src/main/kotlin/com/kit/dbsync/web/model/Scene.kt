@@ -3,7 +3,7 @@ package com.kit.dbsync.web.model
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonView
-import com.kit.dbsync.web.configuration.GeneralView
+import com.kit.dbsync.web.auth.GeneralView
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table

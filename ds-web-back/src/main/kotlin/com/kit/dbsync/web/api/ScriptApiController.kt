@@ -5,7 +5,7 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
 import com.kit.dbsync.dsl.script.runScript
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.ModuleService

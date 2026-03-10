@@ -1,7 +1,7 @@
 // Created by kitkack on 2026/1/29.
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.web.configuration.SuperAdminVisit
+import com.kit.dbsync.web.auth.SuperAdminVisit
 import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.service.UserService
 import jakarta.validation.constraints.NotBlank

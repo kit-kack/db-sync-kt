@@ -9,7 +9,7 @@ import org.springframework.web.util.UriComponentsBuilder
 
 @Search(["gitlab"])
 @Suppress("DuplicatedCode", "unused")
-class Gitlab : OAuthPlatform() {
+internal class Gitlab : OAuthPlatform() {
     override val redirectUrl: String
         get() = try {
             UriComponentsBuilder.fromUriString(this.url)

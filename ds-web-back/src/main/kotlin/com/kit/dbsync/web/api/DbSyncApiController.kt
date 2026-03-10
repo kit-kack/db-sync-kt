@@ -4,7 +4,7 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.RuntimeTableRule
 import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.SceneService
 import org.slf4j.LoggerFactory

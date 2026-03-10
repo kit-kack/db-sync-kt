@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.api
 
 
-import com.kit.dbsync.web.configuration.SuperAdminVisit
+import com.kit.dbsync.web.auth.SuperAdminVisit
 import com.kit.dbsync.web.model.Config
 import com.kit.dbsync.web.service.ConfigService
 import org.springframework.web.bind.annotation.*

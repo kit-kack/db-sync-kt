@@ -1,6 +1,6 @@
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.web.configuration.UserVisit
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.SceneService
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.util.StreamUtils

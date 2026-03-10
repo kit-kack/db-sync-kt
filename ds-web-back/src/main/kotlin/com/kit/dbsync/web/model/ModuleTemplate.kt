@@ -3,8 +3,8 @@ package com.kit.dbsync.web.model
 
 
 import com.fasterxml.jackson.annotation.JsonView
-import com.kit.dbsync.web.configuration.AdminView
-import com.kit.dbsync.web.configuration.GeneralView
+import com.kit.dbsync.web.auth.AdminView
+import com.kit.dbsync.web.auth.GeneralView
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
 import com.mybatisflex.annotation.Table
@@ -72,6 +72,7 @@ open class ModuleTemplate {
     var code: String? = null
 }
 
+@Suppress("SqlDialectInspection")
 @Mapper
 interface ModuleTemplateMapper : BaseMapper<ModuleTemplate> {
 

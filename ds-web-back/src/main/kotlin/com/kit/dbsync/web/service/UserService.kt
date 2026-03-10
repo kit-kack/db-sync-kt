@@ -1,8 +1,10 @@
 package com.kit.dbsync.web.service
 
+import com.kit.dbsync.web.auth.SecurityService
+import com.kit.dbsync.web.auth.UserRole
+import com.kit.dbsync.web.auth.UserRoleService
 import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.model.UserMapper
-import com.kit.dbsync.web.support.UserRole
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import org.springframework.beans.factory.annotation.Value
@@ -17,8 +19,9 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class UserService(
     private val userMapper: UserMapper,
-    @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String
-) {
+    @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String,
+    private val securityService: SecurityService
+) : UserRoleService {
 
     /**
      * 获取用户列表
@@ -45,7 +48,7 @@ class UserService(
             this.username = username
             this.realname = realname
             this.salt = genSalt
-            this.password = WebMisc.encrypt(password, genSalt)
+            this.password = securityService.encrypt(password, genSalt)
         }
         check(userMapper.insert(userEntity) > 0) {
             "用户添加失败"
@@ -57,7 +60,7 @@ class UserService(
      */
     @Cacheable(cacheNames = ["user.role"], key = "#username")
     @Transactional(readOnly = true)
-    fun getRole(username: String): String? {
+    override fun getRole(username: String): String? {
         if (superadminUsername == username) {
             return UserRole.SUPER_ADMIN.value
         }

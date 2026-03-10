@@ -1,13 +1,11 @@
 package com.kit.dbsync.web.service
 
 import cn.hutool.core.map.MapUtil
-import com.kit.dbsync.core.utils.ClassScanHelper
 import com.kit.dbsync.web.support.oauth.OAuthPlatform
 import org.springframework.cache.CacheManager
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
-import kotlin.reflect.full.createInstance
 
 private const val OAUTH_PLAFORM_CACHE_NAME = "config.oauth-platform"
 private const val CONFIG_KEY = "oauth"
@@ -17,18 +15,6 @@ class OAuthPlatformService(
     private val configService: ConfigService,
     private val cacheManager: CacheManager
 ) {
-
-
-    @Suppress("UNCHECKED_CAST")
-    private val presetOAuthPlatformLookupMap by lazy {
-        ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName) {
-            try {
-                it.createInstance() as OAuthPlatform
-            } catch (_: Exception) {
-                error("OAuthPlatform实现类必须提供无参构造函数")
-            }
-        }.first
-    }
 
     /**
      * 获取OAuth平台
@@ -42,7 +28,7 @@ class OAuthPlatformService(
         val clientId = MapUtil.getStr(map, "clientId") ?: return null
         val clientSecret = MapUtil.getStr(map, "clientSecret") ?: return null
         val oauthCallbackUrl = MapUtil.getStr(map, "callbackUrl") ?: return null
-        val instance = presetOAuthPlatformLookupMap[platform] ?: return null
+        val instance = OAuthPlatform.presetOAuthPlatformMap[platform] ?: return null
         instance.url = url
         instance.clientId = clientId
         instance.clientSecret = clientSecret

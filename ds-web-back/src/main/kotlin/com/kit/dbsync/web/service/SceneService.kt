@@ -1,12 +1,11 @@
 package com.kit.dbsync.web.service
 
-import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.web.api.SceneApiController.SceneFormInfo
+import com.kit.dbsync.web.auth.SecurityService
+import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.Constants
-import com.kit.dbsync.web.support.RoleChecker
-import com.kit.dbsync.web.support.UserRole
 import com.kit.dbsync.web.support.WebMisc
 import com.mybatisflex.core.update.UpdateChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
@@ -17,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class SceneService(
+    private val securityService: SecurityService,
     private val sceneMapper: SceneMapper,
     private val moduleService: ModuleService,
     private val moduleMapper: ModuleMapper,
@@ -30,10 +30,10 @@ class SceneService(
      */
     @Transactional(readOnly = true)
     fun listAllForCurrentUser(): List<Scene> {
-        return if (RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)) {
+        return if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
             sceneMapper.listAll()
         } else {
-            sceneMapper.listAllWithPolicy(StpUtil.getLoginIdAsString())
+            sceneMapper.listAllWithPolicy(securityService.getNowUsername())
         }
     }
 
@@ -112,10 +112,10 @@ class SceneService(
      * 校验是否能操作场景
      */
     fun checkSceneOperate(sceneId: String) {
-        if (RoleChecker.hasRoleForCurrentUser(UserRole.ADMIN)) {
+        if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
             return
         }
-        check(sceneMapper.countCurrentScene(StpUtil.getLoginIdAsString(), sceneId) > 0) {
+        check(sceneMapper.countCurrentScene(securityService.getNowUsername(), sceneId) > 0) {
             "无权限操作场景"
         }
     }

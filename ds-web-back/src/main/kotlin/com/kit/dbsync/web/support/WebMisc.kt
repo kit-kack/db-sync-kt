@@ -2,7 +2,6 @@
 package com.kit.dbsync.web.support
 
 
-import cn.dev33.satoken.secure.SaSecureUtil
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.web.context.request.RequestContextHolder
@@ -47,14 +46,6 @@ object WebMisc {
             ip = ip.substring(ip.lastIndexOf(",") + 1, ip.length).trim()
         }
         return ip ?: "unknown"
-    }
-
-
-    /**
-     * 加密
-     */
-    fun encrypt(token: String, salt: String?): String {
-        return SaSecureUtil.sha256(SaSecureUtil.sha256(token) + salt)
     }
 
 

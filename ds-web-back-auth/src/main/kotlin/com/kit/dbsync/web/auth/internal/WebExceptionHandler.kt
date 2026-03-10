@@ -1,5 +1,4 @@
-// Created by kitkack on 2025/12/14.
-package com.kit.dbsync.web.configuration
+package com.kit.dbsync.web.auth.internal
 
 import cn.dev33.satoken.exception.NotLoginException
 import cn.dev33.satoken.exception.SaTokenException
@@ -9,7 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
-class WebExceptionHandler {
+internal class WebExceptionHandler {
 
     @ExceptionHandler(Exception::class)
     fun handleException(e: Exception): ResponseEntity<String> {
