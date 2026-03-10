@@ -8,6 +8,7 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.dsl.DbSyncDsl
 import org.intellij.lang.annotations.Language
+import org.springframework.util.Assert
 
 @Suppress("UNUSED")
 @DbSyncDsl
@@ -27,9 +28,10 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
      * 查询sql
      */
     fun querySql(env: Env, @Language("sql") sql: String): List<Map<String, Any?>> {
+        val transformedSql = resolveSchema(env,sql)
         return configFlyweight.jdbcTemplate
             .executeWith(env) {
-                this.query(sql, LowercaseColumnMapRowMapper.INSTANCE)
+                this.query(transformedSql, LowercaseColumnMapRowMapper.INSTANCE)
             }
     }
 
@@ -51,7 +53,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
      * 查询表数据
      */
     fun queryTableData(env: Env, tableName: String): List<TableRow> {
-        return this.querySqlWithTable(env, tableName, "select * from $tableName")
+        return this.querySqlWithTable(env, tableName, "select * from [[$tableName]]")
     }
 
 
@@ -73,4 +75,23 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
     }
+}
+
+private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
+
+/**
+ * ```
+ * 支持将[[xxx]]替换为schema.xxx
+ * ```
+ */
+internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
+    Assert.hasText(sql,"sql can not be empty")
+    val schema = configFlyweight.datasourceHolder.executeWith(env) {
+        this.schema
+    }
+    val result = sql.replace(
+        TABLE_FILL_SCHEMA_REGEX,
+        if(schema.isNullOrBlank()) "$1" else "$schema.$1"
+    )
+    return result
 }
