@@ -12,6 +12,7 @@ import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.utils.Empty
@@ -24,6 +25,13 @@ interface Dialect {
      * SQL关键字转义符号
      */
     val keywordQuote: Pair<Char, Char>
+
+    /**
+     * 优化表字段属性
+     * @param column 字段属性
+     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
+     */
+    fun optimizeTableColumn(column: TableColumn, lowerResultMap: Map<String, Any?>): TableColumn = column
 
     /**
      * 保存到本地文件内容时处理转义字符

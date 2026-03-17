@@ -21,7 +21,7 @@ DbKits.execute("xxx") {  // xxx 为对应的上述配置文件的后缀部分
 
 > 🎯 新建本地配置文件，运行`ds-web-back`项目
 
-- 新建`application-local.yml`文件配置管理员访问url
+- 新建`application-local.yml`本地配置文件配置管理员信息
 
 ```yaml
 db-sync:
@@ -36,7 +36,7 @@ db-sync:
 > 1. 后续打包请使用`gradle :ds-web-back:shadowJar`进行打包，对应IDEA gradle工具右侧的`ds-web-back`>`build`>`shadowJar`
      命令 (项目会自动打包编译前端web项目，将产物复制至后端项目的`resources/static`运行时目录)
 >
-> 2. 本地运行的本地配置文件不会打进jar包中，部署时请指定本地配置文件
+> 2. `application-local.yml`本地配置文件不会打进jar包中，部署时可随时外部提供
 
 ### 3.web界面（前后端分开单独运行）
 

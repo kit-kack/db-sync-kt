@@ -10,25 +10,51 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
-import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
 import org.springframework.util.ObjectUtils
 import org.springframework.util.StringUtils
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.*
 
+//private const val DATE_FORMAT_PATTERN_FOR_SQL = "%Y-%m-%d %H:%i:%s"
+private const val DATE_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
-@Suppress("unused")
+//private const val TIMESTAMP_FORMAT_PATTERN_FOR_SQL = "%Y-%m-%d %H:%i:%s"
+private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
+
+
+@Suppress("SqlDialectInspection")
 class MySqlDialect : Dialect {
     /**
      * SQL关键字转义符号
      */
     override val keywordQuote = '`' to '`'
+
+    /**
+     * 优化表字段属性
+     * @param column 字段属性
+     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
+     */
+    override fun optimizeTableColumn(
+        column: TableColumn,
+        lowerResultMap: Map<String, Any?>
+    ): TableColumn {
+        val columnType = column.columnType
+        // 适配timestamp和datetime类型
+        if ("timestamp".equals(columnType.name, true) || "datetime".equals(columnType.name, true)) {
+            // mysql可能返回scale为null，需要根据columnSize判断
+            if (columnType.scale == -1) {
+                columnType.scale = if (columnType.columnSize > 19) columnType.columnSize - 20 else 0
+            }
+        }
+        return column
+    }
 
     /**
      * 处理转义字符
@@ -43,8 +69,27 @@ class MySqlDialect : Dialect {
         if (value is ByteArray) {
             return "0x" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle)
         }
-        if (value is Date && "year".equals(columnType.name, true)) {
-            return "'${DateTime.of(value).year()}'"
+        if (value is Date) {
+            if ("year".equals(columnType.name, true)) {
+                return "'${DateTime.of(value).year()}'"
+            }
+            if ("date".equals(columnType.name, true)) {
+                val dateStr = DateTime.of(value).toString(DATE_FORMAT_PATTERN_FOR_JAVA)
+                return "'$dateStr'"
+            }
+            if (columnType.name.contains("timestamp", true) || columnType.name.contains("datetime", true)) {
+                val timestampFormatForJava = genTimestampFormatByScale(columnType.scale)
+                val timestampStr = DateTimeFormatter.ofPattern(timestampFormatForJava)
+                    .format(LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault()))
+                return "'$timestampStr'"
+            }
+        } else if (value is LocalDateTime) {
+            if (columnType.name.contains("timestamp", true) || columnType.name.contains("datetime", true)) {
+                val timestampFormatForJava = genTimestampFormatByScale(columnType.scale)
+                val timestampStr = DateTimeFormatter.ofPattern(timestampFormatForJava)
+                    .format(value)
+                return "'$timestampStr'"
+            }
         }
 
         val valueStr = value.toString()
@@ -85,6 +130,13 @@ class MySqlDialect : Dialect {
 
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
+    }
+
+    private fun genTimestampFormatByScale(scale: Int): String {
+        if (scale <= 0) {
+            return TIMESTAMP_FORMAT_PATTERN_FOR_JAVA
+        }
+        return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "S".repeat(scale))
     }
 
     /**

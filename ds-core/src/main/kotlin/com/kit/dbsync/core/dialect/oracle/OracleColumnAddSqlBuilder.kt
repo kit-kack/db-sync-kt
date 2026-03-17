@@ -23,7 +23,7 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
         val alterSql =
             "$prefix ${style("add")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()}$defaultBlock$nonNullBlock;"
         val commentBlock = column.remarks?.let {
-            val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks, TableColumnType.TEXT_TYPE)
+            val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!, TableColumnType.TEXT_TYPE)
             "\n${style("comment on column")} ${sqlGenerator.transformedTableName}.${
                 sqlGenerator.transformIfIsKeyword(
                     column.columnName

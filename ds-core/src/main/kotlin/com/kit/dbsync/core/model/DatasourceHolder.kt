@@ -3,12 +3,8 @@ package com.kit.dbsync.core.model
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
-import com.kit.dbsync.core.dialect.*
 import com.zaxxer.hikari.util.DriverDataSource
-import org.springframework.util.Assert
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.reflect.full.createInstance
-import kotlin.reflect.full.isSubclassOf
 
 
 class DatasourceHolder(
@@ -20,12 +16,6 @@ class DatasourceHolder(
     val configFlyweight: ConfigFlyweight
 ) : DatasourceHelper(configFlyweight.typeMappingHelper, dialect) {
 
-    /**
-     * Dialect实例
-     */
-    internal val dialectInstance: Dialect by lazy {
-        loadDialect(this.dialect)
-    }
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
     private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()
@@ -112,27 +102,5 @@ class DatasourceHolder(
                 add("describe")
             }
         }
-    }
-}
-
-
-internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
-    "mysql" to MySqlDialect(),
-    "postgresql" to PostgreSqlDialect(),
-    "kingbase" to KingbaseDialect(),
-    "oracle" to OracleDialect(),
-)
-
-/**
- * 加载Dialect实例
- */
-private fun loadDialect(path: String): Dialect {
-    DEFAULT_DIALECT_LOOKUP_MAP[path.lowercase()]?.let { return it }
-    try {
-        val clazz = Class.forName(path).kotlin
-        Assert.isTrue(clazz.isSubclassOf(Dialect::class), "$path 必须为Dialect的实现类")
-        return clazz.createInstance() as Dialect
-    } catch (e: Exception) {
-        throw RuntimeException("加载Dialect失败", e)
     }
 }

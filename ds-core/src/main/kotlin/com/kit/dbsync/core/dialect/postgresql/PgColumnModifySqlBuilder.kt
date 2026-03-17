@@ -24,7 +24,7 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
             style(column.columnType.getSafeHumanReadableType().lowercase())
         }$nonNullBlock$defaultBlock;"
         val commentBlock = column.remarks?.let {
-            val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks, TableColumnType.TEXT_TYPE)
+            val comment = sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!, TableColumnType.TEXT_TYPE)
             "\n${style("comment on column")} ${sqlGenerator.transformedTableName}.${
                 sqlGenerator.transformIfIsKeyword(
                     column.columnName

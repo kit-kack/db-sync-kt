@@ -21,7 +21,7 @@ import com.kit.dbsync.core.utils.toHexStringFast
 import org.springframework.util.ObjectUtils
 
 
-@Suppress("unused")
+@Suppress("SqlDialectInspection")
 open class PostgreSqlDialect : Dialect {
     /**
      * SQL关键字转义符号

@@ -16,15 +16,15 @@ class TableColumnType(
     /**
      * 字段长度，适用于 char decimal
      */
-    val columnSize: Int,
+    var columnSize: Int,
     /**
      * 小数位数，适用于 decimal以及timestamp
      */
-    val scale: Int,
+    var scale: Int,
     /**
      *  字段真实长度
      */
-    val charOctetLength: Int
+    var charOctetLength: Int
 
 ) {
     /**
@@ -58,10 +58,10 @@ class TableColumnType(
  */
 class TableColumn(
     val columnName: String,
-    val columnType: TableColumnType,
-    val nonNull: Boolean,
-    val defaultEl: String?,
-    val remarks: String?
+    var columnType: TableColumnType,
+    var nonNull: Boolean,
+    var defaultEl: String?,
+    var remarks: String?
 ) {
 
     override fun toString(): String {
