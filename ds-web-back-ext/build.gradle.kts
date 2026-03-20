@@ -1,3 +1,3 @@
 dependencies {
-    api(project(":ds-web-back-auth"))
+    compileOnly(project(":ds-web-back-auth"))
 }

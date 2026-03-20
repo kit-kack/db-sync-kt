@@ -8,6 +8,7 @@ plugins {
     alias(kit.plugins.spring.boot) apply false
     alias(kit.plugins.spring.dependency.management) apply false
     alias(kit.plugins.shadow.jar) apply false
+    alias(kit.plugins.kitool.web.resource.embed) apply false
     id("java-library")
 }
 

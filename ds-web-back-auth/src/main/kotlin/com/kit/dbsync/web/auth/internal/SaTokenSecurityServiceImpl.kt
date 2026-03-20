@@ -5,13 +5,17 @@ import cn.dev33.satoken.stp.StpUtil
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.auth.UserRoleService
+import org.springframework.beans.factory.getBean
+import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 
 /**
  * SaToken 安全服务实现
  */
 @Service
-internal class SaTokenSecurityServiceImpl(private val userRoleService: UserRoleService) : SecurityService {
+internal class SaTokenSecurityServiceImpl(applicationContext: ApplicationContext) : SecurityService {
+
+    private val userRoleService: UserRoleService by lazy { applicationContext.getBean<UserRoleService>() }
     /**
      * 检查当前用户是否有指定角色
      */

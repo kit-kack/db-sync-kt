@@ -51,8 +51,8 @@ class EnvHolder<P, T> {
     }
 
     constructor(envHolder: EnvHolder<*, P>, producer: (f: P) -> T) {
-        this.dev = producer(envHolder.dev as P)
-        this.test = producer(envHolder.test as P)
+        this.dev = producer(envHolder.dev)
+        this.test = producer(envHolder.test)
     }
 
 

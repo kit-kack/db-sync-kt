@@ -16,7 +16,7 @@ internal const val WEB_PACKAGE = "com.kit.dbsync.web"
 @SpringBootApplication(scanBasePackages = [CORE_PACKAGE, WEB_PACKAGE])
 @EnableScheduling
 @EnableCaching
-@MapperScan(WEB_PACKAGE)
+@MapperScan("com.kit.dbsync.web.model")
 class Application
 
 @Component

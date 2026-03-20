@@ -12,8 +12,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:${kotlinVersion}")
     testImplementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:${kotlinVersion}")
 
-
-    api("com.google.guava:guava:33.2.0-jre")
     implementation("org.jgrapht:jgrapht-core:1.5.2")
 
     // Kotlin Coroutines
@@ -22,9 +20,8 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:${coroutinesVersion}")
 
     // kitool
-    api(fileTree("libs"))
+    api(kit.kitool.common)
     api("cn.hutool:hutool-core:5.8.41")
-//    implementation("com.github.jsqlparser:jsqlparser:4.4")
 
     // driver
     runtimeOnly("com.mysql:mysql-connector-j")

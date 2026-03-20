@@ -1,15 +1,10 @@
 import com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer
 import com.kit.kitool.web.resource.embed.WebResourceEmbedExtension
 
-buildscript {
-    dependencies {
-        classpath(fileTree("plugins"))
-    }
-}
-apply(plugin = "com.kit.kitool.web-resource-embed")
 plugins {
     id("com.gradleup.shadow")
     application
+    alias(kit.plugins.kitool.web.resource.embed)
 }
 
 
