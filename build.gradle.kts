@@ -41,7 +41,6 @@ subprojects {
         useJUnitPlatform()
     }
 
-    tasks.withType()
 
 
     java {

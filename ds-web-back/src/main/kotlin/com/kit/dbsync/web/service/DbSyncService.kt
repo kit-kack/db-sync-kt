@@ -172,14 +172,13 @@ class DbSyncService(
 
 
     fun terminate(sceneId: String) {
-        if (mainRunningSessionInfoMap.containsKey(sceneId)) {
+        val sessionInfo = mainRunningSessionInfoMap.remove(sceneId)
+        if (sessionInfo != null) {
             log.info("请求终止场景[$sceneId]")
-            mainRunningSessionInfoMap.remove(sceneId)
             sseEmitterConsumerMap.remove(sceneId)
-            // 这里强制终止线程
+            // 这里终止同步线程
             try {
-                val thread = mainRunningSessionInfoMap[sceneId]?.dbSyncThread
-                thread?.interrupt()
+                sessionInfo.dbSyncThread.interrupt()
             } catch (e: Exception) {
                 log.error("stop db-sync thread error", e)
             }
