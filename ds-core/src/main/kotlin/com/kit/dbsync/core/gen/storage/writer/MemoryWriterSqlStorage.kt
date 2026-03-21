@@ -3,11 +3,13 @@ package com.kit.dbsync.core.gen.storage.writer
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.gen.result.StatementType
+import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import java.io.StringWriter
 
 
-class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight) : WriterSqlStorage(configFlyweight) {
+class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight, initialCommentBlockFn: InitialCommentBlockFn?) :
+    WriterSqlStorage(configFlyweight, initialCommentBlockFn) {
     /**
      * 是否拆分语句类型
      */

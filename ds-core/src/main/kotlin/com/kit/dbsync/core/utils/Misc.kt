@@ -3,6 +3,7 @@ package com.kit.dbsync.core.utils
 import com.kit.dbsync.core.gen.result.SqlOutputStyle
 import org.springframework.util.StringUtils
 import org.yaml.snakeyaml.Yaml
+import java.time.format.DateTimeFormatter
 
 /**
  * 转换为布尔值
@@ -74,3 +75,5 @@ fun ByteArray.toHexStringFast(sqlOutputStyle: SqlOutputStyle): String {
     }
     return String(chars)
 }
+
+val DEFAULT_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")

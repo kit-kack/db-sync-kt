@@ -5,12 +5,18 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.result.SqlResult
 import com.kit.dbsync.core.gen.result.StatementType
+import com.kit.dbsync.core.utils.DEFAULT_FORMATTER
 import java.io.Writer
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 
-abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight) : SqlStorage() {
+typealias InitialCommentBlockFn = () -> String
+
+
+abstract class WriterSqlStorage(
+    protected val configFlyweight: ConfigFlyweight,
+    protected val initialCommentBlock: InitialCommentBlockFn?
+) : SqlStorage() {
     protected val writerPool = ConcurrentHashMap<String, Writer>()
 
     /**
@@ -125,9 +131,10 @@ abstract class WriterSqlStorage(protected val configFlyweight: ConfigFlyweight) 
      * 默认的写入文件开始信息
      */
     internal open fun doWriteFirstCommentInfo(writer: Writer) {
-        val fileLine =
-            "-- 创建于 ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss"))}\n"
-        writer.append(fileLine)
+        val fileLine = if (initialCommentBlock == null) {
+            "-- Generated at ${LocalDateTime.now().format(DEFAULT_FORMATTER)}"
+        } else initialCommentBlock()
+        writer.append(fileLine).appendLine()
     }
 
 

@@ -6,6 +6,7 @@ import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.result.StatementType
+import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import com.kit.dbsync.core.utils.asTrue
 import java.io.Writer
@@ -19,14 +20,12 @@ import kotlin.io.path.exists
 
 internal const val LATEST_SUFFIX = "●latest●"
 
-private val ConfigFlyweight.isSqlFileSplit: Boolean
-    get() = this.genConfig["sql-file-split"].asTrue()
-
-private val ConfigFlyweight.retainOldFileCount: Int
-    get() = this.genConfig["retain-old-file-count"]?.toString()?.toInt() ?: 3
-
-class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetDirname: String? = null) :
-    WriterSqlStorage(configFlyweight) {
+class FileWriterSqlStorage(
+    configFlyweight: ConfigFlyweight,
+    private val targetDirname: String? = null,
+    initialCommentBlockFn: InitialCommentBlockFn?,
+) :
+    WriterSqlStorage(configFlyweight, initialCommentBlockFn) {
     val sceneFilenameMapping = ConcurrentHashMap<String, String>()
 
     /**
@@ -40,7 +39,7 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
      * 是否拆分语句类型
      */
     override val isSplitStatementType: Boolean
-        get() = configFlyweight.isSqlFileSplit
+        get() = configFlyweight.genConfig["sql-file-split"].asTrue()
 
     /**
      * 初始化方法：重置最新标识，另外还会移除多余的文件
@@ -63,11 +62,12 @@ class FileWriterSqlStorage(configFlyweight: ConfigFlyweight, private val targetD
                 it.substring(it.lastIndexOf('-'))
             }
         // 开始处理每个阶段的文件： 删除或移除LATEST标志
+        val retainOldFileCount = configFlyweight.genConfig["retain-old-file-count"]?.toString()?.toInt() ?: 3
         allStageFiles.values.forEach {
             var count = 0
             it.forEach { filename ->
                 val path = Path(sqlDir.toString(), filename)
-                if (count >= configFlyweight.retainOldFileCount) {
+                if (count >= retainOldFileCount) {
                     Files.deleteIfExists(path)
                 } else if (filename.contains(LATEST_SUFFIX)) {
                     // 移除LATEST标志

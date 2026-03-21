@@ -44,11 +44,12 @@ fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage, manualClose: Boolean = fal
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 fun SqlTemplate.useFileSqlStorage(
+    initialCommentBlockFn: InitialCommentBlockFn? = null,
     targetDirname: String? = null,
     manualClose: Boolean = false,
     block: AdvancedActionBlock
 ): SqlStorage {
-    val sqlStorage = FileWriterSqlStorage(this.configFlyweight, targetDirname)
+    val sqlStorage = FileWriterSqlStorage(this.configFlyweight, targetDirname, initialCommentBlockFn)
     this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
     return sqlStorage
 }
@@ -58,8 +59,12 @@ fun SqlTemplate.useFileSqlStorage(
  * 当前上下文使用指定的[SqlStorage]
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
-fun SqlTemplate.useMemorySqlStorage(manualClose: Boolean = false, block: AdvancedActionBlock): SqlStorage {
-    val sqlStorage = MemoryWriterSqlStorage(this.configFlyweight)
+fun SqlTemplate.useMemorySqlStorage(
+    initialCommentBlockFn: InitialCommentBlockFn? = null,
+    manualClose: Boolean = false,
+    block: AdvancedActionBlock
+): SqlStorage {
+    val sqlStorage = MemoryWriterSqlStorage(this.configFlyweight, initialCommentBlockFn)
     this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
     return sqlStorage
 }

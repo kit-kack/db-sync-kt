@@ -22,6 +22,7 @@ import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.Scene
+import com.kit.dbsync.web.support.DbSyncInitialCommentFn
 import com.kit.dbsync.web.support.WebMisc
 import com.zaxxer.hikari.util.DriverDataSource
 import org.slf4j.LoggerFactory
@@ -81,10 +82,14 @@ class DbSyncService(
         mainRunningSessionInfoMap.computeIfAbsent(sceneId) { _ ->
             // 获取当前请求ip地址
             val execIpAddr = WebMisc.getCurrentIpAddr()
-            RunningSessionInfo(execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(request, scene).also {
-                log.info("start a new DbSyncThread for sceneId: $sceneIdDesc")
-                it.start()
-            })
+            RunningSessionInfo(
+                execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(
+                    request, scene,
+                    DbSyncInitialCommentFn(sessionId)
+                ).also {
+                    log.info("start a new DbSyncThread for sceneId: $sceneIdDesc")
+                    it.start()
+                })
         }
         val sseEmitter = SseEmitter(0L).apply {
             this.onCompletion {
@@ -294,7 +299,11 @@ class DbSyncService(
     /**
      * 内部运行数据框同步线程
      */
-    inner class DbSyncThread(private val request: DbSyncSceneRequest, private val scene: Scene) :
+    inner class DbSyncThread(
+        private val request: DbSyncSceneRequest,
+        private val scene: Scene,
+        private val initialCommentFn: DbSyncInitialCommentFn
+    ) :
         Thread("sync[${scene.name}]") {
         override fun run() {
             try {
@@ -303,7 +312,7 @@ class DbSyncService(
                     request.configuration,
                     runtimeTableRuleList = request.runtimeTableRuleList
                 ) {
-                    it.useFileSqlStorage {
+                    it.useFileSqlStorage(initialCommentFn) {
                         syncStructureAndData {
                             check(!isInterrupted) {
                                 "用户中断操作"
