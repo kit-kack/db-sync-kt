@@ -25,22 +25,23 @@ class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex)
         }
 
         val usingBlock = if (!index.isType(IndexType.UNIQUE) && !index.isType(IndexType.NORMAL)) {
-            " " + style("use ${index.type.keyword.lowercase()}")
+            " " + style("using ${index.type.keyword.lowercase()}")
         } else ""
 
-        val withBlock = if (index.attrs[TableIndex.PG_WITH_PARAMS] != null) {
-            " " + "${style("with")} (${index.attrs[TableIndex.PG_WITH_PARAMS]})"
-        } else ""
+        val withBlock = index.attrs[TableIndex.PG_WITH_PARAMS]?.let {
+            " " + "${style("with")} (${it.buildStr(sqlGenerator)})"
+        } ?: ""
 
-        val whereBlock = if (index.attrs[TableIndex.COMMON_FILTER_CONDITION] != null) {
-            " " + "${style("where")} ${index.attrs[TableIndex.COMMON_FILTER_CONDITION]}"
-        } else ""
+        val whereBlock = index.attrs[TableIndex.COMMON_FILTER_CONDITION]?.let {
+            " " + "${style("where")} ${it.buildStr(sqlGenerator)}"
+        } ?: ""
+
 
         return style("create") +
                 // {keyword}
                 (if (index.isType(IndexType.UNIQUE)) " " + style(index.type.keyword.lowercase()) else "") +
                 // index {indexName}
-                " " + style("index") + " " + sqlGenerator.transformIfIsKeyword(index.indexName) +
+                " " + style("index if not exists") + " " + sqlGenerator.transformIfIsKeyword(index.indexName) +
                 // on {tableName}
                 " " + style("on") + " " + sqlGenerator.transformedTableName +
                 // (using {type})

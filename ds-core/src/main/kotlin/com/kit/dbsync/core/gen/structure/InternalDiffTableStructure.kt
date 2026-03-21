@@ -15,7 +15,7 @@ internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Cha
     val chain = Chain(devTable.tableName)
     // 0.表不存在进行创建
     if (testTable == null) {
-        chain.collect(SqlType.CREATE_TABLE)
+        chain.collect(SqlType.CREATE_TABLE, devTable)
         return chain
     }
 

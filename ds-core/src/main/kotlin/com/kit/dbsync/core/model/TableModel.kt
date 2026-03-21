@@ -188,7 +188,7 @@ class Table(
     val tableName: String,
     val tableComment: String?,
     val columnList: List<TableColumn>,
-    val primaryKeys: MutableSet<String>
+    val primaryKeys: List<String>
 ) {
     @get:JsonIgnore
     val indexList: MutableList<TableIndex> = mutableListOf()

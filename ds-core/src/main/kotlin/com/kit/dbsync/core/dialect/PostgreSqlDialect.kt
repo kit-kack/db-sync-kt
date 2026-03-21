@@ -9,10 +9,7 @@ import com.kit.dbsync.core.gen.result.SqlType
 import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.gen.result.support.GenContext
 import com.kit.dbsync.core.gen.result.support.GenParams
-import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
@@ -27,6 +24,26 @@ open class PostgreSqlDialect : Dialect {
      * SQL关键字转义符号
      */
     override val keywordQuote = '"' to '"'
+
+    /**
+     * 优化表字段属性
+     * @param column 字段属性
+     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
+     */
+    override fun optimizeTableColumn(
+        column: TableColumn,
+        lowerResultMap: Map<String, Any?>
+    ): TableColumn {
+        // serial字段不需要设置默认值
+        if (column.columnType.name.contains("serial", true)) {
+            column.defaultEl = null
+        }
+        // 移除def中的显式类型定义
+        if (column.defaultEl != null) {
+            column.defaultEl = PgExplicitTypeRemover.removeExplicitType(column.defaultEl!!)
+        }
+        return column
+    }
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -78,6 +95,7 @@ open class PostgreSqlDialect : Dialect {
             SqlType.ADD_INDEX -> PgIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> PgIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_TABLE_COMMENT -> PgTableCommentModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.CREATE_TABLE -> PgTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
@@ -121,7 +139,7 @@ open class PostgreSqlDialect : Dialect {
                 WHERE
                     n.nspname = '${schemaName ?: "public"}' -- schema
                     AND t.relname = '${table.tableName}' -- 表名
-                    ORDER BY n.nspname, t.relname, i.relname;
+                    ORDER BY n.nspname, t.relname, i.relname, k;
         """.trimIndent()
 
         val list = sqlTemplate.querySql(env, sql)

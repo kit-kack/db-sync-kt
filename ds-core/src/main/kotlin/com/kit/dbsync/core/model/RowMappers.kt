@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.RowMapper
 import java.sql.DatabaseMetaData
 import java.sql.ResultSet
 import java.sql.SQLException
-import java.sql.Types
 
 /**
  * 行数据解析
@@ -37,23 +36,7 @@ internal class TableColumnRowMapper(
         columnType.humanReadableType = typeMappingHelper.convertType(columnType, sourceDialect)
 
 
-        val defaultEl = MapUtil.getStr(lowerResultMap, "column_def")?.let {
-            if (it.startsWith("'") && it.endsWith("'")) {
-                it
-            } else {
-                // 判断数据类型是否为数字
-                val sqlType = MapUtil.getInt(lowerResultMap, "data_type", -999999)
-                when (sqlType) {
-                    Types.BIT, Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT, Types.FLOAT, Types.REAL, Types.DOUBLE, Types.NUMERIC, Types.DECIMAL -> {
-                        it
-                    }
-
-                    else -> "'$it'"
-                }
-
-            }
-        }
-
+        val defaultEl = MapUtil.getStr(lowerResultMap, "column_def")
         return sourceDialectInstance.optimizeTableColumn(
             TableColumn(
                 columnName,
@@ -70,10 +53,10 @@ internal class TableColumnRowMapper(
 /**
  * 主键转换
  */
-internal class TablePrimaryKeyRowMapper : RowMapper<Pair<String, String>> {
+internal class TablePrimaryKeyRowMapper : RowMapper<Pair<String, Short>> {
     @Throws(SQLException::class)
-    override fun mapRow(rs: ResultSet, rowNum: Int): Pair<String, String> {
-        return rs.getString("COLUMN_NAME") to rs.getString("PK_NAME")
+    override fun mapRow(rs: ResultSet, rowNum: Int): Pair<String, Short> {
+        return rs.getString("COLUMN_NAME") to rs.getShort("KEY_SEQ")
     }
 }
 

@@ -106,13 +106,13 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
      * 解析主键
      */
     @Throws(SQLException::class)
-    fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): MutableSet<String> {
+    fun resolvePrimaryKey(connection: Connection, schemaName: String?, tableName: String): List<String> {
         try {
-            val pairList: List<Pair<String, String>> =
+            val pairList: List<Pair<String, Short>> =
                 connection.metaData.getPrimaryKeys(connection.catalog, schemaName, tableName).use { tables ->
                     PRIMARY_KEY_ROW_EXTRACTOR.extractData(tables)
                 }
-            return pairList.map { it.first }.toMutableSet()
+            return pairList.asSequence().sortedBy { it.second }.map { it.first }.toList()
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }

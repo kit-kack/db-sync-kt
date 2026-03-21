@@ -105,6 +105,7 @@ class OracleDialect : Dialect {
                 params.getChangedItem(sqlType)
             )
 
+            SqlType.CREATE_TABLE -> OracleTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }

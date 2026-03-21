@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap
 class DatasourceHolder(
     val datasource: DriverDataSource,
     val schema: String?,
-    val jdbcUrl: String,
     val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight

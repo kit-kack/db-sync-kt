@@ -128,6 +128,7 @@ class MySqlDialect : Dialect {
                 params.getChangedItem(sqlType)
             )
 
+            SqlType.CREATE_TABLE -> MysqlTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }

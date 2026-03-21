@@ -156,7 +156,6 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, An
     return DatasourceHolder(
         datasource,
         readDataSourceProperties("schema", false, target, base),
-        readDataSourceProperties("jdbcUrl", true, target, base)!!,
         readDataSourceProperties("dialect", true, target, base)!!,
         env,
         this

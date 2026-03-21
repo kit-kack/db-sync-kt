@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/7/5.
 package com.kit.dbsync.core.gen.result
 
+import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.TableRow
@@ -50,7 +51,7 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
 
         // 创建表
-        val CREATE_TABLE = SqlType<Unit>("createTableSql", "创建表", StatementType.DDL)
+        val CREATE_TABLE = SqlType<LookupKey<Table>>("createTableSql", "创建表", StatementType.DDL)
 
         // 添加列
         val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("addColumnSql", "增加列", StatementType.DDL)

@@ -23,6 +23,7 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
         val suffix = index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS]?.let {
             " ${style(it.buildStr(sqlGenerator).lowercase())}"
         } ?: ""
+        // oracle 21c才支持索引if not exists语法，为了兼容不添加判断
         return "${style("create")}${keyword} ${style("index")} $indexName ${style("on")} ${sqlGenerator.transformedTableName} ($bracketContent)${suffix};"
     }
 }

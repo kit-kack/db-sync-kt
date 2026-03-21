@@ -18,7 +18,7 @@
 'BINARY_DOUBLE'                  : BINARY_DOUBLE
 'REAL'                           : REAL
 'DOUBLE PRECISION'               : DOUBLE PRECISION
-'NUMBER'                         : DECIMAL(${columnSize}, ${scale})
+'NUMBER'                         : "${columnSize gt 0 ? 'NUMBER(' + columnSize + (scale gt 0 ? ', ' + scale : '') + ')' : 'NUMBER'}"
 'DECIMAL'                        : DECIMAL(${columnSize}, ${scale})
 'NUMERIC'                        : DECIMAL(${columnSize}, ${scale})
 

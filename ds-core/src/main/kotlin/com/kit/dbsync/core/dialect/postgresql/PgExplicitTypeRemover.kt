@@ -119,7 +119,7 @@ object PgExplicitTypeRemover {
                 break
             }
 
-            if (Character.isLetterOrDigit(ch) || Character.isWhitespace(ch) || ch == ','.code || ch == '.'.code) {
+            if (Character.isLetterOrDigit(ch) || Character.isWhitespace(ch) || ch == '_'.code || ch == '.'.code) {
                 sb.append(ch.toChar())
                 continue
             }
