@@ -147,14 +147,10 @@ class UserAuthService(
     }
 
     /**
-     * 修改当前用户密码
+     * 修改用户密码
      */
     @Transactional
-    fun changeCurrentUserPassword(oldPassword: String, newPassword: String) {
-        val username = securityService.getNowUsername()
-        check(username != superadminUsername) {
-            "超级管理员不支持该操作"
-        }
+    fun changePassword(username: String, password: String) {
         val user = checkNotNull(
             QueryChain<User>()
                 .whereWith {
@@ -166,10 +162,7 @@ class UserAuthService(
         check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        check(securityService.encrypt(oldPassword, user.salt) == user.password) {
-            "旧密码错误"
-        }
-        user.password = securityService.encrypt(newPassword, user.salt)
+        user.password = securityService.encrypt(password, user.salt)
         check(userMapper.update(user) > 0) {
             "密码修改失败"
         }

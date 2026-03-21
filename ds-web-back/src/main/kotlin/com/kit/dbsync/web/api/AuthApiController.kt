@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.databind.json.JsonMapper
-import com.kit.dbsync.web.auth.UserVisit
+import com.kit.dbsync.web.auth.SuperAdminVisit
 import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
 import jakarta.servlet.http.HttpServletRequest
@@ -33,8 +33,8 @@ class AuthApiController(
     }
 
     data class ChangePasswordVo(
-        val oldPassword: String,
-        val newPassword: String
+        val username: String,
+        val password: String
     )
 
     /**
@@ -42,9 +42,9 @@ class AuthApiController(
      */
     @PostMapping("/change-password")
     @ResponseBody
-    @UserVisit
+    @SuperAdminVisit
     fun changePassword(@RequestBody changePasswordVo: ChangePasswordVo) {
-        userAuthService.changeCurrentUserPassword(changePasswordVo.oldPassword, changePasswordVo.newPassword)
+        userAuthService.changePassword(changePasswordVo.username, changePasswordVo.password)
     }
 
 

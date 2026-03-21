@@ -18,4 +18,12 @@ export const usersApis = {
     delete(username: string) {
         return $axios.delete(`/api/user/${username}`)
     },
+
+    updateUser(username: string, realname: string) {
+        return $axios.put<void>(`/api/user/${username}`, { realname })
+    },
+
+    changePassword(username: string, password: string) {
+        return $axios.post<void>(`/api/change-password`, { username, password })
+    },
 }

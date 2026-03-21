@@ -55,6 +55,19 @@ class UserApiController(
     }
 
 
+    data class UpdateUserVo(
+        @field:NotBlank val realname: String
+    )
+
+    /**
+     * 修改用户信息
+     */
+    @PutMapping("/{username}")
+    @SuperAdminVisit
+    fun updateUser(@PathVariable username: String, @RequestBody @Validated vo: UpdateUserVo) {
+        userService.updateUser(username, vo.realname)
+    }
+
     /**
      * 删除用户
      */

@@ -92,6 +92,23 @@ class UserService(
     }
 
     /**
+     * 修改用户信息
+     */
+    @Transactional
+    fun updateUser(username: String, realname: String) {
+        check(superadminUsername != username) {
+            "超级管理员不支持该操作"
+        }
+        val user = checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+            "用户不存在"
+        }
+        user.realname = realname
+        check(userMapper.update(user) > 0) {
+            "用户信息修改失败"
+        }
+    }
+
+    /**
      * 删除用户
      */
     @CacheEvict(cacheNames = ["user.role"], key = "#username")

@@ -37,8 +37,5 @@ class MyCommandRunner : CommandLineRunner {
 
 
 fun main(args: Array<String>) {
-    runApplication<Application>(*args) {
-        // 指定profile
-        setAdditionalProfiles("core", "web", "local")
-    }
+    runApplication<Application>(*args)
 }

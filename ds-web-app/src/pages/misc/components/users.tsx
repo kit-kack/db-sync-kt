@@ -31,7 +31,7 @@ import {
     RiUserLine,
 } from '@remixicon/react'
 import { useRequest } from 'ahooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -148,6 +148,90 @@ function CreateUserModal({
     )
 }
 
+// 修改用户表单
+function EditUserModal({
+    user,
+    opened,
+    onClose,
+    onSuccess,
+}: {
+    user: User | null
+    opened: boolean
+    onClose: () => void
+    onSuccess: () => void
+}) {
+    const form = useForm({
+        initialValues: {
+            realname: '',
+            password: '',
+        },
+        validate: {
+            realname: (value) => (!value ? '请输入真实姓名' : null),
+            password: (value) => (value && value.length < 6 ? '密码至少6位' : null),
+        },
+    })
+
+    // 弹窗打开时填充当前值
+    useEffect(() => {
+        if (opened) {
+            form.setValues({ realname: user?.realname || '', password: '' })
+        }
+    }, [opened, user])
+
+    const { loading, run: editUser } = useRequest(
+        async (values: typeof form.values) => {
+            await usersApis.updateUser(user!.username, values.realname)
+            if (values.password) {
+                await usersApis.changePassword(user!.username, values.password)
+            }
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({ title: '修改成功', message: '用户信息已更新' })
+                onClose()
+                onSuccess()
+            },
+            onError: (error) => {
+                notifications.show({ title: '修改失败', message: error.message, color: 'red' })
+            },
+        },
+    )
+
+    const handleSubmit = form.onSubmit((values) => {
+        editUser(values)
+    })
+
+    return (
+        <Modal opened={opened} onClose={onClose} title="修改用户" centered>
+            <form onSubmit={handleSubmit}>
+                <Stack gap="md">
+                    <TextInput label="用户名" value={user?.username || ''} disabled />
+                    <TextInput
+                        label="真实姓名"
+                        placeholder="请输入真实姓名"
+                        required
+                        {...form.getInputProps('realname')}
+                    />
+                    <PasswordInput
+                        label="新密码"
+                        placeholder="不填则不修改密码"
+                        {...form.getInputProps('password')}
+                    />
+                    <Group justify="flex-end" mt="md">
+                        <Button variant="outline" onClick={onClose}>
+                            取消
+                        </Button>
+                        <Button type="submit" loading={loading}>
+                            保存
+                        </Button>
+                    </Group>
+                </Stack>
+            </form>
+        </Modal>
+    )
+}
+
 // 用户角色操作菜单
 function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => void }) {
     const { loading, run: changeRole } = useRequest(
@@ -196,6 +280,7 @@ function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => 
 }
 export function UserPage() {
     const [createModalOpened, setCreateModalOpened] = useState(false)
+    const [editUser, setEditUser] = useState<User | null>(null)
 
     // 2. 定义手动刷新函数
     const {
@@ -289,21 +374,28 @@ export function UserPage() {
                         </Badge>
                     </Group>
                 </Table.Td>
-                <Table.Td className="text-center!">
-                    {user.oauthPlatform ? (
-                        <Text size="xs" c="dimmed">
-                            只支持禁用
-                        </Text>
-                    ) : (
-                        <Button
-                            variant="transparent"
-                            color="red"
-                            loading={deleteLoading}
-                            onClick={() => handleDeleteUser(user)}
-                        >
-                            删除
-                        </Button>
-                    )}
+                <Table.Td>
+                    <Group gap={0}>
+                        {user.oauthPlatform ? (
+                            <Text size="xs" c="dimmed" px="xs">
+                                只支持禁用
+                            </Text>
+                        ) : (
+                            <>
+                                <Button variant="subtle" onClick={() => setEditUser(user)}>
+                                    修改
+                                </Button>
+                                <Button
+                                    variant="subtle"
+                                    color="red"
+                                    loading={deleteLoading}
+                                    onClick={() => handleDeleteUser(user)}
+                                >
+                                    删除
+                                </Button>
+                            </>
+                        )}
+                    </Group>
                 </Table.Td>
             </Table.Tr>
         )
@@ -332,7 +424,7 @@ export function UserPage() {
                                     <Table.Th>用户信息</Table.Th>
                                     <Table.Th>登录方式</Table.Th>
                                     <Table.Th>角色</Table.Th>
-                                    <Table.Th className="text-center!">操作</Table.Th>
+                                    <Table.Th>操作</Table.Th>
                                 </Table.Tr>
                             </Table.Thead>
                             <Table.Tbody>
@@ -374,6 +466,14 @@ export function UserPage() {
             <CreateUserModal
                 opened={createModalOpened}
                 onClose={() => setCreateModalOpened(false)}
+                onSuccess={refresh}
+            />
+
+            {/* 修改用户弹窗 */}
+            <EditUserModal
+                user={editUser}
+                opened={editUser !== null}
+                onClose={() => setEditUser(null)}
                 onSuccess={refresh}
             />
         </Container>

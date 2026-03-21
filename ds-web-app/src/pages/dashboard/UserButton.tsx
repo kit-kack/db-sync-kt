@@ -1,99 +1,14 @@
 import { $isAdminMode, $user } from '@/store/user'
-import { $axios, APP_URL, removeToken } from '@/utils/init-axios'
-import {
-    Avatar,
-    Badge,
-    Button,
-    Group,
-    SegmentedControl,
-    Text,
-    TextInput,
-    Tooltip,
-} from '@mantine/core'
+import { APP_URL, removeToken } from '@/utils/init-axios'
+import { Avatar, Badge, Button, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
 import { useAtom, useAtomValue } from 'jotai'
 import { LabelFor } from '@/components/form/LabelFor'
-import { RiAppsLine, RiArrowRightUpLine, RiMoonFill, RiSunLine } from '@remixicon/react'
-import { isEmpty } from 'lodash-es'
-import { useForm } from '@mantine/form'
+import { RiAppsLine, RiMoonFill, RiSunLine } from '@remixicon/react'
 import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
-import { notifications } from '@mantine/notifications'
 import { $uiSetting } from '@/store/ui'
 import { router } from '@/routes'
 import { getOAuthPlatformConfig } from '@/utils/oauth'
 import { getRoleName } from '@/utils/user/role'
-
-function UserChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
-    const form = useForm({
-        mode: 'uncontrolled',
-        initialValues: { oldPassword: '', newPassword: '', confirmPassword: '' },
-        validate: {
-            oldPassword: isEmpty,
-            newPassword: isEmpty,
-            confirmPassword: isEmpty,
-        },
-    })
-
-    const handleSubmit = form.onSubmit((values) => {
-        const { oldPassword, newPassword, confirmPassword } = values
-        if (newPassword !== confirmPassword) {
-            notifications.show({
-                title: '修改密码失败',
-                message: '新密码和确认密码不一致',
-                color: 'red',
-            })
-            return
-        }
-
-        $axios.post('/api/change-password', { oldPassword, newPassword }).then(() => {
-            notifications.show({
-                title: '修改密码成功',
-                message: '密码已成功修改',
-            })
-            props.doClose()
-        })
-    })
-
-    return (
-        <form className="flex justify-between align-center flex-wrap justify-items-end gap-y-2 text-[12px] p-4">
-            <LabelFor label="旧密码">
-                <TextInput
-                    type="password"
-                    size="xs"
-                    className="w-full"
-                    key={form.key('oldPassword')}
-                    {...form.getInputProps('oldPassword')}
-                    required
-                />
-            </LabelFor>
-            <LabelFor label="新密码">
-                <TextInput
-                    type="password"
-                    size="xs"
-                    className="w-full"
-                    key={form.key('newPassword')}
-                    {...form.getInputProps('newPassword')}
-                    required
-                />
-            </LabelFor>
-            <LabelFor label="确认新密码">
-                <TextInput
-                    type="password"
-                    size="xs"
-                    className="w-full"
-                    key={form.key('confirmPassword')}
-                    {...form.getInputProps('confirmPassword')}
-                    required
-                />
-            </LabelFor>
-            <Group justify="center" className="w-full mt-4">
-                {/* @ts-ignore */}
-                <Button variant="light" color="red" fullWidth onClick={handleSubmit}>
-                    修改密码
-                </Button>
-            </Group>
-        </form>
-    )
-}
 
 const BASE_THEME_LIST = [
     {
@@ -138,32 +53,6 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                         setUiSetting({ ...uiSetting, theme: value as 'light' | 'dark' | 'auto' })
                     }
                 />
-            </LabelFor>
-            {/* <LabelFor label="动画效果">
-                <Switch
-                    defaultChecked={uiSetting.animation}
-                    labelPosition="left"
-                    classNames={{ body: 'justify-end' }}
-                    onChange={(event) =>
-                        setUiSetting({ ...uiSetting, animation: event.target.checked })
-                    }
-                />
-            </LabelFor> */}
-            <LabelFor label="操作">
-                <Button
-                    variant="transparent"
-                    size="xs"
-                    rightSection={<RiArrowRightUpLine size={16} color="var(--button-color)" />}
-                    onClick={() => {
-                        props.doClose()
-                        showModal((options) => ({
-                            title: '修改密码',
-                            children: <UserChangePasswordModal {...options} />,
-                        }))
-                    }}
-                >
-                    修改密码
-                </Button>
             </LabelFor>
             <Group justify="center" className="w-full mt-4">
                 <Button
