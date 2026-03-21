@@ -37,17 +37,17 @@ const ROLE_CONFIG = {
     admin: {
         label: '管理员',
         color: 'blue',
-        icon: <RiShieldUserLine size={14} color="var(--badge-color)" />,
+        icon: <RiShieldUserLine size={14} color="var(--mantine-color-text)" />,
     },
     user: {
-        label: '访客',
+        label: '普通用户',
         color: 'green',
-        icon: <RiUserLine size={14} color="var(--badge-color)" />,
+        icon: <RiUserLine size={14} color="var(--mantine-color-text)" />,
     },
     disabled: {
         label: '已禁用',
         color: 'red',
-        icon: <RiUserForbidLine size={14} color="var(--badge-color)" />,
+        icon: <RiUserForbidLine size={14} color="var(--mantine-color-text)" />,
     },
 } as const
 
@@ -290,14 +290,20 @@ export function UserPage() {
                     </Group>
                 </Table.Td>
                 <Table.Td className="text-center!">
-                    <Button
-                        variant="transparent"
-                        color="red"
-                        loading={deleteLoading}
-                        onClick={() => handleDeleteUser(user)}
-                    >
-                        删除
-                    </Button>
+                    {user.oauthPlatform ? (
+                        <Text size="xs" c="dimmed">
+                            只支持禁用
+                        </Text>
+                    ) : (
+                        <Button
+                            variant="transparent"
+                            color="red"
+                            loading={deleteLoading}
+                            onClick={() => handleDeleteUser(user)}
+                        >
+                            删除
+                        </Button>
+                    )}
                 </Table.Td>
             </Table.Tr>
         )
@@ -313,7 +319,7 @@ export function UserPage() {
                         leftSection={<RiAddLine size={16} color="var(--button-color)" />}
                         onClick={() => setCreateModalOpened(true)}
                     >
-                        创建用户
+                        新建本地用户
                     </Button>
                 </Group>
 
