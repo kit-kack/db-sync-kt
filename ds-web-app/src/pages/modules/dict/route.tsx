@@ -35,10 +35,9 @@ import {
 } from '@remixicon/react'
 import { useGetDictData } from './hooks/useGetDictData'
 import { formatTime } from '@/utils/misc'
-import DEFAULT_GEN_DIC_CODE_PROMPT from './prompt.txt?raw'
-import { AiConfigButton, type AiPromptProps } from '@/components/ai/AiConfigButton'
+import { AiConfigButton } from '@/components/ai/AiConfigButton'
 import { useAiAction } from '@/components/ai/hooks/useAiAction'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { DataTable, DataTableDraggableRow } from 'mantine-datatable'
 import { useEnhancedDictList } from './hooks/useEnhancedDictList'
 import { CacheableIco } from '@/components/CacheableIco'
@@ -49,6 +48,12 @@ import { showConfirmModal } from '@/utils/showModal'
 import type { ResolvedDictResult } from './components/ResolveCopyDictContentModal'
 import ResolveCopyDictContentModal from './components/ResolveCopyDictContentModal'
 import { useGenSql } from './hooks/useGenSql'
+import { useEventListener } from 'ahooks'
+import type { ChatCompletionMessageFunctionToolCall } from 'openai/resources/index.mjs'
+import { TextAnimate } from '@/components/ui/text-animate'
+import { isEmpty } from 'lodash-es'
+import type { AiAction } from '@/components/ai/type'
+import { dictGenPrompt } from './prompt'
 
 export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     const result = await readSceneInClientLoader(loader)
@@ -62,6 +67,14 @@ export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     return result
 }
 
+function AiAutocompleteTips({ value }: { value: string }) {
+    return (
+        <TextAnimate animation="blurIn" as="span">
+            {value}
+        </TextAnimate>
+    )
+}
+
 export function DictGenPage() {
     const { dataLoading, refreshDictData, localDictCacheTime, localDictCacheData } =
         useGetDictData()
@@ -72,7 +85,6 @@ export function DictGenPage() {
         enhancedDictList,
         switchDictGroupData,
         modifyRowValue,
-        resetRowValue,
         deleteRow,
         resetAll,
         addNewRow,
@@ -99,6 +111,10 @@ export function DictGenPage() {
         return [list, map]
     }, [localDictCacheData])
 
+    const [aiAutocompleteDictCodeMap, setAiAutocompleteDictCodeMap] = useState<
+        Record<string, string>
+    >({})
+
     function onSelectGroupCode(gcode: string) {
         const groupData = localDictCacheData[gcode]!
         debugger
@@ -108,43 +124,83 @@ export function DictGenPage() {
     const renderAutocompleteOption: AutocompleteProps['renderOption'] = ({ option }) =>
         localGroupRenderMap[option.value]
 
-    const aiPrompt = useMemo(() => {
-        return {
-            feature: '生成码值',
-            prompt: {
-                default: DEFAULT_GEN_DIC_CODE_PROMPT,
-                tips: '内置变量：{{DICT_LIST}} - 码值列表',
-            },
-            produce(promptTemplate) {
-                // 获取所有的中文字典项列表
-                const dictList = enhancedDictList.map((item) => item.text)
-                console.log('dictList', enhancedDictList, nowDictGroup)
+    const aiAction: AiAction = {
+        feature: '生成码值',
+        prompt: dictGenPrompt,
+        produce(promptTemplate, type) {
+            if (type !== 'normal') {
+                const dictList = enhancedDictList
+                    .filter((item) => isEmpty(item.code) && !isEmpty(item.text))
+                    .map((item) => item.text)
+                if (
+                    dictList.length === 0 ||
+                    dictList.every((item) => !isEmpty(aiAutocompleteDictCodeMap[item]))
+                ) {
+                    return false
+                }
                 return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
-            },
-            process(result) {
-                // 解析结果
-                try {
-                    const dictObj = JSON.parse(result)
+            }
+
+            // 获取所有的中文字典项列表
+            const dictList = enhancedDictList.map((item) => item.text)
+            return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
+        },
+        processWhenNoExtension(result) {
+            // 解析结果
+            try {
+                const dictObj = JSON.parse(result)
+                setNowDictGroup((draft) => {
+                    for (const item of draft.children) {
+                        if (dictObj[item.text]) {
+                            item.code = dictObj[item.text]
+                        }
+                    }
+                })
+            } catch (e) {
+                console.error(e)
+                notifications.show({
+                    title: '解析结果失败',
+                    message: String(e),
+                    color: 'red',
+                })
+            }
+        },
+        processWhenHasExtension(result) {
+            const funcCall = result.choices[0]?.message
+                ?.tool_calls?.[0] as ChatCompletionMessageFunctionToolCall
+            if (funcCall) {
+                const args = JSON.parse(funcCall.function.arguments)
+                setAiAutocompleteDictCodeMap(args.result)
+            }
+        },
+    }
+
+    const {
+        openAiWindow,
+        openResolveAiResultModal,
+        isAiTriggered,
+        isWindowAiAvailable,
+        triggerAiAction,
+    } = useAiAction(aiAction)
+
+    useEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+            if (Object.keys(aiAutocompleteDictCodeMap).length > 0) {
+                e.preventDefault()
+                for (const [text, code] of Object.entries(aiAutocompleteDictCodeMap)) {
+                    // 替换选中的文本
                     setNowDictGroup((draft) => {
                         for (const item of draft.children) {
-                            if (dictObj[item.text]) {
-                                item.code = dictObj[item.text]
+                            if (item.text === text) {
+                                item.code = code
                             }
                         }
                     })
-                } catch (e) {
-                    console.error(e)
-                    notifications.show({
-                        title: '解析结果失败',
-                        message: String(e),
-                        color: 'red',
-                    })
                 }
-            },
-        } as AiPromptProps
-    }, [enhancedDictList])
-
-    const { openAiWindow, openResolveAiResultModal } = useAiAction(aiPrompt)
+                setAiAutocompleteDictCodeMap({})
+            }
+        }
+    })
 
     const handleDragEnd = (result: DropResult) => {
         if (!result.destination) return
@@ -199,6 +255,15 @@ export function DictGenPage() {
                         </Tooltip>
                     </Group>
                     <Group className="absolute! right-8" gap="lg">
+                        {isAiTriggered && (
+                            <Button
+                                variant="transparent"
+                                size="xs"
+                                leftSection={<Loader size={12} type="bars" />}
+                            >
+                                AI触发中
+                            </Button>
+                        )}
                         <Tooltip label="解析WORD复制内容">
                             <ActionIcon
                                 variant="subtle"
@@ -241,7 +306,7 @@ export function DictGenPage() {
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
                     <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />
-                    <AiConfigButton {...aiPrompt} />
+                    <AiConfigButton {...aiAction} />
                 </Group>
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
@@ -384,6 +449,7 @@ export function DictGenPage() {
                                         },
                                         {
                                             accessor: 'code',
+                                            cellsClassName: 'w-full h-full relative',
                                             title: (
                                                 <Group gap="xs" align="center">
                                                     <span>码值</span>
@@ -404,7 +470,7 @@ export function DictGenPage() {
                                                                     />
                                                                 }
                                                             >
-                                                                {aiPrompt.feature}
+                                                                {aiAction.feature}
                                                             </Button>
                                                         </Menu.Target>
 
@@ -434,7 +500,7 @@ export function DictGenPage() {
                                                                 }
                                                                 onClick={openAiWindow}
                                                             >
-                                                                AI{aiPrompt.feature}
+                                                                AI{aiAction.feature}
                                                             </Menu.Item>
                                                             <Menu.Item
                                                                 leftSection={
@@ -452,20 +518,36 @@ export function DictGenPage() {
                                                 </Group>
                                             ),
                                             render(record, index) {
+                                                const aiAutocomplete = record.code
+                                                    ? undefined
+                                                    : aiAutocompleteDictCodeMap[record.text]
                                                 return (
-                                                    <TextInput
-                                                        defaultValue={record.code}
-                                                        classNames={{
-                                                            input: 'border-none! bg-transparent!',
-                                                        }}
-                                                        onBlurCapture={(e) =>
-                                                            modifyRowValue(
-                                                                index,
-                                                                'code',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                    />
+                                                    <>
+                                                        <TextInput
+                                                            defaultValue={record.code}
+                                                            classNames={{
+                                                                input: 'border-none! bg-transparent!',
+                                                            }}
+                                                            onBlurCapture={(e) => {
+                                                                modifyRowValue(
+                                                                    index,
+                                                                    'code',
+                                                                    e.target.value,
+                                                                )
+                                                                if (isWindowAiAvailable) {
+                                                                    triggerAiAction()
+                                                                }
+                                                            }}
+                                                            rightSection={
+                                                                isWindowAiAvailable &&
+                                                                aiAutocomplete && (
+                                                                    <AiAutocompleteTips
+                                                                        value={aiAutocomplete}
+                                                                    />
+                                                                )
+                                                            }
+                                                        />
+                                                    </>
                                                 )
                                             },
                                         },
@@ -479,13 +561,16 @@ export function DictGenPage() {
                                                         classNames={{
                                                             input: 'border-none! bg-transparent!',
                                                         }}
-                                                        onBlurCapture={(e) =>
+                                                        onBlurCapture={(e) => {
                                                             modifyRowValue(
                                                                 index,
                                                                 'text',
                                                                 e.target.value,
                                                             )
-                                                        }
+                                                            if (isWindowAiAvailable) {
+                                                                triggerAiAction()
+                                                            }
+                                                        }}
                                                     />
                                                 )
                                             },

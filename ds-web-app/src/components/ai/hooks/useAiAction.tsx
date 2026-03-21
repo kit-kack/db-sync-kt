@@ -1,11 +1,13 @@
 import { type ModalConfirmOptionsOrProps, showConfirmModal } from '@/utils/showModal'
-import type { AiPromptProps } from '../AiConfigButton'
 import { useAtomValue } from 'jotai'
-import { $ai } from '@/store/ai'
+import { $ai, $windowAiAvailable } from '@/store/ai'
 import { notifications } from '@mantine/notifications'
 import { Textarea } from '@mantine/core'
 import { useState } from 'react'
 import { useCopy } from '@/hooks/useCopy'
+import type { AiAction } from '../type'
+import { useDebounceFn } from 'ahooks'
+import type OpenAI from 'openai'
 
 declare global {
     interface Window {
@@ -13,16 +15,80 @@ declare global {
     }
 }
 
-export function useAiAction(props: AiPromptProps) {
+export function useAiAction(props: AiAction) {
     const ai = useAtomValue($ai)
+    const isWindowAiAvailable = useAtomValue($windowAiAvailable)
     const { copy } = useCopy()
+
+    const [isAiTriggered, setIsAiTriggered] = useState(false)
+
+    const { run: triggerAiAction } = useDebounceFn(
+        async () => {
+            if (!isWindowAiAvailable) {
+                return
+            }
+
+            let systemPrompt = ai.systemPrompt[props.feature] || props.prompt.system
+            if (systemPrompt) {
+                const result = props.produce(systemPrompt, 'system')
+                if (result === false) {
+                    return
+                }
+                systemPrompt = result as string
+            }
+            let userPrompt = ai.userPrompt[props.feature] || props.prompt.user
+            if (userPrompt) {
+                const result = props.produce(userPrompt, 'user')
+                if (result === false) {
+                    return
+                }
+                userPrompt = result as string
+            }
+            if (!(systemPrompt || userPrompt)) {
+                return
+            }
+
+            const messages: OpenAI.ChatCompletionMessageParam[] = []
+            if (systemPrompt) {
+                messages.push({
+                    role: 'system',
+                    content: systemPrompt,
+                })
+            }
+            if (userPrompt) {
+                messages.push({
+                    role: 'user',
+                    content: userPrompt,
+                })
+            }
+
+            // triggerd
+            setIsAiTriggered(true)
+
+            try {
+                const response = await window.ai.generateText({
+                    messages: messages,
+                    tools: props.prompt.tools,
+                })
+                props.processWhenHasExtension(response)
+            } finally {
+                setIsAiTriggered(false)
+            }
+        },
+        {
+            wait: props.extra?.debounce || 500,
+        },
+    )
 
     /**
      * 打开Ai窗口
      */
     function openAiWindow() {
-        const prompt = ai.prompt[props.feature] || props.prompt.default
-        const finalPrompt = props.produce(prompt)
+        const prompt = ai.prompt[props.feature] || props.prompt.normal
+        const finalPrompt = props.produce(prompt, 'normal')
+        if (finalPrompt === false) {
+            return
+        }
         copy(finalPrompt)
 
         const url = ai.url
@@ -59,14 +125,20 @@ export function useAiAction(props: AiPromptProps) {
         }))
     }
 
-    return { openAiWindow, openResolveAiResultModal }
+    return {
+        openAiWindow,
+        openResolveAiResultModal,
+        isWindowAiAvailable,
+        isAiTriggered,
+        triggerAiAction,
+    }
 }
 
-function AiResultModal(props: AiPromptProps & ModalConfirmOptionsOrProps<void>) {
+function AiResultModal(props: AiAction & ModalConfirmOptionsOrProps<void>) {
     const [result, setResult] = useState('')
 
     props.useConfirm(async () => {
-        props.process(result)
+        props.processWhenNoExtension(result)
     }, [result])
 
     return (

@@ -127,7 +127,7 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     // const navigate = useNavigate()
 
     return (
-        <form className="flex justify-between align-center flex-wrap justify-items-end gap-y-[8px] text-[12px] p-4">
+        <form className="flex justify-between align-center flex-wrap justify-items-end gap-y-2 text-[12px] p-4">
             <LabelFor label="主题">
                 <SegmentedControl
                     data={BASE_THEME_LIST}
