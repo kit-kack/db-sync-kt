@@ -12,12 +12,14 @@ import {
     Center,
     Group,
     Loader,
+    Mark,
     Menu,
     NumberInput,
+    type OptionsFilter,
     TableTd,
     TextInput,
     ThemeIcon,
-    Tooltip,
+    Tooltip
 } from '@mantine/core'
 import {
     RiAddLine,
@@ -31,7 +33,7 @@ import {
     RiPlayFill,
     RiQuillPenAiLine,
     RiResetLeftLine,
-    RiSortNumberAsc,
+    RiSortNumberAsc
 } from '@remixicon/react'
 import { useGetDictData } from './hooks/useGetDictData'
 import { formatTime } from '@/utils/misc'
@@ -115,14 +117,55 @@ export function DictGenPage() {
         Record<string, string>
     >({})
 
+    const [dictSearch, setDictSearch] = useState('')
+
+    const filteredDictOptions = useMemo(() => {
+        if (!dictSearch) return localDictCacheGroupOptionList
+        const query = dictSearch.toLowerCase()
+        return localDictCacheGroupOptionList.filter(
+            (opt) =>
+                opt.value.toLowerCase().includes(query) ||
+                opt.innerLabel.toLowerCase().includes(query),
+        )
+    }, [localDictCacheGroupOptionList, dictSearch])
+
+    const dictFilter: OptionsFilter = ({ options }) => options
+
+    function highlightMatch(text: string, query: string) {
+        if (!query) return <span>{text}</span>
+        const idx = text.toLowerCase().indexOf(query.toLowerCase())
+        if (idx === -1) return <span>{text}</span>
+        return (
+            <span>
+                {text.slice(0, idx)}
+                <Mark>{text.slice(idx, idx + query.length)}</Mark>
+                {text.slice(idx + query.length)}
+            </span>
+        )
+    }
+
     function onSelectGroupCode(gcode: string) {
         const groupData = localDictCacheData[gcode]!
-        debugger
         switchDictGroupData(groupData)
     }
 
-    const renderAutocompleteOption: AutocompleteProps['renderOption'] = ({ option }) =>
-        localGroupRenderMap[option.value]
+    const renderAutocompleteOption: AutocompleteProps['renderOption'] = ({ option }) => {
+        const label = localGroupRenderMap[option.value] || option.value
+        const dashIdx = label.indexOf(' - ')
+        const code = dashIdx !== -1 ? label.slice(0, dashIdx) : label
+        const name = dashIdx !== -1 ? label.slice(dashIdx + 3) : ''
+        return (
+            <span>
+                {highlightMatch(code, dictSearch)}
+                {name && (
+                    <>
+                        {' - '}
+                        {highlightMatch(name, dictSearch)}
+                    </>
+                )}
+            </span>
+        )
+    }
 
     const aiAction: AiAction = {
         feature: '生成码值',
@@ -314,15 +357,17 @@ export function DictGenPage() {
                             <Group grow className="mb-4">
                                 <Autocomplete
                                     label="字典编码"
-                                    data={localDictCacheGroupOptionList}
+                                    data={filteredDictOptions}
+                                    filter={dictFilter}
                                     renderOption={renderAutocompleteOption}
                                     onOptionSubmit={onSelectGroupCode}
                                     value={nowDictGroup.code}
-                                    onChange={(val) =>
+                                    onChange={(val) => {
+                                        setDictSearch(val)
                                         setNowDictGroup((draft) => {
                                             draft.code = val
                                         })
-                                    }
+                                    }}
                                 />
                                 <TextInput
                                     label="字典名称"
