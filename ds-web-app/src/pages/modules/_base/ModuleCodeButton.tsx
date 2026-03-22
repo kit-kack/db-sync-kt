@@ -1,19 +1,19 @@
-import {ActionIcon, Autocomplete, Badge, Divider, Group, Menu, Text} from '@mantine/core'
-import type {LookupConfig} from '../type'
-import {RiBookMarkedLine, RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine} from '@remixicon/react'
-import {Editor} from '@monaco-editor/react'
-import {useAtomValue} from 'jotai'
-import {$theme} from '@/store/ui'
-import {type ModalConfirmOptionsOrProps, showConfirmModal, showModal} from '@/utils/showModal'
-import {useMount, useRequest} from 'ahooks'
-import {templateApis} from '@/api/template'
-import {store} from '@/store'
-import {$nowScene} from '@/store/scene'
-import {useMemo, useState} from 'react'
-import {notifications} from '@mantine/notifications'
-import {getCurrentSceneIdAndModule} from '@/hooks/useGetSceneIdAndModule'
-import {$isAdminMode} from '@/store/user'
-import type {InternalLookupGroup} from '../all-groups'
+import { ActionIcon, Autocomplete, Badge, Group, Menu, Text } from '@mantine/core'
+import type { LookupConfig } from '../type'
+import { RiCodepenLine, RiHeartAdd2Line, RiSpaceShipLine } from '@remixicon/react'
+import { Editor } from '@monaco-editor/react'
+import { useAtomValue } from 'jotai'
+import { $theme } from '@/store/ui'
+import { type ModalConfirmOptionsOrProps, showConfirmModal } from '@/utils/showModal'
+import { useMount, useRequest } from 'ahooks'
+import { templateApis } from '@/api/template'
+import { store } from '@/store'
+import { $nowScene } from '@/store/scene'
+import { useMemo, useState } from 'react'
+import { notifications } from '@mantine/notifications'
+import { getCurrentSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
+import { $isAdminMode } from '@/store/user'
+import type { InternalLookupGroup } from '../all-groups'
 
 /**
  * 代码实现Modal
@@ -132,26 +132,6 @@ export function ModuleCodeButton({
                 </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown>
-                {group.readMe && (
-                    <>
-                        <Menu.Item
-                            key="readMe"
-                            leftSection={
-                                <RiBookMarkedLine size={16} color="var(--mantine-color-text)" />
-                            }
-                            onClick={() => {
-                                showModal(() => ({
-                                    title: 'README',
-                                    size: '40vw',
-                                    children: group.readMe!!(),
-                                }))
-                            }}
-                        >
-                            README
-                        </Menu.Item>
-                        <Divider my="xs" />
-                    </>
-                )}
                 {Object.values(group.lookups).map((item) => (
                     <Menu.Item
                         key={item.lookup}

@@ -32,8 +32,6 @@ import { fileApis } from '@/api/file'
 import { FileList } from './file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
-import { showModal } from '@/utils/showModal'
-import { RuleGallery } from './rules/RuleGallery'
 import {
     readSceneInClientLoader,
     resetConfiguration,
@@ -213,13 +211,7 @@ export function ScenePage() {
                         size="xs"
                         radius="xl"
                         variant="transparent"
-                        onClick={() =>
-                            showModal((options) => ({
-                                title: '规则',
-                                size: '60vw',
-                                children: <RuleGallery />,
-                            }))
-                        }
+                        onClick={() => window.open('/docs/guide/getting-started.html', '_blank')}
                     >
                         <RiQuestionnaireLine color="var(--ai-color)" />
                     </ActionIcon>

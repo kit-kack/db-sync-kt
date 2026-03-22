@@ -1,7 +1,6 @@
 import axios from 'axios'
 import { notifications } from '@mantine/notifications'
 import { isEmpty } from 'lodash-es'
-import { removeCookie } from 'tiny-cookie'
 import { router } from '@/routes'
 
 export const TOKEN_KEY: string = 'db-sync-token'
@@ -23,7 +22,6 @@ export function setToken(token: string) {
 
 export function removeToken() {
     localStorage.removeItem(TOKEN_KEY)
-    removeCookie(TOKEN_KEY)
 }
 
 export const BACK_URL: string = (() => {

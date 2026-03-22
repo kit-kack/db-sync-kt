@@ -19,7 +19,7 @@ import {
     TableTd,
     TextInput,
     ThemeIcon,
-    Tooltip
+    Tooltip,
 } from '@mantine/core'
 import {
     RiAddLine,
@@ -31,9 +31,10 @@ import {
     RiFileWord2Line,
     RiMessageAi3Line,
     RiPlayFill,
+    RiQuestionnaireLine,
     RiQuillPenAiLine,
     RiResetLeftLine,
-    RiSortNumberAsc
+    RiSortNumberAsc,
 } from '@remixicon/react'
 import { useGetDictData } from './hooks/useGetDictData'
 import { formatTime } from '@/utils/misc'
@@ -56,6 +57,7 @@ import { TextAnimate } from '@/components/ui/text-animate'
 import { isEmpty } from 'lodash-es'
 import type { AiAction } from '@/components/ai/type'
 import { dictGenPrompt } from './prompt'
+import { $isAdminMode } from '@/store/user'
 
 export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     const result = await readSceneInClientLoader(loader)
@@ -80,6 +82,8 @@ function AiAutocompleteTips({ value }: { value: string }) {
 export function DictGenPage() {
     const { dataLoading, refreshDictData, localDictCacheTime, localDictCacheData } =
         useGetDictData()
+
+    const isAdminMode = useAtomValue($isAdminMode)
 
     const ai = useAtomValue($ai)
     const {
@@ -348,6 +352,17 @@ export function DictGenPage() {
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
+                    {isAdminMode && (
+                        <ActionIcon
+                            size="xs"
+                            radius="xl"
+                            variant="transparent"
+                            onClick={() => window.open('/docs/code/dict/fetch-data.html', '_blank')}
+                        >
+                            <RiQuestionnaireLine color="var(--ai-color)" />
+                        </ActionIcon>
+                    )}
+
                     <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />
                     <AiConfigButton {...aiAction} />
                 </Group>

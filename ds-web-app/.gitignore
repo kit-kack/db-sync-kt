@@ -30,6 +30,8 @@ package-lock.json
 
 .DS_Store
 .env
+/.vitepress
+/.vitepress-cache
 /node_modules/
 
 # React Router
