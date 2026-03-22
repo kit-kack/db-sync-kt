@@ -26,6 +26,7 @@ const val CORE_PACKAGE = "com.kit.dbsync.core"
 @Suppress("UNUSED")
 object DbKits {
 
+    @JvmStatic
     fun execute(
         profile: String = "default",
         runtimeTableRuleList: List<RuntimeTableRule>? = null,
@@ -35,6 +36,7 @@ object DbKits {
         execute(profile, configuration, runtimeTableRuleList, command)
     }
 
+    @JvmStatic
     fun execute(
         profile: String = "default",
         configuration: String,
@@ -55,6 +57,7 @@ object DbKits {
         applicationContext.close()
     }
 
+    @JvmStatic
     fun execute(
         profile: String = "default",
         configuration: String,

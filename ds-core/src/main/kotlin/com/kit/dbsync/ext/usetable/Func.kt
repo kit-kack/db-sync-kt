@@ -60,8 +60,3 @@ open class FuncContext {
      */
     fun now() = _now
 }
-
-@Suppress("UNUSED")
-class FuncContextWithParent(
-    val parent: Map<String, Any?> = mutableMapOf()
-) : FuncContext()

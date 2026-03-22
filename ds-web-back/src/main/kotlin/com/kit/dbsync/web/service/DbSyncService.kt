@@ -15,7 +15,6 @@ import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.type.TypeMappingHelper
-import com.kit.dbsync.core.sync.syncStructureAndData
 import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank

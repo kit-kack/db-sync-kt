@@ -16,7 +16,9 @@ import com.kit.dbsync.ext.script.ScriptContext
 import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForRunUseTable
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CompletableFuture
+import java.util.function.Consumer
 
 internal class AdvancedActionImpl internal constructor(
     instance: ConfigFlyweight,
@@ -129,8 +131,8 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 根据YAML配置同步数据和结构
      */
-    override fun syncStructureAndData(interrupt: ((ConfigFlyweight) -> Unit)?) {
-        internalSyncStructureAndData(this.configFlyweight, this, interrupt = interrupt ?: {})
+    override fun syncStructureAndData(interrupt: Consumer<ConfigFlyweight>?) {
+        internalSyncStructureAndData(this.configFlyweight, this, interrupt)
     }
 
     /**
@@ -146,6 +148,18 @@ internal class AdvancedActionImpl internal constructor(
         this.recursiveGenerateForRunUseTable(run.topMockTable, env, mode)
     }
 
+    /**
+     * 使用`useTable(...)`手动生成数据
+     */
+    override fun runUseTable(
+        env: Env,
+        mode: GenerateMode,
+        block: Consumer<RunUseTable>
+    ) {
+        val run = RunUseTable()
+        block.accept(run)
+        this.recursiveGenerateForRunUseTable(run.topMockTable, env, mode)
+    }
 
     /**
      * 执行kotlin脚本
@@ -153,7 +167,7 @@ internal class AdvancedActionImpl internal constructor(
      * @param attrs 变量
      * @param uniqueId 唯一标识,用于查找kotlin脚本编译缓存，不传则以[script]内容为标识
      */
-    override suspend fun executeKotlinScript(
+    override fun executeKotlinScript(
         script: String,
         attrs: Map<String, Any?>,
         uniqueId: String?
@@ -162,7 +176,9 @@ internal class AdvancedActionImpl internal constructor(
         val context = ScriptContext(this, attrs)
 
         try {
-            ScriptManager.evalScript(script, context, uniqueId)
+            runBlocking {
+                ScriptManager.evalScript(script, context, uniqueId)
+            }
         } catch (e: Exception) {
             throw RuntimeException("执行脚本异常：${e.message}", e)
         }
@@ -171,10 +187,10 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * mock执行kotlin脚本
      */
-    override fun mockExecuteKotlinScript(block: (ScriptContext) -> Unit) {
+    override fun mockExecuteKotlinScript(block: Consumer<ScriptContext>) {
         // 构建context
         val context = ScriptContext(this)
-        block(context)
+        block.accept(context)
     }
 }
 
@@ -189,12 +205,4 @@ private fun convertDataRowFieldToLower(data: List<TableRow>): List<TableRow> {
         }
         tableRow
     }
-}
-
-internal fun doAdvancedAction(configFlyweight: ConfigFlyweight, block: AdvancedActionBlock) {
-    val sqlResultOutputHelper = SqlResultOutputHelper(configFlyweight)
-    val advancedAction = AdvancedActionImpl(configFlyweight, sqlResultOutputHelper)
-    block(advancedAction)
-    // clean up
-    sqlResultOutputHelper.finalOutputFilter()
 }

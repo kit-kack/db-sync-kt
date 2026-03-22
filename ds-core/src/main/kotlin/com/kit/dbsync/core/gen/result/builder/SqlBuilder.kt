@@ -2,12 +2,13 @@ package com.kit.dbsync.core.gen.result.builder
 
 import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.gen.result.support.GroupifyItem
+import java.util.function.Consumer
 
 
 /**
  * SqlBuilder修改回调
  */
-typealias SqlBuilderCallback = (SqlBuilder) -> Unit
+typealias SqlBuilderCallback = Consumer<SqlBuilder>
 
 
 /**

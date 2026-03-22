@@ -9,6 +9,7 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.ext.script.ScriptContext
 import com.kit.dbsync.ext.usetable.RunUseTable
+import java.util.function.Consumer
 
 interface AdvancedAction {
     val configFlyweight: ConfigFlyweight
@@ -64,12 +65,19 @@ interface AdvancedAction {
     /**
      * 根据YAML配置同步数据和结构
      */
-    fun syncStructureAndData(interrupt: ((ConfigFlyweight) -> Unit)? = null)
+    fun syncStructureAndData(interrupt: Consumer<ConfigFlyweight>? = null)
 
     /**
      * 使用`useTable(...)`手动生成数据
      */
     fun runUseTable(env: Env = Env.DEV, mode: GenerateMode = GenerateMode.FULL, block: RunUseTable.() -> Unit)
+
+    /**
+     * `Java适配方法`
+     *
+     * 使用`useTable(...)`手动生成数据
+     */
+    fun runUseTable(env: Env = Env.DEV, mode: GenerateMode = GenerateMode.FULL, block: Consumer<RunUseTable>)
 
 
     /**
@@ -78,14 +86,13 @@ interface AdvancedAction {
      * @param attrs 变量
      * @param uniqueId 唯一标识,用于查找kotlin脚本编译缓存，不传则以[script]内容为标识
      */
-    suspend fun executeKotlinScript(script: String, attrs: Map<String, Any?>, uniqueId: String? = null)
+    fun executeKotlinScript(script: String, attrs: Map<String, Any?>, uniqueId: String? = null)
 
 
     /**
      * mock执行kotlin脚本
      */
-    fun mockExecuteKotlinScript(block: (ScriptContext) -> Unit)
+    fun mockExecuteKotlinScript(block: Consumer<ScriptContext>)
 }
 
 
-typealias AdvancedActionBlock = AdvancedAction.() -> Unit

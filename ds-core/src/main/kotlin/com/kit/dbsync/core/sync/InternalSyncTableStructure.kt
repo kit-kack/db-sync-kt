@@ -17,10 +17,10 @@ import java.util.function.Consumer
 internal fun internalSyncStructureAndData(
     configFlyweight: ConfigFlyweight,
     advancedAction: AdvancedAction,
-    interrupt: Consumer<ConfigFlyweight>
+    interrupt: Consumer<ConfigFlyweight>?
 ) {
     val checkInterrupt = {
-        interrupt.accept(configFlyweight)
+        interrupt?.accept(configFlyweight)
     }
     // 全局是否全量生成
     val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]

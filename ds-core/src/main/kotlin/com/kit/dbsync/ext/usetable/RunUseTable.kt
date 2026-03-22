@@ -7,9 +7,8 @@ import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 
-@Suppress("UNUSED")
+
 class RunUseTable : FuncContext() {
-    internal val runStack = mutableListOf<MockTable>()
     internal val topMockTable = MockTable("<ROOT>", this)
     internal val mockTableStack = ArrayDeque<MockTable>().also {
         it.add(topMockTable)

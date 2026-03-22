@@ -12,7 +12,6 @@ import com.kit.dbsync.web.service.ModuleService
 import com.kit.dbsync.web.service.SceneService
 import com.kit.dbsync.web.support.DbSyncInitialCommentFn
 import com.kit.dbsync.web.support.WebMisc
-import kotlinx.coroutines.runBlocking
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -57,15 +56,13 @@ class ScriptApiController(
         var result: String? = null
         dbSyncService.runDbSync(scene, scene.configuration!!, isolated = true) {
             result = it.useMemorySqlStorage(DbSyncInitialCommentFn(securityService.getNowUsername())) {
-                runBlocking {
-                    executeKotlinScript(
-                        code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(
-                            sceneId = context.sceneId,
-                            domain = context.domain,
-                            lookup = context.lookup
-                        )
+                executeKotlinScript(
+                    code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(
+                        sceneId = context.sceneId,
+                        domain = context.domain,
+                        lookup = context.lookup
                     )
-                }
+                )
             }.getFinalContent()
         }
         return result

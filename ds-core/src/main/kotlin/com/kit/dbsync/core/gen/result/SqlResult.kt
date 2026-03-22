@@ -27,45 +27,61 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
 
 
     companion object {
+        @JvmField
         val BATCH_INSERT = SqlType<LookupKey<Collection<TableRow>>>("batchInsert", "批量插入表数据", StatementType.DML)
+
+        @JvmField
         val BATCH_INSERT_WITHOUT_DELETE =
             SqlType<LookupKey<Collection<TableRow>>>("batchInsertWithoutDelete", "批量插入表数据", StatementType.DML)
 
         // 更新表数据
+        @JvmField
         val BATCH_UPDATE_ALL =
             SqlType<LookupKey<Collection<TableRow>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+
+        @JvmField
         val BATCH_UPDATE_DIFF =
             SqlType<LookupKey<Collection<TableRow>>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
 
         // 删除表数据
+        @JvmField
         val BATCH_DELETE = SqlType<LookupKey<Collection<TableRow>>>("batchDelete", "批量删除表数据", StatementType.DML)
 
         // 删除表数据（分组）
+        @JvmField
         val BATCH_DELETE_GROUP =
             SqlType<LookupKey<Collection<TableRow>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
 
         // 清空表数据
+        @JvmField
         val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
 
         // 修改表名
+        @JvmField
         val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
 
         // 创建表
+        @JvmField
         val CREATE_TABLE = SqlType<LookupKey<Table>>("createTableSql", "创建表", StatementType.DDL)
 
         // 添加列
+        @JvmField
         val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("addColumnSql", "增加列", StatementType.DDL)
 
         // 修改列
+        @JvmField
         val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("modifyColumnSql", "修改列", StatementType.DDL)
 
         // 删除列
+        @JvmField
         val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("dropColumnSql", "删除列", StatementType.DDL)
 
         // 删除索引
+        @JvmField
         val DROP_INDEX = SqlType<LookupKey<TableIndex>>("dropIndexSql", "删除索引", StatementType.DDL)
 
         // 创建索引
+        @JvmField
         val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
     }
 }
