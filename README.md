@@ -28,6 +28,7 @@ db-sync:
   superadmin: # 超级管理员用户
     username: ... # 用户名
     password: ... # 密码
+  jwt-secret-key: ... # JWT密钥
 ```
 
 - 直接点击运行`Application`类即可
