@@ -14,7 +14,7 @@ import java.util.function.Consumer
  * 同步配置文件中的表结构和数据
  * @param interrupt 用于检测中断，快速停止
  */
-internal fun internalSyncTableStructure(
+internal fun internalSyncStructureAndData(
     configFlyweight: ConfigFlyweight,
     advancedAction: AdvancedAction,
     interrupt: Consumer<ConfigFlyweight>

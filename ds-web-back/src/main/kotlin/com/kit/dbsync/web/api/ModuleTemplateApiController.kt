@@ -1,7 +1,7 @@
 // Created by kitkack on 2025/12/8.
 package com.kit.dbsync.web.api
 
-import com.kit.dbsync.dsl.script.ScriptManager
+import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.model.Module
 import com.kit.dbsync.web.service.ModuleService

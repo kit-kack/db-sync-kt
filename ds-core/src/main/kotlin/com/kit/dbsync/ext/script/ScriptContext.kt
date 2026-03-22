@@ -1,4 +1,4 @@
-package com.kit.dbsync.dsl.script
+package com.kit.dbsync.ext.script
 
 import com.kit.dbsync.core.action.AdvancedAction
 

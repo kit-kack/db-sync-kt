@@ -1,12 +1,11 @@
 // Created by kitkack on 2025/7/27.
-package com.kit.dbsync.dsl
+package com.kit.dbsync.ext.usetable
 
 import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.dsl.support.FuncContext
 
 @Suppress("UNUSED")
 class RunUseTable : FuncContext() {
@@ -21,20 +20,10 @@ class RunUseTable : FuncContext() {
     }
 }
 
-fun AdvancedAction.runUseTable(
-    env: Env = Env.DEV,
-    mode: GenerateMode = GenerateMode.FULL,
-    block: RunUseTable.() -> Unit
-) {
-    val run = RunUseTable()
-    run.block()
-    this.recursiveGenerate(run.topMockTable, env, mode)
-}
-
-private fun AdvancedAction.recursiveGenerate(mockTable: MockTable, env: Env, mode: GenerateMode) {
+internal fun AdvancedAction.recursiveGenerateForRunUseTable(mockTable: MockTable, env: Env, mode: GenerateMode) {
     val data = mockTable.children
     if (data.isEmpty()) {
-        return;
+        return
     }
     // 进行分组
     val group = data.groupBy {
@@ -89,7 +78,7 @@ private fun AdvancedAction.recursiveGenerate(mockTable: MockTable, env: Env, mod
                 mockTable.internalInitializer.forEach { initializer ->
                     initializer.accept(finalRow)
                     // 递归处理
-                    this.recursiveGenerate(mockTable, env, mode)
+                    this.recursiveGenerateForRunUseTable(mockTable, env, mode)
                 }
                 toCompareList.add(finalRow)
             }

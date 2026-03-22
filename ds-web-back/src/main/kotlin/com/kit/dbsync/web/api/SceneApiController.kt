@@ -2,7 +2,7 @@ package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.dsl.script.ScriptManager
+import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.auth.GeneralView
 import com.kit.dbsync.web.auth.UserVisit

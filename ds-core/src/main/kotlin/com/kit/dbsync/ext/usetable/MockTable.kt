@@ -1,4 +1,4 @@
-package com.kit.dbsync.dsl
+package com.kit.dbsync.ext.usetable
 
 import com.kit.dbsync.core.model.TableRow
 import java.util.function.Consumer
@@ -55,11 +55,11 @@ class MockTable internal constructor(
 
     fun gen(initializer: Consumer<TableRow>): MockTable {
         this.gen()
-        this.internalInitializer.add({ row ->
+        this.internalInitializer.add { row ->
             runUseTable.mockTableStack.addFirst(this)
             initializer.accept(row)
             runUseTable.mockTableStack.removeFirst()
-        })
+        }
         return this
     }
 }

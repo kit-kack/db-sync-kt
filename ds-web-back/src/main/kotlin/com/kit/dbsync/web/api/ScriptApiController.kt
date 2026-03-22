@@ -4,7 +4,6 @@ package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
-import com.kit.dbsync.dsl.script.runScript
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.Scene
@@ -59,7 +58,7 @@ class ScriptApiController(
         dbSyncService.runDbSync(scene, scene.configuration!!, isolated = true) {
             result = it.useMemorySqlStorage(DbSyncInitialCommentFn(securityService.getNowUsername())) {
                 runBlocking {
-                    runScript(
+                    executeKotlinScript(
                         code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(
                             sceneId = context.sceneId,
                             domain = context.domain,

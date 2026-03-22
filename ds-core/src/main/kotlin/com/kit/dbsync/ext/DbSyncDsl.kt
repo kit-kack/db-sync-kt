@@ -1,4 +1,4 @@
-package com.kit.dbsync.dsl
+package com.kit.dbsync.ext
 
 @DslMarker
 annotation class DbSyncDsl

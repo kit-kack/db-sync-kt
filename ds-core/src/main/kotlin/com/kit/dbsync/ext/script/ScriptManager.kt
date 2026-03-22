@@ -1,5 +1,5 @@
 // Created by kitkack on 2025/12/23.
-package com.kit.dbsync.dsl.script
+package com.kit.dbsync.ext.script
 
 import com.kit.dbsync.core.CORE_PACKAGE
 import kotlinx.coroutines.runBlocking

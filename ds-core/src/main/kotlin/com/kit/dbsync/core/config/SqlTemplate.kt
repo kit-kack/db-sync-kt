@@ -6,7 +6,7 @@ package com.kit.dbsync.core.config
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.dsl.DbSyncDsl
+import com.kit.dbsync.ext.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
 
@@ -28,7 +28,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
      * 查询sql
      */
     fun querySql(env: Env, @Language("sql") sql: String): List<Map<String, Any?>> {
-        val transformedSql = resolveSchema(env,sql)
+        val transformedSql = resolveSchema(env, sql)
         return configFlyweight.jdbcTemplate
             .executeWith(env) {
                 this.query(transformedSql, LowercaseColumnMapRowMapper.INSTANCE)
@@ -85,13 +85,13 @@ private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
  * ```
  */
 internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
-    Assert.hasText(sql,"sql can not be empty")
+    Assert.hasText(sql, "sql can not be empty")
     val schema = configFlyweight.datasourceHolder.executeWith(env) {
         this.schema
     }
     val result = sql.replace(
         TABLE_FILL_SCHEMA_REGEX,
-        if(schema.isNullOrBlank()) "$1" else "$schema.$1"
+        if (schema.isNullOrBlank()) "$1" else "$schema.$1"
     )
     return result
 }

@@ -1,5 +1,5 @@
 // Created by kitkack on 2025/11/20.
-package com.kit.dbsync.dsl.support
+package com.kit.dbsync.ext.usetable
 
 import cn.hutool.core.lang.generator.SnowflakeGenerator
 import java.util.*
