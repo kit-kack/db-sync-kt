@@ -34,6 +34,8 @@ class SecurityConfiguration(@param:Value($$"${db-sync.jwt-secret-key}") private 
             isShare = true
             tokenStyle = "uuid"
             isLog = true
+            isReadCookie = false
+            isReadBody = true
             this.jwtSecretKey = this@SecurityConfiguration.jwtSecretKey
         }
     }

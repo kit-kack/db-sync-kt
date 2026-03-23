@@ -17,7 +17,6 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-cache")
 
-    developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
 

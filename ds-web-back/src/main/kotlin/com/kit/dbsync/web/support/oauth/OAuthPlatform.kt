@@ -39,13 +39,12 @@ abstract class OAuthPlatform {
 
 
     companion object {
-        @Suppress("UNCHECKED_CAST")
         val presetOAuthPlatformMap by lazy {
             ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName) {
                 try {
                     it.createInstance() as OAuthPlatform
-                } catch (_: Exception) {
-                    error("OAuthPlatform实现类必须提供无参构造函数")
+                } catch (e: Exception) {
+                    throw RuntimeException("OAuthPlatform实现类必须提供无参构造函数", e)
                 }
             }.first
         }
