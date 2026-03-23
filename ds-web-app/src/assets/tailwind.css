@@ -4,3 +4,18 @@
 body {
     background-image: url('./background.svg');
 }
+
+/* 针对编辑器本体的圆角平滑处理 */
+.monaco-editor {
+    border-radius: 12px;
+}
+
+/* 针对内部渲染层进行微调，防止背景色溢出边框线 */
+.monaco-editor .overflow-guard {
+    border-radius: 12px;
+}
+
+/* 如果开启了小地图，也给它加个圆角，避免显得突兀 */
+.monaco-editor .minimap {
+    border-radius: 0 12px 12px 0;
+}

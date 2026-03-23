@@ -35,7 +35,7 @@ export function SceneConfigurationEditor() {
         <Editor
             height="100%"
             width="100%"
-            className="rounded-lg  overflow-hidden"
+            className="rounded-lg"
             defaultLanguage="yaml"
             value={configuration}
             onChange={(value) => {
@@ -47,6 +47,8 @@ export function SceneConfigurationEditor() {
                     fontSize: window.innerWidth < 768 ? 14 : 16,
                     minimap: { enabled: false },
                     theme: theme === 'dark' ? 'vs-dark' : 'light',
+                    automaticLayout: true, // 防止容器尺寸变化导致渲染问题
+                    roundedSelection: true, // 让选中的文本区块也带有圆角
                 })
             }}
         />

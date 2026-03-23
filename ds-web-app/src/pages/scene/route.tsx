@@ -220,7 +220,7 @@ export function ScenePage() {
                 <LightRays />
 
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
-                    <div className="size-full rounded-lg  overflow-hidden">
+                    <div className="size-full rounded-lg">
                         {/* <Tabs value={tab} className="h-full">
                             <Tabs.Panel value="preview" pt="xs" className="h-full">
                                 <VisualEditor key={scene.id} />
