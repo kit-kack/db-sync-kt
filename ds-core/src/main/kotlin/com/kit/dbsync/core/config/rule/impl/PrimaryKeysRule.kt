@@ -17,11 +17,12 @@ import org.springframework.core.annotation.Order
  *
  * ```
  */
-@Search(["keys","primaryKeys"])
-class PrimaryKeysRule(lowerMountedTableName: String,val lowercaseKeys: List<String>) : Rule(lowerMountedTableName) {
+@Search(["keys", "primaryKeys"])
+class PrimaryKeysRule(lowerMountedTableName: String, val lowercaseKeys: Collection<String>) :
+    Rule(lowerMountedTableName) {
 
     @Order(Int.MAX_VALUE)
-    companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class){
+    companion object : RuleHelper<PrimaryKeysRule>(PrimaryKeysRule::class) {
         /**
          * 解析[param]得到规则，其中[lowerMountedTableName]只存在于在表下的rules配置解析环境重
          */
@@ -31,7 +32,12 @@ class PrimaryKeysRule(lowerMountedTableName: String,val lowercaseKeys: List<Stri
             context: RuleContext
         ) {
             val viewDevTable = context.sqlTemplate.viewDevTable(lowerMountedTableName)
-            context.registerRule( PrimaryKeysRule(lowerMountedTableName, parseParamAsMultiLowerColumns(param,viewDevTable)))
+            context.registerRule(
+                PrimaryKeysRule(
+                    lowerMountedTableName,
+                    parseParamAsMultiLowerColumns(param, viewDevTable)
+                )
+            )
         }
     }
 }

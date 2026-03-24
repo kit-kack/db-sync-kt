@@ -2,10 +2,15 @@
 package com.kit.dbsync.ext.usetable
 
 import com.kit.dbsync.core.action.AdvancedAction
+import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.rule.Rule
+import com.kit.dbsync.core.config.rule.TableRuleSupplier
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
+import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
+import kotlin.reflect.KClass
 
 
 class RunUseTable : FuncContext() {
@@ -29,46 +34,54 @@ internal fun AdvancedAction.recursiveGenerateForRunUseTable(mockTable: MockTable
         it.tableName
     }
     group.forEach {
-        val table = this.configFlyweight.sqlTemplate.viewTable(env, it.key)
-            ?: throw IllegalStateException(env.name + "环境不存在表${it.key}")
+        val tableName = it.key
+        val table = this.configFlyweight.sqlTemplate.viewTable(env, tableName)
+            ?: throw IllegalStateException(env.name + "环境不存在表${tableName}")
         // 判断是否存在lookupKeys
         val isExistAnyRelatedKey =
             it.value.any { mockTable -> mockTable.internalLookupKeys.isNotEmpty() || mockTable.internalGroupKeys.isNotEmpty() }
         val devTableDataList = if (isExistAnyRelatedKey) {
-            this.configFlyweight.sqlTemplate.queryTableData(env, it.key)
+            this.configFlyweight.sqlTemplate.queryTableData(env, tableName)
         } else {
             emptyList()
         }
 
-        val matchedMap = mutableSetOf<TableRow>()
-        val toCompareList = mutableListOf<TableRow>()
+//        val matchedMap = mutableSetOf<TableRow>()
+//        val toCompareList = mutableListOf<TableRow>()
 
         // 先进行分组
         val groupMap = it.value.groupBy { mockTable ->
             mockTable.internalGroupKeys
         }
         for ((groupData, mockTableList) in groupMap) {
+            // 是否存在分组key
             val nonGroup = groupData.isEmpty()
-            // 搜集devTableData中的数据
-            val devGroupDataList = if (nonGroup) {
+            // 比较范围
+            val oldDataScope = mutableSetOf<TableRow>()
+            val newDataScope = mutableListOf<TableRow>()
+            // 搜索的数据范围
+            val searchScope: List<TableRow> = if (nonGroup) {
                 devTableDataList
             } else {
-                val list = devTableDataList.filter { devData ->
+                devTableDataList.filter { devData ->
                     groupData.all { entry ->
                         devData[entry.key] == entry.value
                     }
+                }.apply {
+                    // 添加到比较范围中
+                    oldDataScope.addAll(this)
                 }
-                // 添加到匹配组中
-                matchedMap.addAll(list)
-                list
+//                // 添加到匹配组中
+//                matchedMap.addAll(list)
+//                list
             }
 
             for (mockTable in mockTableList) {
                 // 匹配一行数据
-                val matchedRow = matchRowByLookupKeys(mockTable, devGroupDataList)
-                if (matchedRow != null && nonGroup) {
-                    // 添加到匹配组中
-                    matchedMap.add(matchedRow)
+                val matchedRow = matchRowByLookupKeys(mockTable, searchScope)
+                if (nonGroup && matchedRow != null) {
+                    // 无分组的情况，将匹配到的数据添加到匹配组中
+                    oldDataScope.add(matchedRow)
                 }
 
                 val finalRow = convertMockTableToTableRow(mockTable, matchedRow, table)
@@ -79,15 +92,32 @@ internal fun AdvancedAction.recursiveGenerateForRunUseTable(mockTable: MockTable
                     // 递归处理
                     this.recursiveGenerateForRunUseTable(mockTable, env, mode)
                 }
-                toCompareList.add(finalRow)
+                newDataScope.add(finalRow)
             }
+
+            // 对比
+            val finalOldDataScope = if (mode == GenerateMode.FULL) {
+                emptyList()
+            } else {
+                oldDataScope
+            }
+            val diffContext = DiffContext().apply {
+                this.tableRuleSupplier = UseTableRuleSupplier(tableName, groupData.keys)
+            }
+            this.output(this.manualDiffDataOverride(table, newDataScope, finalOldDataScope, diffContext))
         }
-        val testData = if (mode == GenerateMode.FULL) {
-            emptyList()
-        } else {
-            matchedMap.toList()
+
+    }
+}
+
+private class UseTableRuleSupplier(private val tableName: String, private val groupKeys: Set<String>) :
+    TableRuleSupplier {
+    @Suppress("UNCHECKED_CAST")
+    override fun <R : Rule> supplyRules(ruleClass: KClass<R>): List<R> {
+        if (ruleClass == GroupRule::class && groupKeys.isNotEmpty()) {
+            return listOf(GroupRule(tableName.lowercase(), groupKeys)) as List<R>
         }
-        this.output(this.manualDiffDataOverride(table, toCompareList, testData, false))
+        return emptyList()
     }
 }
 

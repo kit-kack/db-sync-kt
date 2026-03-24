@@ -32,24 +32,25 @@ interface AdvancedAction {
 
     /**
      * 查询表数据，进行差异数据覆盖
-     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
+     * @param diffContext 对比上下文
      */
-    fun diffDataOverride(tableName: String, isConvertToInsertForUpdateSt: Boolean): Chain
+    fun diffDataOverride(tableName: String, diffContext: DiffContext? = null): Chain
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
+     * @param diffContext 对比上下文
      */
-    fun manualDiffDataOverride(table: Table, devData: List<TableRow>): Chain
+    fun manualDiffDataOverride(table: Table, devData: Collection<TableRow>, diffContext: DiffContext? = null): Chain
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
-     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
+     * @param diffContext 对比上下文
      */
     fun manualDiffDataOverride(
         table: Table,
-        devData: List<TableRow>,
-        testData: List<TableRow>,
-        isConvertToInsertForUpdateSt: Boolean
+        devData: Collection<TableRow>,
+        testData: Collection<TableRow>,
+        diffContext: DiffContext? = null
     ): Chain
 
     /**

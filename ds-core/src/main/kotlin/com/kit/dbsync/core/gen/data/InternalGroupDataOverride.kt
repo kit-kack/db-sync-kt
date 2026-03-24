@@ -1,7 +1,7 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.data
 
-import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.impl.RelationRule
 import com.kit.dbsync.core.gen.core.Chain
@@ -16,9 +16,10 @@ import java.util.function.Consumer
  * 处理变动的分组数据
  */
 internal fun handleGroupDataOverride(
-    configFlyweight: ConfigFlyweight,
+    diffContext: DiffContext,
     toInsertMap: MutableMap<String, TableRow>,
     toDeleteList: MutableList<TableRow>,
+    toUpdateList: MutableList<TableRow>,
     devTable: Table,
     devTableRowMap: Map<String, TableRow>,
     chain: Chain
@@ -27,7 +28,7 @@ internal fun handleGroupDataOverride(
         return
     }
     // 查询所有可用规则
-    val (isTreeTable, groupElMap) = resolveGroupRule(configFlyweight, devTable.tableName)
+    val (isTreeTable, groupElMap) = resolveGroupRule(diffContext)
     if (groupElMap.isEmpty()) {
         return
     }
@@ -121,6 +122,13 @@ internal fun handleGroupDataOverride(
             isInGroup(testRow, it.first)
         }
     }
+    toUpdateList.removeIf { testRow ->
+        val row = testRow.sourceTableRow ?: testRow
+        changedDataGroupList.any {
+            isInGroup(row, it.first)
+        }
+    }
+
 
     // 将changedDataGroupList转换为List<Row>
     val groupDeleteTableRowList = changedDataGroupList.map {
@@ -241,11 +249,12 @@ private class SelfColumn(val columnName: String)
  * 获取所有分组规则
  */
 private fun resolveGroupRule(
-    configFlyweight: ConfigFlyweight,
-    tableName: String
+    diffContext: DiffContext
 ): Pair<Boolean, ColumnGroupElementMap> {
     // 查询所有规则
-    val rules = configFlyweight.ruleResolver.getAllMatchRule(tableName, GroupRule::class, RelationRule::class)
+    val groupRuleList = diffContext.tableRuleSupplier.supplyRules(GroupRule::class)
+    val relationRuleList = diffContext.tableRuleSupplier.supplyRules(RelationRule::class)
+    val rules = groupRuleList + relationRuleList
     if (rules.isEmpty()) {
         return false to emptyMap()
     }

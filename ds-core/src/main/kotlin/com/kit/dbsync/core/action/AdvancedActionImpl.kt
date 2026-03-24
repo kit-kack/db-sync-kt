@@ -52,11 +52,11 @@ internal class AdvancedActionImpl internal constructor(
 
     /**
      * 查询表数据，进行差异数据覆盖
-     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
+     * @param diffContext 对比上下文
      */
     override fun diffDataOverride(
         tableName: String,
-        isConvertToInsertForUpdateSt: Boolean
+        diffContext: DiffContext?
     ): Chain {
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(tableName)
@@ -75,34 +75,36 @@ internal class AdvancedActionImpl internal constructor(
             devTable,
             devData,
             testData,
-            isConvertToInsertForUpdateSt
+            diffContext
         )
     }
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
+     * @param diffContext 对比上下文
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: List<TableRow>
+        devData: Collection<TableRow>,
+        diffContext: DiffContext?
     ): Chain {
-        return this.manualDiffDataOverride(table, convertDataRowFieldToLower(devData), emptyList(), false)
+        return this.manualDiffDataOverride(table, convertDataRowFieldToLower(devData), emptyList(), diffContext)
     }
 
     /**
      * 根据提供的数据，手动进行差异数据覆盖
-     * @param isConvertToInsertForUpdateSt update语句是否转换为delete+insert语句
+     * @param diffContext 对比上下文
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: List<TableRow>,
-        testData: List<TableRow>,
-        isConvertToInsertForUpdateSt: Boolean
+        devData: Collection<TableRow>,
+        testData: Collection<TableRow>,
+        diffContext: DiffContext?
     ): Chain {
         return internalManualDiffDataOverride(
             this.configFlyweight, table,
             convertDataRowFieldToLower(devData),
-            convertDataRowFieldToLower(testData), isConvertToInsertForUpdateSt
+            convertDataRowFieldToLower(testData), diffContext
         )
     }
 
@@ -197,7 +199,7 @@ internal class AdvancedActionImpl internal constructor(
 /**
  * 将行数据的字段名转小写返回
  */
-private fun convertDataRowFieldToLower(data: List<TableRow>): List<TableRow> {
+private fun convertDataRowFieldToLower(data: Collection<TableRow>): Collection<TableRow> {
     return data.map {
         val tableRow = TableRow(it.tableRef)
         it.forEach { (key, value) ->

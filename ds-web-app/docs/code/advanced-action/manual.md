@@ -43,14 +43,6 @@ create table mock_menu
 | 2 | config | 配置 | 1 | 1 | some2... |
 | 3 | code | 代码 | 2 | 1 | some3... |
 
-- YAML配置
-```yaml
-#...
-conf:
-  - mock_menu:
-      rules:
-        - ref: $.parent_id -> $.id  # 注意：这里的配置为下面的groupKeys(...)方法提供支持
-```
 
 ## 示例1：修改或插入数据
 去修改`mock_menu`表 code为`home`的记录名称`name`,如果无菜单则插入一条新记录（设置id）
@@ -83,7 +75,6 @@ insert into mock_menu(id, name, code, sort, parent_id, extra) values ('1', '首�
 
 ## 示例2：调整分组下数据
 修改第二层菜单为（`config`,`xxx`）,其他第二层菜单删除
-> 注意：这里需要上面的YAML配置提供前提分组支持
 ::: code-group
 ```kotlin [Kotlin]
 // 查询顶层菜单

@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.sync
 
 import com.kit.dbsync.core.action.AdvancedAction
+import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
@@ -26,6 +27,7 @@ internal fun internalSyncStructureAndData(
     val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]
     // 是否只更新差异列数据
     val isConvertToInsertForUpdateSt = "insert" == configFlyweight.genConfig["update-statement"]
+    val ruleResolver = configFlyweight.ruleResolver
 
     val totalDataCount = configFlyweight.dataTableList.size
     val totalStructureCount = configFlyweight.structTableList.size
@@ -63,10 +65,10 @@ internal fun internalSyncStructureAndData(
             configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName, residueDataCount.get(), totalDataCount))
             // 获取GenerateRule
             checkInterrupt()
-            val rule = configFlyweight.ruleResolver.getFirstMatchRule(tableName, GenerateRule::class)
+            val generateRules = configFlyweight.ruleResolver.getMatchRules(tableName, GenerateRule::class)
             checkInterrupt()
-            val finalFullTableDataSync = if (rule != null) {
-                rule.mode == GenerateMode.FULL
+            val finalFullTableDataSync = if (generateRules.isNotEmpty()) {
+                generateRules.first().mode == GenerateMode.FULL
             } else {
                 isFullTableDataSync
             }
@@ -75,7 +77,10 @@ internal fun internalSyncStructureAndData(
                 if (finalFullTableDataSync) {
                     advancedAction.fullDataOverride(tableName)
                 } else {
-                    advancedAction.diffDataOverride(tableName, isConvertToInsertForUpdateSt)
+                    advancedAction.diffDataOverride(tableName, DiffContext().apply {
+                        this.isConvertToInsertForUpdateSt = isConvertToInsertForUpdateSt
+                        this.tableRuleSupplier = ruleResolver.createTableRuleSupplier(tableName)
+                    })
                 }
             )
             checkInterrupt()

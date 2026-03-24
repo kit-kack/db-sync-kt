@@ -6,7 +6,7 @@ import com.kit.dbsync.core.CORE_PACKAGE
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.rule.RuntimeTableRule
+import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
@@ -225,7 +225,7 @@ class DbSyncService(
         scene: Scene,
         configuration: String,
         isolated: Boolean = false,
-        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        runtimeTableRuleList: List<RuntimeRule>? = null,
         command: RunSqlCommand,
     ) {
         val config = initialConfig(scene, configuration)
@@ -233,7 +233,7 @@ class DbSyncService(
             scene.id!!,
             config,
             applicationContext,
-            runtimeTableRuleList
+            runtimeTableRuleList?.iterator()
         )
 
         val context = if (isolated) {

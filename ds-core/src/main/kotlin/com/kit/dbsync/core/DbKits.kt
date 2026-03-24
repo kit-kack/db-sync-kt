@@ -3,7 +3,7 @@ package com.kit.dbsync.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.config.rule.RuntimeTableRule
+import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.utils.parseSyncYml
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.support.GenericApplicationContext
@@ -29,18 +29,18 @@ object DbKits {
     @JvmStatic
     fun execute(
         profile: String = "default",
-        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
         val configuration = readSyncYmlContent(profile)
-        execute(profile, configuration, runtimeTableRuleList, command)
+        execute(profile, configuration, runtimeRules, command)
     }
 
     @JvmStatic
     fun execute(
         profile: String = "default",
         configuration: String,
-        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
         val applicationContext = AnnotationConfigApplicationContext()
@@ -48,7 +48,7 @@ object DbKits {
         // 扫包
         applicationContext.scan(CORE_PACKAGE)
         // 创建配置类
-        val configFlyweight = createConfigFlyweight(profile, applicationContext, configuration, runtimeTableRuleList)
+        val configFlyweight = createConfigFlyweight(profile, applicationContext, configuration, runtimeRules)
         // 刷新上下文
         applicationContext.refresh()
 
@@ -62,11 +62,11 @@ object DbKits {
         profile: String = "default",
         configuration: String,
         applicationContext: GenericApplicationContext,
-        runtimeTableRuleList: List<RuntimeTableRule>? = null,
+        runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
         // 创建ConfigFlyweight并执行
-        createConfigFlyweight(profile, applicationContext, configuration, runtimeTableRuleList)
+        createConfigFlyweight(profile, applicationContext, configuration, runtimeRules)
             .execute(command)
     }
 }
@@ -93,7 +93,7 @@ private fun createConfigFlyweight(
     profile: String,
     applicationContext: GenericApplicationContext,
     configuration: String,
-    runtimeTableRuleList: List<RuntimeTableRule>?
+    runtimeTableRuleList: Iterator<RuntimeRule>?
 ): ConfigFlyweight {
     val config = parseSyncYml(configuration)
 

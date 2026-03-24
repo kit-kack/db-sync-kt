@@ -23,7 +23,7 @@ UseStorageExtensionKt.useFileSqlStorage(it, action -> {
 
 ### fullDataOverride
 
-查询指定表在开发库的全部数据，生成全量覆盖 SQL（DELETE + INSERT）。
+查询指定表在开发库的全部数据，生成全量覆盖 SQL（TRUNCATE + INSERT）。
 
 ::: code-group
 ```kotlin [Kotlin]
@@ -42,11 +42,11 @@ action.output(chain, null);
 
 ::: code-group
 ```kotlin [Kotlin]
-val chain = diffDataOverride("sys_dict", false)
+val chain = diffDataOverride("sys_dict")
 output(chain)
 ```
 ```java [Java]
-var chain = action.diffDataOverride("sys_dict", false);
+var chain = action.diffDataOverride("sys_dict", null);
 action.output(chain, null);
 ```
 :::
@@ -62,7 +62,7 @@ val chain1 = manualDiffDataOverride(table, devDataList)
 output(chain1)
 
 // 同时提供 dev 和 test 数据
-val chain2 = manualDiffDataOverride(table, devDataList, testDataList, false)
+val chain2 = manualDiffDataOverride(table, devDataList, testDataList, null)
 output(chain2)
 ```
 ```java [Java]
@@ -71,7 +71,7 @@ var chain1 = action.manualDiffDataOverride(table, devDataList);
 action.output(chain1, null);
 
 // 同时提供 dev 和 test 数据
-var chain2 = action.manualDiffDataOverride(table, devDataList, testDataList, false);
+var chain2 = action.manualDiffDataOverride(table, devDataList, testDataList, null);
 action.output(chain2, null);
 ```
 :::
@@ -80,7 +80,7 @@ action.output(chain2, null);
 
 ### diffTableStructure
 
-比对开发库与测试库的表结构差异，生成 DDL 脚本（CREATE / ALTER）。
+比对开发库与测试库的表结构差异，生成 DDL 脚本（CREATE / ALTER / ...）。
 
 ::: code-group
 ```kotlin [Kotlin]

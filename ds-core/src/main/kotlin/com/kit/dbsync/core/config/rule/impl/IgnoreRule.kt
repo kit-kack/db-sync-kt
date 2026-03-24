@@ -14,7 +14,8 @@ import com.kit.dbsync.core.utils.Search
  * ```
  */
 @Search(["ignore"])
-class IgnoreRule(lowerMountedTableName: String, val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
+class IgnoreRule(lowerMountedTableName: String, val lowercaseColumns: Collection<String>) :
+    Rule(lowerMountedTableName) {
 
     companion object : RuleHelper<IgnoreRule>(IgnoreRule::class) {
         /**

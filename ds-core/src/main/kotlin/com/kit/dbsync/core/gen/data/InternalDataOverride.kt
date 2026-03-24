@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.data
 
+import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
@@ -32,9 +33,9 @@ internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableNam
 internal fun internalManualDiffDataOverride(
     configFlyweight: ConfigFlyweight,
     table: Table,
-    devData: List<TableRow>,
-    testData: List<TableRow>,
-    isConvertToInsertForUpdateSt: Boolean
+    devData: Collection<TableRow>,
+    testData: Collection<TableRow>,
+    diffContext: DiffContext?
 ): Chain {
     // 生成sql工具
     val chain = Chain(table.tableName)
@@ -45,8 +46,11 @@ internal fun internalManualDiffDataOverride(
     val toInsertMap = mutableMapOf<String, TableRow>()
     val toUpdateList = mutableListOf<TableRow>()
 
-    val passRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName, PassRule::class)
-    val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, table)
+    val finalDiffContext = diffContext ?: DiffContext.DEFAULT
+
+    val passRuleList = finalDiffContext.tableRuleSupplier.supplyRules(PassRule::class)
+    val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, finalDiffContext, table)
+    val isConvertToInsertForUpdateSt = finalDiffContext.isConvertToInsertForUpdateSt
 
     // 开始diff
     devRowMap.forEach { (lookupKey, devRow) ->
@@ -75,7 +79,7 @@ internal fun internalManualDiffDataOverride(
         !isRowPassed(it, passRuleList)
     }.toMutableList()
     // 处理分组数据
-    handleGroupDataOverride(configFlyweight, toInsertMap, toDeleteList, table, devRowMap, chain)
+    handleGroupDataOverride(finalDiffContext, toInsertMap, toDeleteList, toUpdateList, table, devRowMap, chain)
 
     // 1.delete
     toDeleteList.ifNotEmpty {
@@ -97,7 +101,7 @@ internal fun internalManualDiffDataOverride(
 /**
  * 将数据按主键进行分组
  */
-private fun convertToRowMapByPrimaryKeys(data: List<TableRow>): MutableMap<String, TableRow> {
+private fun convertToRowMapByPrimaryKeys(data: Collection<TableRow>): MutableMap<String, TableRow> {
     return data.associateBy { row -> row.mappingKey }.toMutableMap()
 }
 
@@ -116,8 +120,12 @@ private fun isRowPassed(tableRow: TableRow, passRuleList: List<PassRule>): Boole
     return false
 }
 
-private fun getTableLowerCompareColumnList(configFlyweight: ConfigFlyweight, table: Table): Set<String> {
-    val ignoreRuleList = configFlyweight.ruleResolver.getMatchRules(table.tableName, IgnoreRule::class)
+private fun getTableLowerCompareColumnList(
+    configFlyweight: ConfigFlyweight,
+    diffContext: DiffContext,
+    table: Table
+): Set<String> {
+    val ignoreRuleList = diffContext.tableRuleSupplier.supplyRules(IgnoreRule::class)
     val lowerIgnoreColumnSet = mutableSetOf<String>()
     ignoreRuleList.ifNotEmpty { ruleList ->
         ruleList.forEach { rule ->

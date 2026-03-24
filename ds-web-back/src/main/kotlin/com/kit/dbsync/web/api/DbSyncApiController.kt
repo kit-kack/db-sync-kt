@@ -2,7 +2,7 @@ package com.kit.dbsync.web.api
 
 
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.rule.RuntimeTableRule
+import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.DbSyncService
@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 data class DbSyncSceneRequest(
     val sceneId: String,
     val configuration: String,
-    val runtimeTableRuleList: List<RuntimeTableRule>?
+    val runtimeTableRuleList: List<RuntimeRule>?
 )
 
 data class DbSyncLoadTableRequest(val sceneId: String, val configuration: String, val env: Env)

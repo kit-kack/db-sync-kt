@@ -14,7 +14,7 @@ import com.kit.dbsync.core.utils.Search
  * ```
  */
 @Search(["group", "groupBy"])
-class GroupRule(lowerMountedTableName: String, val lowercaseColumns: List<String>) : Rule(lowerMountedTableName) {
+class GroupRule(lowerMountedTableName: String, val lowercaseColumns: Collection<String>) : Rule(lowerMountedTableName) {
 
 
     companion object : RuleHelper<GroupRule>(GroupRule::class) {
