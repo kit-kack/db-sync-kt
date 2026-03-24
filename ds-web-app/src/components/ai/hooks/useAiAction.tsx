@@ -24,7 +24,7 @@ export function useAiAction(props: AiAction) {
 
     const { run: triggerAiAction } = useDebounceFn(
         async () => {
-            if (!isWindowAiAvailable) {
+            if (!isWindowAiAvailable || !ai.pluginEnabled) {
                 return
             }
 

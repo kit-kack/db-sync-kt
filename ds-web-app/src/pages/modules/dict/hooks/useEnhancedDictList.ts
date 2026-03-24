@@ -186,7 +186,7 @@ export function useEnhancedDictList() {
                     break
                 }
             }
-            if (spliceIndex !== -1){
+            if (spliceIndex !== -1) {
                 nowList.splice(spliceIndex, nowList.length - spliceIndex)
             }
 
@@ -207,11 +207,14 @@ export function useEnhancedDictList() {
 
     /**
      * 重新排序
+     * @param step 步长，默认为1
+     * @param start 起始值，默认为1
      */
-    function genSortAsc() {
+    function genSortAsc(step: number = 1, start: number = 1) {
+        console.log('genSortAsc', step, start)
         setNowDictGroup((draft) => {
             draft.children.forEach((item, index) => {
-                item.sort = index + 1
+                item.sort = start + index * step
             })
         })
     }

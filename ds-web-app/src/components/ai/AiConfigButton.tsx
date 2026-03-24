@@ -10,6 +10,7 @@ import {
     Group,
     InputWrapper,
     Stack,
+    Switch,
     Tabs,
     Text,
     Textarea,
@@ -40,6 +41,7 @@ function AiConfigModal(
 ) {
     const [ai, setAi] = useAtom($ai)
     const [localAiUrl, setLocalAiUrl] = useState(ai.url)
+    const [pluginEnabled, setPluginEnabled] = useState(ai.pluginEnabled !== false)
     const [nowPrompt, setNowPrompt] = useState(ai.prompt[props.feature] || props.prompt.normal)
     const [nowSystemPrompt, setNowSystemPrompt] = useState(
         ai.systemPrompt[props.feature] || props.prompt.system || '',
@@ -60,6 +62,7 @@ function AiConfigModal(
 
     props.useConfirm(async () => {
         setAi({
+            pluginEnabled,
             url: localAiUrl,
             prompt: {
                 ...ai.prompt,
@@ -74,7 +77,7 @@ function AiConfigModal(
                 [props.feature]: nowUserPrompt,
             },
         })
-    }, [localAiUrl, nowPrompt, nowSystemPrompt, nowUserPrompt, props.feature])
+    }, [pluginEnabled, localAiUrl, nowPrompt, nowSystemPrompt, nowUserPrompt, props.feature])
 
     return (
         <Tabs defaultValue={props.isAiExtensionEnabled ? 'enhanced' : 'normal'}>
@@ -103,6 +106,12 @@ function AiConfigModal(
             <Tabs.Panel value="enhanced">
                 <form className="px-4 py-2 max-h-[50vh] overflow-y-auto">
                     <Stack gap="xs">
+                        <Switch
+                            label="启用AI插件"
+                            description="关闭后将使用浏览器跳转方式"
+                            checked={pluginEnabled}
+                            onChange={(e) => setPluginEnabled(e.currentTarget.checked)}
+                        />
                         <Textarea
                             label={
                                 <Group gap="xs" align="center">
@@ -126,6 +135,7 @@ function AiConfigModal(
                             maxRows={5}
                             onChange={(e) => setNowSystemPrompt(e.target.value)}
                             description={props.prompt.tips?.system}
+                            disabled={!pluginEnabled}
                         />
                         <Textarea
                             label={
@@ -148,6 +158,7 @@ function AiConfigModal(
                             maxRows={5}
                             onChange={(e) => setNowUserPrompt(e.target.value)}
                             description={props.prompt.tips?.user}
+                            disabled={!pluginEnabled}
                         />
                         {props.prompt.tools && (
                             <InputWrapper

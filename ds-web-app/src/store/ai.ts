@@ -2,6 +2,7 @@ import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
 export const $ai = atomWithStorage<AiConfig>('db-sync-ai', {
+    pluginEnabled: true,
     url: 'https://www.qianwen.com?q={{prompt}}',
     prompt: {},
     systemPrompt: {},
@@ -9,6 +10,11 @@ export const $ai = atomWithStorage<AiConfig>('db-sync-ai', {
 })
 
 export interface AiConfig {
+    /**
+     * 是否启用AI插件
+     */
+    pluginEnabled?: boolean
+
     /**
      * 平台地址
      */

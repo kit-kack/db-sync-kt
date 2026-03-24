@@ -23,7 +23,6 @@ import {
 } from '@mantine/core'
 import {
     RiAddLine,
-    RiAiGenerate2Line,
     RiArrowDownSLine,
     RiDeleteBin6Line,
     RiDownloadCloudLine,
@@ -36,6 +35,7 @@ import {
     RiResetLeftLine,
     RiSortNumberAsc,
 } from '@remixicon/react'
+import ExtensionIcon from '@assets/better-window-ai-extension.svg?react'
 import { useGetDictData } from './hooks/useGetDictData'
 import { formatTime } from '@/utils/misc'
 import { AiConfigButton } from '@/components/ai/AiConfigButton'
@@ -58,6 +58,7 @@ import { isEmpty } from 'lodash-es'
 import type { AiAction } from '@/components/ai/type'
 import { dictGenPrompt } from './prompt'
 import { $isAdminMode } from '@/store/user'
+import { showSortStepModal } from './components/SortStepModal'
 
 export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     const result = await readSceneInClientLoader(loader)
@@ -478,12 +479,12 @@ export function DictGenPage() {
                                                     <ActionIcon
                                                         size="xs"
                                                         variant="transparent"
-                                                        onClick={genSortAsc}
+                                                        radius="xs"
+                                                        onClick={() =>
+                                                            showSortStepModal(genSortAsc)
+                                                        }
                                                     >
-                                                        <RiSortNumberAsc
-                                                            size="16"
-                                                            color="var(--ai-color)"
-                                                        />
+                                                        <RiSortNumberAsc color="var(--ai-color)" />
                                                     </ActionIcon>
                                                 </Group>
                                             ),
@@ -513,68 +514,102 @@ export function DictGenPage() {
                                             title: (
                                                 <Group gap="xs" align="center">
                                                     <span>码值</span>
-                                                    <Menu>
-                                                        <Menu.Target>
+                                                    <Button.Group>
+                                                        {isWindowAiAvailable &&
+                                                        ai.pluginEnabled !== false ? (
                                                             <Button
-                                                                variant="transparent"
+                                                                variant="light"
+                                                                size="xs"
                                                                 leftSection={
-                                                                    <RiMessageAi3Line
-                                                                        size="16"
-                                                                        color="var(--button-color)"
+                                                                    <ExtensionIcon
+                                                                        width="16"
+                                                                        height="16"
                                                                     />
                                                                 }
-                                                                rightSection={
-                                                                    <RiArrowDownSLine
-                                                                        size="16"
-                                                                        color="var(--button-color)"
-                                                                    />
-                                                                }
+                                                                onClick={() => triggerAiAction()}
                                                             >
-                                                                {aiAction.feature}
+                                                                AI{aiAction.feature}
                                                             </Button>
-                                                        </Menu.Target>
-
-                                                        <Menu.Dropdown>
-                                                            <Menu.Item
-                                                                leftSection={
-                                                                    <RiSortNumberAsc
-                                                                        size="16"
-                                                                        color="var(--mantine-color-text)"
-                                                                    />
-                                                                }
-                                                                onClick={genNumCodeAsc}
-                                                            >
-                                                                数字递增
-                                                            </Menu.Item>
-                                                            <Menu.Item
+                                                        ) : (
+                                                            <Button
+                                                                variant="light"
+                                                                size="xs"
                                                                 leftSection={
                                                                     <CacheableIco
                                                                         url={ai.url}
                                                                         size="16"
                                                                     >
-                                                                        <RiAiGenerate2Line
+                                                                        <RiMessageAi3Line
                                                                             size="16"
-                                                                            color="var(--mantine-color-text)"
+                                                                            color="var(--button-color)"
                                                                         />
                                                                     </CacheableIco>
                                                                 }
                                                                 onClick={openAiWindow}
                                                             >
                                                                 AI{aiAction.feature}
-                                                            </Menu.Item>
-                                                            <Menu.Item
-                                                                leftSection={
-                                                                    <RiQuillPenAiLine
+                                                            </Button>
+                                                        )}
+                                                        <Menu>
+                                                            <Menu.Target>
+                                                                <Button
+                                                                    variant="light"
+                                                                    size="xs"
+                                                                    px="xs"
+                                                                >
+                                                                    <RiArrowDownSLine
                                                                         size="16"
-                                                                        color="var(--mantine-color-text)"
+                                                                        color="var(--button-color)"
                                                                     />
-                                                                }
-                                                                onClick={openResolveAiResultModal}
-                                                            >
-                                                                解析AI结果
-                                                            </Menu.Item>
-                                                        </Menu.Dropdown>
-                                                    </Menu>
+                                                                </Button>
+                                                            </Menu.Target>
+                                                            <Menu.Dropdown>
+                                                                <Menu.Item
+                                                                    leftSection={
+                                                                        <RiSortNumberAsc
+                                                                            size="16"
+                                                                            color="var(--mantine-color-text)"
+                                                                        />
+                                                                    }
+                                                                    onClick={genNumCodeAsc}
+                                                                >
+                                                                    数字递增
+                                                                </Menu.Item>
+                                                                {isWindowAiAvailable &&
+                                                                    ai.pluginEnabled && (
+                                                                        <Menu.Item
+                                                                            leftSection={
+                                                                                <CacheableIco
+                                                                                    url={ai.url}
+                                                                                    size="16"
+                                                                                >
+                                                                                    <RiMessageAi3Line
+                                                                                        size="16"
+                                                                                        color="var(--mantine-color-text)"
+                                                                                    />
+                                                                                </CacheableIco>
+                                                                            }
+                                                                            onClick={openAiWindow}
+                                                                        >
+                                                                            跳转AI平台
+                                                                        </Menu.Item>
+                                                                    )}
+                                                                <Menu.Item
+                                                                    leftSection={
+                                                                        <RiQuillPenAiLine
+                                                                            size="16"
+                                                                            color="var(--mantine-color-text)"
+                                                                        />
+                                                                    }
+                                                                    onClick={
+                                                                        openResolveAiResultModal
+                                                                    }
+                                                                >
+                                                                    解析AI结果
+                                                                </Menu.Item>
+                                                            </Menu.Dropdown>
+                                                        </Menu>
+                                                    </Button.Group>
                                                 </Group>
                                             ),
                                             render(record, index) {
@@ -594,12 +629,10 @@ export function DictGenPage() {
                                                                     'code',
                                                                     e.target.value,
                                                                 )
-                                                                if (isWindowAiAvailable) {
-                                                                    triggerAiAction()
-                                                                }
                                                             }}
                                                             rightSection={
                                                                 isWindowAiAvailable &&
+                                                                ai.pluginEnabled !== false &&
                                                                 aiAutocomplete && (
                                                                     <AiAutocompleteTips
                                                                         value={aiAutocomplete}
@@ -627,9 +660,6 @@ export function DictGenPage() {
                                                                 'text',
                                                                 e.target.value,
                                                             )
-                                                            if (isWindowAiAvailable) {
-                                                                triggerAiAction()
-                                                            }
                                                         }}
                                                     />
                                                 )
