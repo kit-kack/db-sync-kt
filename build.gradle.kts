@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 
@@ -43,16 +44,18 @@ subprojects {
     }
 
 
+    val javaVersion = rootKit.versions.jdk.get()
 
-    java {
-        toolchain {
-            languageVersion = JavaLanguageVersion.of(rootKit.versions.jdk.get())
-        }
+    tasks.withType<JavaCompile> {
+        options.encoding = "UTF-8"
+        sourceCompatibility = javaVersion
+        targetCompatibility = javaVersion
     }
 
     tasks.withType<KotlinCompile> {
         compilerOptions {
             freeCompilerArgs.addAll("-Xjsr305=strict", "-Xmulti-dollar-interpolation")
+            jvmTarget = JvmTarget.fromTarget(javaVersion)
         }
     }
 
