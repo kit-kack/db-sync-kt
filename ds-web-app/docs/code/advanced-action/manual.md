@@ -59,9 +59,9 @@ runUseTable {
 ```java [Java]
 action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
     run.useTable("mock_menu")
-        .lookupKeys(Map.of("code" to "home"))
-        .columnsWithDefault(Map.of("id" to run.uuid()))
-        .columnsWithForceOverride(Map.of("name" to "新首页"))
+        .lookupKeys(Map.of("code", "home"))
+        .columnsWithDefault(Map.of("id", run.uuid()))
+        .columnsWithForceOverride(Map.of("name", "新首页"))
         .gen();
 });
 ```
@@ -94,17 +94,17 @@ runUseTable {
 ```
 ```java [Java]
 // 查询顶层菜单
-var topMenu = sqlTemplate.querySql(Env.DEV, "select * from mock_menu where parent_id is null").get(0)
+var topMenu = sqlTemplate.querySql(Env.DEV, "select * from mock_menu where parent_id is null").get(0);
 action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
-    var nowMenuCodeList = List.of("config", "xxx")
-    
-    for (int index = 0; index < nowMenuCodeList.size; index++) {
+    var nowMenuCodeList = List.of("config", "xxx");
+
+    for (int index = 0; index < nowMenuCodeList.size(); index++) {
         var code = nowMenuCodeList.get(index);
         run.useTable("mock_menu")
-            .groupKeys("parent_id" to topMenu.get("id"))  // 注意：这里标注分组值
-            .lookupKeys("code" to code)
-            .columnsWithDefault("id" to run.uuid())
-            .columnsWithForceOverride("sort" to i)
+            .groupKeys(Map.of("parent_id", topMenu.get("id")))  // 注意：这里标注分组值
+            .lookupKeys(Map.of("code", code))
+            .columnsWithDefault(Map.of("id", run.uuid()))
+            .columnsWithForceOverride(Map.of("sort", index))
             .gen();
     }
 });
@@ -147,25 +147,25 @@ runUseTable {
 ```
 ```java [Java]
 // 查询顶层菜单
-var topMenu = sqlTemplate.querySql(Env.DEV, "select * from mock_menu where parent_id is null").get(0)
+var topMenu = sqlTemplate.querySql(Env.DEV, "select * from mock_menu where parent_id is null").get(0);
 action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
     run.useTable("mock_menu")
-        .groupKeys("parent_id" to topMenu.get("id"))
-        .lookupKeys("code" to "ext")
-        .columnsWithDefault("id" to uuid())
-        .columnsWithForceOverride("sort" to 3)
+        .groupKeys(Map.of("parent_id", topMenu.get("id")))
+        .lookupKeys(Map.of("code", "ext"))
+        .columnsWithDefault(Map.of("id", run.uuid()))
+        .columnsWithForceOverride(Map.of("sort", 3))
         .gen { parent ->   // gen方法回调支持获取最终生成的数据
-            var menuCodeList = List.of("ext1", "ext2")
+            var menuCodeList = List.of("ext1", "ext2");
 
-            for (int index = 0; index < menuCodeList.size; index++) {
+            for (int index = 0; index < menuCodeList.size(); index++) {
                 var code = menuCodeList.get(index);
                 run.useTable("mock_menu")
-                    .groupKeys("parent_id" to parent.get("id")) // 这里获取父菜单的id（可能为已有数据的id，也有可能为上面新增数据的uuid()）
-                    .columnsWithDefault("id" to run.uuid())
-                    .columnsWithForceOverride("sort" to i)
+                    .groupKeys(Map.of("parent_id", parent.get("id"))) // 这里获取父菜单的id（可能为已有数据的id，也有可能为上面新增数据的uuid()）
+                    .columnsWithDefault(Map.of("id", run.uuid()))
+                    .columnsWithForceOverride(Map.of("sort", index))
                     .gen();
             }
-        }
+        };
 });
 ```
 ```sql [最终生成的SQL]

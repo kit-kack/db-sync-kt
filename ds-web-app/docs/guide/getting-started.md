@@ -60,14 +60,14 @@ generate:
 
 ### 字段说明
 
-| 字段 | 默认值 | 说明 |
-|------|--------|------|
-| `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀 |
-| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase` |
-| `update-statement` | `update` | `update`：生成 UPDATE 语句；`insert`：转换为 DELETE + INSERT |
-| `table-data-sync` | `diff` | `diff`：仅同步差异数据；`full`：全量覆盖 |
-| `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出 |
-| `retain-old-file-count` | `3` | 生成时保留的历史文件数量 |
+| 字段 | 默认值 | 说明                                                      |
+|------|--------|---------------------------------------------------------|
+| `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀                                  |
+| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase`                     |
+| `update-statement` | `update` | `update`：生成 UPDATE 语句；`insert`：转换为 DELETE + INSERT      |
+| `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖                              |
+| `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出                       |
+| `retain-old-file-count` | `3` | 生成时保留的历史文件数量                                            |
 | `diff-ignore-columns` | — | 全局忽略列，比对时跳过这些字段，可被 [IgnoreRule](./rules/ignore-rule) 继承 |
 
 ---
