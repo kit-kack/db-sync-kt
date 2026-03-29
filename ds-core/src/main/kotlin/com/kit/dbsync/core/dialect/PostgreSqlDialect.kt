@@ -207,7 +207,7 @@ open class PostgreSqlDialect : Dialect {
         return when (val str = item["index_type"]) {
             "HASH" -> IndexType.HASH
             "BTREE" -> if (item["indisunique"].asTrue()) IndexType.UNIQUE else IndexType.NORMAL
-            else -> IndexType(keyword = str as String, supportDialect = listOf("postgresql"))
+            else -> IndexType(keyword = str as String, supportDialect = listOf(DialectConstants.POSTGRESQL))
         }
     }
 }

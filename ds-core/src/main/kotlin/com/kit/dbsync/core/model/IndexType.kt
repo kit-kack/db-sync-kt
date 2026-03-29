@@ -1,6 +1,12 @@
 package com.kit.dbsync.core.model
 
-class IndexType(val keyword: String, val isKeyword: Boolean = false, val supportDialect: List<String> = emptyList()) {
+import com.kit.dbsync.core.dialect.DialectConstants
+
+class IndexType(
+    val keyword: String,
+    val isKeyword: Boolean = false,
+    val supportDialect: List<DialectConstants> = emptyList()
+) {
 
     companion object {
         /**
@@ -22,6 +28,6 @@ class IndexType(val keyword: String, val isKeyword: Boolean = false, val support
         /**
          * Hash索引
          */
-        val HASH = IndexType("HASH", supportDialect = listOf("mysql", "postgresql"))
+        val HASH = IndexType("HASH", supportDialect = listOf(DialectConstants.MYSQL, DialectConstants.POSTGRESQL))
     }
 }

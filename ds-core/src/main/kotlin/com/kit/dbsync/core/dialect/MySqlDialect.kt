@@ -218,7 +218,7 @@ class MySqlDialect : Dialect {
         return when (val str = item["index_type"]) {
             "HASH" -> IndexType.HASH
             "BTREE" -> if (item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
-            else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf("mysql"))
+            else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf(DialectConstants.MYSQL))
         }
     }
 }

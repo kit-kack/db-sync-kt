@@ -1,14 +1,12 @@
 // Created by kitkack on 2026/2/7.
 package com.kit.dbsync.core.model
 
-import com.kit.dbsync.core.dialect.*
+import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
-import org.springframework.util.Assert
 import java.sql.Connection
 import java.sql.SQLException
-import kotlin.reflect.full.createInstance
-import kotlin.reflect.full.isSubclassOf
 
 /**
  * 解析表主键
@@ -25,7 +23,7 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
     /**
      * Dialect实例
      */
-    internal val dialectInstance: Dialect = loadDialect(currentDialect)
+    internal val dialectInstance: Dialect = DialectConstants.loadDialect(currentDialect)
 
     /**
      * 解析表字段
@@ -116,26 +114,5 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }
-    }
-}
-
-internal val DEFAULT_DIALECT_LOOKUP_MAP = mapOf(
-    "mysql" to MySqlDialect(),
-    "postgresql" to PostgreSqlDialect(),
-    "kingbase" to KingbaseDialect(),
-    "oracle" to OracleDialect(),
-)
-
-/**
- * 加载Dialect实例
- */
-private fun loadDialect(path: String): Dialect {
-    DEFAULT_DIALECT_LOOKUP_MAP[path.lowercase()]?.let { return it }
-    try {
-        val clazz = Class.forName(path).kotlin
-        Assert.isTrue(clazz.isSubclassOf(Dialect::class), "$path 必须为Dialect的实现类")
-        return clazz.createInstance() as Dialect
-    } catch (e: Exception) {
-        throw RuntimeException("加载Dialect失败", e)
     }
 }

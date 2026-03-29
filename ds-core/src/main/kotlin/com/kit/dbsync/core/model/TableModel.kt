@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.model
 
 import com.fasterxml.jackson.annotation.JsonIgnore
+import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.gen.result.SqlGenerator
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.utils.AttrHolder
@@ -155,7 +156,7 @@ class TableIndex(
     }
 
 
-    fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialect: String) {
+    fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialect: DialectConstants) {
         check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialect)) {
             "当前dialect不支持索引类型: ${this.type.keyword} (${indexName})"
         }
