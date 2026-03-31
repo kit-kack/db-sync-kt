@@ -5,12 +5,10 @@ dependencies {
 
     val kotlinVersion = kit.versions.kotlin.core.get()
 
-    implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:${kotlinVersion}")
-    testImplementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:${kotlinVersion}")
 
     implementation("org.jgrapht:jgrapht-core:1.5.2")
 
