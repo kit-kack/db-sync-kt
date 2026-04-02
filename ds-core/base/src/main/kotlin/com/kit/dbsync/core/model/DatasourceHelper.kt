@@ -3,7 +3,9 @@ package com.kit.dbsync.core.model
 
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectRegistry
+import com.kit.dbsync.core.dialect.SqlRunner
 import com.kit.dbsync.core.model.type.TypeMappingHelper
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import java.sql.Connection
 import java.sql.SQLException
@@ -19,18 +21,22 @@ private val PRIMARY_KEY_ROW_EXTRACTOR = RowMapperResultSetExtractor(TablePrimary
 private val LOWERCASE_RESULT_ROW_EXTRACTOR = RowMapperResultSetExtractor(LowercaseColumnMapRowMapper.INSTANCE)
 
 
-open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect: String) {
+open class DatasourceHelper(
+    private val typeMappingHelper: TypeMappingHelper,
+    currentDialect: String,
+    jdbcTemplateSupplier: () -> JdbcTemplate,
+) {
     /**
      * Dialect实例
      */
     val dialectInstance: Dialect = DialectRegistry.load(currentDialect)
 
-    /**
-     * 解析表字段
-     */
-    private val columnRowExtractor =
-        RowMapperResultSetExtractor(TableColumnRowMapper(typeMappingHelper, currentDialect, dialectInstance))
+    protected val jdbcTemplate: JdbcTemplate by lazy { jdbcTemplateSupplier() }
 
+    protected val internalSqlRunner: SqlRunner = { sql ->
+        @Suppress("SqlSourceToSinkFlow")
+        jdbcTemplate.query(sql, LowercaseColumnMapRowMapper.INSTANCE)
+    }
 
     /**
      * 解析所有表
@@ -90,15 +96,10 @@ open class DatasourceHelper(typeMappingHelper: TypeMappingHelper, currentDialect
     fun resolveTableColumnList(
         connection: Connection,
         schemaName: String?,
-        tableName: String?
-    ): MutableList<TableColumn> {
-        try {
-            connection.metaData.getColumns(connection.catalog, schemaName, tableName, null).use { tables ->
-                return columnRowExtractor.extractData(tables)
-            }
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
+        tableName: String
+    ): List<TableColumn> {
+        val table = Table(schemaName, tableName, null, mutableListOf(), emptyList())
+        return dialectInstance.queryColumns(internalSqlRunner, table, typeMappingHelper)
     }
 
 

@@ -2,9 +2,11 @@
 package com.kit.dbsync.core.dialect
 
 import cn.hutool.core.date.DateTime
+import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.mysql.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -215,6 +217,62 @@ class MySqlDialect : Dialect {
             "HASH" -> IndexType.HASH
             "BTREE" -> if (item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
             else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf("MYSQL"))
+        }
+    }
+
+    /**
+     * 查询表字段
+     */
+    override fun queryColumns(
+        sqlRunner: SqlRunner,
+        table: Table,
+        typeMappingHelper: TypeMappingHelper
+    ): List<TableColumn> {
+        val sql = """
+            SELECT
+                COLUMN_NAME,
+                DATA_TYPE,
+                CHARACTER_MAXIMUM_LENGTH,
+                NUMERIC_PRECISION,
+                NUMERIC_SCALE,
+                IS_NULLABLE,
+                COLUMN_DEFAULT,
+                COLUMN_COMMENT,
+                CHARACTER_OCTET_LENGTH,
+                EXTRA
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = '${table.schemaName ?: "database()"}'
+              AND TABLE_NAME = '${table.tableName}'
+            ORDER BY ORDINAL_POSITION
+        """.trimIndent()
+
+        val list = sqlRunner(sql)
+        return list.map { row ->
+            val columnType = TableColumnType(
+                name = MapUtil.getStr(row, "data_type"),
+                columnSize = MapUtil.getInt(row, "character_maximum_length", -1)
+                    ?.takeIf { it != -1 } ?: MapUtil.getInt(row, "numeric_precision", -1),
+                scale = MapUtil.getInt(row, "numeric_scale", -1),
+                charOctetLength = MapUtil.getInt(row, "character_octet_length", -1)
+            )
+            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "MYSQL")
+
+            // 处理 extra 字段（如 auto_increment）
+            val extra = MapUtil.getStr(row, "extra")
+            val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
+
+            optimizeTableColumn(
+                TableColumn(
+                    columnName = MapUtil.getStr(row, "column_name"),
+                    columnType = columnType,
+                    nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
+                    defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
+                    remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
+                    expr = null,
+                    isAutoIncrement = isAutoIncrement
+                ),
+                row
+            )
         }
     }
 }

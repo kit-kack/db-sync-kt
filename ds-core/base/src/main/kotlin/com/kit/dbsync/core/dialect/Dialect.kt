@@ -7,6 +7,7 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
@@ -54,6 +55,10 @@ interface Dialect {
         return defaultGenSql(sqlType, sqlGenerator, params)
     }
 
+    /**
+     * 查询表字段
+     */
+    fun queryColumns(sqlRunner: SqlRunner, table: Table, typeMappingHelper: TypeMappingHelper): List<TableColumn>
 
     /**
      * 查询索引

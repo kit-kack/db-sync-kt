@@ -55,13 +55,18 @@ class TableColumnType(
  * @param remarks 备注
  * @param defaultEl 默认值
  * @param nonNull 是否非空
+ * @param expr 如果为生成列，则为表达式
+ * @param isAutoIncrement 是否自增
+ *
  */
 class TableColumn(
     val columnName: String,
     var columnType: TableColumnType,
     var nonNull: Boolean,
     var defaultEl: String?,
-    var remarks: String?
+    var remarks: String?,
+    var expr: String?,
+    val isAutoIncrement: Boolean,
 ) {
 
     override fun toString(): String {

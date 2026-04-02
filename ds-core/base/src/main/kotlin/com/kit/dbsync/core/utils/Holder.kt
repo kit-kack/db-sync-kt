@@ -67,4 +67,11 @@ class EnvHolder<P, T> {
             Env.TEST -> this.test.block()
         }
     }
+
+    operator fun get(env: Env): T {
+        return when (env) {
+            Env.DEV -> this.dev
+            Env.TEST -> this.test
+        }
+    }
 }

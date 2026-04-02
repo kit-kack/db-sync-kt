@@ -1,12 +1,11 @@
 package com.kit.dbsync.core.dialect
 
 import cn.hutool.core.date.DateTime
+import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.oracle.*
-import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -198,6 +197,54 @@ class OracleDialect : Dialect {
                     it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] = QuoteStr.newQuoteStr(first["suffix"].toString(), this)
                 }
             }
+        }
+    }
+
+    /**
+     * 查询表字段
+     */
+    override fun queryColumns(
+        sqlRunner: SqlRunner,
+        table: Table,
+        typeMappingHelper: TypeMappingHelper
+    ): List<TableColumn> {
+        val sql = """
+            SELECT
+                c.COLUMN_NAME,
+                c.DATA_TYPE,
+                c.DATA_LENGTH,
+                c.DATA_PRECISION,
+                c.DATA_SCALE,
+                c.NULLABLE,
+                c.DATA_DEFAULT,
+                cc.COMMENTS
+            FROM USER_TAB_COLUMNS c
+            LEFT JOIN USER_COL_COMMENTS cc ON c.TABLE_NAME = cc.TABLE_NAME AND c.COLUMN_NAME = cc.COLUMN_NAME
+            WHERE c.TABLE_NAME = '${table.tableName.uppercase()}'
+            ORDER BY c.COLUMN_ID
+        """.trimIndent()
+
+        val list = sqlRunner(sql)
+        return list.map { row ->
+            val dataType = MapUtil.getStr(row, "data_type")
+            val columnType = TableColumnType(
+                name = dataType,
+                columnSize = MapUtil.getInt(row, "data_length", -1)
+                    ?.takeIf { it != -1 } ?: MapUtil.getInt(row, "data_precision", -1),
+                scale = MapUtil.getInt(row, "data_scale", -1),
+                charOctetLength = -1
+            )
+            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "ORACLE")
+
+            TableColumn(
+                columnName = MapUtil.getStr(row, "column_name"),
+                columnType = columnType,
+                nonNull = MapUtil.getStr(row, "nullable") == "N",
+                defaultEl = MapUtil.getStr(row, "data_default")?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+                remarks = MapUtil.getStr(row, "comments"),
+                expr = null,
+                isAutoIncrement = false
+            )
         }
     }
 }

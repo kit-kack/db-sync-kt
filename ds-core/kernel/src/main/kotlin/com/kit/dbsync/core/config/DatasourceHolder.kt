@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
-import com.kit.dbsync.core.dialect.SqlRunner
 import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.result.KeywordHandleFunc
@@ -15,13 +14,12 @@ class DatasourceHolder(
     val dialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
-) : DatasourceHelper(configFlyweight.typeMappingHelper, dialect) {
+) : DatasourceHelper(configFlyweight.typeMappingHelper, dialect, { configFlyweight.jdbcTemplate[env] }) {
 
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
     private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()
 
-    private val sqlRunner: SqlRunner = { sql -> configFlyweight.sqlTemplate.querySql(env, sql) }
 
     fun resolveTable(tableName: String): Table? {
         val lowercaseTableName = tableName.lowercase()
@@ -60,7 +58,7 @@ class DatasourceHolder(
             }
             // 解析索引
             val indexList =
-                this.dialectInstance.queryIndex(sqlRunner, table)
+                this.dialectInstance.queryIndex(internalSqlRunner, table)
             table.indexList.addAll(indexList)
 
             return table

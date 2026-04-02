@@ -1,9 +1,11 @@
 // Created by kitkack on 2025/7/13.
 package com.kit.dbsync.core.dialect
 
+import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.postgresql.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -204,6 +206,65 @@ open class PostgresqlDialect : Dialect {
             "HASH" -> IndexType.HASH
             "BTREE" -> if (item["indisunique"].asTrue()) IndexType.UNIQUE else IndexType.NORMAL
             else -> IndexType(keyword = str as String, supportDialect = listOf("POSTGRESQL"))
+        }
+    }
+
+    /**
+     * 查询表字段
+     */
+    override fun queryColumns(
+        sqlRunner: SqlRunner,
+        table: Table,
+        typeMappingHelper: TypeMappingHelper
+    ): List<TableColumn> {
+        val schema = table.schemaName ?: "public"
+        val sql = """
+            SELECT
+                c.column_name,
+                c.data_type,
+                c.character_maximum_length,
+                c.numeric_precision,
+                c.numeric_scale,
+                c.is_nullable,
+                c.column_default,
+                pg_catalog.col_description(pgc.oid, a.attnum) as comment
+            FROM information_schema.columns c
+            JOIN pg_catalog.pg_class pgc ON pgc.relname = c.table_name
+            JOIN pg_catalog.pg_attribute a ON a.attrelid = pgc.oid AND a.attname = c.column_name
+            WHERE c.table_schema = '$schema'
+              AND c.table_name = '${table.tableName}'
+            ORDER BY c.ordinal_position
+        """.trimIndent()
+
+        val list = sqlRunner(sql)
+        return list.map { row ->
+            val dataType = MapUtil.getStr(row, "data_type")
+            val columnType = TableColumnType(
+                name = dataType,
+                columnSize = MapUtil.getInt(row, "character_maximum_length", -1)
+                    .takeIf { it != -1 } ?: MapUtil.getInt(row, "numeric_precision", -1),
+                scale = MapUtil.getInt(row, "numeric_scale", -1),
+                charOctetLength = -1
+            )
+            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "POSTGRESQL")
+
+            // 检查是否为 serial 类型
+            val isSerial = dataType.contains("serial", ignoreCase = true)
+
+            optimizeTableColumn(
+                TableColumn(
+                    columnName = MapUtil.getStr(row, "column_name"),
+                    columnType = columnType,
+                    nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
+                    defaultEl = MapUtil.getStr(row, "column_default")?.let {
+                        if (it.isEmpty()) null else PgExplicitTypeRemover.removeExplicitType(it)
+                    }?.takeIf { it.isNotEmpty() && it != "null" },
+                    remarks = MapUtil.getStr(row, "comment"),
+                    expr = null,
+                    isAutoIncrement = isSerial
+                ),
+                row
+            )
         }
     }
 }

@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.*
@@ -202,7 +203,6 @@ class DbSyncService(
 
         val currentDialect = readDataSourceProperties("dialect", true, target, base)!!
         val typeMappingHelper = TypeMappingHelper { currentDialect }
-        val datasourceHelper = DatasourceHelper(typeMappingHelper, currentDialect)
 
         val datasource = DriverDataSource(
             readDataSourceProperties("jdbcUrl", true, target, base),
@@ -211,6 +211,9 @@ class DbSyncService(
             readDataSourceProperties("username", true, target, base),
             readDataSourceProperties("password", true, target, base),
         )
+        val datasourceHelper = DatasourceHelper(typeMappingHelper, currentDialect) {
+            JdbcTemplate(datasource)
+        }
 
         return datasource.connection.use {
             datasourceHelper.resolveAllTable(it, readDataSourceProperties("schema", false, target, base))
