@@ -2,10 +2,9 @@
 package com.kit.dbsync.core.dialect.oracle
 
 
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.model.TableColumn
-import org.springframework.core.style.StylerUtils.style
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.builder.SqlBuilder
 
 /**
  * oracle添加字段SQL

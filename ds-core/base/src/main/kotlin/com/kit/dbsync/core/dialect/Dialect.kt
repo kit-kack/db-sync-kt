@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.dialect
 
 
-import com.kit.dbsync.core.dialect._common.*
+import com.kit.dbsync.core.dialect.common.*
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType

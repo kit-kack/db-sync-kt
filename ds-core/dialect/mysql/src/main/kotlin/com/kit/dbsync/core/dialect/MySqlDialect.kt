@@ -2,16 +2,14 @@
 package com.kit.dbsync.core.dialect
 
 import cn.hutool.core.date.DateTime
-import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.dialect.mysql.*
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.builder.SqlBuilder
-import com.kit.dbsync.core.gen.result.support.GenContext
-import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.SqlType
+import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.support.GenContext
+import com.kit.dbsync.core.result.support.GenParams
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
@@ -67,7 +65,7 @@ class MySqlDialect : Dialect {
             return if (value) "1" else "0"
         }
         if (value is ByteArray) {
-            return "0x" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle)
+            return "0x" + value.toHexStringFast(context.sqlOutputStyle)
         }
         if (value is Date) {
             if ("year".equals(columnType.name, true)) {
@@ -144,15 +142,13 @@ class MySqlDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlTemplate: SqlTemplate,
-        table: Table,
-        schemaName: String?,
-        env: Env
+        sqlRunner: SqlRunner,
+        table: Table
     ): List<TableIndex> {
         val sql = """
             show index from ${table.tableName}
         """.trimIndent()
-        val list = sqlTemplate.querySql(env, sql)
+        val list = sqlRunner(sql)
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
         // key_name: 索引名称

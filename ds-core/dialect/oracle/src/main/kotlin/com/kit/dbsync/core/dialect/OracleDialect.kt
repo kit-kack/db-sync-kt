@@ -1,19 +1,17 @@
 package com.kit.dbsync.core.dialect
 
 import cn.hutool.core.date.DateTime
-import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.dialect.oracle.*
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.builder.SqlBuilder
-import com.kit.dbsync.core.gen.result.support.GenContext
-import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.SqlType
+import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.support.GenContext
+import com.kit.dbsync.core.result.support.GenParams
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.asTrue
@@ -51,7 +49,7 @@ class OracleDialect : Dialect {
             return if (value) "1" else "0"
         }
         if (value is ByteArray) {
-            return "${context.style("hextoraw")}(" + value.toHexStringFast(context.configFlyweight.sqlOutputStyle) + ")"
+            return "${context.style("hextoraw")}(" + value.toHexStringFast(context.sqlOutputStyle) + ")"
         }
         if (value is Date) {
             if ("date".equals(columnType.name, true)) {
@@ -122,10 +120,8 @@ class OracleDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlTemplate: SqlTemplate,
-        table: Table,
-        schemaName: String?,
-        env: Env
+        sqlRunner: SqlRunner,
+        table: Table
     ): List<TableIndex> {
         val sql = """
                 SELECT
@@ -162,7 +158,7 @@ class OracleDialect : Dialect {
                 ORDER BY
                     i.index_name, c.column_position
                   """.trimIndent()
-        val list = sqlTemplate.querySql(env, sql)
+        val list = sqlRunner(sql)
         return list.groupBy { it["index_name"].toString() }.map { group ->
             val indexName = group.key
             val first = group.value.first()

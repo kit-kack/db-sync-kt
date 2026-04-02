@@ -9,7 +9,7 @@ plugins {
 
 
 dependencies {
-//    api(project(":ds-core"))
+    api(project(":ds-core:kernel"))
     implementation("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -21,7 +21,7 @@ dependencies {
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
 
 
-    api(project(":ds-web-back-auth"))
+    api(project(":ds-web-back:auth"))
     // nanoid
     implementation("com.aventrix.jnanoid:jnanoid:2.0.0")
 }

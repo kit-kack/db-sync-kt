@@ -1,16 +1,14 @@
 // Created by kitkack on 2025/7/13.
 package com.kit.dbsync.core.dialect
 
-import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.dialect.postgresql.*
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.SqlType
-import com.kit.dbsync.core.gen.result.builder.SqlBuilder
-import com.kit.dbsync.core.gen.result.support.GenContext
-import com.kit.dbsync.core.gen.result.support.GenParams
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.SqlType
+import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.support.GenContext
+import com.kit.dbsync.core.result.support.GenParams
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.asTrue
@@ -19,7 +17,7 @@ import org.springframework.util.ObjectUtils
 
 
 @Suppress("SqlDialectInspection")
-open class PostgreSqlDialect : Dialect {
+open class PostgresqlDialect : Dialect {
     /**
      * SQL关键字转义符号
      */
@@ -56,7 +54,7 @@ open class PostgreSqlDialect : Dialect {
             return context.style(if (value) "true" else "false")
         }
         if (value is ByteArray) {
-            return "'\\x${value.toHexStringFast(context.configFlyweight.sqlOutputStyle)}'"
+            return "'\\x${value.toHexStringFast(context.sqlOutputStyle)}'"
         }
 
         val valueStr = value.toString()
@@ -104,10 +102,8 @@ open class PostgreSqlDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlTemplate: SqlTemplate,
+        sqlRunner: SqlRunner,
         table: Table,
-        schemaName: String?,
-        env: Env
     ): List<TableIndex> {
 
         val sql = """
@@ -137,12 +133,12 @@ open class PostgreSqlDialect : Dialect {
                          LEFT JOIN pg_tablespace spc ON i.reltablespace = spc.oid
                          LEFT JOIN pg_opclass opc ON opc.oid = ix.indclass[k]
                 WHERE
-                    n.nspname = '${schemaName ?: "public"}' -- schema
+                    n.nspname = '${table.schemaName ?: "public"}' -- schema
                     AND t.relname = '${table.tableName}' -- 表名
                     ORDER BY n.nspname, t.relname, i.relname, k;
         """.trimIndent()
 
-        val list = sqlTemplate.querySql(env, sql)
+        val list = sqlRunner(sql)
         return list.groupBy { it["index_name"].toString() }.map { group ->
             val indexName = group.key
             val first = group.value.first()

@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.utils
 
 
+import com.kit.dbsync.core.result.SqlOutputStyle
 import org.springframework.util.StringUtils
 import org.yaml.snakeyaml.Yaml
 import java.time.format.DateTimeFormatter
@@ -64,9 +65,9 @@ private val HEX_CHARS_FOR_UPPER = "0123456789ABCDEF".toCharArray()
 /**
  * 字节数组转16进制字符串
  */
-fun ByteArray.toHexStringFast(isUpper: Boolean): String {
+fun ByteArray.toHexStringFast(sqlOutputStyle: SqlOutputStyle): String {
     val chars = CharArray(size * 2)
-    val hexChars = if (isUpper) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
+    val hexChars = if (sqlOutputStyle == SqlOutputStyle.UPPERCASE) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
     var j = 0
     for (byte in this) {
         val v = byte.toInt() and 0xFF

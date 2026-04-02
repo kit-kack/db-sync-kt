@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect._common
+package com.kit.dbsync.core.dialect.common
 
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.result.SqlGenerator

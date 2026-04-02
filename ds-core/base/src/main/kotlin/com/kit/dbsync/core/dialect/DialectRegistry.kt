@@ -1,6 +1,5 @@
-package com.kit.dbsync.core.dialect._common
+package com.kit.dbsync.core.dialect
 
-import com.kit.dbsync.core.dialect.Dialect
 
 object DialectRegistry {
     private val registry = mutableMapOf<String, () -> Dialect>()

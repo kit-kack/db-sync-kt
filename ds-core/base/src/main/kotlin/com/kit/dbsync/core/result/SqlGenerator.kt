@@ -25,8 +25,8 @@ class SqlGenerator(
     val style: KeywordHandleFunc,
     val transformIfIsKeyword: KeywordHandleFunc,
     val isIncludeSchema: Boolean,
-
-    ) {
+    val sqlOutputStyle: SqlOutputStyle
+) {
 //    private val sqlOutputStyle = datasourceHolder.configFlyweight.sqlOutputStyle
 //    val style: com.kit.dbsync.core.result.KeywordHandleFunc =
 //        if (this.sqlOutputStyle == _root_ide_package_.com.kit.dbsync.core.result.SqlOutputStyle.UPPERCASE) {
@@ -66,7 +66,8 @@ class SqlGenerator(
             table,
             transformedTableName,
             transformIfIsKeyword,
-            style
+            style,
+            sqlOutputStyle
         )
 
     /**

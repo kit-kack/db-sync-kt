@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.model
 
 import com.kit.dbsync.core.dialect.Dialect
-import com.kit.dbsync.core.dialect._common.DialectRegistry
+import com.kit.dbsync.core.dialect.DialectRegistry
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import java.sql.Connection

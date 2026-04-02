@@ -6,6 +6,7 @@ import com.kit.dbsync.core.CORE_PACKAGE
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.readDataSourceProperties
 import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.event.ErrorEvent
@@ -15,7 +16,6 @@ import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.type.TypeMappingHelper
-import com.kit.dbsync.core.utils.DatasourceConfig.readDataSourceProperties
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest

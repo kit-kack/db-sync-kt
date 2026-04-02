@@ -1,4 +1,4 @@
-package com.kit.dbsync.core.dialect._common
+package com.kit.dbsync.core.dialect.common
 
 import com.kit.dbsync.core.model.LiteRow
 import com.kit.dbsync.core.model.Row

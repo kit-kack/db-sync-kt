@@ -53,6 +53,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         }
     }
 
+    private val isIncludeSchema = configFlyweight.genConfig["include-schema"].asTrue()
 
     /**
      * 这里使用测试环境的生成语法
@@ -60,11 +61,12 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     private fun createSqlGenerator(lowercaseTableName: String): SqlGenerator {
         val holder = configFlyweight.datasourceHolder.test
         return SqlGenerator(
-            configFlyweight.sqlTemplate.viewDevTable(lowercaseTableName),
-            holder.dialectInstance,
-            holder.style,
-            holder.transformIfIsKeyword,
-            configFlyweight.genConfig["include-schema"].asTrue()
+            table = configFlyweight.sqlTemplate.viewDevTable(lowercaseTableName),
+            dialectInstance = holder.dialectInstance,
+            style = holder.style,
+            transformIfIsKeyword = holder.transformIfIsKeyword,
+            isIncludeSchema,
+            sqlOutputStyle = configFlyweight.sqlOutputStyle
         )
     }
 

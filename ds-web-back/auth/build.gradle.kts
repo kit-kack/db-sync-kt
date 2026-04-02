@@ -1,9 +1,5 @@
-tasks.bootJar {
-    enabled = false
-}
-
 dependencies {
-//    compileOnly(project(":ds-core"))
+    compileOnly(project(":ds-core:kernel"))
     compileOnly("org.springframework.boot:spring-boot-starter-web")
 
     val saTokenVersion = kit.versions.sa.token.get()

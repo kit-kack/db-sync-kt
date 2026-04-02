@@ -1,11 +1,10 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.mysql
 
-import com.kit.dbsync.core.gen.result.SqlGenerator
-import com.kit.dbsync.core.gen.result.builder.SqlBuilder
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
-import org.springframework.core.style.StylerUtils.style
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.builder.SqlBuilder
 import org.springframework.util.StringUtils
 
 /**
