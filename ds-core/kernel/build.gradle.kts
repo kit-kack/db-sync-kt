@@ -24,12 +24,7 @@ dependencies {
 
 //    // 引入所有ds-core-dialect依赖
     api(project(":ds-core:base"))
-//    val baseDialectName = "ds-core-dialect"
-//    rootProject.file(baseDialectName).list().forEach { filename ->
-//        if (filename != "base") {
-//            implementation(project(":$baseDialectName:${filename}"))
-//        } else {
-//            api(project(":$baseDialectName:${filename}"))
-//        }
-//    }
+    rootProject.file("ds-core/dialect").list()!!.forEach { filename ->
+        implementation(project(":ds-core:dialect:${filename}"))
+    }
 }

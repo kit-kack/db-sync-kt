@@ -1,4 +1,4 @@
 dependencies {
     api(project(":ds-core:base"))
-    compileOnly("com.mysql:mysql-connector-j")
+    implementation("com.mysql:mysql-connector-j")
 }

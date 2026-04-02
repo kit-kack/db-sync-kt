@@ -38,13 +38,13 @@ class ConfigFlyweight(
     @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
+    val typeMappingHelper = TypeMappingHelper {
+        datasourceHolder.test.dialect
+    }
 
     // datasourceHolder
     val datasourceHolder = EnvHolder(Env.DEV to Env.TEST) {
         configureDatasource(requireNotNull(config["dataSource"]) as Map<String, Any>, it)
-    }
-    val typeMappingHelper = TypeMappingHelper {
-        datasourceHolder.test.dialect
     }
 
 

@@ -1,4 +1,4 @@
 dependencies {
     api(project(":ds-core:base"))
-    compileOnly("com.oracle.database.jdbc:ojdbc11")
+    implementation("com.oracle.database.jdbc:ojdbc11")
 }

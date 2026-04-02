@@ -111,19 +111,23 @@ class DatasourceHolder(
     /**
      * 如果是SQL关键字,则添加反引号
      */
-    val transformIfIsKeyword: KeywordHandleFunc = { keyword ->
-        if (sqlKeywordSet.contains(keyword.lowercase())) {
-            val quote = dialectInstance.keywordQuote
-            quote.first + keyword + quote.second
-        } else {
-            keyword
+    val transformIfIsKeyword: KeywordHandleFunc by lazy {
+        { keyword ->
+            if (sqlKeywordSet.contains(keyword.lowercase())) {
+                val quote = dialectInstance.keywordQuote
+                quote.first + keyword + quote.second
+            } else {
+                keyword
+            }
         }
     }
 
 
-    val style: KeywordHandleFunc = if (configFlyweight.sqlOutputStyle == SqlOutputStyle.UPPERCASE) {
-        { lowerKeywords -> lowerKeywords.uppercase() }
-    } else {
-        { lowerKeywords -> lowerKeywords }
+    val style: KeywordHandleFunc by lazy {
+        if (configFlyweight.sqlOutputStyle == SqlOutputStyle.UPPERCASE) {
+            { lowerKeywords -> lowerKeywords.uppercase() }
+        } else {
+            { lowerKeywords -> lowerKeywords }
+        }
     }
 }
