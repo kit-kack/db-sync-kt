@@ -7,7 +7,6 @@ import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
-import org.springframework.transaction.annotation.Transactional
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.*
 
@@ -75,7 +74,6 @@ class AuthApiController(
      * OAuth回调
      */
     @RequestMapping("/oauth/callback")
-    @Transactional
     fun oauthCallback(request: HttpServletRequest, model: Model): String {
         val result = userAuthService.oauthLogin(request)
         model.addAttribute("token", result.accessToken)
