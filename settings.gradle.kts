@@ -1,10 +1,18 @@
 rootProject.name = "db-sync"
+
+fun loadProject(file: File, prefix: String = "") {
+    val projectName = "$prefix:${file.name}"
+    // 判断是否存在build.gradle.kts文件
+    if (File(file, "build.gradle.kts").exists()) {
+        include(projectName)
+    }
+    // 不存在查询子目录
+    file.listFiles()?.forEach { loadProject(it, projectName) }
+}
+
 rootDir.listFiles().forEach { file ->
     if (file.isDirectory && file.name.startsWith("ds-")) {
-        // 判断是否存在build.gradle.kts文件
-        if (File(file, "build.gradle.kts").exists()) {
-            include(file.name)
-        }
+        loadProject(file)
     }
 }
 

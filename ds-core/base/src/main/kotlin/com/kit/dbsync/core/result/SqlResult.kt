@@ -1,0 +1,94 @@
+// Created by kitkack on 2025/7/5.
+package com.kit.dbsync.core.result
+
+import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.utils.LookupKey
+import org.intellij.lang.annotations.Language
+
+
+/**
+ * SQL语句类型
+ */
+enum class StatementType {
+    DML,
+    DDL
+}
+
+/**
+ * sql语句类型
+ * @param sqlKey 可配置相应sql生成的key
+ * @param remark 后续作为备注生成在文件中的注释信息
+ */
+@Suppress("unused")
+class SqlType<P>(val sqlKey: String, val remark: String, val statementType: StatementType) {
+
+
+    companion object {
+        @JvmField
+        val BATCH_INSERT = SqlType<LookupKey<Collection<TableRow>>>("batchInsert", "批量插入表数据", StatementType.DML)
+
+        @JvmField
+        val BATCH_INSERT_WITHOUT_DELETE =
+            SqlType<LookupKey<Collection<TableRow>>>("batchInsertWithoutDelete", "批量插入表数据", StatementType.DML)
+
+        // 更新表数据
+        @JvmField
+        val BATCH_UPDATE_ALL =
+            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+
+        @JvmField
+        val BATCH_UPDATE_DIFF =
+            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
+
+        // 删除表数据
+        @JvmField
+        val BATCH_DELETE = SqlType<LookupKey<Collection<TableRow>>>("batchDelete", "批量删除表数据", StatementType.DML)
+
+        // 删除表数据（分组）
+        @JvmField
+        val BATCH_DELETE_GROUP =
+            SqlType<LookupKey<Collection<TableRow>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
+
+        // 清空表数据
+        @JvmField
+        val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
+
+        // 修改表名
+        @JvmField
+        val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
+
+        // 创建表
+        @JvmField
+        val CREATE_TABLE = SqlType<LookupKey<Table>>("createTableSql", "创建表", StatementType.DDL)
+
+        // 添加列
+        @JvmField
+        val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("addColumnSql", "增加列", StatementType.DDL)
+
+        // 修改列
+        @JvmField
+        val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("modifyColumnSql", "修改列", StatementType.DDL)
+
+        // 删除列
+        @JvmField
+        val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("dropColumnSql", "删除列", StatementType.DDL)
+
+        // 删除索引
+        @JvmField
+        val DROP_INDEX = SqlType<LookupKey<TableIndex>>("dropIndexSql", "删除索引", StatementType.DDL)
+
+        // 创建索引
+        @JvmField
+        val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
+    }
+}
+
+/**
+ * sql语句结果
+ * @param sqlType sql语句类型
+ * @param sql 生成的sql语句
+ */
+class SqlResult(val sqlType: SqlType<*>, @field:Language("sql") val sql: String)

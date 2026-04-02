@@ -1,0 +1,79 @@
+package com.kit.dbsync.core.utils
+
+
+import org.springframework.util.StringUtils
+import org.yaml.snakeyaml.Yaml
+import java.time.format.DateTimeFormatter
+
+/**
+ * 转换为布尔值
+ */
+fun Any?.asTrue(): Boolean {
+    if (this is Boolean) {
+        return this
+    }
+    if (this == null) {
+        return false
+    }
+    return when (this.toString()) {
+        "true", "on", "yes", "1" -> true
+        else -> false
+    }
+}
+
+/**
+ * 如果列表不为空，则执行函数
+ */
+inline fun <T> Collection<T>?.ifNotEmpty(func: (list: Collection<T>) -> Unit) {
+    if (!this.isNullOrEmpty()) {
+        func(this)
+    }
+}
+
+/**
+ * 检查字符串是否不为空
+ */
+inline fun requireNotBlank(str: String?, lazyMessage: () -> String): String {
+    if (!StringUtils.hasText(str)) {
+        throw IllegalStateException(lazyMessage())
+    }
+    return str!!
+}
+
+/**
+ * 检查字符串是否不为空
+ */
+@Suppress("NOTHING_TO_INLINE")
+inline fun requireNotBlank(str: String?): String {
+    if (!StringUtils.hasText(str)) {
+        throw IllegalStateException("${str}不能为空")
+    }
+    return str!!
+}
+
+
+/**
+ * 解析YAML内容
+ */
+fun parseSyncYml(configuration: String): Map<String, Any> = Yaml().load(configuration)
+
+
+private val HEX_CHARS_FOR_LOWER = "0123456789abcdef".toCharArray()
+private val HEX_CHARS_FOR_UPPER = "0123456789ABCDEF".toCharArray()
+
+/**
+ * 字节数组转16进制字符串
+ */
+fun ByteArray.toHexStringFast(isUpper: Boolean): String {
+    val chars = CharArray(size * 2)
+    val hexChars = if (isUpper) HEX_CHARS_FOR_UPPER else HEX_CHARS_FOR_LOWER
+    var j = 0
+    for (byte in this) {
+        val v = byte.toInt() and 0xFF
+        chars[j++] = hexChars[v ushr 4]
+        chars[j++] = hexChars[v and 0x0F]
+    }
+    return String(chars)
+}
+
+val DEFAULT_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")

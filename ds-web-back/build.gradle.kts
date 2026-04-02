@@ -9,7 +9,7 @@ plugins {
 
 
 dependencies {
-    api(project(":ds-core"))
+//    api(project(":ds-core"))
     implementation("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
