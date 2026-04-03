@@ -61,11 +61,11 @@ class TableColumnType(
  */
 class TableColumn(
     val columnName: String,
-    var columnType: TableColumnType,
-    var nonNull: Boolean,
-    var defaultEl: String?,
-    var remarks: String?,
-    var expr: String?,
+    val columnType: TableColumnType,
+    val nonNull: Boolean,
+    val defaultEl: String?,
+    val remarks: String?,
+    val expr: QuoteStr?,
     val isAutoIncrement: Boolean,
 ) {
 

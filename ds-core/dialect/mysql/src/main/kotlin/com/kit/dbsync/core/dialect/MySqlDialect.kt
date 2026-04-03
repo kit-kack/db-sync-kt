@@ -245,13 +245,17 @@ class MySqlDialect : Dialect {
             val extra = MapUtil.getStr(row, "extra")
             val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
 
+            val expr = MapUtil.getStr(row, "generation_expression")
+                ?.takeIf { it != "null" && it.isNotEmpty() }
+                ?.let { MySqlExplicitInfoRemover.removeExplicitType(it) }
+
             TableColumn(
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
                 defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
                 remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
-                expr = MapUtil.getStr(row, "generation_expression")?.takeIf { it != "null" && it.isNotEmpty() },
+                expr = expr?.let { QuoteStr.newQuoteStr(it, this) },
                 isAutoIncrement = isAutoIncrement
             )
 

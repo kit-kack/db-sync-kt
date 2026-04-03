@@ -39,7 +39,8 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
             }
             // expression
             if (column.expr != null) {
-                builder.append(' ').append(style("as")).append(" (").append(column.expr).append(')')
+                builder.append(' ').append(style("as")).append(" (").append(column.expr!!.buildStr(this.sqlGenerator))
+                    .append(')')
             }
             // not null
             if (column.nonNull) {
