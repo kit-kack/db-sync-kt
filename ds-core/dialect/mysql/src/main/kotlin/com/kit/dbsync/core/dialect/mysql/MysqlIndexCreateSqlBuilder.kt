@@ -21,21 +21,54 @@ class MysqlIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableInd
                 TableIndex.MYSQL_IS_PREFIX
             ), DialectConstants.MYSQL
         )
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        // 索引备注
-        val indexComment = index.attrs[TableIndex.COMMON_REMARKS]?.let {
-            style(" comment ") + sqlGenerator.translateEscapeCharsWhenStorage(it, TableColumnType.TEXT_TYPE)
-        } ?: ""
+
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
+        val sb = StringBuilder()
+        // 主键索引
         if (index.isType(IndexType.PRIMARY)) {
-            return "$prefix ${style("add primary key")} ($bracketContent)$indexComment;"
+
+            sb.append(style("alter table"))
+                .append(' ')
+                .append(sqlGenerator.transformedTableName)
+                .append(' ')
+                .append(style("add primary key"))
+                .append(" (")
+                .append(bracketContent)
+                .append(')')
+            // 索引备注
+            index.attrs[TableIndex.COMMON_REMARKS]?.let {
+                sb.append(style(" comment "))
+                    .append(sqlGenerator.translateEscapeCharsWhenStorage(it, TableColumnType.TEXT_TYPE))
+            }
+            sb.append(';')
+            return sb.toString()
         }
-        val keyword = if (index.type.isKeyword) " " + style(index.type.keyword.lowercase()) else ""
-        val suffix = if (index.isType(IndexType.HASH)) " " + style("using hash") else ""
-        return "${style("create")}${keyword} ${style("index")} ${sqlGenerator.transformIfIsKeyword(index.indexName)} ${
-            style(
-                "on"
-            )
-        } ${sqlGenerator.transformedTableName} ($bracketContent)${suffix}$indexComment;"
+
+        // 普通索引
+        sb.append(style("create"))
+        if (index.type.isKeyword) {
+            sb.append(' ').append(style(index.type.keyword.lowercase()))
+        }
+        sb.append(' ')
+            .append(style("index"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(index.indexName))
+            .append(' ')
+            .append(style("on"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(" (")
+            .append(bracketContent)
+            .append(')')
+        if (index.isType(IndexType.HASH)) {
+            sb.append(' ').append(style("using hash"))
+        }
+        // 索引备注
+        index.attrs[TableIndex.COMMON_REMARKS]?.let {
+            sb.append(style(" comment "))
+                .append(sqlGenerator.translateEscapeCharsWhenStorage(it, TableColumnType.TEXT_TYPE))
+        }
+        sb.append(';')
+        return sb.toString()
     }
 }

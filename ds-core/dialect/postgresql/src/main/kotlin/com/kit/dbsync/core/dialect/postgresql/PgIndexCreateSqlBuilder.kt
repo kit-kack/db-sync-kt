@@ -19,40 +19,58 @@ class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex)
                 TableIndex.PG_WITH_PARAMS, TableIndex.PG_HAS_OPS
             ), DialectConstants.POSTGRESQL
         )
+
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
+        val sb = StringBuilder()
+        // 主键索引
         if (index.isType(IndexType.PRIMARY)) {
-            val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-            return "$prefix ${style("add primary key")} ($bracketContent);"
+
+            sb.append(style("alter table"))
+                .append(' ')
+                .append(sqlGenerator.transformedTableName)
+                .append(' ')
+                .append(style("add primary key"))
+                .append(" (")
+                .append(bracketContent)
+                .append(");")
+            return sb.toString()
         }
 
-        val usingBlock = if (!index.isType(IndexType.UNIQUE) && !index.isType(IndexType.NORMAL)) {
-            " " + style("using ${index.type.keyword.lowercase()}")
-        } else ""
+        // 普通索引
+        sb.append(style("create"))
+        if (index.isType(IndexType.UNIQUE)) {
+            sb.append(' ').append(style(index.type.keyword.lowercase()))
+        }
+        sb.append(' ')
+            .append(style("index if not exists"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(index.indexName))
+            .append(' ')
+            .append(style("on"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
 
-        val withBlock = index.attrs[TableIndex.PG_WITH_PARAMS]?.let {
-            " " + "${style("with")} (${it.buildStr(sqlGenerator)})"
-        } ?: ""
+        // using {type}
+        if (!index.isType(IndexType.UNIQUE) && !index.isType(IndexType.NORMAL)) {
+            sb.append(' ').append(style("using ${index.type.keyword.lowercase()}"))
+        }
 
-        val whereBlock = index.attrs[TableIndex.COMMON_FILTER_CONDITION]?.let {
-            " " + "${style("where")} ${it.buildStr(sqlGenerator)}"
-        } ?: ""
+        // (column or el ...)
+        sb.append(" (")
+            .append(bracketContent)
+            .append(')')
 
+        // with (..)
+        index.attrs[TableIndex.PG_WITH_PARAMS]?.let {
+            sb.append(' ').append(style("with")).append(" (").append(it.buildStr(sqlGenerator)).append(')')
+        }
 
-        return style("create") +
-                // {keyword}
-                (if (index.isType(IndexType.UNIQUE)) " " + style(index.type.keyword.lowercase()) else "") +
-                // index {indexName}
-                " " + style("index if not exists") + " " + sqlGenerator.transformIfIsKeyword(index.indexName) +
-                // on {tableName}
-                " " + style("on") + " " + sqlGenerator.transformedTableName +
-                // (using {type})
-                usingBlock +
-                // (column or el ...)
-                " (" + bracketContent + ")" +
-                // with (..)
-                withBlock +
-                // where (..)
-                whereBlock +
-                ";"
+        // where (..)
+        index.attrs[TableIndex.COMMON_FILTER_CONDITION]?.let {
+            sb.append(' ').append(style("where")).append(' ').append(it.buildStr(sqlGenerator))
+        }
+
+        sb.append(';')
+        return sb.toString()
     }
 }

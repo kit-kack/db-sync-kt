@@ -35,12 +35,7 @@ internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Cha
             // 测试环境没有该字段，需要新增字段
             // 新增字段
             chain.collect(SqlType.ADD_COLUMN, it)
-        } else if (
-            it.nonNull != testTableColumn.nonNull
-            || it.defaultEl != testTableColumn.defaultEl
-            || it.remarks != testTableColumn.remarks
-            || it.columnType.humanReadableType != testTableColumn.columnType.humanReadableType
-        ) {
+        } else if (it.isDiff(testTableColumn)) {
             // 字段类型不一致，需要修改字段类型
             chain.collect(SqlType.MODIFY_COLUMN, it)
         }

@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.postgresql
 
+import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -10,23 +11,49 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
  */
 class PgColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val nonNullBlock = if (column.nonNull) {
-            " " + style("not null")
-        } else {
-            ""
+        val sb = StringBuilder()
+
+        // ALTER TABLE ... ADD COLUMN
+        sb.append(style("alter table"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(' ')
+            .append(style("add column"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(column.columnName))
+            .append(' ')
+            .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+
+        // not null
+        if (column.nonNull) {
+            sb.append(' ').append(style("not null"))
         }
-        val defaultBlock = column.defaultEl?.let {
-            " " + style("default") + " " + column.defaultEl
-        } ?: ""
-        val alterSql = "$prefix ${style("add column")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${
-            style(
-                column.columnType.getSafeHumanReadableType().lowercase()
-            )
-        }$nonNullBlock$defaultBlock;"
-        val commentBlock = column.remarks?.let {
-            "\n" + PgColumnCommentModifySqlBuilder(sqlGenerator, column).build()
-        } ?: ""
-        return alterSql + commentBlock
+
+        // default
+        column.defaultEl?.let {
+            sb.append(' ').append(style("default")).append(" (").append(it).append(')')
+        }
+
+        // PostgreSQL 生成列支持
+        column.expr?.let { expr ->
+            sb.append(' ')
+                .append(style("generated always as"))
+                .append(" (")
+                .append(expr.buildStr(this.sqlGenerator))
+                .append(") ")
+            if (column.generatedColumnType == GeneratedColumnType.STORED) {
+                sb.append(' ').append(style("stored"))
+            }
+        }
+
+        sb.append(';')
+
+        // comment
+        column.remarks?.let {
+            sb.append('\n')
+                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+        }
+
+        return sb.toString()
     }
 }

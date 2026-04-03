@@ -208,10 +208,13 @@ open class PostgresqlDialect : Dialect {
                 c.numeric_scale,
                 c.is_nullable,
                 c.column_default,
-                pg_catalog.col_description(pgc.oid, a.attnum) as comment
+                pg_catalog.col_description(pgc.oid, a.attnum) as comment,
+                a.attgenerated as generated_type,
+                pg_get_expr(ad.adbin, ad.adrelid) as generation_expr
             FROM information_schema.columns c
             JOIN pg_catalog.pg_class pgc ON pgc.relname = c.table_name
             JOIN pg_catalog.pg_attribute a ON a.attrelid = pgc.oid AND a.attname = c.column_name
+            LEFT JOIN pg_attrdef ad ON ad.adrelid = pgc.oid AND ad.adnum = a.attnum
             WHERE c.table_schema = '$schema'
               AND c.table_name = '${tableNameSpace.tableName}'
             ORDER BY c.ordinal_position
@@ -239,14 +242,26 @@ open class PostgresqlDialect : Dialect {
                 }?.takeIf { it.isNotEmpty() && it != "null" }
             }
 
+            // 解析生成列类型 (PostgreSQL 12+ 支持 STORED 生成列, 's' 表示 STORED)
+            val generatedType = when (MapUtil.getStr(row, "generated_type")) {
+                "s" -> GeneratedColumnType.STORED
+                else -> GeneratedColumnType.NONE
+            }
+
+            // 获取生成列表达式
+            val expr = MapUtil.getStr(row, "generation_expr")?.let {
+                if (it.isEmpty() || it == "null") null else it
+            }?.let { QuoteStr.newQuoteStr(it, this) }
+
             TableColumn(
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
                 defaultEl = defaultEl,
                 remarks = MapUtil.getStr(row, "comment"),
-                expr = null,
-                isAutoIncrement = isSerial
+                expr = expr,
+                isAutoIncrement = isSerial,
+                generatedColumnType = generatedType
             )
         }
     }

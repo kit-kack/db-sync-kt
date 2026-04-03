@@ -17,17 +17,51 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
             listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),
             DialectConstants.ORACLE
         )
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
+
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
+        val sb = StringBuilder()
+        // 主键索引
         if (index.isType(IndexType.PRIMARY)) {
-            return "$prefix ${style("add constraint")} $indexName ${style("primary key")}($bracketContent);"
+
+            sb.append(style("alter table"))
+                .append(' ')
+                .append(sqlGenerator.transformedTableName)
+                .append(' ')
+                .append(style("add constraint"))
+                .append(' ')
+                .append(indexName)
+                .append(' ')
+                .append(style("primary key"))
+                .append('(')
+                .append(bracketContent)
+                .append(");")
+            return sb.toString()
         }
-        val keyword = if (index.type.isKeyword) " " + style(index.type.keyword.lowercase()) else ""
-        val suffix = index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS]?.let {
-            " ${style(it.buildStr(sqlGenerator).lowercase())}"
-        } ?: ""
-        // oracle 21c才支持索引if not exists语法，为了兼容不添加判断
-        return "${style("create")}${keyword} ${style("index")} $indexName ${style("on")} ${sqlGenerator.transformedTableName} ($bracketContent)${suffix};"
+
+        // 普通索引
+        sb.append(style("create"))
+        if (index.type.isKeyword) {
+            sb.append(' ').append(style(index.type.keyword.lowercase()))
+        }
+        sb.append(' ')
+            .append(style("index"))
+            .append(' ')
+            .append(indexName)
+            .append(' ')
+            .append(style("on"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(" (")
+            .append(bracketContent)
+            .append(')')
+
+        // 后缀参数
+        index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS]?.let {
+            sb.append(' ').append(style(it.buildStr(sqlGenerator).lowercase()))
+        }
+
+        sb.append(';')
+        return sb.toString()
     }
 }

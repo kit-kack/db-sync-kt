@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.mysql
 
+import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.result.SqlGenerator
@@ -12,27 +13,44 @@ import org.springframework.util.StringUtils
  */
 class MysqlColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        // mysql comment默认为空（不为null）
-        val commentBlock = if (StringUtils.hasLength(column.remarks)) {
-            " comment " + sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!, TableColumnType.TEXT_TYPE)
-        } else ""
-        val nonNullBlock = if (column.nonNull) {
-            " " + style("not null")
-        } else {
-            ""
-        }
-        val defaultBlock = column.defaultEl?.let {
-            " " + style("default") + " " + column.defaultEl
-        } ?: ""
+        val sb = StringBuilder()
 
-        return style("alter table") +
-                " " + sqlGenerator.transformedTableName +
-                " " + style("modify") +
-                " " + sqlGenerator.transformIfIsKeyword(column.columnName) +
-                " " + column.columnType.getSafeHumanReadableType().lowercase() +
-                nonNullBlock +
-                defaultBlock +
-                commentBlock +
-                ";"
+        // ALTER TABLE ... MODIFY
+        sb.append(style("alter table"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(' ')
+            .append(style("modify"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(column.columnName))
+            .append(' ')
+            .append(column.columnType.getSafeHumanReadableType().lowercase())
+
+        // 生成列表达式
+        column.expr?.let { expr ->
+            sb.append(' ').append(style("as")).append(" (").append(expr.buildStr(this.sqlGenerator)).append(')')
+            if (column.generatedColumnType == GeneratedColumnType.STORED) {
+                sb.append(' ').append(style("stored"))
+            }
+
+        }
+        // not null
+        if (column.nonNull) {
+            sb.append(' ').append(style("not null"))
+        }
+
+        // default
+        column.defaultEl?.let {
+            sb.append(' ').append(style("default")).append(' ').append(it)
+        }
+
+        // comment
+        if (StringUtils.hasLength(column.remarks)) {
+            sb.append(' ').append(style("comment")).append(' ')
+                .append(sqlGenerator.translateEscapeCharsWhenStorage(column.remarks!!, TableColumnType.TEXT_TYPE))
+        }
+
+        sb.append(';')
+        return sb.toString()
     }
 }

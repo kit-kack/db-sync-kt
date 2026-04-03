@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/3/21.
 package com.kit.dbsync.core.dialect.mysql
 
+import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
@@ -41,14 +42,17 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
             if (column.expr != null) {
                 builder.append(' ').append(style("as")).append(" (").append(column.expr!!.buildStr(this.sqlGenerator))
                     .append(')')
+                if (column.generatedColumnType == GeneratedColumnType.STORED) {
+                    builder.append(' ').append(style("stored"))
+                }
             }
             // not null
             if (column.nonNull) {
                 builder.append(' ').append(style("not null"))
             }
             // default value
-            if (column.defaultEl != null) {
-                builder.append(' ').append(style("default")).append(' ').append(column.defaultEl)
+            column.defaultEl?.let {
+                builder.append(' ').append(style("default")).append(" (").append(it).append(')')
             }
             // comment
             if (StringUtils.hasLength(column.remarks)) {

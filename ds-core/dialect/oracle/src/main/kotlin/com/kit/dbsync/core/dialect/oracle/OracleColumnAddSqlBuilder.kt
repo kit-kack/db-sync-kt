@@ -11,20 +11,44 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
  */
 class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val nonNullBlock = if (column.nonNull) {
-            " " + style("not null")
-        } else {
-            ""
+        val sb = StringBuilder()
+
+        // ALTER TABLE ... ADD
+        sb.append(style("alter table"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(' ')
+            .append(style("add"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(column.columnName))
+            .append(' ')
+            .append(column.columnType.getSafeHumanReadableType())
+
+        // Oracle: 只有虚拟列
+        column.expr?.let {
+            sb.append(' ')
+                .append(style("as"))
+                .append(" (")
+                .append(it.buildStr(this.sqlGenerator))
+                .append(')')
         }
-        val defaultBlock = column.defaultEl?.let {
-            " " + style("default") + " " + column.defaultEl
-        } ?: ""
-        val alterSql =
-            "$prefix ${style("add")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()}$defaultBlock$nonNullBlock;"
-        val commentBlock = column.remarks?.let {
-            "\n" + OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build()
-        } ?: ""
-        return alterSql + commentBlock
+
+        column.defaultEl?.let {
+            sb.append(' ').append(style("default")).append(" (").append(it).append(')')
+        }
+
+        if (column.nonNull) {
+            sb.append(' ').append(style("not null"))
+        }
+
+        sb.append(';')
+
+        // comment
+        column.remarks?.let {
+            sb.append('\n')
+                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+        }
+
+        return sb.toString()
     }
 }

@@ -10,20 +10,44 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
  */
 class OracleColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
-        val nonNullBlock = if (column.nonNull) {
-            " " + style("not null")
-        } else {
-            ""
+        val sb = StringBuilder()
+
+        // ALTER TABLE ... MODIFY
+        sb.append(style("alter table"))
+            .append(' ')
+            .append(sqlGenerator.transformedTableName)
+            .append(' ')
+            .append(style("modify"))
+            .append(' ')
+            .append(sqlGenerator.transformIfIsKeyword(column.columnName))
+            .append(' ')
+            .append(column.columnType.getSafeHumanReadableType())
+        // Oracle: 只有虚拟列
+        column.expr?.let {
+            sb.append(' ')
+                .append(style("as"))
+                .append(" (")
+                .append(it.buildStr(this.sqlGenerator))
+                .append(')')
         }
-        val defaultBlock = column.defaultEl?.let {
-            " " + style("default") + " " + column.defaultEl
-        } ?: ""
-        val alterSql =
-            "$prefix ${style("modify")} ${sqlGenerator.transformIfIsKeyword(column.columnName)} ${column.columnType.getSafeHumanReadableType()}$defaultBlock$nonNullBlock;"
-        val commentBlock = column.remarks?.let {
-            "\n" + OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build()
-        } ?: ""
-        return alterSql + commentBlock
+        // default
+        column.defaultEl?.let {
+            sb.append(' ').append(style("default")).append(" (").append(it).append(')')
+        }
+
+        // not null
+        if (column.nonNull) {
+            sb.append(' ').append(style("not null"))
+        }
+
+        sb.append(';')
+
+        // comment
+        column.remarks?.let {
+            sb.append('\n')
+                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+        }
+
+        return sb.toString()
     }
 }

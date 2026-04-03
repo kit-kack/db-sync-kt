@@ -245,6 +245,13 @@ class MySqlDialect : Dialect {
             val extra = MapUtil.getStr(row, "extra")
             val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
 
+            // 解析生成列类型
+            val generatedColumnType = when {
+                extra?.contains("VIRTUAL GENERATED", ignoreCase = true) == true -> GeneratedColumnType.VIRTUAL
+                extra?.contains("STORED GENERATED", ignoreCase = true) == true -> GeneratedColumnType.STORED
+                else -> GeneratedColumnType.NONE
+            }
+
             val expr = MapUtil.getStr(row, "generation_expression")
                 ?.takeIf { it != "null" && it.isNotEmpty() }
                 ?.let { MySqlExplicitInfoRemover.removeExplicitType(it) }
@@ -256,7 +263,8 @@ class MySqlDialect : Dialect {
                 defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
                 remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
                 expr = expr?.let { QuoteStr.newQuoteStr(it, this) },
-                isAutoIncrement = isAutoIncrement
+                isAutoIncrement = isAutoIncrement,
+                generatedColumnType = generatedColumnType
             )
 
         }

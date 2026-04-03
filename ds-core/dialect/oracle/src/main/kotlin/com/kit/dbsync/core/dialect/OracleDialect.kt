@@ -217,6 +217,7 @@ class OracleDialect : Dialect {
                 c.DATA_SCALE,
                 c.NULLABLE,
                 c.DATA_DEFAULT,
+                c.VIRTUAL_COLUMN,
                 cc.COMMENTS
             FROM USER_TAB_COLUMNS c
             LEFT JOIN USER_COL_COMMENTS cc ON c.TABLE_NAME = cc.TABLE_NAME AND c.COLUMN_NAME = cc.COLUMN_NAME
@@ -235,14 +236,26 @@ class OracleDialect : Dialect {
                 charOctetLength = -1
             )
 
+            // Oracle 虚拟列判断
+            val isVirtual = MapUtil.getStr(row, "virtual_column") == "YES"
+            val generatedColumnType = if (isVirtual) GeneratedColumnType.VIRTUAL else GeneratedColumnType.NONE
+
+            // 虚拟列表达式在 DATA_DEFAULT 中
+            val rawDefault = MapUtil.getStr(row, "data_default")?.trim()
+            val expr = if (isVirtual) {
+                rawDefault?.takeIf { it.isNotEmpty() && it != "null" }
+                    ?.let { QuoteStr.newQuoteStr(it, this) }
+            } else null
+
             TableColumn(
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "nullable") == "N",
-                defaultEl = MapUtil.getStr(row, "data_default")?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+                defaultEl = if (!isVirtual) rawDefault?.takeIf { it.isNotEmpty() && it != "null" } else null,
                 remarks = MapUtil.getStr(row, "comments"),
-                expr = null,
-                isAutoIncrement = false
+                expr = expr,
+                isAutoIncrement = false,
+                generatedColumnType = generatedColumnType
             )
         }
     }

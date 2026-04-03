@@ -49,6 +49,15 @@ class TableColumnType(
 
 
 /**
+ * 生成列类型
+ */
+enum class GeneratedColumnType {
+    VIRTUAL,    // 虚拟型 - 不存储，查询时计算
+    STORED,     // 存储型 - 存储在表中，更新时计算
+    NONE        // 非生成列
+}
+
+/**
  * 表字段信息
  * @param columnName 字段名
  * @param columnType 字段类型
@@ -57,6 +66,7 @@ class TableColumnType(
  * @param nonNull 是否非空
  * @param expr 如果为生成列，则为表达式
  * @param isAutoIncrement 是否自增
+ * @param generatedColumnType 生成列类型
  *
  */
 class TableColumn(
@@ -67,10 +77,21 @@ class TableColumn(
     val remarks: String?,
     val expr: QuoteStr?,
     val isAutoIncrement: Boolean,
+    val generatedColumnType: GeneratedColumnType = GeneratedColumnType.NONE,
 ) {
 
     override fun toString(): String {
         return "TableColumn($columnName,${columnType.humanReadableType ?: columnType.name}, $remarks)"
+    }
+
+    fun isDiff(other: TableColumn): Boolean {
+        return this.nonNull != other.nonNull
+                || this.defaultEl != other.defaultEl
+                || this.remarks != other.remarks
+                || this.expr != other.expr
+                || this.isAutoIncrement != other.isAutoIncrement
+                || this.generatedColumnType != other.generatedColumnType
+                || this.columnType.humanReadableType != other.columnType.humanReadableType
     }
 }
 

@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/3/21.
 package com.kit.dbsync.core.dialect.postgresql
 
+import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.result.SqlGenerator
@@ -24,14 +25,33 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
         val maxNameLen = transformedNames.maxOfOrNull { it.length } ?: 0
 
         val parts = table.columnList.mapIndexed { i, column ->
-            val nonNullBlock = if (column.nonNull) " " + style("not null") else ""
-            val defaultBlock = column.defaultEl?.let { " " + style("default") + " " + it } ?: ""
+            val builder = StringBuilder()
             val paddedName = transformedNames[i].padEnd(maxNameLen)
-            "    $paddedName ${
-                style(
-                    column.columnType.getSafeHumanReadableType().lowercase()
-                )
-            }$nonNullBlock$defaultBlock"
+            builder.append("    ")
+                // column name
+                .append(paddedName).append(' ')
+                // type
+                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+            // not null
+            if (column.nonNull) {
+                builder.append(' ').append(style("not null"))
+            }
+            // default
+            column.defaultEl?.let {
+                builder.append(' ').append(style("default")).append(" (").append(it).append(')')
+            }
+            // PostgreSQL 生成列支持
+            column.expr?.let { expr ->
+                sb.append(' ')
+                    .append(style("generated always as"))
+                    .append(" (")
+                    .append(expr.buildStr(this.sqlGenerator))
+                    .append(") ")
+                if (column.generatedColumnType == GeneratedColumnType.STORED) {
+                    sb.append(' ').append(style("stored"))
+                }
+            }
+            builder.toString()
         }.toMutableList()
 
         if (table.primaryKeys.isNotEmpty()) {

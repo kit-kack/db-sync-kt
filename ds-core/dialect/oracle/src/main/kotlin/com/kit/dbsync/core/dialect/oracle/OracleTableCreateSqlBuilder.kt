@@ -23,15 +23,30 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
         val maxNameLen = transformedNames.maxOfOrNull { it.length } ?: 0
 
         val parts = table.columnList.mapIndexed { i, column ->
-            // Oracle: DEFAULT before NOT NULL
-            val defaultBlock = column.defaultEl?.let { " " + style("default") + " " + it } ?: ""
-            val nonNullBlock = if (column.nonNull) " " + style("not null") else ""
+            val builder = StringBuilder()
             val paddedName = transformedNames[i].padEnd(maxNameLen)
-            "    $paddedName ${
-                style(
-                    column.columnType.getSafeHumanReadableType().lowercase()
-                )
-            }$defaultBlock$nonNullBlock"
+            builder.append("    ")
+                // column name
+                .append(paddedName).append(' ')
+                // type
+                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+            // expression
+            column.expr?.let {
+                builder.append(' ')
+                    .append(style("as"))
+                    .append(" (")
+                    .append(it.buildStr(this.sqlGenerator))
+                    .append(')')
+            }
+            // default
+            column.defaultEl?.let {
+                builder.append(' ').append(style("default")).append(" (").append(it).append(')')
+            }
+            // not null
+            if (column.nonNull) {
+                builder.append(' ').append(style("not null"))
+            }
+            builder.toString()
         }
 
         sb.append(parts.joinToString(",\n"))
