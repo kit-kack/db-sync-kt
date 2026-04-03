@@ -9,14 +9,11 @@ import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.SqlStorage
-import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.EnvHolder
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.context.ApplicationContext
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
-import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import org.springframework.util.StringUtils
 import java.util.Properties
@@ -38,28 +35,19 @@ class ConfigFlyweight(
     @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
-    val typeMappingHelper = TypeMappingHelper {
-        datasourceHolder.test.dialect
-    }
 
     // datasourceHolder
-    val datasourceHolder = EnvHolder(Env.DEV to Env.TEST) {
+    val datasourceHolder = EnvHolder.of(Env.DEV to Env.TEST) {
         configureDatasource(requireNotNull(config["dataSource"]) as Map<String, Any>, it)
     }
-
-
-    // jdbc
-    internal val jdbcTemplate = EnvHolder(datasourceHolder) {
-        JdbcTemplate(it.datasource)
-    }
+    val sqlTemplate = SqlTemplate(this)
     private val transactionManager =
-        EnvHolder<_, PlatformTransactionManager>(datasourceHolder) {
+        EnvHolder.of(datasourceHolder) {
             DataSourceTransactionManager(it.datasource)
         }
 
 
     // utils
-    val sqlTemplate = SqlTemplate(this)
     val ruleResolver = RuleResolver(sqlTemplate)
 
     @Volatile
@@ -89,7 +77,7 @@ class ConfigFlyweight(
         ruleResolver.finalResolve(runtimeRules)
         configLoaded = true
         // 提供外层事务包裹
-        val statusHolder = EnvHolder(transactionManager) {
+        val statusHolder = EnvHolder.of(transactionManager) {
             it.getTransaction(DefaultTransactionDefinition())
         }
 
@@ -143,6 +131,7 @@ private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
 private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, Any>, env: Env): DatasourceHolder {
     val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
     val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
+    val test = datasourceConfig[Env.TEST.name.lowercase()] as? Map<String, Any> ?: mapOf()
 
     val datasource = DriverDataSource(
         readDataSourceProperties("jdbcUrl", true, target, base),
@@ -156,6 +145,7 @@ private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, An
         datasource,
         readDataSourceProperties("schema", false, target, base),
         readDataSourceProperties("dialect", true, target, base)!!,
+        readDataSourceProperties("dialect", true, test, base)!!,
         env,
         this
     )

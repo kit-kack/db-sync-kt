@@ -21,11 +21,11 @@ object DialectRegistry {
     }
 
     fun register(name: String, factory: () -> Dialect) {
-        registry[name.uppercase()] = factory
+        registry[name.lowercase()] = factory
     }
 
     fun load(dialect: String): Dialect {
-        val factory = registry[dialect.uppercase()]
+        val factory = registry[dialect.lowercase()]
             ?: throw RuntimeException("dialect[$dialect]不支持")
         return factory()
     }

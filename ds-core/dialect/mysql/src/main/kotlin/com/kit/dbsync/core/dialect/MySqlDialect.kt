@@ -6,7 +6,8 @@ import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.mysql.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -35,26 +36,6 @@ class MySqlDialect : Dialect {
      * SQL关键字转义符号
      */
     override val keywordQuote = '`' to '`'
-
-    /**
-     * 优化表字段属性
-     * @param column 字段属性
-     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
-     */
-    override fun optimizeTableColumn(
-        column: TableColumn,
-        lowerResultMap: Map<String, Any?>
-    ): TableColumn {
-        val columnType = column.columnType
-        // 适配timestamp和datetime类型
-        if ("timestamp".equals(columnType.name, true) || "datetime".equals(columnType.name, true)) {
-            // mysql可能返回scale为null，需要根据columnSize判断
-            if (columnType.scale == -1) {
-                columnType.scale = if (columnType.columnSize > 19) columnType.columnSize - 20 else 0
-            }
-        }
-        return column
-    }
 
     /**
      * 处理转义字符
@@ -144,13 +125,13 @@ class MySqlDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlRunner: SqlRunner,
+        sqlQuery: SqlQuery,
         table: Table
     ): List<TableIndex> {
         val sql = """
             show index from ${table.tableName}
         """.trimIndent()
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
         // key_name: 索引名称
@@ -224,55 +205,56 @@ class MySqlDialect : Dialect {
      * 查询表字段
      */
     override fun queryColumns(
-        sqlRunner: SqlRunner,
-        table: Table,
-        typeMappingHelper: TypeMappingHelper
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
     ): List<TableColumn> {
         val sql = """
-            SELECT
-                COLUMN_NAME,
-                DATA_TYPE,
-                CHARACTER_MAXIMUM_LENGTH,
-                NUMERIC_PRECISION,
-                NUMERIC_SCALE,
-                IS_NULLABLE,
-                COLUMN_DEFAULT,
-                COLUMN_COMMENT,
-                CHARACTER_OCTET_LENGTH,
-                EXTRA
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = '${table.schemaName ?: "database()"}'
-              AND TABLE_NAME = '${table.tableName}'
-            ORDER BY ORDINAL_POSITION
+            select
+                column_name,
+                column_default,
+                is_nullable,
+                data_type,
+                character_maximum_length,
+                character_octet_length,
+                numeric_precision,
+                numeric_scale,
+                datetime_precision,
+                extra,
+                column_comment,
+                generation_expression
+            from information_schema.columns
+            where table_schema = database()
+              and table_name = '${tableNameSpace.tableName}'
+            order by ordinal_position
         """.trimIndent()
 
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         return list.map { row ->
             val columnType = TableColumnType(
                 name = MapUtil.getStr(row, "data_type"),
-                columnSize = MapUtil.getInt(row, "character_maximum_length", -1)
-                    ?.takeIf { it != -1 } ?: MapUtil.getInt(row, "numeric_precision", -1),
-                scale = MapUtil.getInt(row, "numeric_scale", -1),
+                columnSize = MapUtil.getInt(row, "character_maximum_length", null) ?: MapUtil.getInt(
+                    row,
+                    "numeric_precision",
+                    -1
+                ),
+                scale = MapUtil.getInt(row, "numeric_scale", null) ?: MapUtil.getInt(row, "datetime_precision", -1),
                 charOctetLength = MapUtil.getInt(row, "character_octet_length", -1)
             )
-            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "MYSQL")
 
             // 处理 extra 字段（如 auto_increment）
             val extra = MapUtil.getStr(row, "extra")
             val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
 
-            optimizeTableColumn(
-                TableColumn(
-                    columnName = MapUtil.getStr(row, "column_name"),
-                    columnType = columnType,
-                    nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
-                    defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
-                    remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
-                    expr = null,
-                    isAutoIncrement = isAutoIncrement
-                ),
-                row
+            TableColumn(
+                columnName = MapUtil.getStr(row, "column_name"),
+                columnType = columnType,
+                nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
+                defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
+                remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
+                expr = MapUtil.getStr(row, "generation_expression"),
+                isAutoIncrement = isAutoIncrement
             )
+
         }
     }
 }

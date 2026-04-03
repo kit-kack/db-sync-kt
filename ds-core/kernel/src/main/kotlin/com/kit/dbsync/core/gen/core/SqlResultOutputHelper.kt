@@ -62,7 +62,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         val holder = configFlyweight.datasourceHolder.test
         return SqlGenerator(
             table = configFlyweight.sqlTemplate.viewDevTable(lowercaseTableName),
-            dialectInstance = holder.dialectInstance,
+            dialectInstance = holder.metadataQuery.currentDialectInstance,
             style = holder.style,
             transformIfIsKeyword = holder.transformIfIsKeyword,
             isIncludeSchema,

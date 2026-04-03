@@ -5,7 +5,8 @@ import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.oracle.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -119,7 +120,7 @@ class OracleDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlRunner: SqlRunner,
+        sqlQuery: SqlQuery,
         table: Table
     ): List<TableIndex> {
         val sql = """
@@ -157,7 +158,7 @@ class OracleDialect : Dialect {
                 ORDER BY
                     i.index_name, c.column_position
                   """.trimIndent()
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         return list.groupBy { it["index_name"].toString() }.map { group ->
             val indexName = group.key
             val first = group.value.first()
@@ -204,9 +205,8 @@ class OracleDialect : Dialect {
      * 查询表字段
      */
     override fun queryColumns(
-        sqlRunner: SqlRunner,
-        table: Table,
-        typeMappingHelper: TypeMappingHelper
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
     ): List<TableColumn> {
         val sql = """
             SELECT
@@ -220,11 +220,11 @@ class OracleDialect : Dialect {
                 cc.COMMENTS
             FROM USER_TAB_COLUMNS c
             LEFT JOIN USER_COL_COMMENTS cc ON c.TABLE_NAME = cc.TABLE_NAME AND c.COLUMN_NAME = cc.COLUMN_NAME
-            WHERE c.TABLE_NAME = '${table.tableName.uppercase()}'
+            WHERE c.TABLE_NAME = '${tableNameSpace.tableName.uppercase()}'
             ORDER BY c.COLUMN_ID
         """.trimIndent()
 
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         return list.map { row ->
             val dataType = MapUtil.getStr(row, "data_type")
             val columnType = TableColumnType(
@@ -234,7 +234,6 @@ class OracleDialect : Dialect {
                 scale = MapUtil.getInt(row, "data_scale", -1),
                 charOctetLength = -1
             )
-            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "ORACLE")
 
             TableColumn(
                 columnName = MapUtil.getStr(row, "column_name"),

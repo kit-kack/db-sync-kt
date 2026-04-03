@@ -3,6 +3,6 @@ package com.kit.dbsync.core.dialect
 
 class MySqlDialectRegistrar : DialectRegistrar {
     override fun register(registry: DialectRegistry) {
-        registry.register("MYSQL") { MySqlDialect() }
+        registry.register("mysql") { MySqlDialect() }
     }
 }

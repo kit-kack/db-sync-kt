@@ -5,7 +5,8 @@ import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.postgresql.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.QuoteStr
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -25,25 +26,6 @@ open class PostgresqlDialect : Dialect {
      */
     override val keywordQuote = '"' to '"'
 
-    /**
-     * 优化表字段属性
-     * @param column 字段属性
-     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
-     */
-    override fun optimizeTableColumn(
-        column: TableColumn,
-        lowerResultMap: Map<String, Any?>
-    ): TableColumn {
-        // serial字段不需要设置默认值
-        if (column.columnType.name.contains("serial", true)) {
-            column.defaultEl = null
-        }
-        // 移除def中的显式类型定义
-        if (column.defaultEl != null) {
-            column.defaultEl = PgExplicitTypeRemover.removeExplicitType(column.defaultEl!!)
-        }
-        return column
-    }
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -104,7 +86,7 @@ open class PostgresqlDialect : Dialect {
      * 查询索引
      */
     override fun queryIndex(
-        sqlRunner: SqlRunner,
+        sqlQuery: SqlQuery,
         table: Table,
     ): List<TableIndex> {
 
@@ -140,7 +122,7 @@ open class PostgresqlDialect : Dialect {
                     ORDER BY n.nspname, t.relname, i.relname, k;
         """.trimIndent()
 
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         return list.groupBy { it["index_name"].toString() }.map { group ->
             val indexName = group.key
             val first = group.value.first()
@@ -213,11 +195,10 @@ open class PostgresqlDialect : Dialect {
      * 查询表字段
      */
     override fun queryColumns(
-        sqlRunner: SqlRunner,
-        table: Table,
-        typeMappingHelper: TypeMappingHelper
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
     ): List<TableColumn> {
-        val schema = table.schemaName ?: "public"
+        val schema = tableNameSpace.schemaName ?: "public"
         val sql = """
             SELECT
                 c.column_name,
@@ -232,11 +213,11 @@ open class PostgresqlDialect : Dialect {
             JOIN pg_catalog.pg_class pgc ON pgc.relname = c.table_name
             JOIN pg_catalog.pg_attribute a ON a.attrelid = pgc.oid AND a.attname = c.column_name
             WHERE c.table_schema = '$schema'
-              AND c.table_name = '${table.tableName}'
+              AND c.table_name = '${tableNameSpace.tableName}'
             ORDER BY c.ordinal_position
         """.trimIndent()
 
-        val list = sqlRunner(sql)
+        val list = sqlQuery.query(sql)
         return list.map { row ->
             val dataType = MapUtil.getStr(row, "data_type")
             val columnType = TableColumnType(
@@ -246,24 +227,26 @@ open class PostgresqlDialect : Dialect {
                 scale = MapUtil.getInt(row, "numeric_scale", -1),
                 charOctetLength = -1
             )
-            columnType.humanReadableType = typeMappingHelper.convertType(columnType, "POSTGRESQL")
 
             // 检查是否为 serial 类型
             val isSerial = dataType.contains("serial", ignoreCase = true)
+            val defaultEl = if (isSerial) {
+                // serial字段不需要设置默认值
+                null
+            } else {
+                MapUtil.getStr(row, "column_default")?.let {
+                    if (it.isEmpty()) null else PgExplicitTypeRemover.removeExplicitType(it)
+                }?.takeIf { it.isNotEmpty() && it != "null" }
+            }
 
-            optimizeTableColumn(
-                TableColumn(
-                    columnName = MapUtil.getStr(row, "column_name"),
-                    columnType = columnType,
-                    nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
-                    defaultEl = MapUtil.getStr(row, "column_default")?.let {
-                        if (it.isEmpty()) null else PgExplicitTypeRemover.removeExplicitType(it)
-                    }?.takeIf { it.isNotEmpty() && it != "null" },
-                    remarks = MapUtil.getStr(row, "comment"),
-                    expr = null,
-                    isAutoIncrement = isSerial
-                ),
-                row
+            TableColumn(
+                columnName = MapUtil.getStr(row, "column_name"),
+                columnType = columnType,
+                nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
+                defaultEl = defaultEl,
+                remarks = MapUtil.getStr(row, "comment"),
+                expr = null,
+                isAutoIncrement = isSerial
             )
         }
     }

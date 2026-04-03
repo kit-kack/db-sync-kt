@@ -41,22 +41,20 @@ data class AttrHolder<BASE>(val attrs: MutableMap<String, Any?> = mutableMapOf<S
 /**
  * env调用区分工具类
  */
-class EnvHolder<P, T> {
-    val dev: T
-    val test: T
+class EnvHolder<T>(val dev: T, val test: T) {
 
-    constructor(pair: Pair<P, P>, producer: (f: P) -> T) {
-        this.dev = producer(pair.first)
-        this.test = producer(pair.second)
+    companion object {
+        fun <P, T> of(pair: Pair<P, P>, producer: (f: P) -> T): EnvHolder<T> {
+            return EnvHolder(producer(pair.first), producer(pair.second))
+        }
+
+        fun <P, T> of(envHolder: EnvHolder<P>, producer: (f: P) -> T): EnvHolder<T> {
+            return EnvHolder(producer(envHolder.dev), producer(envHolder.test))
+        }
     }
 
-    constructor(envHolder: EnvHolder<*, P>, producer: (f: P) -> T) {
-        this.dev = producer(envHolder.dev)
-        this.test = producer(envHolder.test)
-    }
 
-
-    fun <N> executeAll(envHolder: EnvHolder<*, N>, block: T.(t: N) -> Unit) {
+    fun <N> executeAll(envHolder: EnvHolder<N>, block: T.(t: N) -> Unit) {
         block(this.test, envHolder.test)
         block(this.dev, envHolder.dev)
     }

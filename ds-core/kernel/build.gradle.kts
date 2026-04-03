@@ -1,7 +1,4 @@
 dependencies {
-    api("org.springframework.boot:spring-boot-starter-jdbc")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    api("org.jetbrains.kotlin:kotlin-reflect")
 
     val kotlinVersion = kit.versions.kotlin.core.get()
 
@@ -16,10 +13,6 @@ dependencies {
     val coroutinesVersion = kit.versions.kotlin.coroutines.get()
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:${coroutinesVersion}")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:${coroutinesVersion}")
-
-    // kitool
-    api(kit.kitool.common)
-    api("cn.hutool:hutool-core:5.8.41")
 
 
 //    // 引入所有ds-core-dialect依赖

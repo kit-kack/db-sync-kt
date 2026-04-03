@@ -4,25 +4,17 @@ package com.kit.dbsync.core.model.type
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.utils.parseSyncYml
 import java.util.concurrent.ConcurrentHashMap
-import java.util.function.Supplier
 
 
 private const val NOT_SUPPORT_TYPE = "<NOT_SUPPORT>"
 private const val ANY_TYPE = "<ANY>"
 
-
-class TypeMappingHelper(private val targetDialectSupply: Supplier<String>) {
+/**
+ * 类型转换助手类，用于将一种数据库的字段类型转换为另一种数据库的字段类型
+ */
+object TypeMappingHelper {
 
     private val typeMappingMap = ConcurrentHashMap<String, ConcurrentHashMap<String, Any>>()
-    private val targetDialect: String by lazy {
-        targetDialectSupply.get()
-    }
-
-
-    fun convertType(columnType: TableColumnType, sourceDialect: String): String? {
-        // 获取测试环境 dialect
-        return convertType(columnType, sourceDialect, targetDialect)
-    }
 
 
     @Suppress("ConvertToStringTemplate")

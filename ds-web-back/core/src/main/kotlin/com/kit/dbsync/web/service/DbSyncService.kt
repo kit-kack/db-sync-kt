@@ -13,9 +13,10 @@ import com.kit.dbsync.core.event.ErrorEvent
 import com.kit.dbsync.core.event.FinishEvent
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
-import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.query.MetadataQuery
+import com.kit.dbsync.core.query.QueryFlag
+import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
@@ -28,7 +29,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.event.EventListener
 import org.springframework.context.support.GenericApplicationContext
-import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.*
@@ -200,9 +201,11 @@ class DbSyncService(
         val datasourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>
         val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
         val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
+        val test = datasourceConfig[Env.TEST.name.lowercase()] as? Map<String, Any> ?: mapOf()
 
         val currentDialect = readDataSourceProperties("dialect", true, target, base)!!
-        val typeMappingHelper = TypeMappingHelper { currentDialect }
+        val targetDialect = readDataSourceProperties("dialect", true, test, base)!!
+
 
         val datasource = DriverDataSource(
             readDataSourceProperties("jdbcUrl", true, target, base),
@@ -211,12 +214,15 @@ class DbSyncService(
             readDataSourceProperties("username", true, target, base),
             readDataSourceProperties("password", true, target, base),
         )
-        val datasourceHelper = DatasourceHelper(typeMappingHelper, currentDialect) {
-            JdbcTemplate(datasource)
-        }
+        val sqlQuery = SqlQuery(NamedParameterJdbcTemplate(datasource))
+        val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
 
         return datasource.connection.use {
-            datasourceHelper.resolveAllTable(it, readDataSourceProperties("schema", false, target, base))
+            metadataQuery.resolveAllTable(
+                it,
+                readDataSourceProperties("schema", false, target, base),
+                QueryFlag.QUERY_DEFAULT
+            )
         }
 
     }

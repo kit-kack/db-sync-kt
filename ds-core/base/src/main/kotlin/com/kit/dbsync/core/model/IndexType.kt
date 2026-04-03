@@ -26,6 +26,6 @@ class IndexType(
         /**
          * Hash索引
          */
-        val HASH = IndexType("HASH", supportDialect = listOf("MYSQL", "POSTGRESQL"))
+        val HASH = IndexType("HASH", supportDialect = listOf("mysql", "postgresql"))
     }
 }

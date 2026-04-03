@@ -27,32 +27,7 @@ class SqlGenerator(
     val isIncludeSchema: Boolean,
     val sqlOutputStyle: SqlOutputStyle
 ) {
-//    private val sqlOutputStyle = datasourceHolder.configFlyweight.sqlOutputStyle
-//    val style: com.kit.dbsync.core.result.KeywordHandleFunc =
-//        if (this.sqlOutputStyle == _root_ide_package_.com.kit.dbsync.core.result.SqlOutputStyle.UPPERCASE) {
-//            { lowerKeywords -> lowerKeywords.uppercase() }
-//        } else {
-//            { lowerKeywords -> lowerKeywords }
-//        }
-//
-//    /**
-//     * 如果是SQL关键字,则添加反引号
-//     */
-//    val transformIfIsKeyword: com.kit.dbsync.core.result.KeywordHandleFunc = { keyword ->
-//        if (this.datasourceHolder.sqlKeywordSet.contains(keyword.lowercase())) {
-//            val quote = datasourceHolder.dialectInstance.keywordQuote
-//            quote.first + keyword + quote.second
-//        } else {
-//            keyword
-//        }
-//    }
 
-//    /**
-//     * 生成SQL中是否包含schema
-//     */
-//    val isIncludeSchema =
-//        datasourceHolder.configFlyweight.genConfig["include-schema"].asTrue()
-//                && !datasourceHolder.schema.isNullOrBlank()
 
     val transformedTableName =
         if (table.schemaName.isNullOrBlank() || !this.isIncludeSchema) transformIfIsKeyword(table.tableName) else "${

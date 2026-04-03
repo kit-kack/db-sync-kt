@@ -161,7 +161,7 @@ class TableIndex(
 
 
     fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialectName: String) {
-        check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialectName.uppercase())) {
+        check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialectName.lowercase())) {
             "当前dialect不支持索引类型: ${this.type.keyword} (${indexName})"
         }
         this.attrs.attrs.keys.forEach { lookup ->
@@ -197,7 +197,7 @@ class Table(
     val primaryKeys: List<String>
 ) {
     @get:JsonIgnore
-    val indexList: MutableList<TableIndex> = mutableListOf()
+    val indexList = mutableListOf<TableIndex>()
 
     @get:JsonIgnore
     internal val lowerColumnTypeLookupMap: Map<String, TableColumnType> by lazy {

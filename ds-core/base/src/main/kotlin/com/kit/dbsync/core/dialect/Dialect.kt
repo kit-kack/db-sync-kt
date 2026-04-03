@@ -7,7 +7,8 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
@@ -24,13 +25,6 @@ interface Dialect {
      * SQL关键字转义符号
      */
     val keywordQuote: Pair<Char, Char>
-
-    /**
-     * 优化表字段属性
-     * @param column 字段属性
-     * @param lowerResultMap JDBC metadata getColumns查询转小写单行结果
-     */
-    fun optimizeTableColumn(column: TableColumn, lowerResultMap: Map<String, Any?>): TableColumn = column
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -58,12 +52,12 @@ interface Dialect {
     /**
      * 查询表字段
      */
-    fun queryColumns(sqlRunner: SqlRunner, table: Table, typeMappingHelper: TypeMappingHelper): List<TableColumn>
+    fun queryColumns(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableColumn>
 
     /**
      * 查询索引
      */
-    fun queryIndex(sqlRunner: SqlRunner, table: Table): List<TableIndex>
+    fun queryIndex(sqlQuery: SqlQuery, table: Table): List<TableIndex>
 }
 
 
@@ -130,5 +124,3 @@ internal fun defaultGenSql(
     }
     return None
 }
-
-typealias SqlRunner = (sql: String) -> List<Map<String, Any?>>

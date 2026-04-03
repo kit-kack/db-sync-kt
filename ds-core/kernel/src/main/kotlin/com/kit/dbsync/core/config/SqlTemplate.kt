@@ -24,14 +24,27 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
 //            }
 //    }
 
+    val datasourceHolder = configFlyweight.datasourceHolder
+
+    /**
+     * 查询sql
+     */
+    fun querySql(env: Env, @Language("sql") sql: String, params: Map<String, Any?>): List<Map<String, Any?>> {
+        val transformedSql = resolveSchema(env, sql)
+        return datasourceHolder
+            .executeWith(env) {
+                this.namedParameterJdbcTemplate.query(transformedSql, params, LowercaseColumnMapRowMapper.INSTANCE)
+            }
+    }
+
     /**
      * 查询sql
      */
     fun querySql(env: Env, @Language("sql") sql: String): List<Map<String, Any?>> {
         val transformedSql = resolveSchema(env, sql)
-        return configFlyweight.jdbcTemplate
+        return datasourceHolder
             .executeWith(env) {
-                this.query(transformedSql, LowercaseColumnMapRowMapper.INSTANCE)
+                this.namedParameterJdbcTemplate.query(transformedSql, LowercaseColumnMapRowMapper.INSTANCE)
             }
     }
 
@@ -62,7 +75,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
      */
     fun viewTable(env: Env, tableName: String): Table? {
         // 获取数据源
-        return this.configFlyweight.datasourceHolder.executeWith(env) {
+        return this.datasourceHolder.executeWith(env) {
             resolveTable(tableName)
         }
     }
@@ -86,7 +99,7 @@ private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
  */
 internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
     Assert.hasText(sql, "sql can not be empty")
-    val schema = configFlyweight.datasourceHolder.executeWith(env) {
+    val schema = this.datasourceHolder.executeWith(env) {
         this.schema
     }
     val result = sql.replace(

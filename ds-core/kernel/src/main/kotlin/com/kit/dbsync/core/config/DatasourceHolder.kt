@@ -1,21 +1,28 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
-import com.kit.dbsync.core.model.DatasourceHelper
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.query.MetadataQuery
+import com.kit.dbsync.core.query.QueryFlag
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.KeywordHandleFunc
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.zaxxer.hikari.util.DriverDataSource
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.util.concurrent.ConcurrentHashMap
 
 class DatasourceHolder(
     val datasource: DriverDataSource,
     val schema: String?,
-    val dialect: String,
+    currentDialect: String,
+    targetDialect: String,
     val env: Env,
     val configFlyweight: ConfigFlyweight
-) : DatasourceHelper(configFlyweight.typeMappingHelper, dialect, { configFlyweight.jdbcTemplate[env] }) {
-
+) {
+    val namedParameterJdbcTemplate = NamedParameterJdbcTemplate(datasource)
+    val sqlQuery = SqlQuery(namedParameterJdbcTemplate)
+    val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
     private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()
@@ -48,7 +55,8 @@ class DatasourceHolder(
                 tableName
             }
             // 解析表
-            val table = resolveTable(it, this.schema, finalTableName) ?: return null
+            val tableNameSpace = TableNameSpace(finalTableName, this.schema, it.catalog)
+            val table = metadataQuery.resolveTable(it, tableNameSpace, QueryFlag.QUERY_ALL) ?: return null
             if (this.configFlyweight.configLoaded) {
                 supplyLogicPrimaryKeys(table)
                 // 缓存表结构
@@ -56,11 +64,6 @@ class DatasourceHolder(
             } else {
                 this.lowerLoadingTableCache[lowercaseTableName] = table
             }
-            // 解析索引
-            val indexList =
-                this.dialectInstance.queryIndex(internalSqlRunner, table)
-            table.indexList.addAll(indexList)
-
             return table
         }
     }
@@ -112,7 +115,7 @@ class DatasourceHolder(
     val transformIfIsKeyword: KeywordHandleFunc by lazy {
         { keyword ->
             if (sqlKeywordSet.contains(keyword.lowercase())) {
-                val quote = dialectInstance.keywordQuote
+                val quote = metadataQuery.currentDialectInstance.keywordQuote
                 quote.first + keyword + quote.second
             } else {
                 keyword
