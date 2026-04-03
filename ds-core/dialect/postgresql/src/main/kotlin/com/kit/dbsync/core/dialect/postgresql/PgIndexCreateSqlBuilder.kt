@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.postgresql
 
+import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
@@ -16,7 +17,7 @@ class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex)
             listOf(
                 TableIndex.COMMON_HAS_EXPRESSION, TableIndex.COMMON_FILTER_CONDITION,
                 TableIndex.PG_WITH_PARAMS, TableIndex.PG_HAS_OPS
-            ), "POSTGRESQL"
+            ), DialectConstants.POSTGRESQL
         )
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
         if (index.isType(IndexType.PRIMARY)) {

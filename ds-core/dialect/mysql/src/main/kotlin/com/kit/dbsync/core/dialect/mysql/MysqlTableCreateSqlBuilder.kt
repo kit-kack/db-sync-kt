@@ -26,18 +26,38 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
         val maxNameLen = transformedNames.maxOfOrNull { it.length } ?: 0
 
         val parts = table.columnList.mapIndexed { i, column ->
-            val nonNullBlock = if (column.nonNull) " " + style("not null") else ""
-            val defaultBlock = column.defaultEl?.let { " " + style("default") + " " + it } ?: ""
-            // MySQL column comment is inline
-            val commentBlock = if (StringUtils.hasLength(column.remarks)) {
-                " " + style("comment") + " " + sqlGenerator.translateEscapeCharsWhenStorage(
-                    column.remarks!!, TableColumnType.TEXT_TYPE
-                )
-            } else ""
+            val builder = StringBuilder()
             val paddedName = transformedNames[i].padEnd(maxNameLen)
-            "    $paddedName ${
-                style(column.columnType.getSafeHumanReadableType().lowercase())
-            }$nonNullBlock$defaultBlock$commentBlock"
+            builder.append("    ")
+                // column name
+                .append(paddedName).append(' ')
+                // type
+                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+            // auto increment
+            if (column.isAutoIncrement) {
+                builder.append(' ').append(style("auto_increment"))
+            }
+            // expression
+            if (column.expr != null) {
+                builder.append(' ').append(style("as")).append(" (").append(column.expr).append(')')
+            }
+            // not null
+            if (column.nonNull) {
+                builder.append(' ').append(style("not null"))
+            }
+            // default value
+            if (column.defaultEl != null) {
+                builder.append(' ').append(style("default")).append(' ').append(column.defaultEl)
+            }
+            // comment
+            if (StringUtils.hasLength(column.remarks)) {
+                builder.append(' ').append(style("comment")).append(' ').append(
+                    sqlGenerator.translateEscapeCharsWhenStorage(
+                        column.remarks!!, TableColumnType.TEXT_TYPE
+                    )
+                )
+            }
+            builder.toString()
         }.toMutableList()
 
         if (table.primaryKeys.isNotEmpty()) {

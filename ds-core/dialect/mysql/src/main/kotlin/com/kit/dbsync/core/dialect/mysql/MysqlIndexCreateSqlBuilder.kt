@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.mysql
 
+import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
@@ -18,7 +19,7 @@ class MysqlIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableInd
                 TableIndex.COMMON_HAS_EXPRESSION,
                 TableIndex.COMMON_REMARKS,
                 TableIndex.MYSQL_IS_PREFIX
-            ), "MYSQL"
+            ), DialectConstants.MYSQL
         )
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
         // 索引备注

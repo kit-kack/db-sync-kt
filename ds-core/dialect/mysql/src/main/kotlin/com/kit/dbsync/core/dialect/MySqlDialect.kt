@@ -197,7 +197,7 @@ class MySqlDialect : Dialect {
         return when (val str = item["index_type"]) {
             "HASH" -> IndexType.HASH
             "BTREE" -> if (item["non_unique"].toString() == "0") IndexType.UNIQUE else IndexType.NORMAL
-            else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf("MYSQL"))
+            else -> IndexType(str.toString(), isKeyword = true, supportDialect = listOf(DialectConstants.MYSQL))
         }
     }
 
@@ -251,7 +251,7 @@ class MySqlDialect : Dialect {
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
                 defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
                 remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
-                expr = MapUtil.getStr(row, "generation_expression"),
+                expr = MapUtil.getStr(row, "generation_expression")?.takeIf { it != "null" && it.isNotEmpty() },
                 isAutoIncrement = isAutoIncrement
             )
 

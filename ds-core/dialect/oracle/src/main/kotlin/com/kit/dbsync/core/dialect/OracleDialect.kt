@@ -256,7 +256,7 @@ private fun resolveIndexType(item: Map<String, Any?>): IndexType {
         return IndexType.PRIMARY
     }
     return when (item["index_type"]) {
-        "BITMAP" -> IndexType(keyword = "BITMAP", supportDialect = listOf("ORACLE"))
+        "BITMAP" -> IndexType(keyword = "BITMAP", supportDialect = listOf(DialectConstants.ORACLE))
         else -> if (item["uniqueness"] == "UNIQUE") IndexType.UNIQUE else IndexType.NORMAL
     }
 }

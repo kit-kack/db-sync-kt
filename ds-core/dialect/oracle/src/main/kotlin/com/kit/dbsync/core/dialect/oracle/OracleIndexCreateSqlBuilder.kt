@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.oracle
 
+import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
@@ -14,7 +15,7 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
         // 校验索引支持范围
         index.checkSupport(
             listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),
-            "ORACLE"
+            DialectConstants.ORACLE
         )
         val prefix = "${style("alter table")} ${sqlGenerator.transformedTableName}"
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
