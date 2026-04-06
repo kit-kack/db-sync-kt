@@ -28,6 +28,7 @@ allprojects {
 val rootKit = kit
 
 subprojects {
+    version = rootKit.versions.db.sync.get()
     apply(plugin = "kotlin")
     apply(plugin = "org.springframework.boot")
     apply(plugin = "io.spring.dependency-management")

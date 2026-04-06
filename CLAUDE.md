@@ -4,82 +4,141 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**db-sync-kt** is a database incremental script generation tool that compares database schemas and data between environments (e.g., test vs dev) and generates corresponding DDL/DML SQL scripts.
+**db-sync-kt** is a database incremental script generation tool that compares database schemas and data between environments (e.g., test vs dev) and generates corresponding DDL/DML SQL scripts. Supports MySQL, PostgreSQL, Oracle, and Kingbase.
 
 ## Commands
 
-### Build & Run Backend
+### Build & Run
 
 ```bash
-# Build the entire project
+# Build entire project
 ./gradlew build
 
-# Run Spring Boot application (starts on port 8080)
+# Run Spring Boot application (port 8080)
 ./gradlew :ds-web-back:bootRun
 
-# Package as uber JAR (recommended for deployment)
+# Create uber JAR (includes embedded frontend)
 ./gradlew :ds-web-back:shadowJar
+
+# Run single test class
+./gradlew :ds-core:test --tests "com.kit.dbsync.core.YourTest"
+
+# Run with specific profile
+./gradlew :ds-web-back:bootRun --args='--spring.profiles.active=local'
 ```
 
-### Run Tests
+### Frontend (ds-web-app/)
 
 ```bash
-# Run all tests
-./gradlew test
-
-# Run tests for a specific module
-./gradlew :ds-core:test
-./gradlew :ds-web-back:test
-```
-
-### Frontend Development
-
-```bash
-# Navigate to frontend
 cd ds-web-app
 
-# Install dependencies
 pnpm install
-
-# Run development server
-pnpm dev
-
-# Build for production
-pnpm build
-
-# Lint code
-pnpm lint
+pnpm dev          # Dev server
+pnpm build        # Production build
+pnpm lint         # ESLint check
+pnpm docs:dev     # VitePress docs dev
 ```
 
 ## Architecture
 
 ### Module Structure
 
-- **ds-core**: Core library containing database comparison engine. Handles schema/data sync, SQL generation, and supports multiple dialects (MySQL, PostgreSQL, Oracle, Kingbase).
-- **ds-web-back**: Spring Boot web application. Provides REST API, authentication (Sa-Token), and embeds the frontend via custom Gradle plugin.
-- **ds-web-app**: React 19 + TypeScript frontend. Uses Mantine UI, React Router 7, Monaco Editor for SQL editing.
-- **ds-joyin-conf**: Optional submodule for company-specific configuration.
+```
+ds-core/                          # Core library (no Spring dependency)
+├── base/                         # Abstractions: Dialect, TableModel, SQL builders
+├── kernel/                       # Sync engine: rule engine, actions, SQL generation
+└── dialect/{mysql,postgresql,oracle,kingbase}/  # DB-specific implementations
 
-### Key Components
+ds-web-back/                      # Spring Boot web application
+├── core/                         # REST API, services, MyBatis-Flex models
+├── auth/                         # Sa-Token authentication
+└── mcp-server/                   # MCP (Model Context Protocol) server
 
-**Core (`ds-core/src/main/kotlin/com/kit/dbsync/core/`)**:
-- `DbKits.kt` - Main entry point; accepts YAML config and executes sync operations
-- `config/` - Configuration loading, rule engine (filter, generate, group, ignore, pass, relation rules)
-- `dialect/` - Database-specific SQL builders (MySql, Oracle, PostgreSQL, Kingbase)
-- `action/` - Execution actions for structure and data synchronization
+ds-web-app/                       # React 19 + TypeScript frontend
+├── src/pages/scene/              # Main feature: sync scenario management
+├── src/store/                    # Jotai state atoms
+└── src/api/                      # Axios API clients
+```
 
-**Web Backend (`ds-web-back/src/main/kotlin/com/kit/dbsync/web/`)**:
-- `api/` - REST controllers (AuthApiController, DbSyncApiController, ConfigController, etc.)
-- `service/` - Business logic services
-- `model/` - Data models using MyBatis-Flex
-- `Application.kt` - Entry point; scans `com.kit.dbsync.core` and `com.kit.dbsync.web` packages
+### Key Architectural Patterns
 
-### Configuration
+**1. Dialect System (SPI-based)**
+- `Dialect` interface in `ds-core:base` defines database-specific behavior
+- Each dialect module registers via `META-INF/services/com.kit.dbsync.core.dialect.DialectRegistrar`
+- SQL builders extend base builders: `InsertSqlBuilder`, `UpdateSqlBuilder`, `TableCreateSqlBuilder`, etc.
 
-1. **Core sync config**: Create `sync-{profile}.yml` in `ds-core/src/test/resources/` or classpath
-2. **Web local config**: Create `application-local.yml` in `ds-web-back/src/main/resources/`
-3. **Frontend env**: Create `.env.development` in `ds-web-app/` with `VITE_APP_URL=http://localhost:8080`
+**2. Rule Engine**
+Rules process tables in order: `Filter` → `Ignore` → `Pass` → `PrimaryKeys` → `Relation` → `Group` → `Generate`
+- Define in YAML: `rules: { filter: "condition", generate: "template" }`
+- Runtime rules can be passed programmatically to `DbKits.execute()`
 
-### Database Support
+**3. Two Entry Points**
+- **Programmatic**: `DbKits.execute("profile") { syncStructureAndData() }` - standalone library usage
+- **Web**: `Application.kt` - Spring Boot with embedded frontend
 
-The tool supports MySQL, PostgreSQL, Oracle, and Kingbase8 through dialect-specific SQL builders in `dialect/` packages.
+**4. Package Scanning**
+- Core: `com.kit.dbsync.core` - scanned by `DbKits` using `AnnotationConfigApplicationContext`
+- Web: `com.kit.dbsync.web` - scanned by Spring Boot alongside core package
+
+## Configuration
+
+### Core Sync Config (`sync-{profile}.yml`)
+
+```yaml
+spring:
+  datasource:
+    test: { jdbcUrl: "jdbc:mysql://...", username: "...", password: "..." }
+    dev: { jdbcUrl: "jdbc:mysql://...", username: "...", password: "..." }
+
+tables:
+  - name: "user"
+    rules:
+      filter: "status = 1"           # Filter source rows
+      primaryKeys: "id,tenant_id"    # Composite PK
+```
+
+### Web Local Config (`ds-web-back/core/src/main/resources/application-local.yml`)
+
+```yaml
+db-sync:
+  superadmin:
+    username: admin
+    password: admin
+  jwt-secret-key: your-secret
+
+server:
+  port: 8080
+```
+
+### Frontend Dev Config (`ds-web-app/.env.development`)
+
+```
+VITE_APP_URL=http://localhost:8080
+```
+
+## Database Support
+
+| Database   | Dialect Module                        | Key Classes                                      |
+|------------|---------------------------------------|--------------------------------------------------|
+| MySQL      | `ds-core:dialect:mysql`               | `MySqlDialect`, `MysqlTableCreateSqlBuilder`     |
+| PostgreSQL | `ds-core:dialect:postgresql`          | `PostgresqlDialect`, `PgTableCreateSqlBuilder`   |
+| Oracle     | `ds-core:dialect:oracle`              | `OracleDialect`, `OracleTableCreateSqlBuilder`   |
+| Kingbase8  | `ds-core:dialect:kingbase`            | `KingbaseDialect` (PostgreSQL-compatible)        |
+
+## Working with the Code
+
+### Adding a New Dialect
+1. Create module `ds-core/dialect/{name}/`
+2. Implement `Dialect` interface and `DialectRegistrar`
+3. Create SQL builders extending base builders in `dialect/common/`
+4. Register in `META-INF/services/com.kit.dbsync.core.dialect.DialectRegistrar`
+
+### Adding a New Rule
+1. Implement `Rule` interface in `ds-core/kernel/config/rule/impl/`
+2. Add rule parsing in `RuleResolver`
+3. Update rule execution order in `ConfigFlyweight`
+
+### Frontend Development
+- Uses React Router 7 framework mode with `route.tsx` files
+- Monaco Editor for SQL editing (configured in `initMonacoEditor.ts`)
+- Web resource embedding: Frontend built and copied to `ds-web-back/core/src/main/resources/static/` during Gradle build
