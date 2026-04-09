@@ -12,7 +12,7 @@ import kotlin.script.experimental.jvm.dependenciesFromCurrentContext
 import kotlin.script.experimental.jvm.jvm
 import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
 
-private const val DSL_PACKAGE = "com.kit.dbsync.dsl"
+private const val EXT_PACKAGE = "com.kit.dbsync.ext"
 
 private val defaultImportStatements = listOf(
     "kotlin.math.*",
@@ -22,12 +22,12 @@ private val defaultImportStatements = listOf(
     "${CORE_PACKAGE}.config.rule.*",
     "${CORE_PACKAGE}.config.rule.impl.*",
     "${CORE_PACKAGE}.gen.core.*",
-    "${CORE_PACKAGE}.gen.result.*",
-    "${CORE_PACKAGE}.gen.result.builder.*",
+    "${CORE_PACKAGE}.result.*",
+    "${CORE_PACKAGE}.result.builder.*",
     "${CORE_PACKAGE}.model.*",
     "${CORE_PACKAGE}.utils.*",
-    "${DSL_PACKAGE}.*",
-    "${DSL_PACKAGE}.support.*"
+    "${EXT_PACKAGE}.*",
+    "${EXT_PACKAGE}.usetable.*"
 )
 
 @Suppress("JavaIoSerializableObjectMustHaveReadResolve")
