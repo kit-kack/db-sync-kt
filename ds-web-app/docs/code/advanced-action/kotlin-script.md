@@ -14,7 +14,7 @@ executeKotlinScript(
 )
 ```
 ```java [Java]
-action.executeKotlinScript(
+AdvancedActionExtensionKt.executeKotlinScript(action,
     "context.advancedAction.fullDataOverride(\"sys_dict\")",
     Map.of("key", "value"),
     null
@@ -34,7 +34,7 @@ mockExecuteKotlinScript { context ->
 }
 ```
 ```java [Java]
-action.mockExecuteKotlinScript(context -> {
+AdvancedActionExtensionKt.mockExecuteKotlinScript(action, context -> {
     Map<String, Object> data = (Map<String, Object>) context.getAttrs().get("data");
     context.getAdvancedAction().fullDataOverride("sys_dict");
 });

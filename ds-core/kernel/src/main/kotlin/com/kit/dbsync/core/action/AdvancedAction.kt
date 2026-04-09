@@ -7,7 +7,6 @@ import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
-import com.kit.dbsync.ext.script.ScriptContext
 import com.kit.dbsync.ext.usetable.RunUseTable
 import java.util.function.Consumer
 
@@ -79,21 +78,6 @@ interface AdvancedAction {
      * 使用`useTable(...)`手动生成数据
      */
     fun runUseTable(env: Env = Env.DEV, mode: GenerateMode = GenerateMode.FULL, block: Consumer<RunUseTable>)
-
-
-    /**
-     * 执行kotlin脚本
-     * @param script 脚本内容
-     * @param attrs 变量
-     * @param uniqueId 唯一标识,用于查找kotlin脚本编译缓存，不传则以[script]内容为标识
-     */
-    fun executeKotlinScript(script: String, attrs: Map<String, Any?>, uniqueId: String? = null)
-
-
-    /**
-     * mock执行kotlin脚本
-     */
-    fun mockExecuteKotlinScript(block: Consumer<ScriptContext>)
 }
 
 

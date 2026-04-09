@@ -1,4 +1,4 @@
 dependencies {
-    api(project(":ds-core:base"))
+    compileOnly(project(":ds-core:base"))
     implementation("org.postgresql:postgresql")
 }

@@ -1,5 +1,5 @@
 dependencies {
-    api(project(":ds-core:base"))
+    compileOnly(project(":ds-core:base"))
     api(project(":ds-core:dialect:postgresql")) {
         exclude("org.postgresql", "postgresql")
     }

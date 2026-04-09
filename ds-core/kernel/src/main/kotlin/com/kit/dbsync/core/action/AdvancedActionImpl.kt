@@ -12,11 +12,8 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
-import com.kit.dbsync.ext.script.ScriptContext
-import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForRunUseTable
-import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
@@ -163,37 +160,6 @@ internal class AdvancedActionImpl internal constructor(
         this.recursiveGenerateForRunUseTable(run.topMockTable, env, mode)
     }
 
-    /**
-     * 执行kotlin脚本
-     * @param script 脚本内容
-     * @param attrs 变量
-     * @param uniqueId 唯一标识,用于查找kotlin脚本编译缓存，不传则以[script]内容为标识
-     */
-    override fun executeKotlinScript(
-        script: String,
-        attrs: Map<String, Any?>,
-        uniqueId: String?
-    ) {
-        // 构建context
-        val context = ScriptContext(this, attrs)
-
-        try {
-            runBlocking {
-                ScriptManager.evalScript(script, context, uniqueId)
-            }
-        } catch (e: Exception) {
-            throw RuntimeException("执行脚本异常：${e.message}", e)
-        }
-    }
-
-    /**
-     * mock执行kotlin脚本
-     */
-    override fun mockExecuteKotlinScript(block: Consumer<ScriptContext>) {
-        // 构建context
-        val context = ScriptContext(this)
-        block.accept(context)
-    }
 }
 
 /**
