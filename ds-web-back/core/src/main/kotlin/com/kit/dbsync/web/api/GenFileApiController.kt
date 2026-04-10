@@ -22,9 +22,9 @@ class GenFileApiController(
      */
     @GetMapping("/all")
     @UserVisit
-    fun listAll(@RequestParam sceneId: String): List<Map<String, Any>> {
+    fun listAll(@RequestParam sceneId: String, @RequestParam domain: String): List<Map<String, Any>> {
         sceneService.checkSceneOperate(sceneId)
-        val dir = Path(System.getProperty("user.dir"), "sql", sceneId)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, domain)
         return dir.toFile().listFiles()?.filter {
             it != null && it.isFile
         }?.sortedByDescending {
@@ -43,9 +43,13 @@ class GenFileApiController(
      */
     @GetMapping("/content")
     @UserVisit
-    fun lookupFileContent(@RequestParam sceneId: String, @RequestParam filename: String): String? {
+    fun lookupFileContent(
+        @RequestParam sceneId: String,
+        @RequestParam domain: String,
+        @RequestParam filename: String
+    ): String? {
         sceneService.checkSceneOperate(sceneId)
-        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, filename)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, domain, filename)
         return Files.readString(dir)
     }
 
@@ -55,9 +59,14 @@ class GenFileApiController(
      */
     @GetMapping("/download")
     @UserVisit
-    fun downloadFile(@RequestParam sceneId: String, @RequestParam filename: String, response: HttpServletResponse) {
+    fun downloadFile(
+        @RequestParam sceneId: String,
+        @RequestParam domain: String,
+        @RequestParam filename: String,
+        response: HttpServletResponse
+    ) {
         sceneService.checkSceneOperate(sceneId)
-        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, filename)
+        val dir = Path(System.getProperty("user.dir"), "sql", sceneId, domain, filename)
         StreamUtils.copy(
             Files.newInputStream(dir),
             response.outputStream

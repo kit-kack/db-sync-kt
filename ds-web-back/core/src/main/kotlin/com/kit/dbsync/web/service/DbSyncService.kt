@@ -22,6 +22,7 @@ import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.Scene
+import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.DbSyncInitialCommentFn
 import com.kit.dbsync.web.support.WebMisc
 import com.zaxxer.hikari.util.DriverDataSource
@@ -320,7 +321,10 @@ class DbSyncService(
                     request.configuration,
                     runtimeTableRuleList = request.runtimeTableRuleList
                 ) {
-                    it.useFileSqlStorage(initialCommentFn) {
+                    it.useFileSqlStorage(
+                        initialCommentFn,
+                        targetDirname = "${scene.id}/${Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN}"
+                    ) {
                         syncStructureAndData {
                             check(!isInterrupted) {
                                 "用户中断操作"

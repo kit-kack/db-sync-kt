@@ -22,14 +22,13 @@ import {
     RiSave2Line,
     RiStopFill,
 } from '@remixicon/react'
-import { useMount, useRequest, useTitle } from 'ahooks'
+import { useMount, useTitle } from 'ahooks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs } from 'react-router'
 import { DatabaseCard } from './database'
 import { $configurationChanged, $nowScene } from '@/store/scene'
 import { SceneConfigurationEditor } from './tabs/SceneConfigurationEditor'
-import { fileApis } from '@/api/file'
-import { FileList } from './file'
+import { FileList, type FileListRef } from '@components/file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
 import {
@@ -40,6 +39,7 @@ import {
 import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
 import { ALL_GROUPS } from '../modules/all-groups'
 import { LightRays } from '@/components/ui/light-gray-background'
+import { useRef } from 'react'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -58,13 +58,8 @@ export function ScenePage() {
     const setStatisticsUi = useSetAtom($statisticsUi)
     const configurationChanged = useAtomValue($configurationChanged)
     const isLargeScreen = useMediaQuery(`(width >= 1600px)`)
-    const {
-        data: fileList,
-        loading: fileListLoading,
-        refresh: refreshFileList,
-    } = useRequest(async () => fileApis.listFiles(scene.id), {
-        refreshDeps: [scene.id], // 当 scene.id 变化时自动刷新
-    })
+    const fileListRef = useRef<FileListRef>(null)
+    const refreshFileList = () => fileListRef.current?.refresh()
     const { status, startSync, stopSync } = useDbSync({ refreshFileList })
     // const [tab, setTab] = useState<'preview' | 'code'>('preview')
 
@@ -237,15 +232,10 @@ export function ScenePage() {
                 <AppShell.Section>
                     <Group justify="space-between" px="md" align="center" h={60} className="h-full">
                         <Text size="sm" fw={500}>
-                            文件列表 {fileList && `(${fileList.length})`}
+                            文件列表
                         </Text>
                         <Tooltip label="刷新">
-                            <ActionIcon
-                                size="sm"
-                                variant="subtle"
-                                loading={fileListLoading}
-                                onClick={refreshFileList}
-                            >
+                            <ActionIcon size="sm" variant="subtle" onClick={refreshFileList}>
                                 <RiRefreshLine size={14} color="var(--ai-color)" />
                             </ActionIcon>
                         </Tooltip>
@@ -253,11 +243,9 @@ export function ScenePage() {
                 </AppShell.Section>
                 <AppShell.Section grow my="xs" component={ScrollArea} px={2} scrollbars="y">
                     <FileList
-                        files={fileList}
-                        loading={fileListLoading}
-                        onRefresh={refreshFileList}
+                        ref={fileListRef}
                         sceneId={scene.id}
-                        key={`file-list-${scene.id}`}
+                        domain={ALL_GROUPS.GENERAL_SYNC.group}
                     />
                 </AppShell.Section>
 

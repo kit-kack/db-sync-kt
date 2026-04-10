@@ -1,21 +1,20 @@
 import { $axios } from '@/utils/init-axios'
 
 export const fileApis = {
-    async listFiles(sceneId: string): Promise<FileItem[]> {
-        const res = await $axios.get(`/api/file/all`, { params: { sceneId } })
+    async listFiles(sceneId: string, domain: string): Promise<FileItem[]> {
+        const res = await $axios.get(`/api/file/all`, { params: { sceneId, domain } })
         return res.data
     },
 
-    async content(sceneId: string, filename: string) {
-        const res = await $axios.get(`/api/file/content`, { params: { sceneId, filename } })
+    async content(sceneId: string, domain: string, filename: string) {
+        const res = await $axios.get(`/api/file/content`, { params: { sceneId, domain, filename } })
         return res.data
-        // return `content of ${filename}`
     },
 
-    async download(sceneId: string, filename: string, alias?: string) {
+    async download(sceneId: string, domain: string, filename: string, alias?: string) {
         $axios
             .get(`/api/file/download`, {
-                params: { sceneId, filename, alias },
+                params: { sceneId, domain, filename, alias },
             })
             .then((res) => triggerBrowserDownload(res, alias || filename))
     },
