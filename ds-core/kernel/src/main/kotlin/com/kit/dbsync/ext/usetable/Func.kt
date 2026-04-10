@@ -2,6 +2,10 @@
 package com.kit.dbsync.ext.usetable
 
 import cn.hutool.core.lang.generator.SnowflakeGenerator
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.*
 import kotlin.random.Random
 
@@ -14,7 +18,7 @@ open class FuncContext {
     private val _now by lazy { Date() }
 
     /**
-     * 生成uuid
+     * 生成uuid（去除横线）
      */
     fun uuid(): String {
         return UUID.randomUUID().toString().replace("-", "")
@@ -28,31 +32,79 @@ open class FuncContext {
     }
 
     /**
-     * 生成利率
+     * 生成0.0-1.0之间的随机利率
      */
     fun randomRate(): Double {
         return random.nextDouble()
     }
 
     /**
-     * 生成金额
+     * 生成指定范围内的随机利率
+     * @param min 最小值（包含）
+     * @param max 最大值（不包含）
      */
-    fun randomDecimal(): Int {
-        return random.nextInt(1000_000_000)
+    fun randomRate(min: Double, max: Double): Double {
+        return min + random.nextDouble() * (max - min)
     }
 
     /**
-     * 生成金额
+     * 生成随机金额（0 到 1,000,000,000）
+     */
+    fun randomDecimal(): Int {
+        return random.nextInt(1_000_000_000)
+    }
+
+    /**
+     * 生成指定范围内的随机金额
+     * @param max 最大值（不包含）
      */
     fun randomDecimal(max: Int): Int {
         return random.nextInt(max)
     }
 
     /**
-     * 生成日期
+     * 生成指定范围内的随机金额
+     * @param min 最小值（包含）
+     * @param max 最大值（不包含）
+     */
+    fun randomDecimal(min: Int, max: Int): Int {
+        return random.nextInt(min, max)
+    }
+
+    /**
+     * 生成随机BigDecimal金额
+     * @param scale 小数位数，默认2位
+     */
+    fun randomBigDecimal(scale: Int = 2): BigDecimal {
+        val value = random.nextDouble() * 1_000_000
+        return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP)
+    }
+
+    /**
+     * 生成指定范围内的随机BigDecimal
+     */
+    fun randomBigDecimal(min: Double, max: Double, scale: Int = 2): BigDecimal {
+        val value = min + random.nextDouble() * (max - min)
+        return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP)
+    }
+
+
+    // 日期范围基准值
+    private val minDateMillis = LocalDate.of(2000, 1, 1)
+        .atStartOfDay(ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+    private val maxDateMillis = LocalDate.of(2030, 12, 31)
+        .atStartOfDay(ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
+    /**
+     * 生成2000-2030年范围内的随机日期
      */
     fun randomDate(): Date {
-        return Date(random.nextLong())
+        val randomMillis = random.nextLong(minDateMillis, maxDateMillis)
+        return Date(randomMillis)
     }
 
     /**

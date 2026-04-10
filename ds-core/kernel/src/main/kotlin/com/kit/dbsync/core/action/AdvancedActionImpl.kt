@@ -13,7 +13,7 @@ import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
 import com.kit.dbsync.ext.usetable.RunUseTable
-import com.kit.dbsync.ext.usetable.recursiveGenerateForRunUseTable
+import com.kit.dbsync.ext.usetable.recursiveGenerateForBaseTableOperation
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
@@ -144,7 +144,7 @@ internal class AdvancedActionImpl internal constructor(
     ) {
         val run = RunUseTable()
         run.block()
-        this.recursiveGenerateForRunUseTable(run.topMockTable, env, mode)
+        this.recursiveGenerateForBaseTableOperation(run.topMockTable, env, mode)
     }
 
     /**
@@ -157,7 +157,7 @@ internal class AdvancedActionImpl internal constructor(
     ) {
         val run = RunUseTable()
         block.accept(run)
-        this.recursiveGenerateForRunUseTable(run.topMockTable, env, mode)
+        this.recursiveGenerateForBaseTableOperation(run.topMockTable, env, mode)
     }
 
 }

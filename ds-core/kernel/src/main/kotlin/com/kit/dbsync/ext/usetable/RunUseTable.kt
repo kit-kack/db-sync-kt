@@ -4,6 +4,7 @@ package com.kit.dbsync.ext.usetable
 import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.TableRuleSupplier
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
@@ -15,22 +16,55 @@ import kotlin.reflect.KClass
 
 class RunUseTable : FuncContext() {
     internal val topMockTable = MockTable("<ROOT>", this)
-    internal val mockTableStack = ArrayDeque<MockTable>().also {
+    internal val tableOperationStack = ArrayDeque<BaseTableOperation>().also {
         it.add(topMockTable)
     }
 
     fun useTable(tableName: String): MockTable {
         return MockTable(tableName, runUseTable = this)
     }
+
+    fun useQuery(tableName: String): QueryTable {
+        return QueryTable(tableName, runUseTable = this)
+    }
 }
 
-internal fun AdvancedAction.recursiveGenerateForRunUseTable(mockTable: MockTable, env: Env, mode: GenerateMode) {
-    val data = mockTable.children
+internal fun AdvancedAction.recursiveGenerateForBaseTableOperation(
+    baseTableOperation: BaseTableOperation,
+    env: Env,
+    mode: GenerateMode
+) {
+    val data = baseTableOperation.children
     if (data.isEmpty()) {
         return
     }
+    // 分组
+    val mockTableList = mutableListOf<MockTable>()
+    val queryTableList = mutableListOf<QueryTable>()
+    data.forEach { item ->
+        if (item is MockTable) {
+            mockTableList.add(item)
+        } else if (item is QueryTable) {
+            queryTableList.add(item)
+        }
+    }
+
+    if (mockTableList.isNotEmpty()) {
+        this.recursiveGenerateForMockTableList(mockTableList, env, mode)
+    }
+    if (queryTableList.isNotEmpty()) {
+        this.recursiveGenerateForQueryTableList(queryTableList, env, mode)
+    }
+}
+
+private fun AdvancedAction.recursiveGenerateForMockTableList(
+    mockTableList: List<MockTable>,
+    env: Env,
+    mode: GenerateMode
+) {
+
     // 进行分组
-    val group = data.groupBy {
+    val group = mockTableList.groupBy {
         it.tableName
     }
     group.forEach {
@@ -87,10 +121,10 @@ internal fun AdvancedAction.recursiveGenerateForRunUseTable(mockTable: MockTable
                 val finalRow = convertMockTableToTableRow(mockTable, matchedRow, table)
 
                 // 初始化子节点
-                mockTable.internalInitializer.forEach { initializer ->
+                mockTable.internalInitializer?.let { initializer ->
                     initializer.accept(finalRow)
                     // 递归处理
-                    this.recursiveGenerateForRunUseTable(mockTable, env, mode)
+                    this.recursiveGenerateForBaseTableOperation(mockTable, env, mode)
                 }
                 newDataScope.add(finalRow)
             }
@@ -118,6 +152,51 @@ private class UseTableRuleSupplier(private val tableName: String, private val gr
             return listOf(GroupRule(tableName.lowercase(), groupKeys)) as List<R>
         }
         return emptyList()
+    }
+}
+
+
+private fun AdvancedAction.recursiveGenerateForQueryTableList(
+    queryList: List<QueryTable>,
+    env: Env,
+    mode: GenerateMode
+) {
+    // 进行分组
+    val group = queryList.groupBy {
+        it.tableName
+    }
+    val sqlTemplate = this.configFlyweight.sqlTemplate
+    group.forEach {
+        val tableName = it.key
+        val table = this.configFlyweight.sqlTemplate.viewTable(env, tableName)
+            ?: throw IllegalStateException(env.name + "环境不存在表${tableName}")
+
+
+        // 先进行分组
+        val groupMap = it.value.groupBy { mockTable ->
+            mockTable.internalGroupKeys
+        }
+        for ((groupData, queryTableList) in groupMap) {
+            val newDataScope = mutableListOf<TableRow>()
+            for (queryTable in queryTableList) {
+                // 查询数据
+                val devTableDataList = queryData(sqlTemplate, env, queryTable)
+                queryTable.internalInitializer?.let { initializer ->
+                    devTableDataList.forEach { devData ->
+                        initializer.accept(devData)
+                        // 递归处理
+                        this.recursiveGenerateForBaseTableOperation(queryTable, env, mode)
+                    }
+                }
+                newDataScope.addAll(devTableDataList)
+            }
+
+            val diffContext = DiffContext().apply {
+                this.tableRuleSupplier = UseTableRuleSupplier(tableName, groupData.keys)
+            }
+            this.output(this.manualDiffDataOverride(table, newDataScope, emptyList(), diffContext))
+
+        }
     }
 }
 
@@ -162,4 +241,19 @@ private fun addLowercaseColumnValue(row: TableRow, columns: MutableMap<String, A
     columns.forEach {
         row[it.key.lowercase()] = it.value
     }
+}
+
+
+private fun queryData(sqlTemplate: SqlTemplate, env: Env, baseTableOperation: BaseTableOperation): List<TableRow> {
+    val sb = StringBuilder("select * from [[${baseTableOperation.tableName}]] where 1 = 1 ")
+    baseTableOperation.internalGroupKeys.forEach { (key, _) ->
+        sb.append(" and $key = :$key")
+    }
+    baseTableOperation.internalLookupKeys.forEach { (key, _) ->
+        sb.append(" and $key = :$key")
+    }
+    val params = mutableMapOf<String, Any?>()
+    params.putAll(baseTableOperation.internalGroupKeys)
+    params.putAll(baseTableOperation.internalLookupKeys)
+    return sqlTemplate.querySqlWithTable(env, baseTableOperation.tableName, sb.toString(), params)
 }

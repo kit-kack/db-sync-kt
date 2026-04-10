@@ -23,7 +23,19 @@ action.output(chain, null);
 
 ## runUseTable
 
-> 为`useTable`方法提供运行环境，手动提供数据生成SQL
+> 为`useTable`和`useQuery`方法提供运行环境，手动提供数据生成SQL
+
+### useTable vs useQuery
+
+`runUseTable` 提供两种操作表数据的方式：
+
+| 方法 | 用途 | 数据来源 | 输出方法 |
+|------|------|----------|----------|
+| `useTable` | 手动构造或修改表数据 | 代码中手动指定列值 | `gen()` |
+| `useQuery` | 从数据库查询并导出数据 | 数据库查询结果 | `export()` |
+
+- `useTable`: 适用于需要手动指定数据内容，或根据条件插入/更新数据的场景
+- `useQuery`: 适用于需要从数据库查询现有数据并导出的场景
 
 - 这里给出下面示例中的`mock_menu`表结构及模拟数据
 ```sql
@@ -176,5 +188,66 @@ insert into mock_menu(id, name, code, sort, parent_id, extra) values ('194560159
 -- mock_menu
 delete from mock_menu where parent_id = '1';
 insert into mock_menu(id, name, code, sort, parent_id, extra) values ('f4c6f71e040e4c80969e0a143c8d7bc0', NULL, 'ext', 3, '1', NULL);
+```
+:::
+
+## 示例4：使用 useQuery 导出查询数据
+查询`mock_menu`表中 parent_id 为 `1` 的所有数据并导出
+::: code-group
+```kotlin [Kotlin]
+runUseTable {
+    useQuery("mock_menu")
+        .groupKeys("parent_id" to "1")
+        .export()
+}
+```
+```java [Java]
+action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
+    run.useQuery("mock_menu")
+        .groupKeys(Map.of("parent_id", "1"))
+        .export();
+});
+```
+```sql [最终生成的SQL]
+-- mock_menu
+delete from mock_menu where parent_id = '1';
+insert into mock_menu(id, code, name, sort, parent_id, extra) values ('2', 'config', '配置', 1, '1', 'some2...');
+insert into mock_menu(id, code, name, sort, parent_id, extra) values ('3', 'code', '代码', 2, '1', 'some3...');
+```
+:::
+
+## 示例5：使用 useQuery 导出并处理子数据
+查询 parent_id 为 `1` 的所有菜单，并为每个菜单导出其子菜单
+::: code-group
+```kotlin [Kotlin]
+runUseTable {
+    useQuery("mock_menu")
+        .groupKeys("parent_id" to "1")
+        .export { parent ->
+            // 导出每个父菜单下的子菜单
+            useQuery("mock_menu")
+                .groupKeys("parent_id" to parent["id"])
+                .export()
+        }
+}
+```
+```java [Java]
+action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
+    run.useQuery("mock_menu")
+        .groupKeys(Map.of("parent_id", "1"))
+        .export(parent -> {
+            // 导出每个父菜单下的子菜单
+            run.useQuery("mock_menu")
+                .groupKeys(Map.of("parent_id", parent.get("id")))
+                .export();
+        });
+});
+```
+```sql [最终生成的SQL]
+-- mock_menu
+delete from mock_menu where parent_id = '1';
+insert into mock_menu(id, code, name, sort, parent_id, extra) values ('2', 'config', '配置', 1, '1', 'some2...');
+insert into mock_menu(id, code, name, sort, parent_id, extra) values ('3', 'code', '代码', 2, '1', 'some3...');
+-- 因为相应的子菜单不存在，故不生成SQL
 ```
 :::

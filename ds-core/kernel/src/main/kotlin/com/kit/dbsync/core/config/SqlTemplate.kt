@@ -61,6 +61,24 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
         }
     }
 
+    /**
+     * 查询sql
+     */
+    fun querySqlWithTable(
+        env: Env,
+        tableName: String,
+        @Language("sql") sql: String,
+        params: Map<String, Any?>
+    ): List<TableRow> {
+        val list = this.querySql(env, sql, params)
+        val table = this.viewTable(Env.DEV, tableName)!!
+        return list.map {
+            TableRow(table).apply {
+                putAll(it)
+            }
+        }
+    }
+
 
     /**
      * 查询表数据

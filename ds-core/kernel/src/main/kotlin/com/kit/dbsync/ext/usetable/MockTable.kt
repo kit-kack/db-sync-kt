@@ -3,16 +3,11 @@ package com.kit.dbsync.ext.usetable
 import com.kit.dbsync.core.model.TableRow
 import java.util.function.Consumer
 
-class MockTable internal constructor(
-    internal val tableName: String,
-    private val runUseTable: RunUseTable,
-) {
+class MockTable internal constructor(tableName: String, runUseTable: RunUseTable) :
+    BaseTableOperation(tableName, runUseTable) {
+
     internal val internalForceUpdateColumns: MutableMap<String, Any?> = mutableMapOf()
     internal val internalOnlyDefaultUpdateColumns: MutableMap<String, Any?> = mutableMapOf()
-    internal val internalLookupKeys: MutableMap<String, Any?> = mutableMapOf()
-    internal val internalGroupKeys: MutableMap<String, Any?> = mutableMapOf()
-    internal val internalInitializer: MutableList<Consumer<TableRow>> = mutableListOf()
-    internal val children = mutableListOf<MockTable>()
 
     /**
      * 用于匹配查找 数据库中的 同一条数据
@@ -79,19 +74,12 @@ class MockTable internal constructor(
     }
 
 
-    fun gen(): MockTable {
-        runUseTable.mockTableStack.first().children.add(this)
-        return this
+    fun gen() {
+        this.submit("gen")
     }
 
 
-    fun gen(initializer: Consumer<TableRow>): MockTable {
-        this.gen()
-        this.internalInitializer.add { row ->
-            runUseTable.mockTableStack.addFirst(this)
-            initializer.accept(row)
-            runUseTable.mockTableStack.removeFirst()
-        }
-        return this
+    fun gen(initializer: Consumer<TableRow>) {
+        this.submit("gen", initializer)
     }
 }
