@@ -51,7 +51,7 @@ class ConfigFlyweight(
     val ruleResolver = RuleResolver(sqlTemplate)
 
     @Volatile
-    var sqlStorageDeque = ArrayDeque<SqlStorage>()
+    internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
 
     val dataTableList = readTableList("data")
@@ -85,9 +85,7 @@ class ConfigFlyweight(
             command.execute(sqlTemplate)
             // 执行sqlStorage的close事件
             sqlStorageDeque.forEach {
-                if (!it.isCloseTriggered) {
-                    it.close()
-                }
+                it.doCloseOnce()
             }
             this.triggerEvent(LogEvent("执行成功，提交"))
             transactionManager.executeAll(statusHolder) {

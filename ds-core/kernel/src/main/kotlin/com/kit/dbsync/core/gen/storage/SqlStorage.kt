@@ -15,6 +15,29 @@ abstract class SqlStorage {
     @Volatile
     internal var isCloseTriggered = false
 
+    internal fun doInitOnce() {
+        if (!this.isInitTriggered) {
+            synchronized(this) {
+                if (!this.isInitTriggered) {
+                    this.isInitTriggered = true
+                    this.init()
+                }
+            }
+        }
+    }
+
+    internal fun doCloseOnce() {
+        if (!this.isCloseTriggered) {
+            synchronized(this) {
+                if (!this.isCloseTriggered) {
+                    this.isCloseTriggered = false
+                    this.close()
+                }
+            }
+        }
+    }
+
+
     /**
      * 初始化方法
      */

@@ -17,25 +17,13 @@ import java.util.function.Consumer
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 @JvmOverloads
-fun ConfigFlyweight.useSqlStorage(
+fun SqlTemplate.useSqlStorage(
     sqlStorage: SqlStorage,
     manualClose: Boolean = false,
     block: AdvancedActionBlock
-) {
-    this.sqlStorageDeque.addFirst(sqlStorage)
-    if (!sqlStorage.isInitTriggered) {
-        sqlStorage.init()
-    }
-    doAdvancedAction(this, block)
-
-    if (!manualClose) {
-        if (!sqlStorage.isCloseTriggered) {
-            sqlStorage.close()
-        }
-        return
-    }
-    // 还原顶部
-    this.sqlStorageDeque.removeFirst()
+): SqlStorage {
+    internalUseSqlStorage(this.configFlyweight, sqlStorage, manualClose, block)
+    return sqlStorage
 }
 
 /**
@@ -45,45 +33,13 @@ fun ConfigFlyweight.useSqlStorage(
  * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
  */
 @JvmOverloads
-fun ConfigFlyweight.useSqlStorage(
+fun SqlTemplate.useSqlStorage(
     sqlStorage: SqlStorage,
     manualClose: Boolean = false,
-    block: AdvancedActionBlockJava
-) {
-    this.sqlStorageDeque.addFirst(sqlStorage)
-    if (!sqlStorage.isInitTriggered) {
-        sqlStorage.init()
-    }
-    doAdvancedAction(this, block)
-
-    if (!manualClose) {
-        if (!sqlStorage.isCloseTriggered) {
-            sqlStorage.close()
-        }
-        return
-    }
-    // 还原顶部
-    this.sqlStorageDeque.removeFirst()
-}
-
-/**
- * 当前上下文使用指定的[SqlStorage]
- * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
- */
-@JvmOverloads
-fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage, manualClose: Boolean = false, block: AdvancedActionBlock) {
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-}
-
-/**
- * `Java适配方法`
- *
- * 当前上下文使用指定的[SqlStorage]
- * 如果[manualClose]将不会自动关闭，需要调用方手动关闭
- */
-@JvmOverloads
-fun SqlTemplate.useSqlStorage(sqlStorage: SqlStorage, manualClose: Boolean = false, block: Consumer<AdvancedAction>) {
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
+    block: Consumer<AdvancedAction>
+): SqlStorage {
+    internalUseSqlStorage(this.configFlyweight, sqlStorage, manualClose, block)
+    return sqlStorage
 }
 
 
@@ -99,8 +55,7 @@ fun SqlTemplate.useFileSqlStorage(
     block: AdvancedActionBlock
 ): SqlStorage {
     val sqlStorage = FileWriterSqlStorage(this.configFlyweight, targetDirname, initialCommentBlockFn)
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 /**
@@ -117,8 +72,7 @@ fun SqlTemplate.useFileSqlStorage(
     block: AdvancedActionBlockJava
 ): SqlStorage {
     val sqlStorage = FileWriterSqlStorage(this.configFlyweight, targetDirname, initialCommentBlockFn)
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
@@ -133,8 +87,7 @@ fun SqlTemplate.useMemorySqlStorage(
     block: AdvancedActionBlock
 ): SqlStorage {
     val sqlStorage = MemoryWriterSqlStorage(this.configFlyweight, initialCommentBlockFn)
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
@@ -151,8 +104,7 @@ fun SqlTemplate.useMemorySqlStorage(
     block: AdvancedActionBlockJava
 ): SqlStorage {
     val sqlStorage = MemoryWriterSqlStorage(this.configFlyweight, initialCommentBlockFn)
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
@@ -168,8 +120,7 @@ fun SqlTemplate.useDelegateSqlStorage(
     block: AdvancedActionBlock
 ): SqlStorage {
     val sqlStorage = DelegateSqlStorage(sqlStorageList.toList())
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
@@ -187,19 +138,35 @@ fun SqlTemplate.useDelegateSqlStorage(
     block: AdvancedActionBlockJava
 ): SqlStorage {
     val sqlStorage = DelegateSqlStorage(sqlStorageList.toList())
-    this.configFlyweight.useSqlStorage(sqlStorage, manualClose, block)
-    return sqlStorage
+    return useSqlStorage(sqlStorage, manualClose, block)
 }
 
 
 private typealias AdvancedActionBlock = AdvancedAction.() -> Unit
 private typealias AdvancedActionBlockJava = Consumer<AdvancedAction>
 
+private fun internalUseSqlStorage(
+    configFlyweight: ConfigFlyweight,
+    sqlStorage: SqlStorage,
+    manualClose: Boolean,
+    block: AdvancedActionBlockJava
+) {
+    val sqlStorageDeque = configFlyweight.sqlStorageDeque
+    sqlStorageDeque.addFirst(sqlStorage)
+    // init once
+    sqlStorage.doInitOnce()
 
-private fun doAdvancedAction(configFlyweight: ConfigFlyweight, block: AdvancedActionBlockJava) {
+    // block
     val sqlResultOutputHelper = SqlResultOutputHelper(configFlyweight)
     val advancedAction = AdvancedActionImpl(configFlyweight, sqlResultOutputHelper)
     block.accept(advancedAction)
     // clean up
     sqlResultOutputHelper.finalOutputFilter()
+
+    if (!manualClose) {
+        // close once
+        sqlStorage.doCloseOnce()
+    }
+    // 还原顶部
+    sqlStorageDeque.removeFirst()
 }
