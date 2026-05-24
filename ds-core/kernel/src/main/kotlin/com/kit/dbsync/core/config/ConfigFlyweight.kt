@@ -4,15 +4,11 @@ package com.kit.dbsync.core.config
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.config.rule.RuntimeRule
-import com.kit.dbsync.core.event.DbEvent
-import com.kit.dbsync.core.event.ErrorEvent
-import com.kit.dbsync.core.event.FinishEvent
-import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.EnvHolder
 import com.zaxxer.hikari.util.DriverDataSource
-import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import org.springframework.util.StringUtils
@@ -29,8 +25,8 @@ import kotlin.collections.ArrayDeque
 class ConfigFlyweight(
     val profile: String,
     val config: Map<String, Any>,
-    val applicationContext: ApplicationContext,
-    val runtimeRules: Iterator<RuntimeRule>?
+    val eventDispatcher: DbEventDispatcher,
+    val runtimeRules: Iterator<RuntimeRule>?,
 ) {
     @Volatile
     internal var configLoaded: Boolean = false
@@ -198,7 +194,7 @@ internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String> 
 internal fun ConfigFlyweight.triggerEvent(event: DbEvent) {
     event.configFlyweightId = this.configFlyweightId
     event.profile = this.profile
-    this.applicationContext.publishEvent(event)
+    this.eventDispatcher.dispatch(event)
 }
 
 

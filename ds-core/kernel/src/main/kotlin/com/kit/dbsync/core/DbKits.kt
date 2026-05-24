@@ -4,10 +4,9 @@ package com.kit.dbsync.core
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.RuntimeRule
+import com.kit.dbsync.core.event.DefaultDbEventDispatcher
+import com.kit.dbsync.core.event.EventLogOutputHandler
 import com.kit.dbsync.core.utils.parseSyncYml
-import org.springframework.context.annotation.AnnotationConfigApplicationContext
-import org.springframework.context.support.GenericApplicationContext
-import java.util.function.Supplier
 
 fun interface RunSqlCommand {
     @Throws(Exception::class)
@@ -43,31 +42,9 @@ object DbKits {
         runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
-        val applicationContext = AnnotationConfigApplicationContext()
-        applicationContext.environment.setActiveProfiles("core", profile)
-        // 扫包
-        applicationContext.scan(CORE_PACKAGE)
         // 创建配置类
-        val configFlyweight = createConfigFlyweight(profile, applicationContext, configuration, runtimeRules)
-        // 刷新上下文
-        applicationContext.refresh()
-
+        val configFlyweight = createConfigFlyweight(profile, configuration, runtimeRules)
         configFlyweight.execute(command)
-
-        applicationContext.close()
-    }
-
-    @JvmStatic
-    fun execute(
-        profile: String = "default",
-        configuration: String,
-        applicationContext: GenericApplicationContext,
-        runtimeRules: Iterator<RuntimeRule>? = null,
-        command: RunSqlCommand
-    ) {
-        // 创建ConfigFlyweight并执行
-        createConfigFlyweight(profile, applicationContext, configuration, runtimeRules)
-            .execute(command)
     }
 }
 
@@ -91,22 +68,20 @@ private fun readSyncYmlContent(profile: String): String {
 @Suppress("UNCHECKED_CAST")
 private fun createConfigFlyweight(
     profile: String,
-    applicationContext: GenericApplicationContext,
     configuration: String,
     runtimeTableRuleList: Iterator<RuntimeRule>?
 ): ConfigFlyweight {
     val config = parseSyncYml(configuration)
 
+    val dispatcher = DefaultDbEventDispatcher()
+    dispatcher.addListener(EventLogOutputHandler())
+
     val configFlyweight = ConfigFlyweight(
         profile = profile,
         config = config,
-        applicationContext,
-        runtimeTableRuleList
+        dispatcher,
+        runtimeTableRuleList,
     )
-
-    // 进行注册
-    applicationContext.defaultListableBeanFactory.isAllowBeanDefinitionOverriding = true
-    applicationContext.registerBean(ConfigFlyweight::class.java, Supplier { configFlyweight })
 
     return configFlyweight
 }

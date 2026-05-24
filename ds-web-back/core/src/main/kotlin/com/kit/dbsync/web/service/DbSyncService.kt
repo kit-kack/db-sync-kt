@@ -2,16 +2,12 @@
 package com.kit.dbsync.web.service
 
 import com.fasterxml.jackson.annotation.JsonIgnore
-import com.kit.dbsync.core.CORE_PACKAGE
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.readDataSourceProperties
 import com.kit.dbsync.core.config.rule.RuntimeRule
-import com.kit.dbsync.core.event.DbEvent
-import com.kit.dbsync.core.event.ErrorEvent
-import com.kit.dbsync.core.event.FinishEvent
-import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.query.MetadataQuery
@@ -27,23 +23,18 @@ import com.kit.dbsync.web.support.DbSyncInitialCommentFn
 import com.kit.dbsync.web.support.WebMisc
 import com.zaxxer.hikari.util.DriverDataSource
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.AnnotationConfigApplicationContext
-import org.springframework.context.event.EventListener
-import org.springframework.context.support.GenericApplicationContext
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.function.Supplier
 
 @Service
 class DbSyncService(
     private val sceneService: SceneService,
     private val securityService: SecurityService,
-    private val applicationContext: GenericApplicationContext
-) {
+) : DbEventListener {
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncService::class.java)
     }
@@ -135,8 +126,10 @@ class DbSyncService(
         })
     }
 
+    override fun onEvent(event: DbEvent) {
+        this.notifyDbEvent(event)
+    }
 
-    @EventListener
     fun notifyDbEvent(event: DbEvent) {
         val consumers = sseEmitterConsumerMap[event.profile] ?: return
         log.info("sseEmitter send event: {}", event)
@@ -234,41 +227,20 @@ class DbSyncService(
     fun runDbSync(
         scene: Scene,
         configuration: String,
-        isolated: Boolean = false,
         runtimeTableRuleList: List<RuntimeRule>? = null,
         command: RunSqlCommand,
     ) {
         val config = initialConfig(scene, configuration)
+        val eventDispatcher = DefaultDbEventDispatcher()
+        eventDispatcher.addListener(EventLogOutputHandler())
+        eventDispatcher.addListener(this)
         val configFlyweight = ConfigFlyweight(
             scene.id!!,
             config,
-            applicationContext,
+            eventDispatcher,
             runtimeTableRuleList?.iterator()
         )
-
-        val context = if (isolated) {
-            AnnotationConfigApplicationContext().also {
-                it.environment.setActiveProfiles("core", scene.id!!, scene.name!!)
-                // 扫包
-                it.scan(CORE_PACKAGE)
-            }
-        } else {
-            applicationContext
-        }
-        // 进行注册
-        context.defaultListableBeanFactory.isAllowBeanDefinitionOverriding = true
-        context.registerBean(ConfigFlyweight::class.java, Supplier { configFlyweight })
-
-        if (isolated) {
-            // 刷新上下文
-            context.refresh()
-
-            configFlyweight.execute(command)
-
-            context.close()
-        } else {
-            configFlyweight.execute(command)
-        }
+        configFlyweight.execute(command)
     }
 
     /**
