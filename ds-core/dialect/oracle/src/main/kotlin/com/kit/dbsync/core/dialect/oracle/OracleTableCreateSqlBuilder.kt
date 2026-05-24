@@ -29,7 +29,7 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                 // column name
                 .append(paddedName).append(' ')
                 // type
-                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+                .append(style(column.columnType.getSafeLowerHumanReadableType()))
             // expression
             column.expr?.let {
                 builder.append(' ')

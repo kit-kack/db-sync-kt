@@ -22,7 +22,7 @@ class PgColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn)
             .append(' ')
             .append(sqlGenerator.transformIfIsKeyword(column.columnName))
             .append(' ')
-            .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+            .append(style(column.columnType.getSafeLowerHumanReadableType()))
 
         // not null
         if (column.nonNull) {

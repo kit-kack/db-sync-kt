@@ -4,6 +4,6 @@
 # 剩余类型保持相同
 # *:*
 # 剩余类型不支持
-# *:<NOT_SUPPORT>
+# *:<not_support>
 
-'@extend@'                    : ['postgresql/$postgresql.yml']
+'@extend@'                    : ['postgresql/postgresql.yml']

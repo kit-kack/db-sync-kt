@@ -1,0 +1,67 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'int4'                        : int
+'smallint'                    : smallint
+'int2'                        : smallint
+'bigint'                      : decimal(20, 0)
+'int8'                        : decimal(20, 0)
+
+
+# 浮点数
+'real'                        : real
+'float4'                      : real
+'double precision'            : double precision
+'float8'                      : double precision
+'decimal'                     : decimal(${columnSize}, ${scale})
+'numeric'                     : decimal(${columnSize}, ${scale})
+
+# 日期
+'date'                        : date
+'time'                        : timestamp(${scale})
+'time without time zone'      : timestamp(${scale})
+'time with time zone'         : timestamp(${scale}) with time zone
+'timetz'                      : timestamp(${scale}) with time zone
+'timestamp'                   : timestamp(${scale})
+'timestamp without time zone' : timestamp(${scale})
+'timestamp with time zone'    : timestamp(${scale}) with time zone
+'timestamptz'                 : timestamp(${scale}) with time zone
+
+# 字节数据
+'bit'                         : raw(${columnSize})
+'bit varying'                 : raw(${columnSize})
+'varbit'                      : raw(${columnSize})
+'bytea'                       : blob
+
+
+# 文本数据
+'char'                        : char(${columnSize} char)
+'character'                   : char(${columnSize} char)
+'bpchar'                      : char(${columnSize} char)
+'character varying'           : varchar2(${columnSize} char)
+'varchar'                     : varchar2(${columnSize} char)
+'text'                        : clob
+
+# 其他类型数据
+'bool'                        : boolean
+'boolean'                     : boolean
+'json'                        : json
+'jsonb'                       : json
+'uuid'                        : varchar2(36)
+'xml'                         : xmltype
+'serial'                      : <not_support>
+'serial4'                     : <not_support>
+'bigserial'                   : <not_support>
+'serial8'                     : <not_support>
+'smallserial'                 : <not_support>
+'serial2'                     : <not_support>
+'<any>'                       : <not_support>
+

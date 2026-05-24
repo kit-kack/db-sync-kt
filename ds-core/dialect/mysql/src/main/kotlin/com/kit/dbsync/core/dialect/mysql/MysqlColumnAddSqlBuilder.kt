@@ -26,7 +26,7 @@ class MysqlColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
             .append(sqlGenerator.transformIfIsKeyword(column.columnName))
             .append(' ')
             // type
-            .append(column.columnType.getSafeHumanReadableType().lowercase())
+            .append(style(column.columnType.getSafeLowerHumanReadableType()))
         // 生成列表达式
         column.expr?.let { expr ->
             sb.append(' ').append(style("as")).append(" (").append(expr.buildStr(this.sqlGenerator)).append(')')

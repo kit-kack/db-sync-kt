@@ -30,7 +30,7 @@ class TableColumnType(
     /**
      * human-readable column type
      */
-    var humanReadableType: String? = NOT_SUPPORT
+    var lowerHumanReadableType: String? = NOT_SUPPORT
 
     companion object Constants {
         val TEXT_TYPE = TableColumnType("text", 0, 0, 0)
@@ -39,11 +39,11 @@ class TableColumnType(
     }
 
 
-    fun getSafeHumanReadableType(): String {
-        checkNotNull(humanReadableType) {
+    fun getSafeLowerHumanReadableType(): String {
+        checkNotNull(lowerHumanReadableType) {
             "当前dialect不支持处理SQL类型: $name"
         }
-        return humanReadableType!!
+        return lowerHumanReadableType!!
     }
 }
 
@@ -81,7 +81,7 @@ class TableColumn(
 ) {
 
     override fun toString(): String {
-        return "TableColumn($columnName,${columnType.humanReadableType ?: columnType.name}, $remarks)"
+        return "TableColumn($columnName,${columnType.lowerHumanReadableType ?: columnType.name}, $remarks)"
     }
 
     fun isDiff(other: TableColumn): Boolean {
@@ -91,7 +91,7 @@ class TableColumn(
                 || this.expr != other.expr
                 || this.isAutoIncrement != other.isAutoIncrement
                 || this.generatedColumnType != other.generatedColumnType
-                || this.columnType.humanReadableType != other.columnType.humanReadableType
+                || this.columnType.lowerHumanReadableType != other.columnType.lowerHumanReadableType
     }
 }
 

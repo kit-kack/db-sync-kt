@@ -33,7 +33,7 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
                 // column name
                 .append(paddedName).append(' ')
                 // type
-                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+                .append(style(column.columnType.getSafeLowerHumanReadableType()))
             // auto increment
             if (column.isAutoIncrement) {
                 builder.append(' ').append(style("auto_increment"))

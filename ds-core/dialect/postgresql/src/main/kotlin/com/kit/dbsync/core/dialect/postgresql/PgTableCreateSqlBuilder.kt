@@ -31,7 +31,7 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
                 // column name
                 .append(paddedName).append(' ')
                 // type
-                .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+                .append(style(column.columnType.getSafeLowerHumanReadableType()))
             // not null
             if (column.nonNull) {
                 builder.append(' ').append(style("not null"))

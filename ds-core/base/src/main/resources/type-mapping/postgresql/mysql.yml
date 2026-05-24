@@ -1,0 +1,67 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'int4'                        : int
+'smallint'                    : smallint
+'int2'                        : smallint
+'bigint'                      : bigint
+'int8'                        : bigint
+
+
+# 浮点数
+'real'                        : float
+'float4'                      : float
+'double precision'            : double
+'float8'                      : double
+'decimal'                     : decimal(${columnSize}, ${scale})
+'numeric'                     : decimal(${columnSize}, ${scale})
+
+# 日期
+'date'                        : date
+'time'                        : time(${scale})
+'time without time zone'      : time(${scale})
+'time with time zone'         : time(${scale})
+'timetz'                      : time(${scale})
+'timestamp'                   : timestamp(${scale})
+'timestamp without time zone' : timestamp(${scale})
+'timestamp with time zone'    : timestamp(${scale})
+'timestamptz'                 : timestamp(${scale})
+
+# 字节数据
+'bit'                         : bit(${columnSize})
+'bit varying'                 : bit(${columnSize})
+'varbit'                      : bit(${columnSize})
+'bytea'                       : blob
+
+
+# 文本数据
+'char'                        : char(${columnSize})
+'character'                   : char(${columnSize})
+'bpchar'                      : char(${columnSize})
+'character varying'           : varchar(${columnSize})
+'varchar'                     : varchar(${columnSize})
+'text'                        : text
+
+# 其他类型数据
+'bool'                        : boolean
+'boolean'                     : boolean
+'json'                        : json
+'jsonb'                       : json
+'uuid'                        : varchar(36)
+'xml'                         : text
+'serial'                      : int auto_increment
+'serial4'                     : int auto_increment
+'bigserial'                   : int auto_increment
+'serial8'                     : int auto_increment
+'smallserial'                 : smallint auto_increment
+'serial2'                     : smallint auto_increment
+'<any>'                       : <not_support>
+

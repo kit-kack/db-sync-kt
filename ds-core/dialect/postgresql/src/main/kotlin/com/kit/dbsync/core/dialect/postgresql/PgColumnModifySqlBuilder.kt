@@ -32,7 +32,7 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
             .append(' ')
             .append(style("type"))
             .append(' ')
-            .append(style(column.columnType.getSafeHumanReadableType().lowercase()))
+            .append(style(column.columnType.getSafeLowerHumanReadableType()))
 
         // not null
         if (column.nonNull) {

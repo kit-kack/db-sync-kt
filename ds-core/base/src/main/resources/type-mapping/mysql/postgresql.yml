@@ -1,0 +1,62 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'int unsigned'                : bigint
+'integer unsigned'            : bigint
+'tinyint'                     : smallint
+'tinyint unsigned'            : smallint
+'smallint'                    : smallint
+'smallint unsigned'           : integer
+'mediumint'                   : integer
+'mediumint unsigned'          : bigint
+'bigint'                      : bigint
+'bigint unsigned'             : numeric(20)
+
+# 浮点数
+'float'                       : real
+'double'                      : double precision
+'decimal'                     : decimal(${columnSize}, ${scale})
+'numeric'                     : decimal(${columnSize}, ${scale})
+
+# 日期
+'date'                        : date
+'time'                        : time(${scale})
+'year'                        : varchar(4)
+'timestamp'                   : timestamp(${scale})
+'datetime'                    : timestamp(${scale})
+
+
+# 字节数据
+'bit'                         : bit(${columnSize})
+'binary'                      : bytea
+'varbinary'                   : bytea
+'tinyblob'                    : bytea
+'blob'                        : bytea
+'mediumblob'                  : bytea
+'longblob'                    : bytea
+
+
+# 文本数据
+'char'                        : varchar(${columnSize})
+'varchar'                     : varchar(${columnSize})
+'tinytext'                    : text
+'text'                        : text
+'mediumtext'                  : text
+'longtext'                    : text
+
+
+# 其他类型数据
+'bool'                        : boolean
+'boolean'                     : boolean
+'json'                        : jsonb
+'<any>'                       : <not_support>
+
+

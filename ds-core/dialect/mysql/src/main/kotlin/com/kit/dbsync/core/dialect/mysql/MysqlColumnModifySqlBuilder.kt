@@ -24,7 +24,7 @@ class MysqlColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableC
             .append(' ')
             .append(sqlGenerator.transformIfIsKeyword(column.columnName))
             .append(' ')
-            .append(column.columnType.getSafeHumanReadableType().lowercase())
+            .append(style(column.columnType.getSafeLowerHumanReadableType()))
 
         // 生成列表达式
         column.expr?.let { expr ->

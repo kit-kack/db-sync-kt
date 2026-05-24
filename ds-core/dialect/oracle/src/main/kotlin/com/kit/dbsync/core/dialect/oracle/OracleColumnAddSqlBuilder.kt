@@ -22,7 +22,7 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
             .append(' ')
             .append(sqlGenerator.transformIfIsKeyword(column.columnName))
             .append(' ')
-            .append(column.columnType.getSafeHumanReadableType())
+            .append(style(column.columnType.getSafeLowerHumanReadableType()))
 
         // Oracle: 只有虚拟列
         column.expr?.let {

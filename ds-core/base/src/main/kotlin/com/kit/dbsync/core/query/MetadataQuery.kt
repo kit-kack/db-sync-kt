@@ -105,7 +105,7 @@ class MetadataQuery(
         val columns = currentDialectInstance.queryColumns(sqlQuery, tableNameSpace)
         // 需要转换类型
         columns.forEach { column ->
-            column.columnType.humanReadableType =
+            column.columnType.lowerHumanReadableType =
                 TypeMappingHelper.convertType(column.columnType, currentDialect, targetDialect)
         }
         return columns

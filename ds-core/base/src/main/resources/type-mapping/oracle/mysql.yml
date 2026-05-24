@@ -1,0 +1,55 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                            : int
+'integer'                        : int
+'smallint'                       : smallint
+
+
+# 浮点数
+'float'                          : float
+'binary_float'                   : float
+'binary_double'                  : double
+'real'                           : float
+'double precision'               : double
+'number'                         : "${columnSize gt 0 ? 'decimal(' + columnSize + ', ' + (scale gt 0 ?  scale : 0) + ')' : 'double'}"
+'decimal'                        : decimal(${columnSize}, ${scale})
+'numeric'                        : decimal(${columnSize}, ${scale})
+
+# 日期
+'date'                           : datetime
+'timestamp'                      : timestamp(${scale})
+'timestamp with local time zone' : timestamp(${scale})
+'timestamp with time zone'       : timestamp(${scale})
+
+# 字节数据
+'blob'                           : blob
+'raw'                            : varbinary(${columnSize})
+'long raw'                       : longblob
+
+
+# 文本数据
+'char'                           : char(${columnSize})
+'nchar'                          : char(${columnSize})
+'nchar2'                         : char(${columnSize})
+'varchar'                        : varchar(${columnSize})
+'varchar2'                       : varchar(${columnSize})
+'nvarchar'                       : varchar(${columnSize})
+'nvarchar2'                      : varchar(${columnSize})
+'clob'                           : longtext
+'nclob'                          : longtext
+
+
+# 其他类型数据
+'bool'                           : boolean
+'boolean'                        : boolean
+'json'                           : json
+'xmltype'                        : text
+'<any>'                          : <not_support>
+

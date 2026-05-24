@@ -6,8 +6,8 @@ import com.kit.dbsync.core.utils.parseSyncYml
 import java.util.concurrent.ConcurrentHashMap
 
 
-private const val NOT_SUPPORT_TYPE = "<NOT_SUPPORT>"
-private const val ANY_TYPE = "<ANY>"
+private const val NOT_SUPPORT_TYPE = "<not_support>"
+private const val ANY_TYPE = "<any>"
 
 /**
  * 类型转换助手类，用于将一种数据库的字段类型转换为另一种数据库的字段类型
@@ -19,9 +19,9 @@ object TypeMappingHelper {
 
     @Suppress("ConvertToStringTemplate")
     fun convertType(columnType: TableColumnType, sourceDialect: String, targetDialect: String): String? {
-        val pathKey = sourceDialect + "/$" + targetDialect + ".yml"
+        val pathKey = sourceDialect + "/" + targetDialect + ".yml"
         val typeMapping = checkNotNull(loadTypeMapping(pathKey))
-        val rule = typeMapping[columnType.name.uppercase()]
+        val rule = typeMapping[columnType.name.lowercase()]
         if (rule == null) {
             // 查询 <ANY>
             val anyRule = typeMapping[ANY_TYPE]

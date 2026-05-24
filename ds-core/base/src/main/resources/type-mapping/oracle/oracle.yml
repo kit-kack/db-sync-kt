@@ -1,0 +1,55 @@
+# value 内置变量
+# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                            : int
+'integer'                        : int
+'smallint'                       : smallint
+
+
+# 浮点数
+'float'                          : float
+'binary_float'                   : binary_float
+'binary_double'                  : binary_double
+'real'                           : real
+'double precision'               : double precision
+'number'                         : "${columnSize gt 0 ? 'number(' + columnSize + (scale gt 0 ? ', ' + scale : '') + ')' : 'number'}"
+'decimal'                        : decimal(${columnSize}, ${scale})
+'numeric'                        : decimal(${columnSize}, ${scale})
+
+# 日期
+'date'                           : date
+'timestamp'                      : timestamp(${scale})
+'timestamp with local time zone' : timestamp(${scale}) with local time zone
+'timestamp with time zone'       : timestamp(${scale}) with time zone
+
+# 字节数据
+'blob'                           : blob
+'raw'                            : raw(${columnSize})
+'long raw'                       : long raw
+
+
+# 文本数据
+'char'                           : "char(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'nchar'                          : "nchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'nchar2'                         : "nchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'varchar'                        : "varchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'varchar2'                       : "varchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'nvarchar'                       : "nvarchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'nvarchar2'                      : "nvarchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'clob'                           : clob
+'nclob'                          : nclob
+
+
+# 其他类型数据
+'bool'                           : boolean
+'boolean'                        : boolean
+'json'                           : json
+'xmltype'                        : xmltype
+'<any>'                          : <any>
+
