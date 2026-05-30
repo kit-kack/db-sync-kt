@@ -29,7 +29,7 @@ import { modals } from '@mantine/modals'
 import { useMemo, useState } from 'react'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import { UserButton } from './UserButton'
-import { $initScene, $loadedSceneId, type SceneInstance } from '@/store/scene'
+import { $loadedSceneId, $nowScene, type SceneInstance } from '@/store/scene'
 import { getFullSceneName } from '@/utils/scene/scene-name'
 import { getInviteFromSession } from '@/utils/invite'
 import { inviteApis } from '@/api/invite'
@@ -228,7 +228,7 @@ export function DashboardLayout() {
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)
     const newInvitedSceneList = useAtomValue($newInvitedSceneList)
-    const nowScene = useAtomValue($initScene)
+    const nowScene = useAtomValue($nowScene)
 
     const { sceneId, domain } = useGetSceneIdAndModule()
 

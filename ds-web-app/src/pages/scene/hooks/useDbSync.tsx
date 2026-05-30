@@ -1,4 +1,3 @@
-import { $initScene, $nowConfiguration } from '@/store/scene'
 import { $statisticsUi, $theme } from '@/store/ui'
 import {
     createFetchEventSourceInstance,
@@ -36,6 +35,7 @@ import {
 import { formatDiffTime } from '@/utils/misc'
 import { showModal } from '@/utils/showModal'
 import { Editor } from '@monaco-editor/react'
+import { $nowRuntimeConf, $nowScene } from '@/store/scene'
 
 export const enum DbSyncStatus {
     RUNNING = 1,
@@ -122,8 +122,8 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     })
     const fetchEventSourceRef = useRef<FetchEventSourceInstance | null>(null)
     const runtimeLog = useRef<string>('')
-    const configuration = useAtomValue($nowConfiguration)
-    const scene = useAtomValue($initScene)
+    const runtimeConf = useAtomValue($nowRuntimeConf)
+    const scene = useAtomValue($nowScene)
     const setStatisticsUi = useSetAtom($statisticsUi)
     const [favicon, setFavicon] = useState<string>('db.svg')
     const changeFaviconTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -410,9 +410,8 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                     [TOKEN_KEY]: getTokenSync() || '',
                 },
                 body: JSON.stringify({
-                    configuration: configuration,
+                    tableConf: runtimeConf,
                     sceneId: scene.id,
-                    sceneName: scene.name,
                 }),
                 onmessage: (event) => {
                     invokeEvent(event.data)

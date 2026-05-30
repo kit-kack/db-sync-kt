@@ -23,6 +23,7 @@ import { isEmpty } from 'lodash-es'
 import { useRequest } from 'ahooks'
 import { sceneApis } from '@/api/scene'
 import { $isAdminMode } from '@/store/user'
+import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
 
 const PRESET_DIALECTS: Record<string, { icon: () => React.ReactNode; driverClassName: string }> = {
     postgresql: {
@@ -62,6 +63,7 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const [testDatabase, setTestDatabase] = useAtom($testDatabase)
     const [devDatabase, setDevDatabase] = useAtom($devDatabase)
     const isAdminMode = useAtomValue($isAdminMode)
+    const sceneId = useAtomValue($sceneId)
 
     const database = source === 'test' ? testDatabase : devDatabase
     const { host, port, dialect, schema, catalog } = database
@@ -71,11 +73,13 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
 
     const handleSave = useCallback(
         (updatedDatabase: Database) => {
-            if (source === 'test') {
-                setTestDatabase({ ...updatedDatabase })
-            } else {
-                setDevDatabase({ ...updatedDatabase })
-            }
+            sceneApis.saveConf(sceneId, source, updatedDatabase).then(() => {
+                if (source === 'test') {
+                    setTestDatabase({ ...updatedDatabase })
+                } else {
+                    setDevDatabase({ ...updatedDatabase })
+                }
+            })
         },
         [source, testDatabase, devDatabase],
     )
@@ -157,7 +161,7 @@ export function DatabaseForm({
     const handleSubmit = form.onSubmit((values) => {
         const { password } = values
 
-        onSubmit?.({ ...values, password: void 0 })
+        onSubmit?.({ ...values, ...parseJdbcUrl(values.jdbcUrl || ''), password: void 0 })
         // @ts-ignore
         sceneApis.changeScenePwd({ sceneId, env: source.toUpperCase(), pwd: password }).then(() => {
             doClose?.()

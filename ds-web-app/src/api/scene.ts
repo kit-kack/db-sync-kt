@@ -56,12 +56,21 @@ export const sceneApis = {
         return res.data
     },
 
-    async loadTableData(sceneId: string, configuration: string, env: 'TEST' | 'DEV') {
+    async loadTableData(sceneId: string, env: 'TEST' | 'DEV') {
         const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, {
             sceneId,
-            configuration,
             env,
         })
+        return res.data
+    },
+
+    async loadConf<T>(sceneId: string, conf: 'main' | 'test' | 'dev'): Promise<T> {
+        const res = await $axios.get<T>(`/api/scene/${sceneId}/conf/${conf}`)
+        return res.data
+    },
+
+    async saveConf<T>(sceneId: string, conf: 'main' | 'test' | 'dev', configuration: T) {
+        const res = await $axios.post(`/api/scene/${sceneId}/conf/${conf}`, configuration)
         return res.data
     },
 }

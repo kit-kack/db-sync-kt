@@ -169,9 +169,7 @@ class SceneService(
     @Transactional
     fun saveConf(sceneId: String, item: String, json: ConfJson) {
         this.checkSceneOperate(sceneId)
-        check(item in setOf("test", "dev", "conf")) {
-            "非法的配置项: $item"
-        }
+
         sceneConfService.saveConf(sceneId, item, json)
     }
 

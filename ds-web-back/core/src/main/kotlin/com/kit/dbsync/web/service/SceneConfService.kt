@@ -20,7 +20,7 @@ class SceneConfService(
         val scene = sceneMapper.selectOneById(sceneId)!!
         val testConf = getConfJson(sceneId, "test")
         val devConf = getConfJson(sceneId, "dev")
-        val finalTableConf = tableConf ?: this.getConfJson(sceneId, "conf")
+        val finalTableConf = tableConf ?: this.getConfJson(sceneId, "main")
 
         val mergedConf = mutableMapOf<String, Any>()
         finalTableConf?.let {
@@ -78,14 +78,14 @@ class SceneConfService(
         }
 
 
-        saveConfEntity(sceneId, "conf", config)
+        saveConfEntity(sceneId, "main", config)
     }
 
     /**
      * 保存单条 conf，保存后自动合并更新 scene.configuration
      */
     fun saveConf(sceneId: String, item: String, json: ConfJson) {
-        check(item in setOf("test", "dev", "conf")) {
+        check(item in setOf("test", "dev", "main")) {
             "非法的配置项: $item"
         }
         this.saveConfEntity(sceneId, item, json)

@@ -49,10 +49,6 @@ export function convertTableItemToPair(
 
 export interface SceneConfiguration {
     /**
-     * 数据源配置
-     */
-    dataSource?: DataSource
-    /**
      * 生成配置
      */
     generate?: Generate

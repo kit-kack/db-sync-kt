@@ -27,19 +27,19 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs } from 'react-router'
 import { DatabaseCard } from './database'
 import { $configurationChanged, $nowScene } from '@/store/scene'
-import { SceneConfigurationEditor } from './tabs/SceneConfigurationEditor'
 import { FileList, type FileListRef } from '@components/file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
 import {
     readSceneInClientLoader,
-    resetConfiguration,
-    saveConfiguration,
+    resetRuntimeConf,
+    saveRuntimeConf,
 } from '@/utils/scene/scene-operate'
 import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
 import { ALL_GROUPS } from '../modules/all-groups'
 import { LightRays } from '@/components/ui/light-gray-background'
 import { useRef } from 'react'
+import { VisualEditor } from './tabs/VisualEditor'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -100,7 +100,7 @@ export function ScenePage() {
                                                     color="var(--button-color)"
                                                 />
                                             }
-                                            onClick={() => resetConfiguration()}
+                                            onClick={() => resetRuntimeConf()}
                                         >
                                             还原
                                         </Button>
@@ -113,7 +113,7 @@ export function ScenePage() {
                                                     color="var(--button-color)"
                                                 />
                                             }
-                                            onClick={() => saveConfiguration()}
+                                            onClick={() => saveRuntimeConf()}
                                         >
                                             保存
                                         </Button>
@@ -125,7 +125,7 @@ export function ScenePage() {
                                             <ActionIcon
                                                 variant="transparent"
                                                 size="xs"
-                                                onClick={() => resetConfiguration()}
+                                                onClick={() => resetRuntimeConf()}
                                             >
                                                 <RiArrowGoBackLine
                                                     size={16}
@@ -138,7 +138,7 @@ export function ScenePage() {
                                             <ActionIcon
                                                 size="xs"
                                                 variant="transparent"
-                                                onClick={() => saveConfiguration()}
+                                                onClick={() => saveRuntimeConf()}
                                             >
                                                 <RiSave2Line size={16} color="var(--ai-color)" />
                                             </ActionIcon>
@@ -224,7 +224,8 @@ export function ScenePage() {
                                 <SceneConfigurationEditor key={scene.id} />
                             </Tabs.Panel>
                         </Tabs> */}
-                        <SceneConfigurationEditor key={scene.id} />
+                        {/* <SceneConfigurationEditor key={scene.id} /> */}
+                        <VisualEditor key={scene.id} />
                     </div>
                 </div>
             </AppShell.Main>

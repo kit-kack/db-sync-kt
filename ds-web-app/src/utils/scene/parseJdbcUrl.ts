@@ -1,6 +1,6 @@
 import type { Database } from '@/store/scene'
 
-type Result = Partial<Pick<Database, 'host' | 'port' | 'catalog' | 'dialect'>> & { valid: boolean }
+type Result = Partial<Pick<Database, 'host' | 'port' | 'catalog'>> & { valid: boolean }
 
 const DIALECT_PATTERN = /^([^:]+):/
 
@@ -21,7 +21,7 @@ export function parseJdbcUrl(url: string): Result {
         // Extract dialect (database type)
         const dialectMatch = DIALECT_PATTERN.exec(cleanUrl)
         if (!dialectMatch) {
-            return { host: '', port: '0', catalog: '', dialect: '', valid: false }
+            return { host: '', port: '0', catalog: '', valid: false }
         }
 
         const dialect = dialectMatch[1]
@@ -96,10 +96,9 @@ export function parseJdbcUrl(url: string): Result {
             host,
             port,
             catalog,
-            dialect,
             valid: host !== '',
         }
     } catch (error) {
-        return { host: '', port: '0', catalog: '', dialect: '', valid: false }
+        return { host: '', port: '0', catalog: '', valid: false }
     }
 }
