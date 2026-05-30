@@ -1,0 +1,132 @@
+package com.kit.dbsync.core.config.utils
+
+import com.kit.dbsync.core.config.CoreConfig
+import com.kit.dbsync.core.config.rule.RuleResolver
+import com.kit.dbsync.core.utils.asTrue
+
+private const val RULE_CONFIG_KEY = "rules"
+
+private const val DATA_TABLE_KEY = "data"
+private const val STRUCTURE_TABLE_KEY = "struct"
+private const val CONF_TABLE_KEY = "conf"
+private const val DYNAMIC_TABLE_KEY = "dynamic"
+
+
+data class ResolveTableListResult(
+    val dataList: List<String>,
+    val structList: List<String>
+)
+
+/**
+ * 解析配置文件中的列表
+ */
+internal fun resolveTableList(config: CoreConfig, ruleResolver: RuleResolver): ResolveTableListResult {
+    val dataList = linkedSetOf<String>()
+    val structureList = linkedSetOf<String>()
+
+    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, ruleResolver))
+    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, ruleResolver))
+    // conf 配置添加规则
+    doResolveTableForGeneral(config, CONF_TABLE_KEY, ruleResolver)
+    // dynamic
+    doResolveTableForDynamic(config, dataList, structureList, ruleResolver)
+
+    return ResolveTableListResult(
+        dataList.toList(),
+        structureList.toList()
+    )
+}
+
+
+/**
+ * 解析yml中的表配置
+ */
+private fun doResolveTableForGeneral(
+    config: CoreConfig,
+    tableProperty: String,
+    ruleResolver: RuleResolver
+): List<String> {
+    val tables = config[tableProperty] as List<*>?
+    if (tables.isNullOrEmpty()) {
+        return emptyList()
+    }
+    val tableSet = linkedSetOf<String>()
+    tables.forEach {
+        var tableName: String? = null
+        if (it is String) {
+            tableName = it.lowercase()
+        } else if (it is Map<*, *>) {
+            val entry = it.entries.first()
+            tableName = (entry.key as String).lowercase()
+
+            val config = entry.value
+            if (config is Map<*, *>) {
+                // 解析[rule]
+                val ruleTextList = config[RULE_CONFIG_KEY]
+                if (ruleTextList is List<*>) {
+                    ruleResolver.registerRule(tableName, ruleTextList)
+                }
+            }
+        }
+        if (tableName != null) {
+            tableSet.add(tableName)
+        }
+    }
+
+    return tableSet.toList()
+}
+
+
+private const val DYNAMIC_DATA_FIELD = "data"
+private const val DYNAMIC_STRUCTURE_FIELD = "structure"
+private const val DYNAMIC_DISABLED_FIELD = "disabled"
+
+/**
+ * 解析格式为 { tableName: {data: boolean, structure: boolean, disabled: boolean, rules: [...]}}
+ */
+@Suppress("UNCHECKED_CAST")
+private fun doResolveTableForDynamic(
+    config: CoreConfig,
+    dataList: LinkedHashSet<String>,
+    structureList: LinkedHashSet<String>,
+    ruleResolver: RuleResolver
+) {
+    val map = config[DYNAMIC_TABLE_KEY] ?: return
+    check(map is Map<*, *>) {
+        DYNAMIC_TABLE_KEY + "要求为map格式"
+    }
+
+    val finalMap = map as Map<String, Any?>
+
+    for (entry in finalMap.entries) {
+        val finalTableName = entry.key.lowercase()
+        val property = entry.value
+        if (property !is Map<*, *>) {
+            continue
+        }
+        val propertyMap = property as Map<String, Any?>
+
+        val isDisabled = propertyMap[DYNAMIC_DISABLED_FIELD].asTrue()
+        if (isDisabled) {
+            continue
+        }
+        val isDataSupport = propertyMap[DYNAMIC_DATA_FIELD].asTrue()
+        if (isDataSupport) {
+            dataList.add(finalTableName)
+        }
+
+        val isStructureSupport = propertyMap[DYNAMIC_STRUCTURE_FIELD].asTrue()
+        if (isStructureSupport) {
+            structureList.add(finalTableName)
+        }
+
+
+        val ruleTextList = propertyMap[RULE_CONFIG_KEY]
+        if (ruleTextList is List<*>) {
+            ruleResolver.registerRule(finalTableName, ruleTextList)
+        }
+
+
+    }
+
+}

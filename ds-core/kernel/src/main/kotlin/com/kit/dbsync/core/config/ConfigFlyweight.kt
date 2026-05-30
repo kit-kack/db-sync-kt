@@ -4,17 +4,20 @@ package com.kit.dbsync.core.config
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.config.rule.RuntimeRule
+import com.kit.dbsync.core.config.utils.configureDatasource
+import com.kit.dbsync.core.config.utils.readDiffIgnoreColumns
+import com.kit.dbsync.core.config.utils.resolveTableList
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.EnvHolder
-import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import org.springframework.util.StringUtils
-import java.util.Properties
 import java.util.UUID
 import kotlin.collections.ArrayDeque
+
+
+internal typealias CoreConfig = Map<String, Any?>
 
 /**
  * 配置共享类
@@ -24,7 +27,7 @@ import kotlin.collections.ArrayDeque
 @Suppress("unchecked_cast")
 class ConfigFlyweight(
     val profile: String,
-    val config: Map<String, Any?>,
+    val config: CoreConfig,
     val eventDispatcher: DbEventDispatcher,
     val runtimeRules: Iterator<RuntimeRule>?,
 ) {
@@ -50,16 +53,13 @@ class ConfigFlyweight(
     internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
 
-    val dataTableList = readTableList("data")
-    val structTableList = readTableList("structure")
+    private val result = resolveTableList(config, ruleResolver)
+    val dataTableList = result.dataList
+    val structTableList = result.structList
 
-    init {
-        // 支持conf配置
-        readTableList("conf")
-    }
 
     val genConfig = config["generate"] as Map<String, Any>
-    val lowerIgnoreDiffColumns = readDiffIgnoreColumns()
+    val lowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
     val sqlOutputStyle by lazy {
         val style = this.genConfig["sql-output-style"]
         when (style) {
@@ -102,92 +102,6 @@ class ConfigFlyweight(
 }
 
 
-internal const val GEN_DIFF_IGNORE_COLUMNS_KEY = "diff-ignore-columns"
-
-@Suppress("UNCHECKED_CAST")
-private fun ConfigFlyweight.readDiffIgnoreColumns(): Set<String> {
-    val list: List<String>? = this.genConfig[GEN_DIFF_IGNORE_COLUMNS_KEY]?.let {
-        when (it) {
-            is String -> it.split(",").toList()
-            is List<*> -> it
-            else -> null
-        } as List<String>?
-    }
-
-    return list?.asSequence()
-        ?.map { it.lowercase() }
-        ?.toSet()
-        ?: emptySet()
-}
-
-
-@Suppress("UNCHECKED_CAST")
-private fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, Any>, env: Env): DatasourceHolder {
-    val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
-    val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
-    val test = datasourceConfig[Env.TEST.name.lowercase()] as? Map<String, Any> ?: mapOf()
-
-    val datasource = DriverDataSource(
-        readDataSourceProperties("jdbcUrl", true, target, base),
-        readDataSourceProperties("driverClassName", true, target, base),
-        Properties(),
-        readDataSourceProperties("username", true, target, base),
-        readDataSourceProperties("password", true, target, base),
-    )
-
-    return DatasourceHolder(
-        datasource,
-        readDataSourceProperties("schema", false, target, base),
-        readDataSourceProperties("dialect", true, target, base)!!,
-        readDataSourceProperties("dialect", true, test, base)!!,
-        env,
-        this
-    )
-
-}
-
-
-const val RULE_CONFIG_KEY = "rules"
-
-/**
- * 解析yml中的表配置
- */
-internal fun ConfigFlyweight.readTableList(tableProperty: String): List<String> {
-    val tables = config[tableProperty] as List<*>?
-    if (tables.isNullOrEmpty()) {
-        return emptyList()
-    }
-    val tableSet = linkedSetOf<String>()
-    tables.forEach {
-        var tableName: String? = null
-        if (it is String) {
-            tableName = it
-        } else if (it is Map<*, *>) {
-            val entry = it.entries.first()
-            tableName = (entry.key as String)
-
-            val config = entry.value
-            if (config is Map<*, *>) {
-                // 解析[rule]
-                val ruleTextList = config[RULE_CONFIG_KEY]
-                if (ruleTextList is List<*>) {
-                    ruleResolver.registerRule(tableName, ruleTextList)
-                }
-            }
-        }
-        // 判断表名重复
-        if (tableName != null) {
-            val finalTableName = tableName.lowercase()
-            check(!finalTableName.contains(RULE_CONFIG_KEY)) {
-                "${tableProperty}中重复列举了${tableName}表"
-            }
-            tableSet.add(finalTableName)
-        }
-    }
-
-    return tableSet.toList()
-}
-
 /**
  * 触发事件
  */
@@ -198,18 +112,3 @@ internal fun ConfigFlyweight.triggerEvent(event: DbEvent) {
 }
 
 
-/**
- * 读取数据源配置项
- */
-fun readDataSourceProperties(
-    key: String,
-    required: Boolean,
-    target: Map<String, Any>,
-    base: Map<String, Any>
-): String? {
-    val result = (target[key] ?: base[key])?.toString()
-    check(!required || StringUtils.hasText(result)) {
-        "dataSource配置文件中缺少$key"
-    }
-    return result
-}
