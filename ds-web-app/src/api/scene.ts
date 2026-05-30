@@ -73,6 +73,11 @@ export const sceneApis = {
         const res = await $axios.post(`/api/scene/${sceneId}/conf/${conf}`, configuration)
         return res.data
     },
+
+    async loadTableList(sceneId: string, env: 'TEST' | 'DEV') {
+        const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, { sceneId, env })
+        return res.data
+    },
 }
 
 export interface SceneFormInfo {

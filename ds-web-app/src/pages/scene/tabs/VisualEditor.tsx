@@ -5,98 +5,42 @@ import {
     Checkbox,
     Chip,
     Group,
-    Paper,
     ScrollArea,
     SegmentedControl,
     Select,
     Stack,
     Text,
     ThemeIcon,
+    Tooltip,
 } from '@mantine/core'
-import { atom, useAtom, useAtomValue } from 'jotai'
-import { useState } from 'react'
+import { useAtom, useAtomValue } from 'jotai'
+import { useMemo, useRef, useState } from 'react'
 import {
     convertTableItemToPair,
     type Generate,
     type TableItem,
     type YamlListItem,
 } from '@/utils/scene/configuration-def'
-import { RiDiscFill, RiEyeLine, RiEyeOffLine, RiStockFill } from '@remixicon/react'
+import {
+    RiArrowRightSLine,
+    RiDiscFill,
+    RiEyeLine,
+    RiEyeOffLine,
+    RiStockFill,
+} from '@remixicon/react'
 import { $nowRuntimeConf } from '@/store/scene'
 import { $theme } from '@/store/ui'
-
-const enum TableScope {
-    STRUCTURE,
-    DATA,
-    ALL,
-    NONE,
-}
+import { useFetchTableList } from '../hooks/useFetchTableList'
 
 interface VisualTableColumns {
     disabled?: boolean
     tableName: string
+    tableComment?: string
     structure?: boolean
     data?: boolean
-    scope: TableScope
     rules?: YamlListItem<any>[]
+    notInDb?: boolean
 }
-
-const visualTableColumns = atom((get) => {
-    const runtimeConf = get($nowRuntimeConf)
-    const conf = runtimeConf.conf || []
-    const data = runtimeConf.data || []
-    const structure = runtimeConf.structure || []
-
-    const map = new Map<string, VisualTableColumns>()
-
-    // conf
-    conf.forEach((table) => {
-        const pair = convertTableItemToPair(table)
-        const tableName = pair[0]
-        map.set(tableName, { tableName: tableName, scope: TableScope.NONE, ...pair[1] })
-    })
-
-    // data
-    data.forEach((table) => {
-        const pair = convertTableItemToPair(table)
-        const tableName = pair[0]
-        let existing = map.get(tableName)
-        if (!existing) {
-            existing = { tableName: tableName, scope: TableScope.NONE }
-        }
-        if (existing.scope === TableScope.NONE) {
-            existing.scope = TableScope.DATA
-        } else if (existing.scope === TableScope.STRUCTURE) {
-            existing.scope = TableScope.ALL
-        }
-        map.set(tableName, existing)
-    })
-
-    // structure
-    structure.forEach((table) => {
-        const pair = convertTableItemToPair(table)
-        const tableName = pair[0]
-        let existing = map.get(tableName)
-        if (!existing) {
-            existing = { tableName: tableName, scope: TableScope.NONE }
-        }
-        if (existing.scope === TableScope.NONE) {
-            existing.scope = TableScope.STRUCTURE
-        } else if (existing.scope === TableScope.DATA) {
-            existing.scope = TableScope.ALL
-        }
-        map.set(tableName, existing)
-    })
-
-    // allDevTables.forEach((table) => {
-    //     const tableName = table.tableName
-    //     if (!map.has(tableName)) {
-    //         map.set(tableName, { tableName: tableName, scope: TableScope.NONE })
-    //     }
-    // })
-
-    return Array.from(map.values())
-})
 
 function getBorderColor(item: VisualTableColumns): string | undefined {
     if (item.disabled) {
@@ -115,38 +59,58 @@ function getBorderColor(item: VisualTableColumns): string | undefined {
 function TableItem(
     props: VisualTableColumns & {
         toggleTableItemDisabled: (tableName: string) => void
+        onToggleStructure: (tableName: string) => void
+        onToggleData: (tableName: string) => void
     },
 ) {
     return (
         <Card
             withBorder
             p="xs"
-            mb="xs"
+            mb={4}
             shadow="xs"
             style={{
                 borderColor: getBorderColor(props),
             }}
         >
-            <Group>
-                <ActionIcon
-                    variant="subtle"
-                    onClick={() => {
-                        props.toggleTableItemDisabled(props.tableName)
-                    }}
-                >
-                    {props.disabled ? (
-                        <RiEyeLine color="var(--ai-color)" size={16} />
-                    ) : (
-                        <RiEyeOffLine color="var(--ai-color)" size={16} />
-                    )}
-                </ActionIcon>
-                <Text>{props.tableName}</Text>
-                <Chip size="xs" checked={props.structure}>
-                    结构
-                </Chip>
-                <Chip size="xs" checked={props.data}>
-                    数据
-                </Chip>
+            <Group justify="space-between">
+                <Group gap="xs">
+                    <ActionIcon
+                        variant="subtle"
+                        onClick={() => {
+                            props.toggleTableItemDisabled(props.tableName)
+                        }}
+                    >
+                        {props.disabled ? (
+                            <RiEyeLine color="var(--ai-color)" size={16} />
+                        ) : (
+                            <RiEyeOffLine color="var(--ai-color)" size={16} />
+                        )}
+                    </ActionIcon>
+                    <Tooltip label={props.tableComment || '无注释'} disabled={!props.tableComment}>
+                        <Text c={props.notInDb ? 'red' : undefined}>{props.tableName}</Text>
+                    </Tooltip>
+                </Group>
+                <Group gap="xs">
+                    <Chip
+                        size="xs"
+                        checked={props.structure}
+                        onClick={() => props.onToggleStructure(props.tableName)}
+                    >
+                        结构
+                    </Chip>
+                    <Chip
+                        size="xs"
+                        checked={props.data}
+                        onClick={() => props.onToggleData(props.tableName)}
+                    >
+                        数据
+                    </Chip>
+
+                    <ActionIcon variant="subtle" size="xs">
+                        <RiArrowRightSLine size={16} color="var(--ai-color)" />
+                    </ActionIcon>
+                </Group>
             </Group>
         </Card>
     )
@@ -182,21 +146,130 @@ const PRESET_SYNC_WAY_LIST = [
  */
 export function VisualEditor() {
     const [runtimeConf, setRuntimeConf] = useAtom($nowRuntimeConf)
-    const [data] = useAtom(visualTableColumns)
+    const { tableList } = useFetchTableList()
     const theme = useAtomValue($theme)
 
-    function toggleTableItemDisabled(tableName: string) {
-        const existing = data.find((item) => item.tableName === tableName)
-        if (existing) {
-            existing.disabled = !existing.disabled
-        }
-    }
+    // function toggleTableItemDisabled(tableName: string) {
+    //     const existing = data.find((item) => item.tableName === tableName)
+    //     if (existing) {
+    //         existing.disabled = !existing.disabled
+    //     }
+    // }
 
     const [collapsed, setCollapsed] = useState(true)
     const [hovered, setHovered] = useState(false)
+    const [disabledTables, setDisabledTables] = useState<Set<string>>(new Set())
+    const fixedOrderRef = useRef<string[]>([])
+
+    function toggleTableItemDisabled(tableName: string) {
+        setDisabledTables((prev) => {
+            const next = new Set(prev)
+            if (next.has(tableName)) {
+                next.delete(tableName)
+            } else {
+                next.add(tableName)
+            }
+            return next
+        })
+    }
+
+    function toggleStructure(tableName: string) {
+        const current = runtimeConf.structure || []
+        const hasTable = current.some((item) => {
+            const [name] = convertTableItemToPair(item)
+            return name === tableName
+        })
+
+        setRuntimeConf({
+            ...runtimeConf,
+            structure: hasTable
+                ? current.filter((item) => {
+                      const [name] = convertTableItemToPair(item)
+                      return name !== tableName
+                  })
+                : [...current, tableName],
+        })
+    }
+
+    function toggleData(tableName: string) {
+        const current = runtimeConf.data || []
+        const hasTable = current.some((item) => {
+            const [name] = convertTableItemToPair(item)
+            return name === tableName
+        })
+
+        setRuntimeConf({
+            ...runtimeConf,
+            data: hasTable
+                ? current.filter((item) => {
+                      const [name] = convertTableItemToPair(item)
+                      return name !== tableName
+                  })
+                : [...current, tableName],
+        })
+    }
+
+    const columns = useMemo(() => {
+        const runtimeMap = new Map<string, { structure: boolean; data: boolean }>()
+
+        runtimeConf.structure?.forEach((item) => {
+            const [name] = convertTableItemToPair(item)
+            if (name) {
+                const existing = runtimeMap.get(name) || { structure: false, data: false }
+                existing.structure = true
+                runtimeMap.set(name, existing)
+            }
+        })
+
+        runtimeConf.data?.forEach((item) => {
+            const [name] = convertTableItemToPair(item)
+            if (name) {
+                const existing = runtimeMap.get(name) || { structure: false, data: false }
+                existing.data = true
+                runtimeMap.set(name, existing)
+            }
+        })
+
+        const dbTableMap = new Map(tableList.map((t) => [t.tableName, t.tableComment]))
+        const allNames = new Set<string>(dbTableMap.keys())
+        runtimeMap.forEach((_, name) => allNames.add(name))
+
+        const list = Array.from(allNames).map((name) => {
+            const runtimeInfo = runtimeMap.get(name)
+            const hasRuntimeInfo = !!runtimeInfo
+
+            return {
+                tableName: name,
+                tableComment: dbTableMap.get(name),
+                structure: runtimeInfo?.structure,
+                data: runtimeInfo?.data,
+                notInDb: hasRuntimeInfo && !dbTableMap.has(name),
+                disabled: disabledTables.has(name),
+            }
+        })
+
+        if (fixedOrderRef.current.length === 0 && list.length > 0) {
+            list.sort((a, b) => {
+                const scopeA = a.structure || a.data ? 2 : 1
+                const scopeB = b.structure || b.data ? 2 : 1
+                if (scopeA !== scopeB) return scopeB - scopeA
+                return a.tableName.localeCompare(b.tableName)
+            })
+            fixedOrderRef.current = list.map((item) => item.tableName)
+        } else if (fixedOrderRef.current.length > 0) {
+            const orderMap = new Map(fixedOrderRef.current.map((name, i) => [name, i]))
+            list.sort((a, b) => {
+                const idxA = orderMap.get(a.tableName) ?? Infinity
+                const idxB = orderMap.get(b.tableName) ?? Infinity
+                return idxA - idxB
+            })
+        }
+
+        return list
+    }, [tableList, runtimeConf, disabledTables])
 
     return (
-        <>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <Card
                 withBorder
                 p={collapsed ? 'xs' : 'md'}
@@ -264,11 +337,20 @@ export function VisualEditor() {
                             }}
                         />
 
-                        {collapsed && (
-                            <div>
-                                <Text>32张表</Text>
-                            </div>
-                        )}
+                        {collapsed &&
+                            (() => {
+                                const dataCount = columns.filter((c) => c.data).length
+                                const structCount = columns.filter((c) => c.structure).length
+                                if (dataCount === 0 && structCount === 0) return null
+                                const parts: string[] = []
+                                if (dataCount > 0) parts.push(`${dataCount}条表数据`)
+                                if (structCount > 0) parts.push(`${structCount}条表结构`)
+                                return (
+                                    <div>
+                                        <Text>{parts.join('、')}</Text>
+                                    </div>
+                                )
+                            })()}
 
                         <div
                             style={{
@@ -374,19 +456,19 @@ export function VisualEditor() {
                     </Group>
                 </Stack>
             </Card>
-            <Paper>
+            <div style={{ flex: 1, minHeight: 0 }}>
                 <ScrollArea h="100%" offsetScrollbars>
-                    <Stack>
-                        {data.map((item) => (
-                            <TableItem
-                                key={item.tableName}
-                                {...item}
-                                toggleTableItemDisabled={toggleTableItemDisabled}
-                            />
-                        ))}
-                    </Stack>
+                    {columns.map((item) => (
+                        <TableItem
+                            key={item.tableName}
+                            {...item}
+                            toggleTableItemDisabled={toggleTableItemDisabled}
+                            onToggleStructure={toggleStructure}
+                            onToggleData={toggleData}
+                        />
+                    ))}
                 </ScrollArea>
-            </Paper>
-        </>
+            </div>
+        </div>
     )
 }
