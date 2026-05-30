@@ -5,18 +5,15 @@ import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.RunSqlCommand
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.readDataSourceProperties
-import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.query.MetadataQuery
 import com.kit.dbsync.core.query.QueryFlag
 import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.utils.parseSyncYml
-import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.auth.SecurityService
+import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.DbSyncInitialCommentFn
@@ -25,6 +22,7 @@ import com.zaxxer.hikari.util.DriverDataSource
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
+import org.springframework.util.StringUtils
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -33,6 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 @Service
 class DbSyncService(
     private val sceneService: SceneService,
+    private val sceneConfService: SceneConfService,
     private val securityService: SecurityService,
 ) : DbEventListener {
     companion object {
@@ -189,24 +188,21 @@ class DbSyncService(
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun loadTableList(sceneId: String, configuration: String, env: Env): List<Table> {
+    fun loadTableList(sceneId: String, env: Env): List<Table> {
         val scene = sceneService.detail(sceneId, false)
-        val config = initialConfig(scene, configuration)
-        val datasourceConfig = requireNotNull(config["dataSource"]) as Map<String, Any>
-        val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
-        val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
-        val test = datasourceConfig[Env.TEST.name.lowercase()] as? Map<String, Any> ?: mapOf()
+        val target = initialDataSourceConfig(scene, env)
+        val test = initialDataSourceConfig(scene, Env.TEST)
 
-        val currentDialect = readDataSourceProperties("dialect", true, target, base)!!
-        val targetDialect = readDataSourceProperties("dialect", true, test, base)!!
+        val currentDialect = readDataSourcePropertiesNow(target, "dialect", true)!!
+        val targetDialect = readDataSourcePropertiesNow(test, "dialect", true)!!
 
 
         val datasource = DriverDataSource(
-            readDataSourceProperties("jdbcUrl", true, target, base),
-            readDataSourceProperties("driverClassName", true, target, base),
+            readDataSourcePropertiesNow(target, "jdbcUrl", true),
+            readDataSourcePropertiesNow(target, "driverClassName", true),
             Properties(),
-            readDataSourceProperties("username", true, target, base),
-            readDataSourceProperties("password", true, target, base),
+            readDataSourcePropertiesNow(target, "username", true),
+            readDataSourcePropertiesNow(target, "password", true),
         )
         val sqlQuery = SqlQuery(NamedParameterJdbcTemplate(datasource))
         val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
@@ -214,11 +210,19 @@ class DbSyncService(
         return datasource.connection.use {
             metadataQuery.resolveAllTable(
                 it,
-                readDataSourceProperties("schema", false, target, base),
+                readDataSourcePropertiesNow(target, "schema", false),
                 QueryFlag.QUERY_DEFAULT
             )
         }
 
+    }
+
+    private fun readDataSourcePropertiesNow(map: Map<String, Any?>, key: String, required: Boolean): String? {
+        val result = map[key]?.toString()
+        check(!required || StringUtils.hasText(result)) {
+            "dataSource配置文件中缺少$key"
+        }
+        return result
     }
 
     /**
@@ -226,11 +230,10 @@ class DbSyncService(
      */
     fun runDbSync(
         scene: Scene,
-        configuration: String,
-        runtimeTableRuleList: List<RuntimeRule>? = null,
+        tableConf: ConfJson? = null,
         command: RunSqlCommand,
     ) {
-        val config = initialConfig(scene, configuration)
+        val config = sceneConfService.getMergedConf(scene.id!!, tableConf)
         val eventDispatcher = DefaultDbEventDispatcher()
         eventDispatcher.addListener(EventLogOutputHandler())
         eventDispatcher.addListener(this)
@@ -238,7 +241,7 @@ class DbSyncService(
             scene.id!!,
             config,
             eventDispatcher,
-            runtimeTableRuleList?.iterator()
+            null
         )
         configFlyweight.execute(command)
     }
@@ -247,33 +250,19 @@ class DbSyncService(
      * 初始化配置
      */
     @Suppress("UNCHECKED_CAST")
-    private fun initialConfig(scene: Scene, configuration: String): Map<String, Any> {
-        val config = parseSyncYml(requireNotBlank(configuration) {
-            "场景配置为空,请检查配置"
-        })
-        overridePwdIfBlank(config, Env.DEV, scene.devPwd)
-        overridePwdIfBlank(config, Env.TEST, scene.testPwd)
-        return config
-    }
-
-
-    /**
-     * 覆盖密码
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun overridePwdIfBlank(config: Map<String, Any>, env: Env, pwd: String?) {
-        if (pwd.isNullOrBlank()) {
-            return
+    private fun initialDataSourceConfig(scene: Scene, env: Env): Map<String, Any?> {
+        val confJson = requireNotNull(sceneConfService.getConfJson(scene.id!!, env.name.lowercase())) {
+            "数据库配置为空"
         }
-
-        val dataSourceConfig = requireNotNull(config["dataSource"]) as MutableMap<String, Any>
-        val base = dataSourceConfig["base"] as? MutableMap<String, Any> ?: mutableMapOf()
-        val target = dataSourceConfig[env.name.lowercase()] as? MutableMap<String, Any> ?: mutableMapOf()
-        val result = (target["password"] ?: base["password"])?.toString()
-        if (result.isNullOrBlank()) {
-            target["password"] = pwd
-            dataSourceConfig[env.name.lowercase()] = target
+        val result = mutableMapOf<String, Any?>()
+        result.putAll(confJson)
+        val pwd = if (env == Env.TEST) {
+            scene.testPwd
+        } else {
+            scene.devPwd
         }
+        result["password"] = pwd
+        return result
     }
 
 
@@ -290,8 +279,7 @@ class DbSyncService(
             try {
                 this@DbSyncService.runDbSync(
                     scene,
-                    request.configuration,
-                    runtimeTableRuleList = request.runtimeTableRuleList
+                    request.tableConf
                 ) {
                     it.useFileSqlStorage(
                         initialCommentFn,

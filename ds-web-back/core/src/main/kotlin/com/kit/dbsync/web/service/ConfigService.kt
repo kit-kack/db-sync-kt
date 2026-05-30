@@ -2,6 +2,8 @@ package com.kit.dbsync.web.service
 
 import com.kit.dbsync.web.model.Config
 import com.kit.dbsync.web.model.ConfigMapper
+import com.mybatisflex.kotlin.extensions.condition.and
+import com.mybatisflex.kotlin.extensions.kproperty.eq
 import org.springframework.cache.CacheManager
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.cache.get
@@ -26,9 +28,12 @@ class ConfigService(
      * 获取配置
      */
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = [CONFIG_CACHE_NAME], key = "#item")
-    fun getConfig(item: String): Config? {
-        return configMapper.selectOneById(item)
+    @Cacheable(cacheNames = [CONFIG_CACHE_NAME], key = "#sceneId + ':' + #item")
+    fun getConfig(sceneId: String?, item: String): Config? {
+        return configMapper.selectOneByCondition(
+            (Config::sceneId eq sceneId)
+                    and (Config::item eq item)
+        )
     }
 
 
@@ -42,14 +47,14 @@ class ConfigService(
             configMapper.insert(config)
         }
         // 这里手动清理缓存，而不是通过注解自动清理缓存（因为方法完成后才会清理缓存，而下面需要及时通知事件）
-        val cacheKey = config.item!!
+        val cacheKey = config.sceneId + ':' + config.item
         val cache = cacheManager[CONFIG_CACHE_NAME]
         cache?.evict(cacheKey)
         // 发布配置刷新事件
-        applicationContext.publishEvent(ConfigRefreshEvent(cacheKey))
+        applicationContext.publishEvent(ConfigRefreshEvent(config))
     }
 
 }
 
 
-class ConfigRefreshEvent(val item: String) : ApplicationEvent("db-sync-config-refresh")
+class ConfigRefreshEvent(val config: Config) : ApplicationEvent("db-sync-config-refresh")

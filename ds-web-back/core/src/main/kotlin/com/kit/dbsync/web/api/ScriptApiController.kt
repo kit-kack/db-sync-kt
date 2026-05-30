@@ -40,7 +40,7 @@ class ScriptApiController(
             Env.DEV
         }
         val result = mutableListOf<Map<String, Any?>>()
-        dbSyncService.runDbSync(scene, scene.configuration!!) {
+        dbSyncService.runDbSync(scene) {
             result.addAll(it.querySql(env, code))
         }
         return result
@@ -55,7 +55,7 @@ class ScriptApiController(
     fun execute(@RequestBody context: ExecuteContext): String? {
         val (scene, code) = getSceneAndModuleCode(context)
         var result: String? = null
-        dbSyncService.runDbSync(scene, scene.configuration!!) {
+        dbSyncService.runDbSync(scene) {
             result = it.useMemorySqlStorage(DbSyncInitialCommentFn(securityService.getNowUsername())) {
                 executeKotlinScript(
                     code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(

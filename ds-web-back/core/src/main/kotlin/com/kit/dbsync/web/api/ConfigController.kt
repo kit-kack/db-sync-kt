@@ -17,7 +17,7 @@ class ConfigController(private val configService: ConfigService) {
     @SuperAdminVisit
     @GetMapping("/{item}")
     fun getConfig(@PathVariable item: String): Map<String, Any?> {
-        return configService.getConfig(item)?.json ?: mapOf()
+        return configService.getConfig(null, item)?.json ?: mapOf()
     }
 
 

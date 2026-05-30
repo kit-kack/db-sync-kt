@@ -24,7 +24,7 @@ import kotlin.collections.ArrayDeque
 @Suppress("unchecked_cast")
 class ConfigFlyweight(
     val profile: String,
-    val config: Map<String, Any>,
+    val config: Map<String, Any?>,
     val eventDispatcher: DbEventDispatcher,
     val runtimeRules: Iterator<RuntimeRule>?,
 ) {

@@ -2,9 +2,9 @@ package com.kit.dbsync.web.api
 
 
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.web.auth.UserVisit
+import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.SceneService
 import org.slf4j.LoggerFactory
@@ -16,11 +16,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
  */
 data class DbSyncSceneRequest(
     val sceneId: String,
-    val configuration: String,
-    val runtimeTableRuleList: List<RuntimeRule>?
+    val tableConf: ConfJson
 )
 
-data class DbSyncLoadTableRequest(val sceneId: String, val configuration: String, val env: Env)
+data class DbSyncLoadTableRequest(val sceneId: String, val env: Env)
 
 @RestController
 @RequestMapping("/api/dbsync")
@@ -62,6 +61,6 @@ class DbSyncApiController(
     @PostMapping("/load-table")
     @UserVisit
     fun loadTableList(@RequestBody request: DbSyncLoadTableRequest): List<Table> {
-        return dbSyncService.loadTableList(request.sceneId, request.configuration, request.env)
+        return dbSyncService.loadTableList(request.sceneId, request.env)
     }
 }

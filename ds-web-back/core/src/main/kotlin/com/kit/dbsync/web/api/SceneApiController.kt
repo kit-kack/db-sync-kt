@@ -67,15 +67,13 @@ class SceneApiController(
     @DeleteMapping("/{sceneId}")
     @AdminVisit
     fun deleteScene(@PathVariable sceneId: String) {
-        return sceneService.deleteScene(sceneId).also {
-            // 清除编译缓存
-            val uniqueId = WebMisc.genUniqueScriptId(
-                sceneId = sceneId,
-            )
-            ScriptManager.deleteScriptCachePrefix(uniqueId)
-        }
+        sceneService.deleteScene(sceneId)
+        // 清除编译缓存
+        val uniqueId = WebMisc.genUniqueScriptId(
+            sceneId = sceneId,
+        )
+        ScriptManager.deleteScriptCachePrefix(uniqueId)
     }
-
 
     @JsonView(GeneralView::class)
     class SceneFormInfo {
@@ -118,4 +116,26 @@ class SceneApiController(
         sceneService.changeEnvPwd(changeScenePwdVo.sceneId, changeScenePwdVo.env, changeScenePwdVo.pwd)
     }
 
+
+    /**
+     * 获取场景配置
+     */
+    @UserVisit
+    @GetMapping("/{sceneId}/conf/{item}")
+    fun getConf(@PathVariable sceneId: String, @PathVariable item: String): Map<String, Any?> {
+        return sceneService.getConf(sceneId, item)
+    }
+
+    /**
+     * 修改场景配置
+     */
+    @AdminVisit
+    @PostMapping("/{sceneId}/conf/{item}")
+    fun saveConf(
+        @PathVariable sceneId: String,
+        @PathVariable item: String,
+        @RequestBody json: Map<String, Any?>
+    ) {
+        sceneService.saveConf(sceneId, item, json)
+    }
 }

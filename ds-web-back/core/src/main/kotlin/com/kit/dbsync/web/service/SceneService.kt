@@ -18,12 +18,15 @@ import org.springframework.transaction.annotation.Transactional
 class SceneService(
     private val securityService: SecurityService,
     private val sceneMapper: SceneMapper,
+    private val configMapper: ConfigMapper,
     private val moduleService: ModuleService,
     private val moduleMapper: ModuleMapper,
     private val moduleTemplateMapper: ModuleTemplateMapper,
     private val inviteMapper: InviteMapper,
-    private val inviteCodeMapper: InviteCodeMapper
+    private val inviteCodeMapper: InviteCodeMapper,
+    private val sceneConfService: SceneConfService
 ) {
+
 
     /**
      * 根据当前用户查询场景列表
@@ -38,6 +41,33 @@ class SceneService(
     }
 
     /**
+     * 校验是否能操作场景
+     */
+    fun checkSceneOperate(sceneId: String) {
+        if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
+            return
+        }
+        check(sceneMapper.countCurrentScene(securityService.getNowUsername(), sceneId) > 0) {
+            "无权限操作场景"
+        }
+    }
+
+    /**
+     * 查询场景详情
+     */
+    @Transactional(readOnly = true)
+    fun detail(sceneId: String, full: Boolean): Scene {
+        this.checkSceneOperate(sceneId)
+        val scene = checkNotNull(sceneMapper.selectOneById(sceneId)) {
+            "未找到有效场景"
+        }
+        if (full) {
+            scene.moduleList = moduleService.listAllOfScene(sceneId)
+        }
+        return scene
+    }
+
+    /**
      * 查询初始化的配置文件内容
      */
     private fun queryInitConfiguration(profile: String): String {
@@ -49,30 +79,40 @@ class SceneService(
                     .and(ModuleTemplate::profile eq profile)
             }
         }
-
         if (list.isEmpty()) {
             return ""
         }
         return list[0].code ?: ""
     }
 
-
     /**
      * 初始化场景
      */
     private fun initScene(initialScene: Scene): Scene {
         val newMaxSort = sceneMapper.selectMaxSort() + 1
-        val profile =
-            initialScene.moduleList.firstOrNull { it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN }?.profile
-                ?: Constants.Modules.DEFAULT_PROFILE
-        val scene = Scene()
-        scene.id = WebMisc.globalId()
-        scene.name = initialScene.name
-        scene.configuration = this.queryInitConfiguration(profile)
-        scene.sort = newMaxSort
-        scene.policy = initialScene.policy
-        scene.groupName = initialScene.groupName
+        val profile = initialScene.moduleList
+            .firstOrNull { it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN }
+            ?.profile ?: Constants.Modules.DEFAULT_PROFILE
+        val initYaml = this.queryInitConfiguration(profile)
+
+        val scene = Scene().apply {
+            id = WebMisc.globalId()
+            name = initialScene.name
+            sort = newMaxSort
+            policy = initialScene.policy
+            groupName = initialScene.groupName
+        }
         sceneMapper.insert(scene)
+
+        if (initYaml.isNotBlank()) {
+            try {
+                sceneConfService.resolveConfiguration(initYaml, scene.id!!)
+            } catch (_: Exception) {
+            }
+            scene.configuration = initYaml
+            sceneMapper.update(scene)
+        }
+
         return scene
     }
 
@@ -91,35 +131,6 @@ class SceneService(
         return finalScene
     }
 
-
-    /**
-     * 查询场景详情
-     */
-    @Transactional(readOnly = true)
-    fun detail(sceneId: String, full: Boolean): Scene {
-        this.checkSceneOperate(sceneId)
-        val scene = checkNotNull(sceneMapper.selectOneById(sceneId)) {
-            "未找到有效场景"
-        }
-        if (full) {
-            scene.moduleList = moduleService.listAllOfScene(sceneId)
-        }
-        return scene
-    }
-
-
-    /**
-     * 校验是否能操作场景
-     */
-    fun checkSceneOperate(sceneId: String) {
-        if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
-            return
-        }
-        check(sceneMapper.countCurrentScene(securityService.getNowUsername(), sceneId) > 0) {
-            "无权限操作场景"
-        }
-    }
-
     /**
      * 删除场景
      */
@@ -129,8 +140,8 @@ class SceneService(
         inviteMapper.deleteByCondition(Invite::sceneId eq sceneId)
         inviteCodeMapper.deleteByCondition(InviteCode::sceneId eq sceneId)
         moduleMapper.deleteByCondition(Module::sceneId eq sceneId)
+        configMapper.deleteByCondition(Config::sceneId eq sceneId)
     }
-
 
     /**
      * 场景详情界面所需信息数据
@@ -143,6 +154,26 @@ class SceneService(
         return result
     }
 
+    /**
+     * 获取单条 conf
+     */
+    @Transactional(readOnly = true)
+    fun getConf(sceneId: String, item: String): ConfJson {
+        this.checkSceneOperate(sceneId)
+        return sceneConfService.getConfJson(sceneId, item) ?: emptyMap()
+    }
+
+    /**
+     * 保存单条 conf，保存后自动合并更新 scene.configuration
+     */
+    @Transactional
+    fun saveConf(sceneId: String, item: String, json: ConfJson) {
+        this.checkSceneOperate(sceneId)
+        check(item in setOf("test", "dev", "conf")) {
+            "非法的配置项: $item"
+        }
+        sceneConfService.saveConf(sceneId, item, json)
+    }
 
     /**
      * 查询场景密码
@@ -159,20 +190,18 @@ class SceneService(
         }
     }
 
-
     /**
      * 修改场景密码
      */
     @Transactional
     fun changeEnvPwd(sceneId: String, env: Env, pwd: String) {
-        val chain = UpdateChain(sceneMapper)
+        val chain = UpdateChain.of(sceneMapper)
             .eq(Scene::id, sceneId)
         if (env == Env.DEV) {
             chain.set(Scene::devPwd, pwd)
         } else {
             chain.set(Scene::testPwd, pwd)
         }
-
         check(chain.update()) {
             "场景不存在"
         }

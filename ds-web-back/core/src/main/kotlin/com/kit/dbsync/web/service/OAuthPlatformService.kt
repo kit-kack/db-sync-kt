@@ -21,7 +21,7 @@ class OAuthPlatformService(
      */
     @Cacheable(cacheNames = [OAUTH_PLAFORM_CACHE_NAME])
     fun getOAuthPlatform(): OAuthPlatform? {
-        val config = configService.getConfig(CONFIG_KEY) ?: return null
+        val config = configService.getConfig(null, CONFIG_KEY) ?: return null
         val map = config.json ?: return null
         val platform = MapUtil.getStr(map, "platform") ?: return null
         val url = MapUtil.getStr(map, "url") ?: return null
@@ -43,7 +43,7 @@ class OAuthPlatformService(
      */
     @EventListener(ConfigRefreshEvent::class)
     fun clearCache(event: ConfigRefreshEvent) {
-        if (event.item != CONFIG_KEY) {
+        if (event.config.item != CONFIG_KEY) {
             return
         }
         // 清除缓存

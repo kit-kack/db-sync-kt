@@ -7,7 +7,10 @@ import com.mybatisflex.core.BaseMapper
 import com.mybatisflex.core.handler.JacksonTypeHandler
 import org.apache.ibatis.annotations.Mapper
 
-@Table("db_sync_config")
+
+typealias ConfJson = Map<String, Any?>
+
+@Table("db_sync_conf")
 class Config {
     /**
      * 配置项
@@ -16,10 +19,16 @@ class Config {
     var item: String? = null
 
     /**
+     * 场景id
+     */
+    @Id
+    var sceneId: String? = null
+
+    /**
      * 配置项值
      */
     @Column(typeHandler = JacksonTypeHandler::class)
-    var json: Map<String, Any?>? = null
+    var json: ConfJson? = null
 }
 
 @Mapper
