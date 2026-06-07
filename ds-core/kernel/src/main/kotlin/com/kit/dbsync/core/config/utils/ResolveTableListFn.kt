@@ -24,12 +24,16 @@ internal fun resolveTableList(config: CoreConfig, ruleResolver: RuleResolver): R
     val dataList = linkedSetOf<String>()
     val structureList = linkedSetOf<String>()
 
-    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, ruleResolver))
-    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, ruleResolver))
+    val disabledSet = linkedSetOf<String>()
+
     // conf 配置添加规则
-    doResolveTableForGeneral(config, CONF_TABLE_KEY, ruleResolver)
+    doResolveTableForGeneral(config, CONF_TABLE_KEY, disabledSet, ruleResolver)
     // dynamic
     doResolveTableForDynamic(config, dataList, structureList, ruleResolver)
+
+    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleResolver))
+    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleResolver))
+
 
     return ResolveTableListResult(
         dataList.toList(),
@@ -44,6 +48,7 @@ internal fun resolveTableList(config: CoreConfig, ruleResolver: RuleResolver): R
 private fun doResolveTableForGeneral(
     config: CoreConfig,
     tableProperty: String,
+    disabledSet: MutableSet<String>,
     ruleResolver: RuleResolver
 ): List<String> {
     val tables = config[tableProperty] as List<*>?
@@ -51,16 +56,28 @@ private fun doResolveTableForGeneral(
         return emptyList()
     }
     val tableSet = linkedSetOf<String>()
-    tables.forEach {
+    for (table in tables) {
         var tableName: String? = null
-        if (it is String) {
-            tableName = it.lowercase()
-        } else if (it is Map<*, *>) {
-            val entry = it.entries.first()
+        if (table is String) {
+            tableName = table.lowercase()
+            if (disabledSet.contains(tableName)) {
+                continue
+            }
+        } else if (table is Map<*, *>) {
+            val entry = table.entries.first()
             tableName = (entry.key as String).lowercase()
+            if (disabledSet.contains(tableName)) {
+                continue
+            }
 
             val config = entry.value
             if (config is Map<*, *>) {
+                // 解析disabled
+                val disabledProps = config[DYNAMIC_DISABLED_FIELD]
+                if (disabledProps.asTrue()) {
+                    disabledSet.add(tableName)
+                    continue
+                }
                 // 解析[rule]
                 val ruleTextList = config[RULE_CONFIG_KEY]
                 if (ruleTextList is List<*>) {
