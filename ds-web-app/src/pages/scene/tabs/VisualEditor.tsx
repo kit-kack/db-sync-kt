@@ -16,21 +16,24 @@ import {
 import { useAtom, useAtomValue } from 'jotai'
 import { useMemo, useRef, useState } from 'react'
 import {
-    convertTableItemToPair,
+    type DynamicTableItem,
     type Generate,
     type TableItem,
     type YamlListItem,
 } from '@/utils/scene/configuration-def'
 import {
     RiArrowRightSLine,
-    RiDiscFill,
+    RiCloseLine,
     RiEyeLine,
     RiEyeOffLine,
-    RiStockFill,
+    RiSendToBack,
+    RiSwap2Fill,
 } from '@remixicon/react'
 import { $nowRuntimeConf } from '@/store/scene'
 import { $theme } from '@/store/ui'
 import { useFetchTableList } from '../hooks/useFetchTableList'
+import { showModal } from '@/utils/showModal'
+import { TableConfModal } from './TableConfModal'
 
 interface VisualTableColumns {
     disabled?: boolean
@@ -56,11 +59,21 @@ function getBorderColor(item: VisualTableColumns): string | undefined {
     }
 }
 
+function getCardBackground(item: VisualTableColumns): string | undefined {
+    if (item.disabled) {
+        return 'var(--mantine-primary-color-light-hover)'
+    }
+    if (item.structure || item.data) {
+        return 'var(--mantine-primary-color-light)'
+    }
+    return undefined
+}
+
 function TableItem(
     props: VisualTableColumns & {
-        toggleTableItemDisabled: (tableName: string) => void
-        onToggleStructure: (tableName: string) => void
-        onToggleData: (tableName: string) => void
+        onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void
+        onEditConf: (tableName: string) => void
+        onRemoveTable: (tableName: string) => void
     },
 ) {
     return (
@@ -70,7 +83,7 @@ function TableItem(
             mb={4}
             shadow="xs"
             style={{
-                borderColor: getBorderColor(props),
+                backgroundColor: getCardBackground(props),
             }}
         >
             <Group justify="space-between">
@@ -78,36 +91,58 @@ function TableItem(
                     <ActionIcon
                         variant="subtle"
                         onClick={() => {
-                            props.toggleTableItemDisabled(props.tableName)
+                            props.onUpdateDynamicTableItem(props.tableName, {
+                                disabled: !props.disabled,
+                            })
                         }}
                     >
                         {props.disabled ? (
-                            <RiEyeLine color="var(--ai-color)" size={16} />
-                        ) : (
                             <RiEyeOffLine color="var(--ai-color)" size={16} />
+                        ) : (
+                            <RiEyeLine color="var(--ai-color)" size={16} />
                         )}
                     </ActionIcon>
                     <Tooltip label={props.tableComment || '无注释'} disabled={!props.tableComment}>
-                        <Text c={props.notInDb ? 'red' : undefined}>{props.tableName}</Text>
+                        <Text c={props.notInDb ? 'red' : props.disabled ? 'dimmed' : undefined}>
+                            {props.tableName}
+                        </Text>
                     </Tooltip>
+                    {props.notInDb && (
+                        <ActionIcon
+                            variant="transparent"
+                            onClick={() => props.onRemoveTable(props.tableName)}
+                        >
+                            <RiCloseLine color="var(--ai-color)" size={16} />
+                        </ActionIcon>
+                    )}
                 </Group>
                 <Group gap="xs">
                     <Chip
                         size="xs"
                         checked={props.structure}
-                        onClick={() => props.onToggleStructure(props.tableName)}
+                        onClick={() =>
+                            props.onUpdateDynamicTableItem(props.tableName, {
+                                structure: !props.structure,
+                            })
+                        }
                     >
                         结构
                     </Chip>
                     <Chip
                         size="xs"
                         checked={props.data}
-                        onClick={() => props.onToggleData(props.tableName)}
+                        onClick={() =>
+                            props.onUpdateDynamicTableItem(props.tableName, { data: !props.data })
+                        }
                     >
                         数据
                     </Chip>
 
-                    <ActionIcon variant="subtle" size="xs">
+                    <ActionIcon
+                        variant="subtle"
+                        size="xs"
+                        onClick={() => props.onEditConf(props.tableName)}
+                    >
                         <RiArrowRightSLine size={16} color="var(--ai-color)" />
                     </ActionIcon>
                 </Group>
@@ -120,8 +155,8 @@ const PRESET_SYNC_WAY_LIST = [
         value: 'diff',
         label: (
             <Center className="gap-1">
-                <ThemeIcon size="xs" variant="light" color="green">
-                    <RiDiscFill size={12} color="var(--ti-color)" />
+                <ThemeIcon size="xs" variant="transparent" color="green">
+                    <RiSwap2Fill size={16} color="var(--ti-color)" />
                 </ThemeIcon>
                 <Text size="sm">增量同步</Text>
             </Center>
@@ -132,8 +167,8 @@ const PRESET_SYNC_WAY_LIST = [
         value: 'full',
         label: (
             <Center className="gap-1">
-                <ThemeIcon size="xs" variant="light" color="orange">
-                    <RiStockFill size={12} color="var(--ti-color)" />
+                <ThemeIcon size="xs" variant="transparent" color="orange">
+                    <RiSendToBack size={16} color="var(--ti-color)" />
                 </ThemeIcon>
                 <Text size="sm">全量同步</Text>
             </Center>
@@ -156,95 +191,77 @@ export function VisualEditor() {
     //     }
     // }
 
+    function getGenerateConf<K extends keyof Generate>(key: K): Generate[K] {
+        return runtimeConf.generate?.[key]
+    }
+
+    function saveGenerateConf<K extends keyof Generate>(key: K, value: any) {
+        setRuntimeConf({
+            ...runtimeConf,
+            generate: {
+                ...runtimeConf.generate,
+                [key]: value,
+            },
+        })
+    }
+
     const [collapsed, setCollapsed] = useState(true)
     const [hovered, setHovered] = useState(false)
-    const [disabledTables, setDisabledTables] = useState<Set<string>>(new Set())
     const fixedOrderRef = useRef<string[]>([])
 
-    function toggleTableItemDisabled(tableName: string) {
-        setDisabledTables((prev) => {
-            const next = new Set(prev)
-            if (next.has(tableName)) {
-                next.delete(tableName)
-            } else {
-                next.add(tableName)
-            }
-            return next
+    function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
+        const dynamicMap = runtimeConf.dynamic || {}
+        const item = dynamicMap[tableName]
+        setRuntimeConf({
+            ...runtimeConf,
+            dynamic: { ...dynamicMap, [tableName]: { ...item, ...property } },
         })
     }
 
-    function toggleStructure(tableName: string) {
-        const current = runtimeConf.structure || []
-        const hasTable = current.some((item) => {
-            const [name] = convertTableItemToPair(item)
-            return name === tableName
-        })
+    function handleEditConf(tableName: string) {
+        const initialConf = runtimeConf.dynamic?.[tableName]?.conf || {}
 
-        setRuntimeConf({
-            ...runtimeConf,
-            structure: hasTable
-                ? current.filter((item) => {
-                      const [name] = convertTableItemToPair(item)
-                      return name !== tableName
-                  })
-                : [...current, tableName],
-        })
+        showModal((options) => ({
+            title: `配置: ${tableName}`,
+            size: 'max(50vw, 600px)',
+            children: (
+                <TableConfModal
+                    tableName={tableName}
+                    initialConf={initialConf}
+                    onSave={(conf) => {
+                        updateDynamicTableItem(tableName, { conf })
+                    }}
+                    doClose={options.doClose}
+                />
+            ),
+        }))
     }
 
-    function toggleData(tableName: string) {
-        const current = runtimeConf.data || []
-        const hasTable = current.some((item) => {
-            const [name] = convertTableItemToPair(item)
-            return name === tableName
-        })
-
+    function handleRemoveTable(tableName: string) {
+        const dynamicMap = runtimeConf.dynamic || {}
+        delete dynamicMap[tableName]
         setRuntimeConf({
             ...runtimeConf,
-            data: hasTable
-                ? current.filter((item) => {
-                      const [name] = convertTableItemToPair(item)
-                      return name !== tableName
-                  })
-                : [...current, tableName],
+            dynamic: { ...dynamicMap },
         })
     }
 
     const columns = useMemo(() => {
-        const runtimeMap = new Map<string, { structure: boolean; data: boolean }>()
-
-        runtimeConf.structure?.forEach((item) => {
-            const [name] = convertTableItemToPair(item)
-            if (name) {
-                const existing = runtimeMap.get(name) || { structure: false, data: false }
-                existing.structure = true
-                runtimeMap.set(name, existing)
-            }
-        })
-
-        runtimeConf.data?.forEach((item) => {
-            const [name] = convertTableItemToPair(item)
-            if (name) {
-                const existing = runtimeMap.get(name) || { structure: false, data: false }
-                existing.data = true
-                runtimeMap.set(name, existing)
-            }
-        })
+        const runtimeMap = new Map(Object.entries(runtimeConf.dynamic || {}))
 
         const dbTableMap = new Map(tableList.map((t) => [t.tableName, t.tableComment]))
-        const allNames = new Set<string>(dbTableMap.keys())
-        runtimeMap.forEach((_, name) => allNames.add(name))
+        const allTableNames = new Set<string>(dbTableMap.keys())
 
-        const list = Array.from(allNames).map((name) => {
-            const runtimeInfo = runtimeMap.get(name)
+        runtimeMap.forEach((_, tableName) => allTableNames.add(tableName))
+
+        const list = Array.from(allTableNames).map((tableName) => {
+            const runtimeInfo = runtimeMap.get(tableName)
             const hasRuntimeInfo = !!runtimeInfo
 
             return {
-                tableName: name,
-                tableComment: dbTableMap.get(name),
-                structure: runtimeInfo?.structure,
-                data: runtimeInfo?.data,
-                notInDb: hasRuntimeInfo && !dbTableMap.has(name),
-                disabled: disabledTables.has(name),
+                ...runtimeInfo,
+                tableName,
+                notInDb: hasRuntimeInfo && !dbTableMap.has(tableName),
             }
         })
 
@@ -266,13 +283,13 @@ export function VisualEditor() {
         }
 
         return list
-    }, [tableList, runtimeConf, disabledTables])
+    }, [tableList, runtimeConf])
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <Card
                 withBorder
-                p={collapsed ? 'xs' : 'md'}
+                p="xs"
                 mb="md"
                 shadow="xs"
                 onMouseEnter={() => setHovered(true)}
@@ -321,19 +338,15 @@ export function VisualEditor() {
                         <SegmentedControl
                             data={PRESET_SYNC_WAY_LIST}
                             withItemsBorders={false}
-                            value={
-                                (runtimeConf.generate?.[
-                                    'table-data-sync'
-                                ] as Generate['table-data-sync']) || 'diff'
-                            }
+                            classNames={{
+                                indicator:
+                                    getGenerateConf('table-data-sync') == 'full'
+                                        ? 'bg-[var(--mantine-color-orange-light)]!'
+                                        : 'bg-[var(--mantine-color-green-light)]!',
+                            }}
+                            value={getGenerateConf('table-data-sync') || 'diff'}
                             onChange={(value) => {
-                                setRuntimeConf({
-                                    ...runtimeConf,
-                                    generate: {
-                                        ...runtimeConf.generate,
-                                        'table-data-sync': value as Generate['table-data-sync'],
-                                    },
-                                })
+                                saveGenerateConf('table-data-sync', value)
                             }}
                         />
 
@@ -364,15 +377,9 @@ export function VisualEditor() {
                         >
                             <Checkbox
                                 label="包含schema"
-                                checked={runtimeConf.generate?.['include-schema'] || false}
+                                checked={getGenerateConf('include-schema') || false}
                                 onChange={(e) => {
-                                    setRuntimeConf({
-                                        ...runtimeConf,
-                                        generate: {
-                                            ...runtimeConf.generate,
-                                            'include-schema': e.target.checked,
-                                        },
-                                    })
+                                    saveGenerateConf('include-schema', e.target.checked)
                                 }}
                             />
                         </div>
@@ -417,19 +424,9 @@ export function VisualEditor() {
                                 { value: 'uppercase', label: '大写' },
                                 { value: 'lowercase', label: '小写' },
                             ]}
-                            value={
-                                (runtimeConf.generate?.[
-                                    'sql-output-style'
-                                ] as Generate['sql-output-style']) || 'uppercase'
-                            }
+                            value={getGenerateConf('sql-output-style') || 'uppercase'}
                             onChange={(value) => {
-                                setRuntimeConf({
-                                    ...runtimeConf,
-                                    generate: {
-                                        ...runtimeConf.generate,
-                                        'sql-output-style': value as Generate['sql-output-style'],
-                                    },
-                                })
+                                saveGenerateConf('sql-output-style', value)
                             }}
                         />
                         <Select
@@ -438,33 +435,23 @@ export function VisualEditor() {
                                 { value: 'update', label: 'update语句' },
                                 { value: 'insert', label: '转换为delete+insert语句' },
                             ]}
-                            value={
-                                (runtimeConf.generate?.[
-                                    'update-statement'
-                                ] as Generate['update-statement']) || 'update'
-                            }
+                            value={getGenerateConf('update-statement') || 'update'}
                             onChange={(value) => {
-                                setRuntimeConf({
-                                    ...runtimeConf,
-                                    generate: {
-                                        ...runtimeConf.generate,
-                                        'update-statement': value as Generate['update-statement'],
-                                    },
-                                })
+                                saveGenerateConf('update-statement', value)
                             }}
                         />
                     </Group>
                 </Stack>
             </Card>
             <div style={{ flex: 1, minHeight: 0 }}>
-                <ScrollArea h="100%" offsetScrollbars>
+                <ScrollArea h="100%" offsetScrollbars type="always">
                     {columns.map((item) => (
                         <TableItem
                             key={item.tableName}
                             {...item}
-                            toggleTableItemDisabled={toggleTableItemDisabled}
-                            onToggleStructure={toggleStructure}
-                            onToggleData={toggleData}
+                            onUpdateDynamicTableItem={updateDynamicTableItem}
+                            onEditConf={handleEditConf}
+                            onRemoveTable={handleRemoveTable}
                         />
                     ))}
                 </ScrollArea>

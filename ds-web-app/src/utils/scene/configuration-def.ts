@@ -28,6 +28,16 @@ export interface Generate {
     'retain-old-file-count'?: number
 }
 
+export interface DynamicTableItem {
+    tableName: string
+    data?: boolean
+    structure?: boolean
+    disabled?: boolean
+    group?: string
+    conf?: object
+    notInDb?: boolean
+}
+
 export type TableItemPlain = string
 export type TableItemRecord = Record<string, { rules?: YamlListItem<any>[] }>
 
@@ -64,4 +74,8 @@ export interface SceneConfiguration {
      * 配置配置
      */
     conf?: Action
+    /**
+     * 动态表配置
+     */
+    dynamic?: Record<string, DynamicTableItem>
 }
