@@ -1,6 +1,7 @@
 import type { DynamicTableItem, Generate } from "@/utils/scene/configuration-def";
 import {
     ActionIcon,
+    Button,
     Card,
     Center,
     Checkbox,
@@ -10,6 +11,7 @@ import {
     Select,
     Stack,
     Text,
+    TextInput,
     ThemeIcon,
 } from "@mantine/core";
 import {
@@ -19,13 +21,14 @@ import {
     RiSwap2Fill,
 } from "@remixicon/react";
 import { useAtom, useAtomValue } from "jotai";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { $nowRuntimeConf } from "@/store/scene";
 import { $theme } from "@/store/ui";
 import { showModal } from "@/utils/showModal";
-import { TableItem } from "../components/TableItem";
 import { useFetchTableList } from "../hooks/useFetchTableList";
 import { TableConfModal } from "./TableConfModal";
+import { useGroupSelection } from "../hooks/useGroupSelection";
+import { GroupedTableList } from "../components/GroupedTableList";
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -52,6 +55,43 @@ const PRESET_SYNC_WAY_LIST = [
         ),
     },
 ];
+
+interface GroupNameModalProps {
+    doClose: () => void;
+    onConfirm: (groupName: string) => void;
+}
+
+function GroupNameModal({ doClose, onConfirm }: GroupNameModalProps) {
+    const [groupName, setGroupName] = useState("");
+    const trimmed = groupName.trim();
+    const canConfirm = trimmed.length > 0;
+
+    return (
+        <Stack>
+            <TextInput
+                label="分组名称"
+                placeholder="请输入分组名称，可输入已有分组名进行合并"
+                value={groupName}
+                onChange={(e) => setGroupName(e.currentTarget.value)}
+                autoFocus
+                onKeyDown={(e) => {
+                    if (e.key === "Enter" && canConfirm) {
+                        e.preventDefault();
+                        onConfirm(trimmed);
+                    }
+                }}
+            />
+            <Group justify="flex-end">
+                <Button variant="default" onClick={doClose}>
+                    取消
+                </Button>
+                <Button disabled={!canConfirm} onClick={() => onConfirm(trimmed)}>
+                    确认
+                </Button>
+            </Group>
+        </Stack>
+    );
+}
 
 /**
  * @deprecated 未实现
@@ -84,7 +124,53 @@ export function VisualEditor() {
 
     const [collapsed, setCollapsed] = useState(true);
     const [hovered, setHovered] = useState(false);
-    const fixedOrderRef = useRef<string[]>([]);
+
+    const {
+        mode,
+        selectedTableNames,
+        enterSelection,
+        toggleSelection,
+        exitSelection,
+        confirmGroup,
+    } = useGroupSelection({
+        onApplyGroup: (groupName, tableNames) => {
+            tableNames.forEach((tableName) => {
+                updateDynamicTableItem(tableName, { group: groupName });
+            });
+            exitSelection();
+        },
+    });
+
+    useEffect(() => {
+        function handleKeyDown(e: KeyboardEvent) {
+            if (mode !== "selecting")
+                return;
+            if (e.key === "Escape") {
+                e.preventDefault();
+                exitSelection();
+            }
+            else if (e.key === "Enter") {
+                e.preventDefault();
+                if (selectedTableNames.size === 0)
+                    return;
+                showModal((options) => ({
+                    title: "输入分组名称",
+                    children: (
+                        <GroupNameModal
+                            doClose={options.doClose}
+                            onConfirm={(groupName) => {
+                                confirmGroup(groupName);
+                                options.doClose();
+                            }}
+                        />
+                    ),
+                }));
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [mode, selectedTableNames, exitSelection, confirmGroup]);
 
     function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
         const dynamicMap = runtimeConf.dynamic || {};
@@ -116,11 +202,28 @@ export function VisualEditor() {
 
     function handleRemoveTable(tableName: string) {
         const dynamicMap = runtimeConf.dynamic || {};
-        delete dynamicMap[tableName];
+        const { [tableName]: _, ...rest } = dynamicMap;
         setRuntimeConf({
             ...runtimeConf,
-            dynamic: { ...dynamicMap },
+            dynamic: rest,
         });
+    }
+
+    function handleTableSelect(tableName: string, e: React.MouseEvent) {
+        if (e.ctrlKey && e.altKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (mode === "idle") {
+                enterSelection(tableName);
+            }
+            else {
+                toggleSelection(tableName);
+            }
+            return;
+        }
+        if (mode === "selecting") {
+            toggleSelection(tableName);
+        }
     }
 
     const columns = useMemo(() => {
@@ -142,27 +245,18 @@ export function VisualEditor() {
             };
         });
 
-        if (fixedOrderRef.current.length === 0 && list.length > 0) {
-            list.sort((a, b) => {
-                const scopeA = a.structure || a.data ? 2 : 1;
-                const scopeB = b.structure || b.data ? 2 : 1;
-                if (scopeA !== scopeB)
-                    return scopeB - scopeA;
-                return a.tableName.localeCompare(b.tableName);
-            });
-            fixedOrderRef.current = list.map(item => item.tableName);
-        }
-        else if (fixedOrderRef.current.length > 0) {
-            const orderMap = new Map(fixedOrderRef.current.map((name, i) => [name, i]));
-            list.sort((a, b) => {
-                const idxA = orderMap.get(a.tableName) ?? Infinity;
-                const idxB = orderMap.get(b.tableName) ?? Infinity;
-                return idxA - idxB;
-            });
-        }
+        list.sort((a, b) => {
+            const hasGroupA = a.group ? 1 : 0;
+            const hasGroupB = b.group ? 1 : 0;
+            if (hasGroupA !== hasGroupB)
+                return hasGroupB - hasGroupA;
+            if (a.group && b.group && a.group !== b.group)
+                return a.group.localeCompare(b.group);
+            return a.tableName.localeCompare(b.tableName);
+        });
 
         return list;
-    }, [tableList, runtimeConf]);
+    }, [tableList, runtimeConf.dynamic]);
 
     return (
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -190,6 +284,20 @@ export function VisualEditor() {
                     align="stretch"
                     style={{ transition: "gap 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
                 >
+                    {mode === "selecting" && (
+                        <Text
+                            size="sm"
+                            c="blue"
+                            style={{
+                                position: "absolute",
+                                left: 16,
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                            }}
+                        >
+                            分组选择模式 ({selectedTableNames.size} 张表已选择)
+                        </Text>
+                    )}
                     <ActionIcon
                         variant="subtle"
                         size="md"
@@ -329,15 +437,14 @@ export function VisualEditor() {
             </Card>
             <div style={{ flex: 1, minHeight: 0 }}>
                 <ScrollArea h="100%" offsetScrollbars type="always">
-                    {columns.map(item => (
-                        <TableItem
-                            key={item.tableName}
-                            {...item}
-                            onUpdateDynamicTableItem={updateDynamicTableItem}
-                            onEditConf={handleEditConf}
-                            onRemoveTable={handleRemoveTable}
-                        />
-                    ))}
+                    <GroupedTableList
+                        columns={columns}
+                        selectedTableNames={selectedTableNames}
+                        onSelect={handleTableSelect}
+                        onUpdateDynamicTableItem={updateDynamicTableItem}
+                        onEditConf={handleEditConf}
+                        onRemoveTable={handleRemoveTable}
+                    />
                 </ScrollArea>
             </div>
         </div>
