@@ -139,7 +139,7 @@ function FileItem({
             justify="space-between"
             className={`p-2 rounded-md group transition-colors cursor-pointer ${
                 isLatest
-                    ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                    ? 'bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30'
                     : 'hover:bg-gray-50 dark:hover:bg-gray-800'
             }`}
             onClick={(e) => {

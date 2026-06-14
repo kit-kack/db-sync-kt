@@ -1,6 +1,11 @@
 {
-    "include": ["**/*", "**/.server/**/*", "**/.client/**/*", ".react-router/types/**/*"],
-    "exclude": ["docs"],
+    "include": [
+        "**/*",
+        "**/.server/**/*",
+        "**/.client/**/*",
+        ".react-router/types/**/*",
+        "src/env.d.ts"
+    ],
     "compilerOptions": {
         "lib": ["DOM", "DOM.Iterable", "ES2022"],
         "types": ["node", "vite/client"],

@@ -1,7 +1,7 @@
 -- 模块模板
 create table if not exists  `db_sync_module_template` (
-    `domain` varchar(255),
-    `lookup` varchar(255),
+    `domain` varchar(32),
+    `lookup` varchar(32),
     `profile` varchar(255),
     `name` varchar(255),
     `desc` varchar(255),
@@ -13,14 +13,14 @@ create table if not exists  `db_sync_module_template` (
 
 
 create table if not exists  `db_sync_module` (
-    `domain` varchar(255),
-    `lookup` varchar(255),
+    `domain` varchar(32),
+    `lookup` varchar(32),
     `profile` varchar(255),
-    `scene_id` varchar(255),
+    `scene_id` varchar(32),
     `name` varchar(255),
     `desc` varchar(255),
     `language` varchar(255),
-    `code` longtext,
+    `code` text,
     `disabled` boolean,
     primary key(`domain`,`lookup`,`profile`,`scene_id`)
 );
@@ -78,8 +78,3 @@ data: # 表数据同步
 structure: # 表结构同步
   - yyy
 ');
-
-
-
--- 增加字段
-alter table `db_sync_scene` add  column if not exists `group_name` varchar(255) default null;

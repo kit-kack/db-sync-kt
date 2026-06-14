@@ -2,6 +2,9 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
+import com.kit.dbsync.core.config.property.ConfigMap
+import com.kit.dbsync.core.config.property.CoreProperty
+import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.config.utils.configureDatasource
@@ -17,17 +20,14 @@ import java.util.UUID
 import kotlin.collections.ArrayDeque
 
 
-internal typealias CoreConfig = Map<String, Any?>
-
 /**
  * 配置共享类
  * @param profile 配置文件场景
  * @param config 数据配置
  */
-@Suppress("unchecked_cast")
 class ConfigFlyweight(
     val profile: String,
-    val config: CoreConfig,
+    val config: ConfigMap,
     val eventDispatcher: DbEventDispatcher,
     val runtimeRules: Iterator<RuntimeRule>?,
 ) {
@@ -37,7 +37,7 @@ class ConfigFlyweight(
 
     // datasourceHolder
     val datasourceHolder = EnvHolder.of(Env.DEV to Env.TEST) {
-        configureDatasource(requireNotNull(config["dataSource"]) as Map<String, Any>, it)
+        configureDatasource(requireNotNull(CoreProperty.DATA_SOURCE.readValue(config)), it)
     }
     val sqlTemplate = SqlTemplate(this)
     private val transactionManager =
@@ -58,10 +58,10 @@ class ConfigFlyweight(
     val structTableList = result.structList
 
 
-    val genConfig = config["generate"] as Map<String, Any>
+    val genConfig = CoreProperty.GENERATE.readValue(config) ?: mapOf<String, Any?>()
     val lowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
     val sqlOutputStyle by lazy {
-        val style = this.genConfig["sql-output-style"]
+        val style = GenerateProperty.SQL_OUTPUT_STYLE.readValue(this.genConfig)
         when (style) {
             "uppercase", "upper" -> SqlOutputStyle.UPPERCASE
             else -> SqlOutputStyle.LOWERCASE

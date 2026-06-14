@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 
 private const val CONFIG_CACHE_NAME = "config"
 
+
 /**
  * 配置服务
  */

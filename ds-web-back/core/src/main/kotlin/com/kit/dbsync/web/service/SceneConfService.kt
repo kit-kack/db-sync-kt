@@ -1,11 +1,18 @@
 package com.kit.dbsync.web.service
 
+import com.kit.dbsync.core.config.utils.convertDynamicMapToGeneralList
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.model.Config
 import com.kit.dbsync.web.model.SceneMapper
 import org.springframework.stereotype.Service
+import org.yaml.snakeyaml.DumperOptions
 import org.yaml.snakeyaml.Yaml
+
+
+private val SUPPORT_DATASOURCE_FIELDS = arrayOf(
+    "dialect", "driverClassName", "jdbcUrl", "username", "schema"
+)
 
 /**
  * 场景配置服务
@@ -22,34 +29,52 @@ class SceneConfService(
         val devConf = getConfJson(sceneId, "dev")
         val finalTableConf = tableConf ?: this.getConfJson(sceneId, "main")
 
-        val mergedConf = mutableMapOf<String, Any>()
-        finalTableConf?.let {
-            @Suppress("UNCHECKED_CAST")
-            mergedConf.putAll(it.filterValues { v -> v != null } as Map<String, Any>)
-        }
-
+        val mergedConf = mutableMapOf<String, Any?>()
         val dataSource = mutableMapOf<String, Any>()
         testConf?.let {
             val map = mutableMapOf<String, Any?>()
-            map.putAll(testConf)
+            SUPPORT_DATASOURCE_FIELDS.forEach { field ->
+                testConf[field]?.let {
+                    map[field] = it
+                }
+            }
             map["password"] = scene.testPwd
 
             dataSource["test"] = map
         }
         devConf?.let {
             val map = mutableMapOf<String, Any?>()
-            map.putAll(devConf)
+            SUPPORT_DATASOURCE_FIELDS.forEach { field ->
+                devConf[field]?.let {
+                    map[field] = it
+                }
+            }
             map["password"] = scene.devPwd
 
             dataSource["dev"] = map
         }
         mergedConf["dataSource"] = dataSource
+
+
+        finalTableConf?.let {
+            // 处理前端dynamic部分，转成 data、structure、conf三个配置
+            val dynamicMap = finalTableConf["dynamic"]
+            if (dynamicMap is Map<*, *>) {
+                mergedConf.putAll(convertDynamicMapToGeneralList(dynamicMap))
+            }
+            // 保存generate配置
+            mergedConf["generate"] = finalTableConf["generate"]
+        }
+
         return mergedConf
     }
 
 
     fun getMergedConfStr(sceneId: String, tableConf: ConfJson? = null): String {
-        return Yaml().dump(this.getMergedConf(sceneId, tableConf))
+        val yaml = Yaml(DumperOptions().also {
+            it.defaultFlowStyle = DumperOptions.FlowStyle.BLOCK
+        })
+        return yaml.dump(this.getMergedConf(sceneId, tableConf))
     }
 
 

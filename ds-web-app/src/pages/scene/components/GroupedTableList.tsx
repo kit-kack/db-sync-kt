@@ -10,6 +10,7 @@ export interface GroupedTableListItem {
     data?: boolean
     notInDb?: boolean
     group?: string
+    conf?: object
 }
 
 export interface GroupedTableListProps {
@@ -19,10 +20,6 @@ export interface GroupedTableListProps {
     onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void
     onEditConf: (tableName: string) => void
     onRemoveTable: (tableName: string) => void
-}
-
-function sortByTableName(a: GroupedTableListItem, b: GroupedTableListItem): number {
-    return a.tableName.localeCompare(b.tableName)
 }
 
 export function GroupedTableList(props: GroupedTableListProps) {
@@ -51,13 +48,11 @@ export function GroupedTableList(props: GroupedTableListProps) {
 
     const groupEntries = Array.from(grouped.entries())
     groupEntries.sort((a, b) => a[0].localeCompare(b[0]))
-    groupEntries.forEach(([, items]) => items.sort(sortByTableName))
-    ungrouped.sort(sortByTableName)
 
     return (
-        <Stack gap="sm">
+        <Stack gap={0}>
             {groupEntries.map(([groupName, items]) => (
-                <Fieldset legend={groupName} key={groupName}>
+                <Fieldset legend={groupName} key={groupName} py={1} px={8} mb={4} bg="transparent">
                     {items.map((item) => (
                         <TableItem
                             key={item.tableName}

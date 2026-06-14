@@ -2,13 +2,13 @@
 package com.kit.dbsync.core.gen.storage.writer
 
 import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import com.kit.dbsync.core.result.StatementType
-import com.kit.dbsync.core.utils.asTrue
 import java.io.Writer
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -38,8 +38,7 @@ class FileWriterSqlStorage(
     /**
      * 是否拆分语句类型
      */
-    override val isSplitStatementType: Boolean
-        get() = configFlyweight.genConfig["sql-file-split"].asTrue()
+    override val isSplitStatementType = GenerateProperty.SQL_FILE_SPLIT.readBoolValue(configFlyweight.genConfig)
 
     /**
      * 初始化方法：重置最新标识，另外还会移除多余的文件
@@ -62,7 +61,7 @@ class FileWriterSqlStorage(
                 it.substring(it.lastIndexOf('-'))
             }
         // 开始处理每个阶段的文件： 删除或移除LATEST标志
-        val retainOldFileCount = configFlyweight.genConfig["retain-old-file-count"]?.toString()?.toInt() ?: 3
+        val retainOldFileCount = GenerateProperty.RETAIN_OLD_FILE_COUNT.readValue(configFlyweight.genConfig) ?: 3
         allStageFiles.values.forEach {
             var count = 0
             it.forEach { filename ->

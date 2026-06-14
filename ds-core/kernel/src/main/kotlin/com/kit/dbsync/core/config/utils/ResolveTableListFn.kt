@@ -1,13 +1,13 @@
 package com.kit.dbsync.core.config.utils
 
-import com.kit.dbsync.core.config.CoreConfig
+import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.utils.asTrue
 
 private const val RULE_CONFIG_KEY = "rules"
 
 private const val DATA_TABLE_KEY = "data"
-private const val STRUCTURE_TABLE_KEY = "struct"
+private const val STRUCTURE_TABLE_KEY = "structure"
 private const val CONF_TABLE_KEY = "conf"
 private const val DYNAMIC_TABLE_KEY = "dynamic"
 
@@ -20,7 +20,7 @@ data class ResolveTableListResult(
 /**
  * 解析配置文件中的列表
  */
-internal fun resolveTableList(config: CoreConfig, ruleResolver: RuleResolver): ResolveTableListResult {
+internal fun resolveTableList(config: ConfigMap, ruleResolver: RuleResolver): ResolveTableListResult {
     val dataList = linkedSetOf<String>()
     val structureList = linkedSetOf<String>()
 
@@ -46,7 +46,7 @@ internal fun resolveTableList(config: CoreConfig, ruleResolver: RuleResolver): R
  * 解析yml中的表配置
  */
 private fun doResolveTableForGeneral(
-    config: CoreConfig,
+    config: ConfigMap,
     tableProperty: String,
     disabledSet: MutableSet<String>,
     ruleResolver: RuleResolver
@@ -97,13 +97,15 @@ private fun doResolveTableForGeneral(
 private const val DYNAMIC_DATA_FIELD = "data"
 private const val DYNAMIC_STRUCTURE_FIELD = "structure"
 private const val DYNAMIC_DISABLED_FIELD = "disabled"
+private const val DYNAMIC_CONF_FIELD = "conf"
+private const val DYNAMIC_GROUP_FIELD = "group"
 
 /**
  * 解析格式为 { tableName: {data: boolean, structure: boolean, disabled: boolean, rules: [...]}}
  */
 @Suppress("UNCHECKED_CAST")
 private fun doResolveTableForDynamic(
-    config: CoreConfig,
+    config: ConfigMap,
     dataList: LinkedHashSet<String>,
     structureList: LinkedHashSet<String>,
     ruleResolver: RuleResolver
@@ -136,14 +138,68 @@ private fun doResolveTableForDynamic(
         if (isStructureSupport) {
             structureList.add(finalTableName)
         }
-
-
-        val ruleTextList = propertyMap[RULE_CONFIG_KEY]
-        if (ruleTextList is List<*>) {
-            ruleResolver.registerRule(finalTableName, ruleTextList)
+        val conf = propertyMap[DYNAMIC_CONF_FIELD]
+        if (conf is Map<*, *>) {
+            val ruleTextList = conf[RULE_CONFIG_KEY]
+            if (ruleTextList is List<*>) {
+                ruleResolver.registerRule(finalTableName, ruleTextList)
+            }
         }
 
 
     }
 
+}
+
+/**
+ * 将dynamic配置转换为data、structure和conf配置
+ */
+@Suppress("UNCHECKED_CAST")
+fun convertDynamicMapToGeneralList(dynamicMap: Map<*, *>): Map<String, Any?> {
+    val dataList = mutableListOf<String>()
+    val structureList = mutableListOf<String>()
+    val confList = mutableListOf<Map<String, Map<String, Any?>>>()
+
+    for (entry in dynamicMap.entries) {
+        val finalTableName = entry.key.toString()
+        val property = entry.value
+        if (property !is Map<*, *>) {
+            continue
+        }
+        val confMap = mutableMapOf<String, Any?>()
+
+        val isDisabled = property[DYNAMIC_DISABLED_FIELD].asTrue()
+        if (isDisabled) {
+            confMap[DYNAMIC_DISABLED_FIELD] = true
+        }
+
+        val group = property[DYNAMIC_GROUP_FIELD]
+        if (group != null) {
+            confMap[DYNAMIC_GROUP_FIELD] = group
+        }
+
+        val isDataSupport = property[DYNAMIC_DATA_FIELD].asTrue()
+        if (isDataSupport) {
+            dataList.add(finalTableName)
+        }
+
+        val isStructureSupport = property[DYNAMIC_STRUCTURE_FIELD].asTrue()
+        if (isStructureSupport) {
+            structureList.add(finalTableName)
+        }
+        val conf = property[DYNAMIC_CONF_FIELD]
+        if (conf is Map<*, *>) {
+            confMap.putAll(conf as Map<String, Any?>)
+        }
+
+        if (confMap.isNotEmpty()) {
+            confList.add(mapOf(finalTableName to confMap))
+        }
+    }
+
+    return mapOf(
+        DATA_TABLE_KEY to dataList,
+        STRUCTURE_TABLE_KEY to structureList,
+        CONF_TABLE_KEY to confList
+    )
 }

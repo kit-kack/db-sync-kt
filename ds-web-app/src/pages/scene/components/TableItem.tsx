@@ -1,60 +1,52 @@
-import type { DynamicTableItem } from "@/utils/scene/configuration-def";
+import type { DynamicTableItem } from '@/utils/scene/configuration-def'
+import { ActionIcon, Card, Chip, Group, Text, Tooltip } from '@mantine/core'
 import {
-    ActionIcon,
-    Card,
-    Chip,
-    Group,
-    Text,
-    Tooltip,
-} from "@mantine/core";
-import {
+    RiArrowRightDoubleLine,
     RiArrowRightSLine,
     RiCloseLine,
     RiEyeLine,
     RiEyeOffLine,
-} from "@remixicon/react";
+} from '@remixicon/react'
 
 export interface TableItemProps {
-    tableName: string;
-    tableComment?: string;
-    disabled?: boolean;
-    structure?: boolean;
-    data?: boolean;
-    notInDb?: boolean;
-    selected?: boolean;
-    onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void;
-    onEditConf: (tableName: string) => void;
-    onRemoveTable: (tableName: string) => void;
-    onSelect?: (tableName: string, e: React.MouseEvent) => void;
+    tableName: string
+    tableComment?: string
+    disabled?: boolean
+    structure?: boolean
+    data?: boolean
+    notInDb?: boolean
+    selected?: boolean
+    conf?: object
+    onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void
+    onEditConf: (tableName: string) => void
+    onRemoveTable: (tableName: string) => void
+    onSelect?: (tableName: string, e: React.MouseEvent) => void
 }
 
-function getBorderColor(item: Pick<TableItemProps, "disabled" | "data" | "structure">): string | undefined {
-    if (item.disabled) {
-        return;
-    }
-    if (item.data) {
-        if (item.structure) {
-            return "green";
-        }
-        return "cyan";
-    }
-    else if (item.structure) {
-        return "cyan";
+function getBorderColor(
+    item: Pick<TableItemProps, 'disabled' | 'data' | 'structure' | 'selected'>,
+): string | undefined {
+    if (item.selected) {
+        return 'var(--mantine-color-indigo-outline)'
     }
 }
 
-function getCardBackground(item: Pick<TableItemProps, "disabled" | "structure" | "data">): string | undefined {
+function getCardBackground(
+    item: Pick<TableItemProps, 'disabled' | 'structure' | 'data' | 'selected'>,
+): string | undefined {
+    if (item.selected) {
+        return 'var(--mantine-color-indigo-light)'
+    }
     if (item.disabled) {
-        return "var(--mantine-primary-color-light-hover)";
+        return 'var(--mantine-cyan-color-light-hover)'
     }
     if (item.structure || item.data) {
-        return "var(--mantine-primary-color-light)";
+        return 'var(--mantine-color-indigo-light)'
     }
-    return undefined;
 }
 
 function stopPropagation(e: React.MouseEvent) {
-    e.stopPropagation();
+    e.stopPropagation()
 }
 
 export function TableItem(props: TableItemProps) {
@@ -70,12 +62,12 @@ export function TableItem(props: TableItemProps) {
         onEditConf,
         onRemoveTable,
         onSelect,
-    } = props;
+    } = props
 
-    const borderColor = getBorderColor({ disabled, data, structure });
+    const borderColor = getBorderColor({ disabled, data, structure, selected })
 
     function handleCardClick(e: React.MouseEvent) {
-        onSelect?.(tableName, e);
+        onSelect?.(tableName, e)
     }
 
     return (
@@ -86,10 +78,7 @@ export function TableItem(props: TableItemProps) {
             shadow="xs"
             onClick={handleCardClick}
             style={{
-                backgroundColor: getCardBackground({ disabled, structure, data }),
-                cursor: onSelect ? "pointer" : "default",
-                outline: selected ? "2px solid var(--mantine-color-blue-6)" : undefined,
-                outlineOffset: selected ? "2px" : undefined,
+                backgroundColor: getCardBackground({ disabled, structure, data, selected }),
                 borderColor,
             }}
         >
@@ -98,20 +87,18 @@ export function TableItem(props: TableItemProps) {
                     <ActionIcon
                         variant="subtle"
                         onClick={(e) => {
-                            stopPropagation(e);
-                            onUpdateDynamicTableItem(tableName, { disabled: !disabled });
+                            stopPropagation(e)
+                            onUpdateDynamicTableItem(tableName, { disabled: !disabled })
                         }}
                     >
-                        {disabled
-                            ? (
-                                    <RiEyeOffLine color="var(--ai-color)" size={16} />
-                                )
-                            : (
-                                    <RiEyeLine color="var(--ai-color)" size={16} />
-                                )}
+                        {disabled ? (
+                            <RiEyeOffLine color="var(--ai-color)" size={16} />
+                        ) : (
+                            <RiEyeLine color="var(--ai-color)" size={16} />
+                        )}
                     </ActionIcon>
-                    <Tooltip label={tableComment || "无注释"} disabled={!tableComment}>
-                        <Text c={notInDb ? "red" : disabled ? "dimmed" : undefined}>
+                    <Tooltip label={tableComment || '无注释'} disabled={!tableComment}>
+                        <Text c={notInDb ? 'red' : disabled ? 'dimmed' : undefined}>
                             {tableName}
                         </Text>
                     </Tooltip>
@@ -119,8 +106,8 @@ export function TableItem(props: TableItemProps) {
                         <ActionIcon
                             variant="transparent"
                             onClick={(e) => {
-                                stopPropagation(e);
-                                onRemoveTable(tableName);
+                                stopPropagation(e)
+                                onRemoveTable(tableName)
                             }}
                         >
                             <RiCloseLine color="var(--ai-color)" size={16} />
@@ -132,8 +119,8 @@ export function TableItem(props: TableItemProps) {
                         size="xs"
                         checked={structure}
                         onClick={(e) => {
-                            stopPropagation(e);
-                            onUpdateDynamicTableItem(tableName, { structure: !structure });
+                            stopPropagation(e)
+                            onUpdateDynamicTableItem(tableName, { structure: !structure })
                         }}
                     >
                         结构
@@ -142,8 +129,8 @@ export function TableItem(props: TableItemProps) {
                         size="xs"
                         checked={data}
                         onClick={(e) => {
-                            stopPropagation(e);
-                            onUpdateDynamicTableItem(tableName, { data: !data });
+                            stopPropagation(e)
+                            onUpdateDynamicTableItem(tableName, { data: !data })
                         }}
                     >
                         数据
@@ -153,14 +140,18 @@ export function TableItem(props: TableItemProps) {
                         variant="subtle"
                         size="xs"
                         onClick={(e) => {
-                            stopPropagation(e);
-                            onEditConf(tableName);
+                            stopPropagation(e)
+                            onEditConf(tableName)
                         }}
                     >
-                        <RiArrowRightSLine size={16} color="var(--ai-color)" />
+                        {Object.keys(props.conf || {}).length > 0 ? (
+                            <RiArrowRightDoubleLine size={16} color="var(--ai-color)" />
+                        ) : (
+                            <RiArrowRightSLine size={16} color="var(--ai-color)" />
+                        )}
                     </ActionIcon>
                 </Group>
             </Group>
         </Card>
-    );
+    )
 }

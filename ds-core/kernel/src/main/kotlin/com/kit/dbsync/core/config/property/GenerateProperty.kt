@@ -1,0 +1,52 @@
+package com.kit.dbsync.core.config.property
+
+import kotlin.reflect.KClass
+
+
+class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T>) :
+    AbstractProperty<T>(key, clazz) {
+    companion object {
+        /**
+         * 是否包含schema
+         */
+        val INCLUDE_SCHEMA = GenerateProperty("include-schema", Boolean::class)
+
+        /**
+         * SQL输出模式 : 'lowercase' | 'uppercase'
+         */
+        val SQL_OUTPUT_STYLE = GenerateProperty("sql-output-style", String::class)
+
+        /**
+         * 更新语句模式: 'update' | 'insert'
+         */
+        val UPDATE_STATEMENT = GenerateProperty("update-statement", String::class)
+
+        /**
+         * 数据同步模式: 'diff' | 'full'
+         */
+        val TABLE_DATA_SYNC = GenerateProperty("table-data-sync", String::class)
+
+
+        /**
+         * 是否拆分数据和结构SQL文件
+         */
+        val SQL_FILE_SPLIT = GenerateProperty("sql-file-split", Boolean::class)
+
+        /**
+         * 保留旧SQL文件数量
+         */
+        val RETAIN_OLD_FILE_COUNT = GenerateProperty("retain-old-file-count", Int::class)
+
+
+        /**
+         * 差异对比时忽略的列
+         */
+        val DIFF_IGNORE_COLUMNS = GenerateProperty(
+            "diff-ignore-columns",
+            ConfigStrList::class
+        )
+
+    }
+
+
+}

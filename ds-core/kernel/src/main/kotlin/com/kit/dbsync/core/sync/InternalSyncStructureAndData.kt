@@ -4,6 +4,7 @@ package com.kit.dbsync.core.sync
 import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.triggerEvent
@@ -24,9 +25,10 @@ internal fun internalSyncStructureAndData(
         interrupt?.accept(configFlyweight)
     }
     // 全局是否全量生成
-    val isFullTableDataSync = "full" == configFlyweight.genConfig["table-data-sync"]
+    val isFullTableDataSync = "full" == GenerateProperty.TABLE_DATA_SYNC.readValue(configFlyweight.genConfig)
     // 是否只更新差异列数据
-    val isConvertToInsertForUpdateSt = "insert" == configFlyweight.genConfig["update-statement"]
+    val isConvertToInsertForUpdateSt =
+        "insert" == GenerateProperty.UPDATE_STATEMENT.readValue(configFlyweight.genConfig)
     val ruleResolver = configFlyweight.ruleResolver
 
     val totalDataCount = configFlyweight.dataTableList.size

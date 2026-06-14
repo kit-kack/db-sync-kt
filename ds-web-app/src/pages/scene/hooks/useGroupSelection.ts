@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 
-export type GroupSelectionMode = 'idle' | 'selecting'
+export const enum GroupSelectionMode {
+    IDLE,
+    SELECTING,
+}
 
 export interface UseGroupSelectionOptions {
     onApplyGroup: (groupName: string, tableNames: string[]) => void
@@ -18,7 +21,7 @@ export interface UseGroupSelectionReturn {
 
 export function useGroupSelection(options: UseGroupSelectionOptions): UseGroupSelectionReturn {
     const { onApplyGroup } = options
-    const [mode, setMode] = useState<GroupSelectionMode>('idle')
+    const [mode, setMode] = useState<GroupSelectionMode>(GroupSelectionMode.IDLE)
     const [selectedTableNames, setSelectedTableNames] = useState<Set<string>>(new Set())
 
     const isSelected = useCallback(
@@ -27,7 +30,7 @@ export function useGroupSelection(options: UseGroupSelectionOptions): UseGroupSe
     )
 
     const enterSelection = useCallback((firstTableName: string) => {
-        setMode('selecting')
+        setMode(GroupSelectionMode.SELECTING)
         setSelectedTableNames(new Set([firstTableName]))
     }, [])
 
@@ -44,7 +47,7 @@ export function useGroupSelection(options: UseGroupSelectionOptions): UseGroupSe
     }, [])
 
     const exitSelection = useCallback(() => {
-        setMode('idle')
+        setMode(GroupSelectionMode.IDLE)
         setSelectedTableNames(new Set())
     }, [])
 

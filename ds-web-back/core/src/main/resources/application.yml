@@ -4,13 +4,6 @@ spring:
       - core
       - web
       - local
-  datasource:
-    driver-class-name: org.h2.Driver
-    url: jdbc:h2:file:${user.dir}/h2/db-sync;MODE=MySQL
-    username: sa
-    password: pwd
-  jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss.SSS
     time-zone: GMT+8
@@ -20,9 +13,6 @@ spring:
         - classpath:db/schema*.sql
       mode: always
       encoding: UTF-8
-  h2:
-    console:
-      enabled: false
 mybatis-flex:
   configuration:
     map-underscore-to-camel-case: true

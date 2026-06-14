@@ -3,16 +3,20 @@ package com.kit.dbsync.core.config.utils
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.DatasourceHolder
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.property.ConfigMap
+import com.kit.dbsync.core.config.property.DataSourceProperty
+import com.kit.dbsync.core.config.property.configMapOf
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.util.StringUtils
 import java.util.*
 
 
-@Suppress("UNCHECKED_CAST")
-internal fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, Any>, env: Env): DatasourceHolder {
-    val base = datasourceConfig["base"] as? Map<String, Any> ?: mapOf()
-    val target = datasourceConfig[env.name.lowercase()] as? Map<String, Any> ?: mapOf()
-    val test = datasourceConfig[Env.TEST.name.lowercase()] as? Map<String, Any> ?: mapOf()
+internal fun ConfigFlyweight.configureDatasource(datasourceConfig: ConfigMap, env: Env): DatasourceHolder {
+    val base = DataSourceProperty.BASE.readValue(datasourceConfig) ?: configMapOf()
+
+    val target = (if (env === Env.DEV) DataSourceProperty.DEV else DataSourceProperty.TEST)
+        .readValue(datasourceConfig) ?: configMapOf()
+    val test = DataSourceProperty.TEST.readValue(datasourceConfig) ?: configMapOf()
 
     val datasource = DriverDataSource(
         readDataSourceProperties("jdbcUrl", true, target, base),
@@ -39,8 +43,8 @@ internal fun ConfigFlyweight.configureDatasource(datasourceConfig: Map<String, A
 private fun readDataSourceProperties(
     key: String,
     required: Boolean,
-    target: Map<String, Any>,
-    base: Map<String, Any>
+    target: ConfigMap,
+    base: ConfigMap
 ): String? {
     val result = (target[key] ?: base[key])?.toString()
     check(!required || StringUtils.hasText(result)) {

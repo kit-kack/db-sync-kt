@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.rule.RuleContext
 import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.config.rule.impl.support.RULE_CONTEXT_LOWER_DEPEND_TABLE_GRAPH
@@ -15,7 +16,6 @@ import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
-import com.kit.dbsync.core.utils.asTrue
 import org.jgrapht.Graph
 
 
@@ -53,7 +53,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         }
     }
 
-    private val isIncludeSchema = configFlyweight.genConfig["include-schema"].asTrue()
+    private val isIncludeSchema = GenerateProperty.INCLUDE_SCHEMA.readBoolValue(configFlyweight.genConfig)
 
     /**
      * 这里使用测试环境的生成语法
