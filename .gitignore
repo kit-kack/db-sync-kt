@@ -51,3 +51,8 @@ h2/
 yarn.lock
 pnpm-lock.yaml
 package-lock.json
+.fleet/
+.codex/
+.claude/
+.qoder/
+.zed/
