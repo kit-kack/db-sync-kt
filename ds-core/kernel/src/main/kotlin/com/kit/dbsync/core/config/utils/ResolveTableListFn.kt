@@ -3,6 +3,7 @@ package com.kit.dbsync.core.config.utils
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.utils.asTrue
+import com.kit.dbsync.core.utils.ifNotEmpty
 
 private const val RULE_CONFIG_KEY = "rules"
 
@@ -196,10 +197,16 @@ fun convertDynamicMapToGeneralList(dynamicMap: Map<*, *>): Map<String, Any?> {
             confList.add(mapOf(finalTableName to confMap))
         }
     }
+    val map = mutableMapOf<String, Any?>()
+    dataList.ifNotEmpty {
+        map[DATA_TABLE_KEY] = it
+    }
+    structureList.ifNotEmpty {
+        map[STRUCTURE_TABLE_KEY] = it
+    }
+    confList.ifNotEmpty {
+        map[CONF_TABLE_KEY] = it
+    }
 
-    return mapOf(
-        DATA_TABLE_KEY to dataList,
-        STRUCTURE_TABLE_KEY to structureList,
-        CONF_TABLE_KEY to confList
-    )
+    return map
 }

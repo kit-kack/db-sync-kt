@@ -7,11 +7,17 @@ import kotlin.reflect.full.isSubclassOf
 
 
 typealias ConfigMap = Map<*, *>
+typealias MutableConfigMap = MutableMap<String, Any?>
 internal typealias ConfigStrList = List<String>
 
 @Suppress("NOTHING_TO_INLINE")
-internal inline fun configMapOf(): ConfigMap {
+inline fun configMapOf(): ConfigMap {
     return mapOf<String, Any?>()
+}
+
+@Suppress("NOTHING_TO_INLINE")
+inline fun mutableConfigMapOf(): MutableConfigMap {
+    return mutableMapOf<String, Any?>()
 }
 
 abstract class AbstractProperty<T : Any>(val key: String, val clazz: KClass<T>) {
@@ -24,8 +30,27 @@ abstract class AbstractProperty<T : Any>(val key: String, val clazz: KClass<T>) 
         error("[${key}] value type is not match ${clazz.qualifiedName}")
     }
 
+    fun readRequiredValue(config: Map<*, *>): T {
+        return checkNotNull(readValue(config)) {
+            "[${key}] is required"
+        }
+    }
+
     fun readBoolValue(config: Map<*, *>): Boolean {
         val value = config[key] ?: return false
         return value.asTrue()
     }
+
+    @Suppress("UNCHECKED_CAST")
+    fun readMutableMap(config: Map<*, *>): MutableConfigMap? {
+        return readValue(config) as? MutableConfigMap
+    }
+
+    fun readRequiredMutableMap(config: Map<*, *>): MutableConfigMap {
+        return checkNotNull(readMutableMap(config)) {
+            "[${key}] is required"
+        }
+    }
+
+
 }

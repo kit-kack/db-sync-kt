@@ -3,15 +3,21 @@ import { store } from '@/store'
 import {
     $devDatabase,
     $loadedSceneId,
+    $nowConfiguration,
+    $nowDebouncedConfiguration,
     $nowRuntimeConf,
     $nowScene,
+    $originConfguration,
     $originRuntimeConf,
     $sceneId,
+    $sceneMode,
     $testDatabase,
     type Database,
+    SceneMode
 } from '@/store/scene'
 import type { LoaderFunctionArgs } from 'react-router'
 import type { SceneConfiguration } from './configuration-def'
+import { parseJdbcUrl } from './parseJdbcUrl'
 
 /**
  * 加载场景
@@ -23,12 +29,28 @@ export async function loadScene(sceneId: string) {
         await sceneApis.loadConf<Database>(sceneId, 'test'),
         await sceneApis.loadConf<Database>(sceneId, 'dev'),
     ])
+    store.set($sceneMode, SceneMode.VISUAL)
     store.set($nowScene, scene)
+    store.set($originConfguration, scene.configuration)
+    store.set($nowConfiguration, scene.configuration)
     store.set($nowRuntimeConf, structuredClone(configuration))
     store.set($originRuntimeConf, configuration)
-    store.set($testDatabase, testDatabase)
-    store.set($devDatabase, devDatabase)
+    store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase.jdbcUrl) })
+    store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase.jdbcUrl) })
+
     return scene
+}
+
+export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
+    store.set($sceneMode, mode)
+    if (mode === SceneMode.VISUAL) {
+        return loadScene(sceneId)
+    } else {
+        const scene = await sceneApis.details(sceneId)
+        store.set($nowScene, scene)
+        store.set($originConfguration, scene.configuration)
+        store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
+    }
 }
 
 export async function readSceneInClientLoader(loader: LoaderFunctionArgs) {
@@ -47,15 +69,26 @@ export async function readSceneInClientLoader(loader: LoaderFunctionArgs) {
  * 还原配置
  */
 export function resetRuntimeConf() {
-    store.set($nowRuntimeConf, structuredClone(store.get($originRuntimeConf)))
+    if (store.get($sceneMode) === SceneMode.VISUAL) {
+        store.set($nowRuntimeConf, structuredClone(store.get($originRuntimeConf)))
+    } else {
+        store.set($nowConfiguration, store.get($originConfguration))
+    }
 }
 
 /**
  * 保存配置
  */
 export function saveRuntimeConf() {
-    const configuration = store.get($nowRuntimeConf)
-    sceneApis.saveConf(store.get($sceneId), 'main', configuration).then(() => {
-        store.set($originRuntimeConf, structuredClone(configuration))
-    })
+    if (store.get($sceneMode) === SceneMode.VISUAL) {
+        const configuration = store.get($nowRuntimeConf)
+        sceneApis.saveConf(store.get($sceneId), 'main', configuration).then(() => {
+            store.set($originRuntimeConf, structuredClone(configuration))
+        })
+    } else {
+        const configuration = store.get($nowConfiguration)
+        sceneApis.saveScene({ id: store.get($sceneId), configuration }).then(() => {
+            store.set($originConfguration, structuredClone(configuration))
+        })
+    }
 }

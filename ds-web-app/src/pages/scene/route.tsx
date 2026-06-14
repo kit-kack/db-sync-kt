@@ -15,6 +15,8 @@ import {
 import {
     RiArrowGoBackLine,
     RiArrowRightDoubleLine,
+    RiCodeLine,
+    RiListView,
     RiPlayFill,
     RiQuestionnaireLine,
     RiRefreshLine,
@@ -26,7 +28,7 @@ import { useMount, useTitle } from 'ahooks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type LoaderFunctionArgs } from 'react-router'
 import { DatabaseCard } from './database'
-import { $configurationChanged, $nowScene } from '@/store/scene'
+import { $configurationChanged, $nowScene, SceneMode } from '@/store/scene'
 import { FileList, type FileListRef } from '@components/file'
 import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
 import { useMediaQuery } from '@mantine/hooks'
@@ -40,6 +42,8 @@ import { ALL_GROUPS } from '../modules/all-groups'
 import { LightRays } from '@/components/ui/light-gray-background'
 import { useRef } from 'react'
 import { VisualEditor } from './tabs/VisualEditor'
+import { useSwitchMode } from './hooks/useSwitchMode'
+import { SceneConfigurationEditor } from './tabs/SceneConfiguration'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -61,7 +65,7 @@ export function ScenePage() {
     const fileListRef = useRef<FileListRef>(null)
     const refreshFileList = () => fileListRef.current?.refresh()
     const { status, startSync, stopSync } = useDbSync({ refreshFileList })
-    // const [tab, setTab] = useState<'preview' | 'code'>('preview')
+    const { mode, loading, switchMode } = useSwitchMode()
 
     useTitle(`[${scene.name}]数据库同步工具`)
 
@@ -185,23 +189,20 @@ export function ScenePage() {
                 </Center>
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
-                {/* <SegmentedControl
-                    size="xs"
-                    radius="xl"
-                    className="absolute! top-0 right-0 "
-                    data={[
-                        {
-                            value: 'preview',
-                            label: <RiEye2Line size={16} color="var(--mantine-color-text)" />,
-                        },
-                        {
-                            value: 'code',
-                            label: <RiCodeAiLine size={16} color="var(--mantine-color-text)" />,
-                        },
-                    ]}
-                    onChange={(value) => setTab(value as 'preview' | 'code')}
-                /> */}
                 <Group className="absolute! bottom-2 right-2 z-20">
+                    <ActionIcon
+                        size="xs"
+                        radius="xl"
+                        variant="transparent"
+                        loading={loading}
+                        onClick={switchMode}
+                    >
+                        {mode === SceneMode.CODE ? (
+                            <RiListView color="var(--ai-color)" />
+                        ) : (
+                            <RiCodeLine color="var(--ai-color)" />
+                        )}
+                    </ActionIcon>
                     <ActionIcon
                         size="xs"
                         radius="xl"
@@ -216,16 +217,11 @@ export function ScenePage() {
 
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg">
-                        {/* <Tabs value={tab} className="h-full">
-                            <Tabs.Panel value="preview" pt="xs" className="h-full">
-                                <VisualEditor key={scene.id} />
-                            </Tabs.Panel>
-                            <Tabs.Panel value="code" pt="xs" className="h-full">
-                                <SceneConfigurationEditor key={scene.id} />
-                            </Tabs.Panel>
-                        </Tabs> */}
-                        {/* <SceneConfigurationEditor key={scene.id} /> */}
-                        <VisualEditor key={scene.id} />
+                        {mode === SceneMode.VISUAL ? (
+                            <VisualEditor key={scene.id + ':' + mode} />
+                        ) : (
+                            <SceneConfigurationEditor key={scene.id + ':' + mode} />
+                        )}
                     </div>
                 </div>
             </AppShell.Main>

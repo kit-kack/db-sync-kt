@@ -22,7 +22,7 @@ import { $nowRuntimeConf } from '@/store/scene'
 import { $theme } from '@/store/ui'
 import { showModal } from '@/utils/showModal'
 import { useFetchTableList } from '../hooks/useFetchTableList'
-import { TableConfModal } from './TableConfModal'
+import { TableConfModal } from '../components/TableConfModal'
 import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
 import { GroupedTableList } from '../components/GroupedTableList'
 import { $isAdminMode } from '@/store/user'
@@ -91,7 +91,7 @@ function GroupNameModal({ doClose, onConfirm }: GroupNameModalProps) {
 }
 
 /**
- * @deprecated 未实现
+ * 可视化编辑器
  */
 export function VisualEditor() {
     const [runtimeConf, setRuntimeConf] = useAtom($nowRuntimeConf)

@@ -124,7 +124,11 @@ class SceneService(
         val finalScene = if (scene.id == null) {
             this.initScene(scene)
         } else {
+            val detail = detail(scene.id!!, false)
             sceneMapper.update(scene, true)
+            if (detail.configuration != scene.configuration) {
+                sceneConfService.resolveConfiguration(scene.configuration!!, scene.id!!)
+            }
             scene
         }
         moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)

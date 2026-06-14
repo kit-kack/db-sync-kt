@@ -15,7 +15,14 @@ import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
 import OceanbaseIcon from '@assets/database/oceanbase.svg?react'
 import DbSyncIcon from '@assets/database/db.svg?react'
-import { $devDatabase, $sceneId, $testDatabase, type Database } from '@/store/scene'
+import {
+    $devDatabase,
+    $sceneId,
+    $sceneMode,
+    $testDatabase,
+    type Database,
+    SceneMode,
+} from '@/store/scene'
 import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
 import { useAtom, useAtomValue } from 'jotai'
 import { useForm } from '@mantine/form'
@@ -24,6 +31,8 @@ import { useRequest } from 'ahooks'
 import { sceneApis } from '@/api/scene'
 import { $isAdminMode } from '@/store/user'
 import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
+import { store } from '@/store'
+import { loadSceneForMode } from '@/utils/scene/scene-operate'
 
 const PRESET_DIALECTS: Record<string, { icon: () => React.ReactNode; driverClassName: string }> = {
     postgresql: {
@@ -78,6 +87,9 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
                     setTestDatabase({ ...updatedDatabase })
                 } else {
                     setDevDatabase({ ...updatedDatabase })
+                }
+                if (store.get($sceneMode) === SceneMode.CODE) {
+                    loadSceneForMode(sceneId, SceneMode.CODE)
                 }
             })
         },

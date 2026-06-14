@@ -3,7 +3,6 @@ package com.kit.dbsync.web.model
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonView
-import com.kit.dbsync.web.auth.AdminView
 import com.kit.dbsync.web.auth.GeneralView
 import com.mybatisflex.annotation.Column
 import com.mybatisflex.annotation.Id
@@ -39,7 +38,7 @@ open class Scene {
     /**
      * 配置信息
      */
-    @JsonView(AdminView::class)
+    @JsonView(GeneralView::class)
     var configuration: String? = null
 
     /**

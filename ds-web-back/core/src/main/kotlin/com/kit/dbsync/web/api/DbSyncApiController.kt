@@ -7,7 +7,9 @@ import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.service.DbSyncService
 import com.kit.dbsync.web.service.SceneService
+import jakarta.validation.constraints.NotBlank
 import org.slf4j.LoggerFactory
+import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 
@@ -15,8 +17,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
  * 场景配置请求
  */
 data class DbSyncSceneRequest(
+    @NotBlank
     val sceneId: String,
-    val tableConf: ConfJson
+    val tableConf: ConfJson?,
+    val configuration: String?
 )
 
 data class DbSyncLoadTableRequest(val sceneId: String, val env: Env)
@@ -37,7 +41,10 @@ class DbSyncApiController(
      */
     @PostMapping
     @UserVisit
-    fun runDbSync(@RequestBody request: DbSyncSceneRequest): SseEmitter {
+    fun runDbSync(@RequestBody @Validated request: DbSyncSceneRequest): SseEmitter {
+        check(!request.tableConf.isNullOrEmpty() || !request.configuration.isNullOrEmpty()) {
+            "tableConf or configuration must be not null"
+        }
         val (isNew, sseEmitter) = dbSyncService.newSseEmitter(request)
         log.info("db sync scene[{}] isNew: {}", request.sceneId, isNew)
         return sseEmitter

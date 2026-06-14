@@ -13,7 +13,8 @@ const SQLSERVER_URL_PATTERN = /^sqlserver:\/\/([^:\/;]+)(?::(\d+))?(?:;databaseN
 const H2_URL_PATTERN = /^h2:tcp:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 const GENERIC_URL_PATTERN = /^[^:]+:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 
-export function parseJdbcUrl(url: string): Result {
+export function parseJdbcUrl(url: string | undefined): Result {
+    if (!url) return { host: '', port: '0', catalog: '', valid: false }
     try {
         // Remove jdbc: prefix if present
         const cleanUrl = url.replace(/^jdbc:/, '')

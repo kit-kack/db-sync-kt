@@ -1,9 +1,15 @@
 package com.kit.dbsync.web.service
 
+import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.property.CoreProperty
+import com.kit.dbsync.core.config.property.DataSourceProperty
+import com.kit.dbsync.core.config.property.mutableConfigMapOf
 import com.kit.dbsync.core.config.utils.convertDynamicMapToGeneralList
 import com.kit.dbsync.core.utils.parseSyncYml
+import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.model.Config
+import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.model.SceneMapper
 import org.springframework.stereotype.Service
 import org.yaml.snakeyaml.DumperOptions
@@ -23,7 +29,34 @@ class SceneConfService(
     private val configService: ConfigService,
 ) {
 
-    fun getMergedConf(sceneId: String, tableConf: ConfJson? = null): ConfJson {
+    fun getFullConf(scene: Scene, configuration: String): ConfJson {
+        val config = parseSyncYml(requireNotBlank(configuration) {
+            "场景配置为空,请检查配置"
+        })
+        overridePwdIfBlank(config, Env.DEV, scene.devPwd)
+        overridePwdIfBlank(config, Env.TEST, scene.testPwd)
+        return config
+    }
+
+
+    /**
+     * 覆盖密码
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun overridePwdIfBlank(config: Map<String, Any>, env: Env, pwd: String?) {
+        if (pwd.isNullOrBlank()) {
+            return
+        }
+        val dataSourceConfig = CoreProperty.DATA_SOURCE.readRequiredMutableMap(config)
+
+        val target = (if (env === Env.DEV) DataSourceProperty.DEV else DataSourceProperty.TEST)
+            .readMutableMap(dataSourceConfig) ?: mutableConfigMapOf()
+
+        target["password"] = pwd
+        dataSourceConfig[env.name.lowercase()] = target
+    }
+
+    fun getMergedConf(sceneId: String, tableConf: ConfJson? = null, usePassword: Boolean = true): ConfJson {
         val scene = sceneMapper.selectOneById(sceneId)!!
         val testConf = getConfJson(sceneId, "test")
         val devConf = getConfJson(sceneId, "dev")
@@ -38,7 +71,9 @@ class SceneConfService(
                     map[field] = it
                 }
             }
-            map["password"] = scene.testPwd
+            if (usePassword) {
+                map["password"] = scene.testPwd
+            }
 
             dataSource["test"] = map
         }
@@ -49,7 +84,9 @@ class SceneConfService(
                     map[field] = it
                 }
             }
-            map["password"] = scene.devPwd
+            if (usePassword) {
+                map["password"] = scene.devPwd
+            }
 
             dataSource["dev"] = map
         }
@@ -57,13 +94,14 @@ class SceneConfService(
 
 
         finalTableConf?.let {
+            // 保存generate配置
+            mergedConf["generate"] = finalTableConf["generate"]
             // 处理前端dynamic部分，转成 data、structure、conf三个配置
             val dynamicMap = finalTableConf["dynamic"]
             if (dynamicMap is Map<*, *>) {
                 mergedConf.putAll(convertDynamicMapToGeneralList(dynamicMap))
             }
-            // 保存generate配置
-            mergedConf["generate"] = finalTableConf["generate"]
+
         }
 
         return mergedConf
@@ -73,8 +111,10 @@ class SceneConfService(
     fun getMergedConfStr(sceneId: String, tableConf: ConfJson? = null): String {
         val yaml = Yaml(DumperOptions().also {
             it.defaultFlowStyle = DumperOptions.FlowStyle.BLOCK
+            it.indicatorIndent = 2
+            it.indentWithIndicator = true
         })
-        return yaml.dump(this.getMergedConf(sceneId, tableConf))
+        return yaml.dump(this.getMergedConf(sceneId, tableConf, usePassword = false))
     }
 
 

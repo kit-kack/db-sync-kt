@@ -231,9 +231,14 @@ class DbSyncService(
     fun runDbSync(
         scene: Scene,
         tableConf: ConfJson? = null,
+        configuration: String? = null,
         command: RunSqlCommand,
     ) {
-        val config = sceneConfService.getMergedConf(scene.id!!, tableConf)
+        val config = if (configuration.isNullOrBlank()) {
+            sceneConfService.getMergedConf(scene.id!!, tableConf)
+        } else {
+            sceneConfService.getFullConf(scene, configuration)
+        }
         val eventDispatcher = DefaultDbEventDispatcher()
         eventDispatcher.addListener(EventLogOutputHandler())
         eventDispatcher.addListener(this)
@@ -279,7 +284,8 @@ class DbSyncService(
             try {
                 this@DbSyncService.runDbSync(
                     scene,
-                    request.tableConf
+                    tableConf = request.tableConf,
+                    configuration = request.configuration
                 ) {
                     it.useFileSqlStorage(
                         initialCommentFn,

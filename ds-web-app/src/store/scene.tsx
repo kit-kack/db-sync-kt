@@ -1,6 +1,8 @@
 import { atom } from 'jotai'
 import type { ModuleRootTemplate } from '@/pages/modules/type'
 import type { DatasourceItem, SceneConfiguration } from '@/utils/scene/configuration-def'
+import YAML from 'yaml'
+import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
 
 export interface SceneGroup {
     name: string
@@ -39,13 +41,53 @@ export interface TableItem {
     rules: any
 }
 
+export const enum SceneMode {
+    CODE,
+    VISUAL,
+}
+
 export const $nowScene = atom<SceneInstance>({} as SceneInstance)
 export const $sceneId = atom((get) => get($nowScene).id)
 
 export const $loadedSceneId = atom<string>('')
+export const $sceneMode = atom<SceneMode>(SceneMode.VISUAL)
 
 export const $originRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
 export const $nowRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
+
+export const $originConfguration = atom<string>('')
+export const $nowConfiguration = atom<string>('')
+export const $nowDebouncedConfiguration = atom(
+    (get) => {
+        return get($nowConfiguration)
+    },
+    (get, set, configuration: string, options?: { immediate?: boolean }) => {
+        set($nowConfiguration, configuration)
+        if (get($sceneMode) === SceneMode.VISUAL) {
+            return
+        }
+        const runner = () => {
+            try {
+                if (get($sceneMode) === SceneMode.VISUAL) {
+                    return
+                }
+                const obj = YAML.parse(configuration) as SceneConfiguration
+                if (obj) {
+                    set($devDatabase, convertDatasourceItemToDatabase(obj, 'dev'))
+                    set($testDatabase, convertDatasourceItemToDatabase(obj, 'test'))
+                }
+            } catch (e) {}
+        }
+        if (options?.immediate) {
+            runner()
+        } else {
+            // 清除上一次的定时器
+            clearTimeout(($nowDebouncedConfiguration as any)._timer)
+            // 设置新的定时器
+            ;($nowDebouncedConfiguration as any)._timer = setTimeout(runner, 2000)
+        }
+    },
+)
 
 function deepEqual(a: unknown, b: unknown): boolean {
     if (a === b) return true
@@ -69,7 +111,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
 }
 
 export const $configurationChanged = atom((get) => {
-    return !deepEqual(get($originRuntimeConf), get($nowRuntimeConf))
+    if (get($sceneMode) === SceneMode.VISUAL)
+        return !deepEqual(get($originRuntimeConf), get($nowRuntimeConf))
+    else return get($nowConfiguration) !== get($originConfguration)
 })
 
 export const $testDatabase = atom<Database>({} as Database)
@@ -99,23 +143,23 @@ function getSafeDatasourceItem(obj: object & any) {
     return result
 }
 
-// function convertDatasourceItemToDatabase(
-//     runtimeConf: SceneConfiguration,
-//     env: 'test' | 'dev',
-// ): Database {
-//     const target = getSafeDatasourceItem({
-//         ...runtimeConf?.dataSource?.base,
-//         ...runtimeConf?.dataSource?.[env],
-//     }) as Database
-//     if (target.jdbcUrl) {
-//         const parse = parseJdbcUrl(target.jdbcUrl)
-//         target.host = parse.host || ''
-//         target.port = parse.port || ''
-//         target.catalog = parse.catalog || ''
-//     }
-//     if (target.dialect === 'oracle') {
-//         target.catalog = target.username
-//     }
+function convertDatasourceItemToDatabase(
+    runtimeConf: SceneConfiguration,
+    env: 'test' | 'dev',
+): Database {
+    const target = getSafeDatasourceItem({
+        ...runtimeConf?.dataSource?.base,
+        ...runtimeConf?.dataSource?.[env],
+    }) as Database
+    if (target.jdbcUrl) {
+        const parse = parseJdbcUrl(target.jdbcUrl)
+        target.host = parse.host || ''
+        target.port = parse.port || ''
+        target.catalog = parse.catalog || ''
+    }
+    if (target.dialect === 'oracle') {
+        target.catalog = target.username
+    }
 
-//     return target
-// }
+    return target
+}
