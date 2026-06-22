@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -21,33 +21,33 @@
 'float4'                      : real
 'double precision'            : double precision
 'float8'                      : double precision
-'decimal'                     : decimal(${columnSize}, ${scale})
-'numeric'                     : decimal(${columnSize}, ${scale})
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
 
 # 日期
 'date'                        : date
-'time'                        : timestamp(${scale})
-'time without time zone'      : timestamp(${scale})
-'time with time zone'         : timestamp(${scale}) with time zone
-'timetz'                      : timestamp(${scale}) with time zone
-'timestamp'                   : timestamp(${scale})
-'timestamp without time zone' : timestamp(${scale})
-'timestamp with time zone'    : timestamp(${scale}) with time zone
-'timestamptz'                 : timestamp(${scale}) with time zone
+'time'                        : timestamp(${precision})
+'time without time zone'      : timestamp(${precision})
+'time with time zone'         : timestamp(${precision}) with time zone
+'timetz'                      : timestamp(${precision}) with time zone
+'timestamp'                   : timestamp(${precision})
+'timestamp without time zone' : timestamp(${precision})
+'timestamp with time zone'    : timestamp(${precision}) with time zone
+'timestamptz'                 : timestamp(${precision}) with time zone
 
 # 字节数据
-'bit'                         : raw(${columnSize})
-'bit varying'                 : raw(${columnSize})
-'varbit'                      : raw(${columnSize})
+'bit'                         : raw(${precision})
+'bit varying'                 : raw(${precision})
+'varbit'                      : raw(${precision})
 'bytea'                       : blob
 
 
 # 文本数据
-'char'                        : char(${columnSize} char)
-'character'                   : char(${columnSize} char)
-'bpchar'                      : char(${columnSize} char)
-'character varying'           : varchar2(${columnSize} char)
-'varchar'                     : varchar2(${columnSize} char)
+'char'                        : char(${precision} char)
+'character'                   : char(${precision} char)
+'bpchar'                      : char(${precision} char)
+'character varying'           : varchar2(${precision} char)
+'varchar'                     : varchar2(${precision} char)
 'text'                        : clob
 
 # 其他类型数据

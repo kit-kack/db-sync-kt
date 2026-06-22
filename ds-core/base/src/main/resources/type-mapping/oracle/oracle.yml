@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -18,30 +18,30 @@
 'binary_double'                  : binary_double
 'real'                           : real
 'double precision'               : double precision
-'number'                         : "${columnSize gt 0 ? 'number(' + columnSize + (scale gt 0 ? ', ' + scale : '') + ')' : 'number'}"
-'decimal'                        : decimal(${columnSize}, ${scale})
-'numeric'                        : decimal(${columnSize}, ${scale})
+'number'                         : "${precision gt 0 ? 'number(' + precision + (scale gt 0 ? ', ' + scale : '') + ')' : 'number'}"
+'decimal'                        : decimal(${precision}, ${scale})
+'numeric'                        : decimal(${precision}, ${scale})
 
 # 日期
 'date'                           : date
-'timestamp'                      : timestamp(${scale})
-'timestamp with local time zone' : timestamp(${scale}) with local time zone
-'timestamp with time zone'       : timestamp(${scale}) with time zone
+'timestamp'                      : timestamp(${precision})
+'timestamp with local time zone' : timestamp(${precision}) with local time zone
+'timestamp with time zone'       : timestamp(${precision}) with time zone
 
 # 字节数据
 'blob'                           : blob
-'raw'                            : raw(${columnSize})
+'raw'                            : raw(${precision})
 'long raw'                       : long raw
 
 
 # 文本数据
-'char'                           : "char(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'nchar'                          : "nchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'nchar2'                         : "nchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'varchar'                        : "varchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'varchar2'                       : "varchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'nvarchar'                       : "nvarchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'nvarchar2'                      : "nvarchar2(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
+'char'                           : "char(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'nchar'                          : "nchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'nchar2'                         : "nchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'varchar'                        : "varchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'varchar2'                       : "varchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'nvarchar'                       : "nvarchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'nvarchar2'                      : "nvarchar2(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
 'clob'                           : clob
 'nclob'                          : nclob
 

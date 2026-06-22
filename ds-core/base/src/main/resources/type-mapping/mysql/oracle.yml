@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -23,21 +23,21 @@
 # 浮点数
 'float'                       : real
 'double'                      : binary_double
-'decimal'                     : decimal(${columnSize}, ${scale})
-'numeric'                     : decimal(${columnSize}, ${scale})
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
 
 # 日期
 'date'                        : date
-'time'                        : timestamp(${scale})
+'time'                        : timestamp(${precision})
 'year'                        : varchar(4)
-'timestamp'                   : timestamp(${scale})
-'datetime'                    : timestamp(${scale})
+'timestamp'                   : timestamp(${precision})
+'datetime'                    : timestamp(${precision})
 
 
 # 字节数据
-'bit'                         : raw(${columnSize})
-'binary'                      : raw(${columnSize})
-'varbinary'                   : raw(${columnSize})
+'bit'                         : raw(${precision})
+'binary'                      : raw(${precision})
+'varbinary'                   : raw(${precision})
 'tinyblob'                    : blob
 'blob'                        : blob
 'mediumblob'                  : blob
@@ -45,8 +45,8 @@
 
 
 # 文本数据
-'char'                        : char(${columnSize} char)
-'varchar'                     : varchar2(${columnSize} char)
+'char'                        : char(${precision} char)
+'varchar'                     : varchar2(${precision} char)
 'tinytext'                    : clob
 'text'                        : clob
 'mediumtext'                  : clob

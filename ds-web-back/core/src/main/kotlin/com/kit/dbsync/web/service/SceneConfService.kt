@@ -16,6 +16,26 @@ import org.yaml.snakeyaml.DumperOptions
 import org.yaml.snakeyaml.Yaml
 
 
+enum class SceneConf {
+    MAIN,
+    TEST,
+    DEV;
+
+    val key by lazy { this.name.lowercase() }
+
+    companion object {
+        fun ofKey(key: String): SceneConf? {
+            entries.forEach { entry ->
+                if (entry.key == key) {
+                    return entry
+                }
+            }
+            return null
+        }
+    }
+}
+
+
 private val SUPPORT_DATASOURCE_FIELDS = arrayOf(
     "dialect", "driverClassName", "jdbcUrl", "username", "schema"
 )
@@ -58,9 +78,9 @@ class SceneConfService(
 
     fun getMergedConf(sceneId: String, tableConf: ConfJson? = null, usePassword: Boolean = true): ConfJson {
         val scene = sceneMapper.selectOneById(sceneId)!!
-        val testConf = getConfJson(sceneId, "test")
-        val devConf = getConfJson(sceneId, "dev")
-        val finalTableConf = tableConf ?: this.getConfJson(sceneId, "main")
+        val testConf = getConfJson(sceneId, SceneConf.TEST.key)
+        val devConf = getConfJson(sceneId, SceneConf.DEV.key)
+        val finalTableConf = tableConf ?: this.getConfJson(sceneId, SceneConf.MAIN.key)
 
         val mergedConf = mutableMapOf<String, Any?>()
         val dataSource = mutableMapOf<String, Any>()
@@ -126,34 +146,54 @@ class SceneConfService(
     /**
      * 将初始 YAML 拆分为 3 条 conf 保存
      */
+    @Suppress("UNCHECKED_CAST")
     fun resolveConfiguration(yaml: String, sceneId: String) {
-        @Suppress("UNCHECKED_CAST")
+
         val config = parseSyncYml(yaml) as MutableMap<String, Any>
 
-        @Suppress("UNCHECKED_CAST")
-        val dataSource = (config.remove("dataSource") as? Map<String, Any>)?.toMutableMap() ?: mutableMapOf()
+        // 这里需要移除dataSource配置
+        val dataSource = config.remove("dataSource")?.let {
+            if (it is Map<*, *>) {
+                it as Map<String, Any>
+            } else {
+                null
+            }
+        } ?: emptyMap()
 
-        dataSource.remove("test")?.let {
-            @Suppress("UNCHECKED_CAST")
-            saveConfEntity(sceneId, "test", it as Map<String, Any?>)
+        val baseMap = mutableMapOf<String, Any?>()
+        putInIfIsMap(dataSource, "base", targetMap = baseMap)
+
+        val testMap = mutableMapOf<String, Any?>()
+        testMap.putAll(baseMap)
+        putInIfIsMap(dataSource, "test", targetMap = testMap)
+        saveConfEntity(sceneId, SceneConf.TEST, testMap)
+
+        val devMap = mutableMapOf<String, Any?>()
+        devMap.putAll(baseMap)
+        putInIfIsMap(dataSource, "dev", targetMap = devMap)
+        saveConfEntity(sceneId, SceneConf.DEV, devMap)
+
+
+        saveConfEntity(sceneId, SceneConf.MAIN, config)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun putInIfIsMap(map: Map<String, Any?>, key: String, targetMap: MutableMap<String, Any?>) {
+        map[key]?.let {
+            if (it is Map<*, *>) {
+                targetMap.putAll(it as Map<String, Any?>)
+            }
         }
-        dataSource.remove("dev")?.let {
-            @Suppress("UNCHECKED_CAST")
-            saveConfEntity(sceneId, "dev", it as Map<String, Any?>)
-        }
-
-
-        saveConfEntity(sceneId, "main", config)
     }
 
     /**
      * 保存单条 conf，保存后自动合并更新 scene.configuration
      */
     fun saveConf(sceneId: String, item: String, json: ConfJson) {
-        check(item in setOf("test", "dev", "main")) {
+        val sceneConf = checkNotNull(SceneConf.ofKey(item)) {
             "非法的配置项: $item"
         }
-        this.saveConfEntity(sceneId, item, json)
+        this.saveConfEntity(sceneId, sceneConf, json)
         // 重新合并并更新 scene.configuration
         val scene = checkNotNull(sceneMapper.selectOneById(sceneId)) {
             "场景不存在"
@@ -162,10 +202,10 @@ class SceneConfService(
         sceneMapper.update(scene)
     }
 
-    private fun saveConfEntity(sceneId: String, item: String, json: ConfJson) {
+    private fun saveConfEntity(sceneId: String, item: SceneConf, json: ConfJson) {
         val config = Config().apply {
             this.sceneId = sceneId
-            this.item = item
+            this.item = item.key
             this.json = json
         }
         configService.refreshConfig(config)

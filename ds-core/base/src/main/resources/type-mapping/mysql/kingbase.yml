@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>

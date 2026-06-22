@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -18,30 +18,30 @@
 'binary_double'                  : double
 'real'                           : float
 'double precision'               : double
-'number'                         : "${columnSize gt 0 ? 'decimal(' + columnSize + ', ' + (scale gt 0 ?  scale : 0) + ')' : 'double'}"
-'decimal'                        : decimal(${columnSize}, ${scale})
-'numeric'                        : decimal(${columnSize}, ${scale})
+'number'                         : "${precision gt 0 ? 'decimal(' + precision + ', ' + (scale gt 0 ?  scale : 0) + ')' : 'double'}"
+'decimal'                        : decimal(${precision}, ${scale})
+'numeric'                        : decimal(${precision}, ${scale})
 
 # 日期
 'date'                           : datetime
-'timestamp'                      : timestamp(${scale})
-'timestamp with local time zone' : timestamp(${scale})
-'timestamp with time zone'       : timestamp(${scale})
+'timestamp'                      : timestamp(${precision})
+'timestamp with local time zone' : timestamp(${precision})
+'timestamp with time zone'       : timestamp(${precision})
 
 # 字节数据
 'blob'                           : blob
-'raw'                            : varbinary(${columnSize})
+'raw'                            : varbinary(${precision})
 'long raw'                       : longblob
 
 
 # 文本数据
-'char'                           : char(${columnSize})
-'nchar'                          : char(${columnSize})
-'nchar2'                         : char(${columnSize})
-'varchar'                        : varchar(${columnSize})
-'varchar2'                       : varchar(${columnSize})
-'nvarchar'                       : varchar(${columnSize})
-'nvarchar2'                      : varchar(${columnSize})
+'char'                           : char(${precision})
+'nchar'                          : char(${precision})
+'nchar2'                         : char(${precision})
+'varchar'                        : varchar(${precision})
+'varchar2'                       : varchar(${precision})
+'nvarchar'                       : varchar(${precision})
+'nvarchar2'                      : varchar(${precision})
 'clob'                           : longtext
 'nclob'                          : longtext
 

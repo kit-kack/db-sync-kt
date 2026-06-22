@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -23,19 +23,19 @@
 # 浮点数
 'float'                       : real
 'double'                      : double precision
-'decimal'                     : decimal(${columnSize}, ${scale})
-'numeric'                     : decimal(${columnSize}, ${scale})
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
 
 # 日期
 'date'                        : date
-'time'                        : time(${scale})
+'time'                        : time(${precision})
 'year'                        : varchar(4)
-'timestamp'                   : timestamp(${scale})
-'datetime'                    : timestamp(${scale})
+'timestamp'                   : timestamp(${precision})
+'datetime'                    : timestamp(${precision})
 
 
 # 字节数据
-'bit'                         : bit(${columnSize})
+'bit'                         : bit(${precision})
 'binary'                      : bytea
 'varbinary'                   : bytea
 'tinyblob'                    : bytea
@@ -45,8 +45,8 @@
 
 
 # 文本数据
-'char'                        : varchar(${columnSize})
-'varchar'                     : varchar(${columnSize})
+'char'                        : varchar(${precision})
+'varchar'                     : varchar(${precision})
 'tinytext'                    : text
 'text'                        : text
 'mediumtext'                  : text

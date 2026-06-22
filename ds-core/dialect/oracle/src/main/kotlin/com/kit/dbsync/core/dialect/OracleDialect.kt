@@ -230,7 +230,7 @@ class OracleDialect : Dialect {
             val dataType = MapUtil.getStr(row, "data_type")
             val columnType = TableColumnType(
                 name = dataType,
-                columnSize = MapUtil.getInt(row, "data_length", -1)
+                precision = MapUtil.getInt(row, "data_length", -1)
                     ?.takeIf { it != -1 } ?: MapUtil.getInt(row, "data_precision", -1),
                 scale = MapUtil.getInt(row, "data_scale", -1),
                 charOctetLength = -1

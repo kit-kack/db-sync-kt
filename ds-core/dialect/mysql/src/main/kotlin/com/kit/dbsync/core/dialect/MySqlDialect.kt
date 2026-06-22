@@ -232,7 +232,7 @@ class MySqlDialect : Dialect {
         return list.map { row ->
             val columnType = TableColumnType(
                 name = MapUtil.getStr(row, "data_type"),
-                columnSize = MapUtil.getInt(row, "character_maximum_length", null) ?: MapUtil.getInt(
+                precision = MapUtil.getInt(row, "character_maximum_length", null) ?: MapUtil.getInt(
                     row,
                     "numeric_precision",
                     -1

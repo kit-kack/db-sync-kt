@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -21,33 +21,33 @@
 'float4'                      : float
 'double precision'            : double
 'float8'                      : double
-'decimal'                     : decimal(${columnSize}, ${scale})
-'numeric'                     : decimal(${columnSize}, ${scale})
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
 
 # 日期
 'date'                        : date
-'time'                        : time(${scale})
-'time without time zone'      : time(${scale})
-'time with time zone'         : time(${scale})
-'timetz'                      : time(${scale})
-'timestamp'                   : timestamp(${scale})
-'timestamp without time zone' : timestamp(${scale})
-'timestamp with time zone'    : timestamp(${scale})
-'timestamptz'                 : timestamp(${scale})
+'time'                        : time(${precision})
+'time without time zone'      : time(${precision})
+'time with time zone'         : time(${precision})
+'timetz'                      : time(${precision})
+'timestamp'                   : timestamp(${precision})
+'timestamp without time zone' : timestamp(${precision})
+'timestamp with time zone'    : timestamp(${precision})
+'timestamptz'                 : timestamp(${precision})
 
 # 字节数据
-'bit'                         : bit(${columnSize})
-'bit varying'                 : bit(${columnSize})
-'varbit'                      : bit(${columnSize})
+'bit'                         : bit(${precision})
+'bit varying'                 : bit(${precision})
+'varbit'                      : bit(${precision})
 'bytea'                       : blob
 
 
 # 文本数据
-'char'                        : char(${columnSize})
-'character'                   : char(${columnSize})
-'bpchar'                      : char(${columnSize})
-'character varying'           : varchar(${columnSize})
-'varchar'                     : varchar(${columnSize})
+'char'                        : char(${precision})
+'character'                   : char(${precision})
+'bpchar'                      : char(${precision})
+'character varying'           : varchar(${precision})
+'varchar'                     : varchar(${precision})
 'text'                        : text
 
 # 其他类型数据

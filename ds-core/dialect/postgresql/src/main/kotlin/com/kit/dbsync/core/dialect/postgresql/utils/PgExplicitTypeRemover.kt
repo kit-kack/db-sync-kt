@@ -1,5 +1,4 @@
-// Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect.postgresql
+package com.kit.dbsync.core.dialect.postgresql.utils
 
 import com.kit.kitool.common.syntax.SyntaxTokenizer
 import java.io.IOException

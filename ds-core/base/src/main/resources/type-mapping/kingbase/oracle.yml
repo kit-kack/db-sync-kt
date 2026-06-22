@@ -1,5 +1,5 @@
 # value 内置变量
-# ${columnSize}: 字段长度或精度，适用于 char decimal
+# ${precision}: 字段长度或精度，适用于 char decimal
 # ${scale} 小数位数
 # 剩余类型保持相同
 # <any>:<any>
@@ -9,14 +9,14 @@
 '@extend@'                    : ['postgresql/oracle.yml','oracle/oracle.yml']
 
 # 文本数据
-'charbyte'                    : char(${columnSize} byte)
-'ncharbyte'                   : nchar2(${columnSize} byte)
-'nchar2byte'                  : nchar2(${columnSize} byte)
-'varcharbyte'                 : varchar2(${columnSize} byte)
-'varchar2byte'                : varchar2(${columnSize} byte)
-'nvarcharbyte'                : nvarchar2(${columnSize} byte)
-'nvarchar2byte'               : nvarchar2(${columnSize} byte)
-'bpcharbyte'                  : bpchar(${columnSize} byte)
-'bpchar2'                     : "bpchar(${columnSize} ${columnSize eq charoctetlength ? 'byte' : 'char'})"
-'bpchar2byte'                 : bpchar(${columnSize} byte)
+'charbyte'                    : char(${precision} byte)
+'ncharbyte'                   : nchar2(${precision} byte)
+'nchar2byte'                  : nchar2(${precision} byte)
+'varcharbyte'                 : varchar2(${precision} byte)
+'varchar2byte'                : varchar2(${precision} byte)
+'nvarcharbyte'                : nvarchar2(${precision} byte)
+'nvarchar2byte'               : nvarchar2(${precision} byte)
+'bpcharbyte'                  : bpchar(${precision} byte)
+'bpchar2'                     : "bpchar(${precision} ${precision eq charOctetLength ? 'byte' : 'char'})"
+'bpchar2byte'                 : bpchar(${precision} byte)
 

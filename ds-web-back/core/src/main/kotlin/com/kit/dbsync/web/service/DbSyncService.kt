@@ -207,13 +207,13 @@ class DbSyncService(
         val sqlQuery = SqlQuery(NamedParameterJdbcTemplate(datasource))
         val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
 
-        return datasource.connection.use {
+        return sqlQuery.useConnection {
             metadataQuery.resolveAllTable(
                 it,
                 readDataSourcePropertiesNow(target, "schema", false),
                 QueryFlag.QUERY_DEFAULT
             )
-        }
+        }!!
 
     }
 

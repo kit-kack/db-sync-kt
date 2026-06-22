@@ -1,4 +1,4 @@
-export interface TableColumnType{
+export interface TableColumnType {
     /**
      * 类型名称
      */
@@ -6,7 +6,7 @@ export interface TableColumnType{
     /**
      * 大小
      */
-    columnSize: number
+    precision: number
     /**
      * 小数位数
      */
@@ -17,7 +17,7 @@ export interface TableColumnType{
     charOctetLength: number
 }
 
-export interface TableColumn{
+export interface TableColumn {
     /**
      * 列名
      */
@@ -26,7 +26,7 @@ export interface TableColumn{
      * 列类型
      */
     columnType: TableColumnType
-    
+
     /**
      * 是否非空
      */
@@ -43,8 +43,7 @@ export interface TableColumn{
     remarks?: string
 }
 
-
-export interface Table{
+export interface Table {
     /**
      * 表名
      */
@@ -59,10 +58,8 @@ export interface Table{
      */
     columnList: TableColumn[]
 
-
     /**
      * 主键列表
      */
     primaryKeys: string[]
-    
 }

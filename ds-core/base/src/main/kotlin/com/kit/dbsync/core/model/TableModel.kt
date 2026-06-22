@@ -14,9 +14,9 @@ import com.kit.dbsync.core.utils.Lookup
 class TableColumnType(
     val name: String,
     /**
-     * 字段长度，适用于 char decimal
+     * 精度即字段长度，适用于 char decimal
      */
-    var columnSize: Int,
+    var precision: Int,
     /**
      * 小数位数，适用于 decimal以及timestamp
      */

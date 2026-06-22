@@ -24,11 +24,24 @@ DbKits.execute("xxx") {  // xxx 为对应的上述配置文件的后缀部分
 - 新建`application-local.yml`本地配置文件配置管理员信息
 
 ```yaml
+spring:
+     datasource: # 使用H2数据库提供配置存储
+          driver-class-name: org.h2.Driver
+          url: jdbc:h2:file:${user.dir}/h2/db-sync;MODE=MySQL
+          username: sa
+          password: pwd
+     sql:
+          init:
+               schema-locations:
+                    - classpath:db/schema-${db-sync.schema}.sql
+               mode: always
+               encoding: UTF-8
 db-sync:
-  superadmin: # 超级管理员用户
-    username: ... # 用户名
-    password: ... # 密码
-  jwt-secret-key: ... # JWT密钥
+     schema: mysql
+     superadmin: # 超级管理员用户
+          username: ... # 用户名
+          password: ... # 密码
+     jwt-secret-key: ... # JWT密钥
 ```
 
 - 直接点击运行`Application`类即可

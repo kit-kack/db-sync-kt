@@ -46,7 +46,7 @@ class DatasourceHolder(
             }
         }
         // 创建connection
-        this.datasource.connection.use {
+        return sqlQuery.useConnection {
             val finalTableName = if (it.metaData.storesUpperCaseIdentifiers()) {
                 tableName.uppercase()
             } else if (it.metaData.storesLowerCaseIdentifiers()) {
@@ -56,7 +56,7 @@ class DatasourceHolder(
             }
             // 解析表
             val tableNameSpace = TableNameSpace(finalTableName, this.schema, it.catalog)
-            val table = metadataQuery.resolveTable(it, tableNameSpace, QueryFlag.QUERY_ALL) ?: return null
+            val table = metadataQuery.resolveTable(it, tableNameSpace, QueryFlag.QUERY_ALL) ?: return@useConnection null
             if (this.configFlyweight.configLoaded) {
                 supplyLogicPrimaryKeys(table)
                 // 缓存表结构
@@ -64,7 +64,7 @@ class DatasourceHolder(
             } else {
                 this.lowerLoadingTableCache[lowercaseTableName] = table
             }
-            return table
+            table
         }
     }
 
@@ -98,7 +98,7 @@ class DatasourceHolder(
      * 获取SQL关键字
      */
     private fun resolveSqlKeywords(): Set<String> {
-        return this.datasource.connection.use {
+        return this.sqlQuery.useConnection {
             val sqlKeywords = it.metaData.sqlKeywords.split(",")
 
             sqlKeywords.mapTo(mutableSetOf()) { keyword ->
@@ -106,7 +106,7 @@ class DatasourceHolder(
             }.apply {
                 add("describe")
             }
-        }
+        }!!
     }
 
     /**
