@@ -1,12 +1,15 @@
 // Created by kitkack on 2026/3/21.
 package com.kit.dbsync.core.dialect.mysql
 
+import com.kit.dbsync.core.dialect.mysql.utils.MySqlUtils
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.utils.AlignRow
+import com.kit.dbsync.core.utils.toAlignedStrList
 import org.springframework.util.StringUtils
 
 /**
@@ -23,47 +26,33 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
             .append(sqlGenerator.transformedTableName)
             .append(" (\n")
 
-        val transformedNames = table.columnList.map { sqlGenerator.transformIfIsKeyword(it.columnName) }
-        val maxNameLen = transformedNames.maxOfOrNull { it.length } ?: 0
 
         val parts = table.columnList.mapIndexed { i, column ->
-            val builder = StringBuilder()
-            val paddedName = transformedNames[i].padEnd(maxNameLen)
-            builder.append("    ")
-                // column name
-                .append(paddedName).append(' ')
-                // type
-                .append(style(column.columnType.getSafeLowerHumanReadableType()))
-            // auto increment
-            if (column.isAutoIncrement) {
-                builder.append(' ').append(style("auto_increment"))
-            }
-            // expression
-            if (column.expr != null) {
-                builder.append(' ').append(style("as")).append(" (").append(column.expr!!.buildStr(this.sqlGenerator))
-                    .append(')')
-                if (column.generatedColumnType == GeneratedColumnType.STORED) {
-                    builder.append(' ').append(style("stored"))
+            AlignRow.of()
+                .column("   ")
+                .column(sqlGenerator.transformIfIsKeyword(column.columnName))  // column name
+                .column(style(column.columnType.getSafeLowerHumanReadableType()))  // style
+                .column(column.isAutoIncrement) { style("auto_increment") }  // auto increment
+                .column(column.expr != null) {  // expression
+                    val builder = StringBuilder()
+                    builder.append(' ').append(style("as")).append(" (")
+                        .append(column.expr!!.buildStr(this.sqlGenerator))
+                        .append(')')
+                    if (column.generatedColumnType == GeneratedColumnType.STORED) {
+                        builder.append(' ').append(style("stored"))
+                    }
+                    builder.toString()
                 }
-            }
-            // not null
-            if (column.nonNull) {
-                builder.append(' ').append(style("not null"))
-            }
-            // default value
-            column.defaultEl?.let {
-                builder.append(' ').append(style("default")).append(" (").append(it).append(')')
-            }
-            // comment
-            if (StringUtils.hasLength(column.remarks)) {
-                builder.append(' ').append(style("comment")).append(' ').append(
-                    sqlGenerator.translateEscapeCharsWhenStorage(
+                .column(column.nonNull) { style("not null") }  // not null
+                .column(column.defaultEl != null) {  // default
+                    style("default") + ' ' + MySqlUtils.addBracketIfNeed(column.defaultEl!!, sqlGenerator.style)
+                }
+                .column(StringUtils.hasLength(column.remarks)) {
+                    style("comment") + ' ' + sqlGenerator.translateEscapeCharsWhenStorage(
                         column.remarks!!, TableColumnType.TEXT_TYPE
                     )
-                )
-            }
-            builder.toString()
-        }.toMutableList()
+                }
+        }.toAlignedStrList()
 
         if (table.primaryKeys.isNotEmpty()) {
             val pkCols = table.primaryKeys.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) }

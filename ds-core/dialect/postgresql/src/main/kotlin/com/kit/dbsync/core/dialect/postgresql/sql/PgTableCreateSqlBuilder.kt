@@ -7,6 +7,8 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.utils.AlignRow
+import com.kit.dbsync.core.utils.toAlignedStrList
 
 /**
  * PG表创建SQL生成器
@@ -22,41 +24,27 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
             .append(sqlGenerator.transformedTableName)
             .append(" (\n")
 
-        val transformedNames = table.columnList.map { sqlGenerator.transformIfIsKeyword(it.columnName) }
-        val maxNameLen = transformedNames.maxOfOrNull { it.length } ?: 0
-
         val parts = table.columnList.mapIndexed { i, column ->
-            val builder = StringBuilder()
-            val paddedName = transformedNames[i].padEnd(maxNameLen)
-            builder.append("    ")
-                // column name
-                .append(paddedName).append(' ')
-                // type
-                .append(style(column.columnType.getSafeLowerHumanReadableType()))
-            // not null
-            if (PgUtils.isNeedNotNullMarkedType(column)) {
-                builder.append(' ').append(style("not null"))
-            }
-            // default
-            column.defaultEl?.let {
-                builder.append(' ').append(style("default")).append(" ")
-                    .append(PgUtils.addBracketIfNeed(it, sqlGenerator.style))
-            }
-            // PostgreSQL 生成列支持
-            if (column.generatedColumnType != GeneratedColumnType.NONE) {
-                column.expr?.let { expr ->
-                    builder.append(' ')
-                        .append(style("generated always as"))
+            AlignRow.of()
+                .column("   ")
+                .column(sqlGenerator.transformIfIsKeyword(column.columnName))  // column name
+                .column(style(column.columnType.getSafeLowerHumanReadableType()))  // type
+                .column(PgUtils.isNeedNotNullMarkedType(column)) { style("not null") }  // not null
+                .column(column.defaultEl != null) {  // default
+                    style("default") + ' ' + PgUtils.addBracketIfNeed(column.defaultEl!!, sqlGenerator.style)
+                }
+                .column(column.generatedColumnType != GeneratedColumnType.NONE && column.expr != null) {  // PostgreSQL 生成列支持
+                    val builder = StringBuilder()
+                    builder.append(style("generated always as"))
                         .append(" (")
-                        .append(expr.buildStr(this.sqlGenerator))
+                        .append(column.expr!!.buildStr(this.sqlGenerator))
                         .append(") ")
                     if (column.generatedColumnType == GeneratedColumnType.STORED) {
                         builder.append(' ').append(style("stored"))
                     }
+                    builder.toString()
                 }
-            }
-            builder.toString()
-        }.toMutableList()
+        }.toAlignedStrList()
 
         if (table.primaryKeys.isNotEmpty()) {
             val pkCols = table.primaryKeys.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) }

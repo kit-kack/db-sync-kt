@@ -1,5 +1,4 @@
-// Created by kitkack on 2026/4/3.
-package com.kit.dbsync.core.dialect.mysql
+package com.kit.dbsync.core.dialect.mysql.utils
 
 import com.kit.kitool.common.syntax.SyntaxTokenizer
 import java.io.StringReader

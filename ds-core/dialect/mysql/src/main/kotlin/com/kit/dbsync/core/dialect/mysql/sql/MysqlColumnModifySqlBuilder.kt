@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/10.
 package com.kit.dbsync.core.dialect.mysql
 
+import com.kit.dbsync.core.dialect.mysql.utils.MySqlUtils
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
@@ -41,7 +42,8 @@ class MysqlColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableC
 
         // default
         column.defaultEl?.let {
-            sb.append(' ').append(style("default")).append(' ').append(it)
+            sb.append(' ').append(style("default")).append(' ')
+                .append(MySqlUtils.addBracketIfNeed(it, sqlGenerator.style))
         }
 
         // comment

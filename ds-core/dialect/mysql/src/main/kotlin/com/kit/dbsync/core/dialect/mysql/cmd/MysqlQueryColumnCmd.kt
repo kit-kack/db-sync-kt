@@ -1,0 +1,86 @@
+package com.kit.dbsync.core.dialect.mysql.cmd
+
+import cn.hutool.core.map.MapUtil
+import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.mysql.utils.MySqlExplicitInfoRemover
+import com.kit.dbsync.core.model.GeneratedColumnType
+import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.type.QuoteStr
+import com.kit.dbsync.core.query.Cmd
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TABLE_PARAM
+import com.kit.dbsync.core.query.TableNameSpace
+
+private const val MYSQL_QUERY_COLUMN_SQL = """
+            select
+                column_name,
+                column_default,
+                is_nullable,
+                data_type,
+                character_maximum_length,
+                character_octet_length,
+                numeric_precision,
+                numeric_scale,
+                datetime_precision,
+                extra,
+                column_comment,
+                generation_expression
+            from information_schema.columns
+            where table_schema = database()
+              and table_name = :${TABLE_PARAM}
+            order by ordinal_position
+        """
+
+class MysqlQueryColumnCmd(
+    private val sqlQuery: SqlQuery,
+    private val tableNameSpace: TableNameSpace,
+    private val dialect: Dialect
+) : Cmd<List<TableColumn>> {
+    override fun execute(): List<TableColumn> {
+        val list = sqlQuery.query(
+            MYSQL_QUERY_COLUMN_SQL, mapOf(
+                TABLE_PARAM to tableNameSpace.tableName
+            )
+        )
+        return list.map { row ->
+            val columnType = TableColumnType(
+                name = MapUtil.getStr(row, "data_type"),
+                precision = MapUtil.getInt(row, "character_maximum_length", null) ?: MapUtil.getInt(
+                    row,
+                    "numeric_precision",
+                    -1
+                ),
+                scale = MapUtil.getInt(row, "numeric_scale", null) ?: MapUtil.getInt(row, "datetime_precision", -1),
+                charOctetLength = MapUtil.getInt(row, "character_octet_length", -1)
+            )
+
+            // 处理 extra 字段（如 auto_increment）
+            val extra = MapUtil.getStr(row, "extra")
+            val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
+
+            // 解析生成列类型
+            val generatedColumnType = when {
+                extra?.contains("VIRTUAL GENERATED", ignoreCase = true) == true -> GeneratedColumnType.VIRTUAL
+                extra?.contains("STORED GENERATED", ignoreCase = true) == true -> GeneratedColumnType.STORED
+                else -> GeneratedColumnType.NONE
+            }
+
+            val expr = MapUtil.getStr(row, "generation_expression")
+                ?.takeIf { it != "null" && it.isNotEmpty() }
+                ?.let { MySqlExplicitInfoRemover.removeExplicitType(it) }
+
+            TableColumn(
+                columnName = MapUtil.getStr(row, "column_name"),
+                columnType = columnType,
+                nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
+                defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
+                remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
+                expr = expr?.let { QuoteStr.newQuoteStr(it, dialect) },
+                isAutoIncrement = isAutoIncrement,
+                generatedColumnType = generatedColumnType
+            )
+
+        }
+    }
+}
