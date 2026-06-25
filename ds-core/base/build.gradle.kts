@@ -5,6 +5,7 @@ dependencies {
 
     // kitool
     api(kit.kitool.common)
+    api(kit.kitool.console)
     api("cn.hutool:hutool-core:5.8.41")
     api(kit.kotlin.logging)
 }
