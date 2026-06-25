@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect.oracle
+package com.kit.dbsync.core.dialect.oracle.sql
 
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex
@@ -16,6 +16,5 @@ class OracleIndexDropSqlBuilder(sqlGenerator: SqlGenerator, val index: TableInde
             return "$prefix ${style("drop primary key")};"
         }
         return "${style("drop index")} ${sqlGenerator.transformIfIsKeyword(index.indexName)};"
-
     }
 }

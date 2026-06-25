@@ -5,10 +5,15 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.intellij.lang.annotations.Language
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.sql.Connection
+import kotlin.properties.Delegates
 
 private val log = KotlinLogging.logger {}
 
 class SqlQuery(val namedParameterJdbcTemplate: NamedParameterJdbcTemplate) {
+    /**
+     * 数据库主版本号
+     */
+    var dbMajorVersion by Delegates.notNull<Int>()
 
     /**
      * 执行查询,并返回转小写的结果集

@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
+import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.query.MetadataQuery
 import com.kit.dbsync.core.query.QueryFlag
@@ -8,6 +9,7 @@ import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.KeywordHandleFunc
 import com.kit.dbsync.core.result.SqlOutputStyle
+import com.kit.kitool.console.table.Tableful
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.util.concurrent.ConcurrentHashMap
@@ -23,6 +25,24 @@ class DatasourceHolder(
     val namedParameterJdbcTemplate = NamedParameterJdbcTemplate(datasource)
     val sqlQuery = SqlQuery(namedParameterJdbcTemplate)
     val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
+
+    init {
+        this.sqlQuery.useConnection { conn ->
+            val dbName = conn.metaData.databaseProductName
+            val dbVersion = conn.metaData.databaseProductVersion
+            val dbMajorVersion = conn.metaData.databaseMajorVersion
+            sqlQuery.dbMajorVersion = dbMajorVersion
+            val dbMinorVersion = conn.metaData.databaseMinorVersion
+            val output = Tableful.of()
+                .buildTable(
+                    Tableful.Row.of("Database Name", dbName),
+                    Tableful.Row.of("Version", dbVersion),
+                    Tableful.Row.of("Major Version", dbMajorVersion),
+                    Tableful.Row.of("Minor Version", dbMinorVersion)
+                ).endWithStr()
+            configFlyweight.triggerEvent(LogEvent("${env.name}数据库信息:\n$output"))
+        }
+    }
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
     private val lowerLoadingTableCache = ConcurrentHashMap<String, Table>()

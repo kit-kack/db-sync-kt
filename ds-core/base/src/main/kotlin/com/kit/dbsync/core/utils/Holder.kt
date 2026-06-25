@@ -59,6 +59,11 @@ class EnvHolder<T>(val dev: T, val test: T) {
         block(this.dev, envHolder.dev)
     }
 
+    fun executeAll(block: T.(env: Env) -> Unit) {
+        block(this.test, Env.TEST)
+        block(this.dev, Env.DEV)
+    }
+
     inline fun <R> executeWith(env: Env, block: T.() -> R): R {
         return when (env) {
             Env.DEV -> this.dev.block()

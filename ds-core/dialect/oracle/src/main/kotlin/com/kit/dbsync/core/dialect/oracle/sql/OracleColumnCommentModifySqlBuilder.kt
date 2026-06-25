@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/3/21.
-package com.kit.dbsync.core.dialect.oracle
+package com.kit.dbsync.core.dialect.oracle.sql
 
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType

@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect.oracle
+package com.kit.dbsync.core.dialect.oracle.sql
 
 import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
@@ -12,7 +12,6 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
  */
 class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
     override fun build(): String {
-        // 校验索引支持范围
         index.checkSupport(
             listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),
             DialectConstants.ORACLE
@@ -21,9 +20,8 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
         val sb = StringBuilder()
-        // 主键索引
-        if (index.isType(IndexType.PRIMARY)) {
 
+        if (index.isType(IndexType.PRIMARY)) {
             sb.append(style("alter table"))
                 .append(' ')
                 .append(sqlGenerator.transformedTableName)
@@ -39,7 +37,6 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
             return sb.toString()
         }
 
-        // 普通索引
         sb.append(style("create"))
         if (index.type.isKeyword) {
             sb.append(' ').append(style(index.type.keyword.lowercase()))
@@ -56,7 +53,6 @@ class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIn
             .append(bracketContent)
             .append(')')
 
-        // 后缀参数
         index.attrs[TableIndex.ORACLE_SUFFIX_PARAMS]?.let {
             sb.append(' ').append(style(it.buildStr(sqlGenerator).lowercase()))
         }

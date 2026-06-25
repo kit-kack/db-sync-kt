@@ -17,5 +17,6 @@ kitool-web-resource-embed = { id = "io.github.kit-kack.web-resource-embed", vers
 
 [libraries]
 kitool-common = { module = "io.github.kit-kack:kitool-common", version.ref = "kitool" }
+kitool-console = { module = "io.github.kit-kack:kitool-console", version.ref = "kitool" }
 kotlin-logging= { module = "io.github.oshai:kotlin-logging-jvm", version = "7.0.3"}
 

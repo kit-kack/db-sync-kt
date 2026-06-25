@@ -1,0 +1,139 @@
+package com.kit.dbsync.core.dialect.oracle
+
+import cn.hutool.core.date.DateTime
+import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryColumnCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryIndexCmd
+import com.kit.dbsync.core.dialect.oracle.sql.*
+import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TableNameSpace
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.SqlType
+import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.support.GenContext
+import com.kit.dbsync.core.result.support.GenParams
+import com.kit.dbsync.core.utils.Option
+import com.kit.dbsync.core.utils.Some
+import com.kit.dbsync.core.utils.toHexStringFast
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.*
+
+private const val DATE_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS"
+private const val DATE_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
+private const val TIMESTAMP_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS"
+private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
+
+@Suppress("SqlDialectInspection")
+class OracleDialect : Dialect {
+    /**
+     * SQL关键字转义符号
+     */
+    override val keywordQuote = '"' to '"'
+
+    /**
+     * 保存到本地文件内容时处理转义字符
+     */
+    override fun translateEscapeCharsWhenStorage(
+        value: Any,
+        columnType: TableColumnType,
+        context: GenContext
+    ): String {
+        if (value is Number) {
+            return value.toString()
+        }
+        if (value is Boolean) {
+            return if (value) "1" else "0"
+        }
+        if (value is ByteArray) {
+            return "${context.style("hextoraw")}(" + value.toHexStringFast(context.sqlOutputStyle) + ")"
+        }
+        if (value is Date) {
+            if ("date".equals(columnType.name, true)) {
+                return "${context.style("to_date")}('${
+                    DateTime.of(value).toString(DATE_FORMAT_PATTERN_FOR_JAVA)
+                }','${DATE_FORMAT_PATTERN_FOR_SQL}')"
+            }
+            if (columnType.name.contains("timestamp", true)) {
+                val (timestampFormatForJava, timestampFormatForSql) = genTimestampFormatByScale(columnType.scale)
+                return "${context.style("to_timestamp")}('${
+                    DateTimeFormatter.ofPattern(timestampFormatForJava)
+                        .format(LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault()))
+                }','${timestampFormatForSql}')"
+            }
+        }
+
+        val valueStr = value.toString()
+
+        val chr = context.style("chr")
+        val str = valueStr.replace(
+            "[\r\n\t']".toRegex()
+        ) {
+            when (it.value) {
+                "\r" -> "' || ${chr}(13) || '"
+                "\n" -> "' || ${chr}(10) || '"
+                "\t" -> "' || ${chr}(9) || '"
+                "'" -> "''"
+                else -> it.value
+            }
+        }
+        return "'${str}'"
+    }
+
+    /**
+     * 生成sql语句
+     * @param sqlType sql类型
+     * @param params 参数
+     */
+    override fun genSql(
+        sqlType: SqlType<*>,
+        sqlGenerator: SqlGenerator,
+        params: GenParams
+    ): Option<SqlBuilder> {
+        return when (sqlType) {
+            SqlType.ADD_COLUMN -> OracleColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_COLUMN -> OracleColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_INDEX -> OracleIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.DROP_INDEX -> OracleIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_TABLE_COMMENT -> OracleTableCommentModifySqlBuilder(
+                sqlGenerator,
+                params.getChangedItem(sqlType)
+            )
+
+            SqlType.CREATE_TABLE -> OracleTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            else -> return super.genSql(sqlType, sqlGenerator, params)
+        }.let { Some(it) }
+    }
+
+    private fun genTimestampFormatByScale(scale: Int): Pair<String, String> {
+        if (scale == 0) {
+            return TIMESTAMP_FORMAT_PATTERN_FOR_JAVA to TIMESTAMP_FORMAT_PATTERN_FOR_SQL
+        }
+        return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "n".repeat(scale)) to ("$TIMESTAMP_FORMAT_PATTERN_FOR_SQL.FF$scale")
+    }
+
+    /**
+     * 查询索引
+     */
+    override fun queryIndex(
+        sqlQuery: SqlQuery,
+        table: Table
+    ): List<TableIndex> {
+        return OracleQueryIndexCmd(sqlQuery, table, this).execute()
+    }
+
+    /**
+     * 查询表字段
+     */
+    override fun queryColumns(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableColumn> {
+        return OracleQueryColumnCmd(sqlQuery, tableNameSpace, this).execute()
+    }
+}

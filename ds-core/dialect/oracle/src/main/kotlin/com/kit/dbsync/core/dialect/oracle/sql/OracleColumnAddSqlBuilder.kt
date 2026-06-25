@@ -1,7 +1,7 @@
 // Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect.oracle
+package com.kit.dbsync.core.dialect.oracle.sql
 
-
+import com.kit.dbsync.core.dialect.oracle.utils.OracleUtils
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -13,7 +13,6 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
     override fun build(): String {
         val sb = StringBuilder()
 
-        // ALTER TABLE ... ADD
         sb.append(style("alter table"))
             .append(' ')
             .append(sqlGenerator.transformedTableName)
@@ -24,7 +23,6 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
             .append(' ')
             .append(style(column.columnType.getSafeLowerHumanReadableType()))
 
-        // Oracle: 只有虚拟列
         column.expr?.let {
             sb.append(' ')
                 .append(style("as"))
@@ -34,7 +32,8 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
         }
 
         column.defaultEl?.let {
-            sb.append(' ').append(style("default")).append(" (").append(it).append(')')
+            sb.append(' ').append(style("default")).append(' ')
+                .append(OracleUtils.addBracketIfNeed(it, sqlGenerator.style))
         }
 
         if (column.nonNull) {
@@ -43,7 +42,6 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
 
         sb.append(';')
 
-        // comment
         column.remarks?.let {
             sb.append('\n')
                 .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
