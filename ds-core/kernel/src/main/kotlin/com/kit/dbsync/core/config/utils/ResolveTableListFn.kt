@@ -50,7 +50,7 @@ private fun doResolveTableForGeneral(
     config: ConfigMap,
     tableProperty: String,
     disabledSet: MutableSet<String>,
-    ruleResolver: RuleResolver
+    ruleResolver: RuleResolver? = null
 ): List<String> {
     val tables = config[tableProperty] as List<*>?
     if (tables.isNullOrEmpty()) {
@@ -82,7 +82,7 @@ private fun doResolveTableForGeneral(
                 // 解析[rule]
                 val ruleTextList = config[RULE_CONFIG_KEY]
                 if (ruleTextList is List<*>) {
-                    ruleResolver.registerRule(tableName, ruleTextList)
+                    ruleResolver?.registerRule(tableName, ruleTextList)
                 }
             }
         }
@@ -209,4 +209,71 @@ fun convertDynamicMapToGeneralList(dynamicMap: Map<*, *>): Map<String, Any?> {
     }
 
     return map
+}
+
+
+fun convertGeneralListToDynamicMap(config: Map<*, *>): Map<String, Any?> {
+    val dynamicMap = mutableMapOf<String, MutableMap<String, Any?>>()
+
+    // conf 配置添加规则
+    doCollectTableForGeneral(config, CONF_TABLE_KEY, dynamicMap)
+    doCollectTableForGeneral(config, DATA_TABLE_KEY, dynamicMap)
+    doCollectTableForGeneral(config, STRUCTURE_TABLE_KEY, dynamicMap)
+
+    return dynamicMap
+}
+
+/**
+ * 解析yml中的表配置
+ */
+private fun doCollectTableForGeneral(
+    config: ConfigMap,
+    tableProperty: String,
+    dynamicMap: MutableMap<String, MutableMap<String, Any?>>
+) {
+    val tables = config[tableProperty] as List<*>?
+    if (tables.isNullOrEmpty()) {
+        return
+    }
+
+    for (table in tables) {
+        if (table is String) {
+            val tableName = table.lowercase()
+
+            val map = dynamicMap.computeIfAbsent(tableName) {
+                mutableMapOf()
+            }
+            if (DATA_TABLE_KEY == tableProperty) {
+                map[DYNAMIC_DATA_FIELD] = true
+            } else if (STRUCTURE_TABLE_KEY == tableProperty) {
+                map[DYNAMIC_STRUCTURE_FIELD] = true
+            }
+        } else if (table is Map<*, *>) {
+            val entry = table.entries.first()
+            val tableName = (entry.key as String).lowercase()
+            val map = dynamicMap.computeIfAbsent(tableName) {
+                mutableMapOf()
+            }
+            if (DATA_TABLE_KEY == tableProperty) {
+                map[DYNAMIC_DATA_FIELD] = true
+            } else if (STRUCTURE_TABLE_KEY == tableProperty) {
+                map[DYNAMIC_STRUCTURE_FIELD] = true
+            }
+            val config = entry.value
+            if (config is Map<*, *>) {
+                val confMap = map[DYNAMIC_CONF_FIELD].let {
+                    if (it is MutableMap<*, *>) {
+                        it as MutableMap<String, Any?>
+                    } else {
+                        mutableMapOf()
+                    }
+                }
+                val isDisabled = confMap.remove(DYNAMIC_DISABLED_FIELD).asTrue()
+                if (isDisabled) {
+                    map[DYNAMIC_DISABLED_FIELD] = true
+                }
+                confMap.putAll(config as Map<String, Any?>)
+            }
+        }
+    }
 }

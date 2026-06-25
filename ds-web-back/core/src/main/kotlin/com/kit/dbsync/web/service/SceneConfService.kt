@@ -5,6 +5,7 @@ import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.DataSourceProperty
 import com.kit.dbsync.core.config.property.mutableConfigMapOf
 import com.kit.dbsync.core.config.utils.convertDynamicMapToGeneralList
+import com.kit.dbsync.core.config.utils.convertGeneralListToDynamicMap
 import com.kit.dbsync.core.utils.parseSyncYml
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.model.ConfJson
@@ -172,6 +173,8 @@ class SceneConfService(
         devMap.putAll(baseMap)
         putInIfIsMap(dataSource, "dev", targetMap = devMap)
         saveConfEntity(sceneId, SceneConf.DEV, devMap)
+
+        config.put("dynamic", convertGeneralListToDynamicMap(config))
 
 
         saveConfEntity(sceneId, SceneConf.MAIN, config)

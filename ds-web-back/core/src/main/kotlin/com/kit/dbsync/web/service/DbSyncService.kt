@@ -126,6 +126,9 @@ class DbSyncService(
     }
 
     override fun onEvent(event: DbEvent) {
+        if (event is SqlGenEvent) {
+            return
+        }
         this.notifyDbEvent(event)
     }
 

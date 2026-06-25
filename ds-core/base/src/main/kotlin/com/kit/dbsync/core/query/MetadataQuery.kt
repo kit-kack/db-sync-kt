@@ -35,16 +35,13 @@ class MetadataQuery(
             return tableMapList.stream().map {
                 val tableName = it["table_name"] as String
                 val tableComment = it["remarks"] as String?
-                val tableNameSpace = TableNameSpace(tableName, schemaName, connection.catalog)
                 Table(
                     schemaName,
                     tableName,
                     tableComment,
-                    resolveTableColumnList(tableNameSpace),
-                    resolvePrimaryKey(connection, tableNameSpace)
-                ).apply {
-                    decorateTable(connection, this, queryFlag)
-                }
+                    emptyList(),
+                    emptyList()
+                )
             }.toList()
         } catch (e: SQLException) {
             throw RuntimeException(e)
