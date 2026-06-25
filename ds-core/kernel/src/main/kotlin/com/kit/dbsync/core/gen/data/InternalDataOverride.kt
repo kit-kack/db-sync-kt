@@ -6,12 +6,14 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.IgnoreRule
 import com.kit.dbsync.core.config.rule.impl.PassRule
+import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.utils.ValueEqualsHelper
 import com.kit.dbsync.core.utils.ifNotEmpty
+import org.springframework.util.Assert
 
 /**
  * 内部全量覆盖
@@ -37,16 +39,26 @@ internal fun internalManualDiffDataOverride(
     testData: Collection<TableRow>,
     diffContext: DiffContext?
 ): Chain {
+    val finalDiffContext = diffContext ?: DiffContext.DEFAULT
+
+    // init table logic primary keys
+    val logicPrimaryKeys = obtainLogicPrimaryKeys(table, finalDiffContext)
+    Assert.notEmpty(
+        logicPrimaryKeys,
+        "表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）"
+    )
+    table.lowerLogicPrimaryKeys.clear()
+    table.lowerLogicPrimaryKeys.addAll(logicPrimaryKeys)
+
     // 生成sql工具
     val chain = Chain(table.tableName)
     // 数据分组
-    val devRowMap = convertToRowMapByPrimaryKeys(devData)
-    val testRowMap = convertToRowMapByPrimaryKeys(testData)
+    val devRowMap = convertToRowMapByPrimaryKeys(devData, logicPrimaryKeys)
+    val testRowMap = convertToRowMapByPrimaryKeys(testData, logicPrimaryKeys)
 
     val toInsertMap = mutableMapOf<String, TableRow>()
     val toUpdateList = mutableListOf<TableRow>()
 
-    val finalDiffContext = diffContext ?: DiffContext.DEFAULT
 
     val passRuleList = finalDiffContext.tableRuleSupplier.supplyRules(PassRule::class)
     val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, finalDiffContext, table)
@@ -97,12 +109,32 @@ internal fun internalManualDiffDataOverride(
     return chain
 }
 
+private fun obtainLogicPrimaryKeys(table: Table, finalDiffContext: DiffContext): Collection<String> {
+    // 从配置中获取主键
+    val ruleList = finalDiffContext.tableRuleSupplier.supplyRules(PrimaryKeysRule::class)
+    if (ruleList.isNotEmpty()) {
+        return ruleList.first().lowercaseKeys
+    }
+    // 无规则情况下默认取真实主键
+    return table.primaryKeys.map { it.lowercase() }
+}
+
 
 /**
  * 将数据按主键进行分组
  */
-private fun convertToRowMapByPrimaryKeys(data: Collection<TableRow>): MutableMap<String, TableRow> {
-    return data.associateBy { row -> row.mappingKey }.toMutableMap()
+private fun convertToRowMapByPrimaryKeys(
+    data: Collection<TableRow>,
+    logicPrimaryKeys: Collection<String>
+): MutableMap<String, TableRow> {
+    return data.associateBy { row ->
+        // 去计算获取分组key
+        val groupKey = logicPrimaryKeys.joinToString(Char.MAX_VALUE + "") {
+            row[it].toString()
+        }
+        row.mappingKey = groupKey
+        groupKey
+    }.toMutableMap()
 }
 
 /**

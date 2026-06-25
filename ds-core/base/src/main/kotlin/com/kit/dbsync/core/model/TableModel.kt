@@ -222,10 +222,9 @@ class Table(
     val tableName: String,
     val tableComment: String?,
     val columnList: List<TableColumn>,
-    val primaryKeys: List<String>
+    val primaryKeys: List<String>,
+    val indexList: List<TableIndex>,
 ) {
-    @get:JsonIgnore
-    val indexList = mutableListOf<TableIndex>()
 
     @get:JsonIgnore
     internal val lowerColumnTypeLookupMap: Map<String, TableColumnType> by lazy {

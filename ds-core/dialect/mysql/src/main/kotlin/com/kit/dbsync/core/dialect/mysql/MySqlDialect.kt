@@ -1,11 +1,12 @@
 // Created by kitkack on 2025/7/13.
-package com.kit.dbsync.core.dialect
+package com.kit.dbsync.core.dialect.mysql
 
 import cn.hutool.core.date.DateTime
-import com.kit.dbsync.core.dialect.mysql.*
+import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.dialect.mysql.cmd.MySqlQueryTableCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryIndexCmd
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
@@ -31,7 +32,7 @@ private const val DATE_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
 
-@Suppress("SqlDialectInspection")
+@Suppress("UNUSED")
 class MySqlDialect : Dialect {
     /**
      * SQL关键字转义符号
@@ -122,14 +123,25 @@ class MySqlDialect : Dialect {
         return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "S".repeat(scale))
     }
 
+
+    /**
+     * 查询表及其注释
+     */
+    override fun queryTables(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<LiteTable> {
+        return MySqlQueryTableCmd(sqlQuery, tableNameSpace).execute()
+    }
+
     /**
      * 查询索引
      */
     override fun queryIndex(
         sqlQuery: SqlQuery,
-        table: Table
+        tableNameSpace: TableNameSpace
     ): List<TableIndex> {
-        return MysqlQueryIndexCmd(sqlQuery, table, this).execute()
+        return MysqlQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
     }
 
 

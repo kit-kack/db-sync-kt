@@ -3,25 +3,39 @@ package com.kit.dbsync.core.dialect.mysql.cmd
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.query.Cmd
 import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TABLE_LIST_PARAM
+import com.kit.dbsync.core.query.TableNameSpace
 import org.springframework.util.ObjectUtils
 import org.springframework.util.StringUtils
 
 
+private const val MYSQL_QUERY_INDEX_SQL = """
+    SELECT TABLE_NAME,
+           INDEX_NAME,
+           NON_UNIQUE,
+           SEQ_IN_INDEX,
+           COLUMN_NAME,
+           COLLATION,
+           SUB_PART,
+           INDEX_TYPE,
+           INDEX_COMMENT,
+           EXPRESSION
+    FROM information_schema.statistics
+    WHERE TABLE_SCHEMA = database() AND TABLE_NAME IN :${TABLE_LIST_PARAM}
+    ORDER BY table_name, index_name, seq_in_index
+"""
+
 class MysqlQueryIndexCmd(
     private val sqlQuery: SqlQuery,
-    private val table: Table,
+    private val tableNameSpace: TableNameSpace,
     private val dialect: Dialect
 ) : Cmd<List<TableIndex>> {
     override fun execute(): List<TableIndex> {
-        val sql = """
-            show index from ${table.tableName}
-        """.trimIndent()
-        val list = sqlQuery.query(sql)
+        val list = sqlQuery.query(MYSQL_QUERY_INDEX_SQL, tableNameSpace.toMap())
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
         // key_name: 索引名称
@@ -32,10 +46,12 @@ class MysqlQueryIndexCmd(
         // index_type: 索引类型 BTREE-普通索引 HASH-哈希索引(MEMORY引擎支持) FULLTEXT-全文索引  RTREE-空间索引
         // index_comment: 索引注释
         // expression: 索引字段表达式,表明为函数索引
-        return list.groupBy { it["key_name"].toString() }
+        return list.groupBy { it["table_name"].toString() + "###" + it["index_name"].toString() }
             .map { group ->
-                val indexName = group.key
+
                 val first = group.value.first()
+                val tableName = first["table_name"].toString()
+                val indexName = first["index_name"].toString()
                 val indexType = resolveIndexType(first)
                 val sameIndexList = group.value
 
@@ -60,6 +76,7 @@ class MysqlQueryIndexCmd(
                     }
 
                 TableIndex(
+                    tableName = tableName,
                     indexName = indexName,
                     type = indexType,
                     columnOrElList = columnOrElList,

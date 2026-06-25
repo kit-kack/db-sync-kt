@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.config.utils
 
 import com.kit.dbsync.core.config.property.ConfigMap
-import com.kit.dbsync.core.config.rule.RuleResolver
 import com.kit.dbsync.core.utils.asTrue
 import com.kit.dbsync.core.utils.ifNotEmpty
 
@@ -15,30 +14,48 @@ private const val DYNAMIC_TABLE_KEY = "dynamic"
 
 data class ResolveTableListResult(
     val dataList: List<String>,
-    val structList: List<String>
+    val structList: List<String>,
+    val allTableList: Set<String>,
+    val ruleMap: Map<String, List<*>>
 )
 
 /**
  * 解析配置文件中的列表
  */
-internal fun resolveTableList(config: ConfigMap, ruleResolver: RuleResolver): ResolveTableListResult {
+internal fun resolveTableList(config: ConfigMap): ResolveTableListResult {
     val dataList = linkedSetOf<String>()
     val structureList = linkedSetOf<String>()
 
     val disabledSet = linkedSetOf<String>()
 
-    // conf 配置添加规则
-    doResolveTableForGeneral(config, CONF_TABLE_KEY, disabledSet, ruleResolver)
-    // dynamic
-    doResolveTableForDynamic(config, dataList, structureList, ruleResolver)
+    val ruleMap = mutableMapOf<String, List<*>>()
 
-    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleResolver))
-    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleResolver))
+    // conf 配置添加规则
+    doResolveTableForGeneral(config, CONF_TABLE_KEY, disabledSet, ruleMap)
+    // dynamic
+    doResolveTableForDynamic(config, dataList, structureList, ruleMap)
+    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleMap))
+    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleMap))
+
+
+    // 所有表结构数据
+    val allTableSet = mutableSetOf<String>()
+    dataList.forEach {
+        if (!disabledSet.contains(it)) {
+            allTableSet.add(it)
+        }
+    }
+    structureList.forEach {
+        if (!disabledSet.contains(it)) {
+            allTableSet.add(it)
+        }
+    }
 
 
     return ResolveTableListResult(
         dataList.toList(),
-        structureList.toList()
+        structureList.toList(),
+        allTableSet, ruleMap
     )
 }
 
@@ -50,7 +67,7 @@ private fun doResolveTableForGeneral(
     config: ConfigMap,
     tableProperty: String,
     disabledSet: MutableSet<String>,
-    ruleResolver: RuleResolver? = null
+    ruleMap: MutableMap<String, List<*>>? = null
 ): List<String> {
     val tables = config[tableProperty] as List<*>?
     if (tables.isNullOrEmpty()) {
@@ -82,7 +99,7 @@ private fun doResolveTableForGeneral(
                 // 解析[rule]
                 val ruleTextList = config[RULE_CONFIG_KEY]
                 if (ruleTextList is List<*>) {
-                    ruleResolver?.registerRule(tableName, ruleTextList)
+                    ruleMap?.put(tableName, ruleTextList)
                 }
             }
         }
@@ -109,7 +126,7 @@ private fun doResolveTableForDynamic(
     config: ConfigMap,
     dataList: LinkedHashSet<String>,
     structureList: LinkedHashSet<String>,
-    ruleResolver: RuleResolver
+    ruleMap: MutableMap<String, List<*>>? = null
 ) {
     val map = config[DYNAMIC_TABLE_KEY] ?: return
     check(map is Map<*, *>) {
@@ -143,7 +160,7 @@ private fun doResolveTableForDynamic(
         if (conf is Map<*, *>) {
             val ruleTextList = conf[RULE_CONFIG_KEY]
             if (ruleTextList is List<*>) {
-                ruleResolver.registerRule(finalTableName, ruleTextList)
+                ruleMap?.put(finalTableName, ruleTextList)
             }
         }
 

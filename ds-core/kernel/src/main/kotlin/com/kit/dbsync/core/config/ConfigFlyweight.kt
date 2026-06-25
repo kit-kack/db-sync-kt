@@ -52,7 +52,7 @@ class ConfigFlyweight(
     internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
 
-    private val result = resolveTableList(config, ruleResolver)
+    private val result = resolveTableList(config)
     val dataTableList = result.dataList
     val structTableList = result.structList
 
@@ -69,13 +69,20 @@ class ConfigFlyweight(
 
 
     fun execute(command: RunSqlCommand) {
-        ruleResolver.finalResolve()
+        // 1.first load all table structure
+        val allTableList = result.allTableList
+        datasourceHolder.executeAllConcurrently {
+            this.doLoadTableList(allTableList)
+        }
+        // 2.resolve all rule
+        ruleResolver.finalResolve(result.ruleMap)
         configLoaded = true
+
+        // 3. start execute command
         // 提供外层事务包裹
         val statusHolder = EnvHolder.of(transactionManager) {
             it.getTransaction(DefaultTransactionDefinition())
         }
-
         try {
             command.execute(sqlTemplate)
             // 执行sqlStorage的close事件

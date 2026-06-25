@@ -7,3 +7,4 @@ interface Cmd<R> {
 
 const val SCHEMA_PARAM = "schema"
 const val TABLE_PARAM = "table"
+const val TABLE_LIST_PARAM = "tableList"

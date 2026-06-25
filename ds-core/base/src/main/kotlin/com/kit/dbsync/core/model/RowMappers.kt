@@ -2,9 +2,6 @@
 package com.kit.dbsync.core.model
 
 import org.springframework.jdbc.core.ColumnMapRowMapper
-import org.springframework.jdbc.core.RowMapper
-import java.sql.ResultSet
-import java.sql.SQLException
 
 ///**
 // * 行数据解析
@@ -47,16 +44,6 @@ import java.sql.SQLException
 //
 //    }
 //}
-
-/**
- * 主键转换
- */
-internal class TablePrimaryKeyRowMapper : RowMapper<Pair<String, Short>> {
-    @Throws(SQLException::class)
-    override fun mapRow(rs: ResultSet, rowNum: Int): Pair<String, Short> {
-        return rs.getString("COLUMN_NAME") to rs.getShort("KEY_SEQ")
-    }
-}
 
 
 /**

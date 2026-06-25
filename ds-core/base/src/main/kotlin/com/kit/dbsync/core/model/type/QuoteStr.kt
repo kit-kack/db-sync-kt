@@ -33,6 +33,17 @@ data class QuoteStr(val chars: IntArray) {
     }
 
 
+    fun buildStrWithoutQuote(): String {
+        val total = StringBuilder()
+        for (chr in chars) {
+            if (chr == END_QUOTE_FLAG || chr == START_QUOTE_FLAG) {
+                continue
+            }
+            total.append(chr.toChar())
+        }
+        return total.toString()
+    }
+
     private fun appendStr(
         transformIfIsKeyword: KeywordHandleFunc,
         total: StringBuilder,

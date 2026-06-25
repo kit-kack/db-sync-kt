@@ -2,10 +2,10 @@
 package com.kit.dbsync.core.model
 
 import com.kit.dbsync.core.utils.AttrHolder
+import com.kit.dbsync.core.utils.Lookup
 import org.springframework.context.expression.MapAccessor
 import org.springframework.expression.Expression
 import org.springframework.expression.spel.support.StandardEvaluationContext
-import org.springframework.util.Assert
 
 typealias RowMap = MutableMap<String, Any?>
 
@@ -52,6 +52,10 @@ open class RowImpl : HashMap<String, Any?>(), Row {
     override val attrs = AttrHolder<Row>()
 }
 
+/**
+ * 将数据按主键进行分组
+ */
+val TABLE_ROW_MAPPING_KEY = Lookup<Row, String>()
 
 /**
  * 一行表数据(对应一个实体)
@@ -83,19 +87,10 @@ class TableRow(val tableRef: Table, val sourceTableRow: TableRow? = null) : RowI
         return condition.getValue(this.elContext, Boolean::class.java) == true
     }
 
-
-    /**
-     * 将数据按主键进行分组
-     */
-    val mappingKey by lazy {
-        val primaryKeys = tableRef.lowerLogicPrimaryKeys.also {
-            Assert.notEmpty(
-                it,
-                "表${tableRef.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）"
-            )
+    // 将数据按主键进行分组
+    var mappingKey: String
+        get() = this.attrs[TABLE_ROW_MAPPING_KEY] ?: ""
+        set(value) {
+            this.attrs[TABLE_ROW_MAPPING_KEY] = value
         }
-        primaryKeys.joinToString(Char.MAX_VALUE + "") {
-            this[it].toString()
-        }
-    }
 }

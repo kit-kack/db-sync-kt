@@ -9,11 +9,12 @@ import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.query.Cmd
 import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.query.TABLE_PARAM
+import com.kit.dbsync.core.query.TABLE_LIST_PARAM
 import com.kit.dbsync.core.query.TableNameSpace
 
 private const val MYSQL_QUERY_COLUMN_SQL = """
             select
+                table_name,
                 column_name,
                 column_default,
                 is_nullable,
@@ -28,8 +29,8 @@ private const val MYSQL_QUERY_COLUMN_SQL = """
                 generation_expression
             from information_schema.columns
             where table_schema = database()
-              and table_name = :${TABLE_PARAM}
-            order by ordinal_position
+              and table_name IN :${TABLE_LIST_PARAM}
+            order by table_name,ordinal_position
         """
 
 class MysqlQueryColumnCmd(
@@ -38,11 +39,7 @@ class MysqlQueryColumnCmd(
     private val dialect: Dialect
 ) : Cmd<List<TableColumn>> {
     override fun execute(): List<TableColumn> {
-        val list = sqlQuery.query(
-            MYSQL_QUERY_COLUMN_SQL, mapOf(
-                TABLE_PARAM to tableNameSpace.tableName
-            )
-        )
+        val list = sqlQuery.query(MYSQL_QUERY_COLUMN_SQL, tableNameSpace.toMap())
         return list.map { row ->
             val columnType = TableColumnType(
                 name = MapUtil.getStr(row, "data_type"),
@@ -71,6 +68,7 @@ class MysqlQueryColumnCmd(
                 ?.let { MySqlExplicitInfoRemover.removeExplicitType(it) }
 
             TableColumn(
+                tableName = MapUtil.getStr(row, "table_name"),
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",

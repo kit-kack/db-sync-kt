@@ -54,7 +54,7 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
     /**
      * 注册规则
      */
-    fun registerRule(tableName: String, ruleTextList: List<*>) {
+    private fun registerRule(tableName: String, ruleTextList: List<*>) {
         val lowerTableName = tableName.lowercase()
         ruleTextList.forEach { ruleVariant ->
             val (ruleName, param) = handleRuleVariant(ruleVariant)
@@ -71,7 +71,11 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
     /**
      * 最终完成解析
      */
-    fun finalResolve() {
+    fun finalResolve(ruleMap: Map<String, List<*>>) {
+        // 注册规则
+        ruleMap.forEach { (tableName, ruleTextList) ->
+            registerRule(tableName, ruleTextList)
+        }
         ruleHelperList.forEach {
             it.afterAllRulesResolved(context)
         }
