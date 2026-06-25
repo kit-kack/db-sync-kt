@@ -246,8 +246,7 @@ class DbSyncService(
         val configFlyweight = ConfigFlyweight(
             scene.id!!,
             config,
-            eventDispatcher,
-            null
+            eventDispatcher
         )
         configFlyweight.execute(command)
     }

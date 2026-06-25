@@ -2,11 +2,11 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
+import com.kit.dbsync.core.config.plugin.PluginRegistrySupport
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.rule.RuleResolver
-import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.config.utils.configureDatasource
 import com.kit.dbsync.core.config.utils.readDiffIgnoreColumns
 import com.kit.dbsync.core.config.utils.resolveTableList
@@ -29,8 +29,7 @@ class ConfigFlyweight(
     val profile: String,
     val config: ConfigMap,
     val eventDispatcher: DbEventDispatcher,
-    val runtimeRules: Iterator<RuntimeRule>?,
-) {
+) : PluginRegistrySupport() {
     @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
@@ -70,7 +69,7 @@ class ConfigFlyweight(
 
 
     fun execute(command: RunSqlCommand) {
-        ruleResolver.finalResolve(runtimeRules)
+        ruleResolver.finalResolve()
         configLoaded = true
         // 提供外层事务包裹
         val statusHolder = EnvHolder.of(transactionManager) {

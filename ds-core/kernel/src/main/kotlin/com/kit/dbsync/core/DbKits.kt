@@ -3,7 +3,6 @@ package com.kit.dbsync.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.config.rule.RuntimeRule
 import com.kit.dbsync.core.event.DefaultDbEventDispatcher
 import com.kit.dbsync.core.event.EventLogOutputHandler
 import com.kit.dbsync.core.utils.parseSyncYml
@@ -28,22 +27,20 @@ object DbKits {
     @JvmStatic
     fun execute(
         profile: String = "default",
-        runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
         val configuration = readSyncYmlContent(profile)
-        execute(profile, configuration, runtimeRules, command)
+        execute(profile, configuration, command)
     }
 
     @JvmStatic
     fun execute(
         profile: String = "default",
         configuration: String,
-        runtimeRules: Iterator<RuntimeRule>? = null,
         command: RunSqlCommand
     ) {
         // 创建配置类
-        val configFlyweight = createConfigFlyweight(profile, configuration, runtimeRules)
+        val configFlyweight = createConfigFlyweight(profile, configuration)
         configFlyweight.execute(command)
     }
 }
@@ -68,8 +65,7 @@ private fun readSyncYmlContent(profile: String): String {
 @Suppress("UNCHECKED_CAST")
 private fun createConfigFlyweight(
     profile: String,
-    configuration: String,
-    runtimeTableRuleList: Iterator<RuntimeRule>?
+    configuration: String
 ): ConfigFlyweight {
     val config = parseSyncYml(configuration)
 
@@ -79,8 +75,7 @@ private fun createConfigFlyweight(
     val configFlyweight = ConfigFlyweight(
         profile = profile,
         config = config,
-        dispatcher,
-        runtimeTableRuleList,
+        dispatcher
     )
 
     return configFlyweight

@@ -71,14 +71,7 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
     /**
      * 最终完成解析
      */
-    fun finalResolve(runtimeRules: Iterator<RuntimeRule>?) {
-        // 注册运行时规则
-        runtimeRules?.forEach { (tableName, ruleName, param) ->
-            val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]) {
-                "不支持规则@${ruleName}，请配置合法规则"
-            }
-            ruleHelper.resolveRule(param, tableName, context)
-        }
+    fun finalResolve() {
         ruleHelperList.forEach {
             it.afterAllRulesResolved(context)
         }
