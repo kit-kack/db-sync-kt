@@ -70,6 +70,7 @@ enum class GeneratedColumnType {
  *
  */
 class TableColumn(
+    val tableName: String,
     val columnName: String,
     val columnType: TableColumnType,
     val nonNull: Boolean,
@@ -96,6 +97,7 @@ class TableColumn(
 }
 
 class TableIndex(
+    val tableName: String,
     /**
      * 索引名
      */
@@ -202,6 +204,11 @@ class TableIndex(
         }
     }
 }
+
+class LiteTable(
+    val tableName: String,
+    val tableComment: String?
+)
 
 /**
  * 表信息

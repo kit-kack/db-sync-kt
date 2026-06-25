@@ -7,9 +7,8 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.query.MetadataQuery
-import com.kit.dbsync.core.query.QueryFlag
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.auth.SecurityService
@@ -191,7 +190,7 @@ class DbSyncService(
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun loadTableList(sceneId: String, env: Env): List<Table> {
+    fun loadTableList(sceneId: String, env: Env): List<LiteTable> {
         val scene = sceneService.detail(sceneId, false)
         val target = initialDataSourceConfig(scene, env)
         val test = initialDataSourceConfig(scene, Env.TEST)
@@ -211,10 +210,9 @@ class DbSyncService(
         val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
 
         return sqlQuery.useConnection {
-            metadataQuery.resolveAllTable(
+            metadataQuery.resolveAllLiteTable(
                 it,
-                readDataSourcePropertiesNow(target, "schema", false),
-                QueryFlag.QUERY_DEFAULT
+                readDataSourcePropertiesNow(target, "schema", false)
             )
         }!!
 

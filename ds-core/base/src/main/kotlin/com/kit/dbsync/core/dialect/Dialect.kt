@@ -3,7 +3,7 @@ package com.kit.dbsync.core.dialect
 
 
 import com.kit.dbsync.core.dialect.common.*
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
@@ -50,6 +50,11 @@ interface Dialect {
     }
 
     /**
+     * 查询表及其注释
+     */
+    fun queryTables(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<LiteTable>
+
+    /**
      * 查询表字段
      */
     fun queryColumns(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableColumn>
@@ -57,7 +62,7 @@ interface Dialect {
     /**
      * 查询索引
      */
-    fun queryIndex(sqlQuery: SqlQuery, table: Table): List<TableIndex>
+    fun queryIndex(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableIndex>
 }
 
 

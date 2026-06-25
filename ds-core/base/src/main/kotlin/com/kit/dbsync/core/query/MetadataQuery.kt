@@ -2,15 +2,13 @@ package com.kit.dbsync.core.query
 
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectRegistry
-import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TablePrimaryKeyRowMapper
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import com.kit.dbsync.core.query.QueryFlag.Companion.QUERY_INDEX
 import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import java.sql.Connection
 import java.sql.SQLException
+import java.util.concurrent.CompletableFuture
 
 class MetadataQuery(
     private val sqlQuery: SqlQuery,
@@ -26,7 +24,7 @@ class MetadataQuery(
     /**
      * 解析所有表
      */
-    fun resolveAllTable(connection: Connection, schemaName: String?, queryFlag: QueryFlag): List<Table> {
+    fun resolveAllLiteTable(connection: Connection, schemaName: String?): List<LiteTable> {
         try {
             val tableMapList =
                 connection.metaData.getTables(connection.catalog, schemaName, null, arrayOf("TABLE")).use {
@@ -35,12 +33,9 @@ class MetadataQuery(
             return tableMapList.stream().map {
                 val tableName = it["table_name"] as String
                 val tableComment = it["remarks"] as String?
-                Table(
-                    schemaName,
+                LiteTable(
                     tableName,
-                    tableComment,
-                    emptyList(),
-                    emptyList()
+                    tableComment
                 )
             }.toList()
         } catch (e: SQLException) {
@@ -52,30 +47,59 @@ class MetadataQuery(
     /**
      * 解析表
      */
-    fun resolveTable(connection: Connection, tableNameSpace: TableNameSpace, queryFlag: QueryFlag): Table? {
+    fun resolveTableList(connection: Connection, tableNameSpace: TableNameSpace, queryFlag: QueryFlag): List<Table> {
         try {
-            connection.metaData.getTables(
-                connection.catalog,
-                tableNameSpace.schemaName,
-                tableNameSpace.tableName,
-                arrayOf("TABLE")
-            )
-                .use { tables ->
-                    if (tables != null && tables.next()) {
-                        val remarks = tables.getString("REMARKS")
-                        val originTableName = tables.getString("TABLE_NAME")
-                        return Table(
-                            tableNameSpace.schemaName,
-                            originTableName,
-                            remarks,
-                            resolveTableColumnList(tableNameSpace),
-                            resolvePrimaryKey(connection, tableNameSpace)
-                        ).also {
-                            decorateTable(connection, it, queryFlag)
-                        }
-                    }
-                    return null
+            val tableListFuture =
+                CompletableFuture.supplyAsync { currentDialectInstance.queryTables(sqlQuery, tableNameSpace) }
+            val tableColumnFuture =
+                CompletableFuture.supplyAsync { currentDialectInstance.queryColumns(sqlQuery, tableNameSpace) }
+            val tableIndexFuture =
+                CompletableFuture.supplyAsync { currentDialectInstance.queryIndex(sqlQuery, tableNameSpace) }
+
+            CompletableFuture.allOf(tableListFuture, tableColumnFuture, tableIndexFuture).join()
+            val tableMap = tableListFuture.get().associateBy { it.tableName }
+            val tableColumnMap = tableColumnFuture.get().groupBy { it.tableName }
+            val tableIndexMap = tableIndexFuture.get().groupBy { it.tableName }
+
+            return tableMap.map { (tableName, liteTable) ->
+                val indexList = tableIndexMap[tableName] ?: emptyList()
+                // 解析注解
+                Table(
+                    tableNameSpace.schemaName,
+                    liteTable.tableName,
+                    liteTable.tableComment,
+                    tableColumnMap[tableName] ?: emptyList(),
+                    resolvePrimaryKey(
+                        connection,
+                        TableNameSpace(listOf(tableName), tableNameSpace.schemaName, tableNameSpace.catalog)
+                    )
+                ).also {
+                    decorateTable(connection, it, queryFlag)
                 }
+            }
+
+//            connection.metaData.getTables(
+//                connection.catalog,
+//                tableNameSpace.schemaName,
+//                tableNameSpace.tableName,
+//                arrayOf("TABLE")
+//            )
+//                .use { tables ->
+//                    if (tables != null && tables.next()) {
+//                        val remarks = tables.getString("REMARKS")
+//                        val originTableName = tables.getString("TABLE_NAME")
+//                        return Table(
+//                            tableNameSpace.schemaName,
+//                            originTableName,
+//                            remarks,
+//                            resolveTableColumnList(tableNameSpace),
+//                            resolvePrimaryKey(connection, tableNameSpace)
+//                        ).also {
+//                            decorateTable(connection, it, queryFlag)
+//                        }
+//                    }
+//                    return null
+//                }
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }
@@ -133,7 +157,7 @@ class MetadataQuery(
 }
 
 
-data class TableNameSpace(val tableName: String, val schemaName: String?, val catalog: String?)
+data class TableNameSpace(val tableNameList: List<String>, val schemaName: String?, val catalog: String?)
 
 /**
  * 解析表主键
