@@ -3,8 +3,9 @@ package com.kit.dbsync.core.dialect.postgresql
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryColumnCmd
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryIndexCmd
+import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryTableCmd
 import com.kit.dbsync.core.dialect.postgresql.sql.*
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
@@ -84,13 +85,23 @@ open class PostgresqlDialect : Dialect {
     }
 
     /**
+     * 查询表及其注释
+     */
+    override fun queryTables(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<LiteTable> {
+        return PgQueryTableCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+    /**
      * 查询索引
      */
     override fun queryIndex(
         sqlQuery: SqlQuery,
-        table: Table,
+        tableNameSpace: TableNameSpace,
     ): List<TableIndex> {
-        return PgQueryIndexCmd(sqlQuery, table, this).execute()
+        return PgQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
     }
 
 

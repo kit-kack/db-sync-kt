@@ -2,13 +2,15 @@ package com.kit.dbsync.core.dialect.oracle.cmd
 
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectConstants
+import com.kit.dbsync.core.dialect.oracle.utils.OracleUtils
 import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.query.Cmd
 import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.query.TABLE_PARAM
+import com.kit.dbsync.core.query.TABLE_LIST_PARAM
+import com.kit.dbsync.core.query.TableNameSpace
+import com.kit.dbsync.core.result.SqlContentType
 import com.kit.dbsync.core.utils.asTrue
 import org.springframework.util.ObjectUtils
 
@@ -35,74 +37,86 @@ private const val ORACLE_QUERY_INDEX_SQL = """
                     C.COLUMN_NAME AS COLUMN_NAME ,
                     C.COLUMN_POSITION,
                     C.DESCEND,
-                    e.COLUMN_EXPRESSION 
+                    e.COLUMN_EXPRESSION
                 FROM
                     USER_INDEXES i
                         JOIN USER_IND_COLUMNS c ON i.index_name = c.index_name
                         LEFT JOIN USER_IND_EXPRESSIONS e ON i.index_name = e.index_name AND c.column_position = e.column_position
                         LEFT JOIN USER_CONSTRAINTS cc ON i.index_name = cc.INDEX_NAME
                 WHERE
-                    i.table_name = :${TABLE_PARAM}
+                    i.table_name IN :${TABLE_LIST_PARAM}
                     AND (i.GLOBAL_STATS = 'YES' OR i.CONSTRAINT_INDEX = 'YES')
                 ORDER BY
-                    i.index_name, c.column_position
+                    i.table_name, i.index_name, c.column_position
 """
 
 private val ORACLE_QUOTE_REGEX = Regex("\"([^\"]+)\"")
 
 class OracleQueryIndexCmd(
     private val sqlQuery: SqlQuery,
-    private val table: Table,
+    private val tableNameSpace: TableNameSpace,
     private val dialect: Dialect
 ) : Cmd<List<TableIndex>> {
 
     override fun execute(): List<TableIndex> {
         val list = sqlQuery.query(
             ORACLE_QUERY_INDEX_SQL, mapOf(
-                TABLE_PARAM to table.tableName.uppercase()
+                TABLE_LIST_PARAM to tableNameSpace.tableNameList.map { it.uppercase() }
             )
         )
-        return list.groupBy { it["index_name"].toString() }.map { group ->
-            val indexName = group.key
-            val first = group.value.first()
-            val indexType = resolveIndexType(first)
+        val allColumnNames = list.mapNotNull { it["column_name"]?.toString() }.map { it.lowercase() }.toSet()
+        return list.groupBy { it["table_name"].toString() + "###" + it["index_name"].toString() }
+            .map { group ->
+                val first = group.value.first()
+                val tableName = first["table_name"].toString()
+                val indexName = first["index_name"].toString()
+                val indexType = resolveIndexType(first)
 
-            var hasExpression = false
-            val columnOrElList = group.value.map {
-                val columnNameOrEl = removeQuote(
-                    if (!ObjectUtils.isEmpty(it["column_expression"])) {
-                        it["column_expression"].toString()
-                    } else {
-                        it["column_name"].toString()
-                    }, table
-                )
-                // 由于 xxx desc 中oracle会将 xxx也作为expression
-                // 这里去进行判断
-                if (!hasExpression && !table.lowerColumnNameLookupMap.containsKey(columnNameOrEl.lowercase())) {
-                    hasExpression = true
-                }
-                val order = if (it["descend"] == "DESC") {
-                    " DESC"
-                } else {
-                    ""
-                }
-                QuoteStr.newQuoteStr("${columnNameOrEl}${order}", dialect)
-            }
+                var hasExpression = false
+                val columnOrElList = group.value.sortedBy { it["column_position"].toString() }
+                    .map {
+                        var columnNameOrEl = if (!ObjectUtils.isEmpty(it["column_expression"])) {
+                            it["column_expression"].toString()
+                        } else {
+                            it["column_name"].toString()
+                        }
 
-            TableIndex(
-                indexName = indexName,
-                type = indexType,
-                columnOrElList = columnOrElList,
-            ).also {
-                if (hasExpression) {
-                    it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
-                }
-                if (!ObjectUtils.isEmpty(first["suffix"])) {
-                    it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] =
-                        QuoteStr.newQuoteStr(first["suffix"].toString(), dialect)
+                        // 由于 xxx desc 中oracle会将 xxx也作为expression
+                        // 这里去进行判断
+                        val sqlContentType = OracleUtils.resolveSqlContentType(columnNameOrEl)
+                        if (sqlContentType == SqlContentType.IDENTIFIER) {
+                            // 需要移除外层的"..."的双引号
+                            columnNameOrEl = columnNameOrEl.trim('"')
+                        } else {
+                            // 这里必定是EXPR
+                            if (!hasExpression) {
+                                hasExpression = true
+                            }
+                        }
+
+                        val order = if (it["descend"] == "DESC") {
+                            " DESC"
+                        } else {
+                            ""
+                        }
+                        QuoteStr.newQuoteStr("${columnNameOrEl}${order}", dialect)
+                    }
+
+                TableIndex(
+                    tableName = tableName,
+                    indexName = indexName,
+                    type = indexType,
+                    columnOrElList = columnOrElList,
+                ).also {
+                    if (hasExpression) {
+                        it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
+                    }
+                    if (!ObjectUtils.isEmpty(first["suffix"])) {
+                        it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] =
+                            QuoteStr.newQuoteStr(first["suffix"].toString(), dialect)
+                    }
                 }
             }
-        }
     }
 
     private fun resolveIndexType(item: Map<String, Any?>): IndexType {
@@ -112,17 +126,6 @@ class OracleQueryIndexCmd(
         return when (item["index_type"]) {
             "BITMAP" -> IndexType(keyword = "BITMAP", supportDialect = listOf(DialectConstants.ORACLE))
             else -> if (item["uniqueness"] == "UNIQUE") IndexType.UNIQUE else IndexType.NORMAL
-        }
-    }
-
-
-    private fun removeQuote(str: String, table: Table): String {
-        return str.replace(ORACLE_QUOTE_REGEX) { matchResult ->
-            val groupValue = matchResult.groupValues[1]
-            if (table.lowerColumnNameLookupMap.containsKey(groupValue.lowercase())) {
-                return@replace groupValue
-            }
-            return@replace matchResult.value
         }
     }
 }

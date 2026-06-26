@@ -4,8 +4,9 @@ import cn.hutool.core.date.DateTime
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryColumnCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryIndexCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryTableCmd
 import com.kit.dbsync.core.dialect.oracle.sql.*
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
@@ -118,13 +119,23 @@ class OracleDialect : Dialect {
     }
 
     /**
+     * 查询表及其注释
+     */
+    override fun queryTables(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<LiteTable> {
+        return OracleQueryTableCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+    /**
      * 查询索引
      */
     override fun queryIndex(
         sqlQuery: SqlQuery,
-        table: Table
+        tableNameSpace: TableNameSpace
     ): List<TableIndex> {
-        return OracleQueryIndexCmd(sqlQuery, table, this).execute()
+        return OracleQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
     }
 
     /**

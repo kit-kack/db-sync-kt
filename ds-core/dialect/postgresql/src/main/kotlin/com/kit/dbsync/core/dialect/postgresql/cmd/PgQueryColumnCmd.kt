@@ -13,6 +13,7 @@ import com.kit.dbsync.core.query.*
 
 private const val PG_QUERY_COLUMN_SQL = """
     SELECT
+        c.table_name,
         c.column_name,
         c.data_type,
         c.character_maximum_length,
@@ -32,8 +33,8 @@ private const val PG_QUERY_COLUMN_SQL = """
     JOIN pg_catalog.pg_attribute a ON a.attrelid = pgc.oid AND a.attname = c.column_name
     LEFT JOIN pg_attrdef ad ON ad.adrelid = pgc.oid AND ad.adnum = a.attnum
     WHERE c.table_schema = :${SCHEMA_PARAM}
-      AND c.table_name = :${TABLE_PARAM}
-    ORDER BY c.ordinal_position
+      AND c.table_name IN :${TABLE_LIST_PARAM}
+    ORDER BY c.table_name, c.ordinal_position
 """
 
 class PgQueryColumnCmd(
@@ -47,7 +48,7 @@ class PgQueryColumnCmd(
         val list = sqlQuery.query(
             PG_QUERY_COLUMN_SQL, mapOf(
                 SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
-                TABLE_PARAM to tableNameSpace.tableName
+                TABLE_LIST_PARAM to tableNameSpace.tableNameList
             )
         )
         return list.map { row ->
@@ -85,6 +86,7 @@ class PgQueryColumnCmd(
             }?.let { QuoteStr.newQuoteStr(it, dialect) }
 
             TableColumn(
+                tableName = MapUtil.getStr(row, "table_name"),
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",

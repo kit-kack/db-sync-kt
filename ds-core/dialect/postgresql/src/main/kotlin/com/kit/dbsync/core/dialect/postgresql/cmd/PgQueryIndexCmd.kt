@@ -5,13 +5,9 @@ import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.dialect.postgresql.utils.PgExplicitTypeRemover
 import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.type.QuoteStr
-import com.kit.dbsync.core.query.Cmd
-import com.kit.dbsync.core.query.SCHEMA_PARAM
-import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.query.TABLE_PARAM
+import com.kit.dbsync.core.query.*
 import com.kit.dbsync.core.utils.asTrue
 import org.springframework.util.ObjectUtils
 
@@ -44,13 +40,13 @@ private const val PG_QUERY_INDEX_SQL = """
              LEFT JOIN pg_opclass opc ON opc.oid = ix.indclass[k]
     WHERE
         n.nspname = :${SCHEMA_PARAM} -- schema
-        AND t.relname = :${TABLE_PARAM} -- 表名
-        ORDER BY n.nspname, t.relname, i.relname, k;
+        AND t.relname IN :${TABLE_LIST_PARAM} -- 表名
+    ORDER BY n.nspname, t.relname, i.relname, k;
 """
 
 class PgQueryIndexCmd(
     private val sqlQuery: SqlQuery,
-    private val table: Table,
+    private val tableNameSpace: TableNameSpace,
     private val dialect: Dialect
 ) : Cmd<List<TableIndex>> {
 
@@ -58,61 +54,64 @@ class PgQueryIndexCmd(
 
         val list = sqlQuery.query(
             PG_QUERY_INDEX_SQL, mapOf(
-                SCHEMA_PARAM to (table.schemaName ?: "public"),
-                TABLE_PARAM to table.tableName
+                SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
+                TABLE_LIST_PARAM to tableNameSpace.tableNameList
             )
         )
-        return list.groupBy { it["index_name"].toString() }.map { group ->
-            val indexName = group.key
-            val first = group.value.first()
-            val indexType = resolveIndexType(first)
+        return list.groupBy { it["table_name"].toString() + "###" + it["index_name"].toString() }
+            .map { group ->
+                val first = group.value.first()
+                val tableName = first["table_name"].toString()
+                val indexName = first["index_name"].toString()
+                val indexType = resolveIndexType(first)
 
-            var hasExpression = false
-            var hasOps = false
-            val columnOrElList = group.value.map {
-                if (it["is_expression"].asTrue()) {
-                    hasExpression = true
-                }
-                val prefix = PgExplicitTypeRemover.removeExplicitType(it["index_column"].toString())
-                val opsclass = if (!ObjectUtils.isEmpty(it["opclass_name"])) {
-                    hasOps = true
-                    " ${it["opclass_name"]}"
-                } else {
-                    ""
-                }
-                val order = if (it["index_order"] == "D") {
-                    " DESC"
-                } else {
-                    ""
-                }
-                QuoteStr.newQuoteStr("${prefix}${opsclass}${order}", dialect)
+                var hasExpression = false
+                var hasOps = false
+                val columnOrElList = group.value.map {
+                    if (it["is_expression"].asTrue()) {
+                        hasExpression = true
+                    }
+                    val prefix = PgExplicitTypeRemover.removeExplicitType(it["index_column"].toString())
+                    val opsclass = if (!ObjectUtils.isEmpty(it["opclass_name"])) {
+                        hasOps = true
+                        " ${it["opclass_name"]}"
+                    } else {
+                        ""
+                    }
+                    val order = if (it["index_order"] == "D") {
+                        " DESC"
+                    } else {
+                        ""
+                    }
+                    QuoteStr.newQuoteStr("${prefix}${opsclass}${order}", dialect)
 
+                }
+                TableIndex(
+                    tableName = tableName,
+                    indexName = indexName,
+                    type = indexType,
+                    columnOrElList = columnOrElList,
+                ).also {
+                    if (hasExpression) {
+                        it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
+                    }
+                    if (hasOps) {
+                        it.attrs[TableIndex.PG_HAS_OPS] = true
+                    }
+                    if (!ObjectUtils.isEmpty(first["index_options"])) {
+                        it.attrs[TableIndex.PG_WITH_PARAMS] = QuoteStr.newQuoteStr(
+                            PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString()),
+                            dialect
+                        )
+                    }
+                    if (!ObjectUtils.isEmpty(first["index_predicate"])) {
+                        it.attrs[TableIndex.COMMON_FILTER_CONDITION] = QuoteStr.newQuoteStr(
+                            PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString()),
+                            dialect
+                        )
+                    }
+                }
             }
-            TableIndex(
-                indexName = indexName,
-                type = indexType,
-                columnOrElList = columnOrElList,
-            ).also {
-                if (hasExpression) {
-                    it.attrs[TableIndex.COMMON_HAS_EXPRESSION] = true
-                }
-                if (hasOps) {
-                    it.attrs[TableIndex.PG_HAS_OPS] = true
-                }
-                if (!ObjectUtils.isEmpty(first["index_options"])) {
-                    it.attrs[TableIndex.PG_WITH_PARAMS] = QuoteStr.newQuoteStr(
-                        PgExplicitTypeRemover.removeExplicitType(first["index_options"].toString()),
-                        dialect
-                    )
-                }
-                if (!ObjectUtils.isEmpty(first["index_predicate"])) {
-                    it.attrs[TableIndex.COMMON_FILTER_CONDITION] = QuoteStr.newQuoteStr(
-                        PgExplicitTypeRemover.removeExplicitType(first["index_predicate"].toString()),
-                        dialect
-                    )
-                }
-            }
-        }
     }
 
     /**

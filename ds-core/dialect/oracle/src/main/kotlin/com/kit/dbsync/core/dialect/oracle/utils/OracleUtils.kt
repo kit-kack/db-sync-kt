@@ -33,3 +33,9 @@ object OracleUtils {
         }
     }
 }
+
+
+fun main() {
+    print(ORACLE_IDENTIFIER_REGEX.matches("\"(0dfd)\""))
+    print(ORACLE_IDENTIFIER_REGEX.matches("UPPER(\"EMAIL\")"))
+}

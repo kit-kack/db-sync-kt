@@ -8,11 +8,12 @@ import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.type.QuoteStr
 import com.kit.dbsync.core.query.Cmd
 import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.query.TABLE_PARAM
+import com.kit.dbsync.core.query.TABLE_LIST_PARAM
 import com.kit.dbsync.core.query.TableNameSpace
 
 private const val ORACLE_QUERY_COLUMN_SQL = """
     SELECT
+        c.TABLE_NAME,
         c.COLUMN_NAME,
         c.DATA_TYPE,
         c.DATA_LENGTH,
@@ -25,9 +26,9 @@ private const val ORACLE_QUERY_COLUMN_SQL = """
         cc.COMMENTS
     FROM USER_TAB_COLS c
     LEFT JOIN USER_COL_COMMENTS cc ON c.TABLE_NAME = cc.TABLE_NAME AND c.COLUMN_NAME = cc.COLUMN_NAME
-    WHERE c.TABLE_NAME = :${TABLE_PARAM}
+    WHERE c.TABLE_NAME IN :${TABLE_LIST_PARAM}
     AND c.USER_GENERATED = 'YES'
-    ORDER BY c.COLUMN_ID
+    ORDER BY c.TABLE_NAME, c.COLUMN_ID
 """
 
 class OracleQueryColumnCmd(
@@ -39,7 +40,7 @@ class OracleQueryColumnCmd(
     override fun execute(): List<TableColumn> {
         val list = sqlQuery.query(
             ORACLE_QUERY_COLUMN_SQL, mapOf(
-                TABLE_PARAM to tableNameSpace.tableName.uppercase()
+                TABLE_LIST_PARAM to tableNameSpace.tableNameList.map { it.uppercase() }
             )
         )
         return list.map { row ->
@@ -62,6 +63,7 @@ class OracleQueryColumnCmd(
             } else null
 
             TableColumn(
+                tableName = MapUtil.getStr(row, "table_name"),
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "nullable") == "N",
