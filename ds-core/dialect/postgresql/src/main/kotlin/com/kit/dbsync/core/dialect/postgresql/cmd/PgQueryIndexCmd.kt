@@ -40,7 +40,7 @@ private const val PG_QUERY_INDEX_SQL = """
              LEFT JOIN pg_opclass opc ON opc.oid = ix.indclass[k]
     WHERE
         n.nspname = :${SCHEMA_PARAM} -- schema
-        AND t.relname IN :${TABLE_LIST_PARAM} -- 表名
+        AND t.relname IN (:${TABLE_LIST_PARAM}) -- 表名
     ORDER BY n.nspname, t.relname, i.relname, k;
 """
 
@@ -53,10 +53,7 @@ class PgQueryIndexCmd(
     override fun execute(): List<TableIndex> {
 
         val list = sqlQuery.query(
-            PG_QUERY_INDEX_SQL, mapOf(
-                SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
-                TABLE_LIST_PARAM to tableNameSpace.tableNameList
-            )
+            PG_QUERY_INDEX_SQL, tableNameSpace.toMap()
         )
         return list.groupBy { it["table_name"].toString() + "###" + it["index_name"].toString() }
             .map { group ->

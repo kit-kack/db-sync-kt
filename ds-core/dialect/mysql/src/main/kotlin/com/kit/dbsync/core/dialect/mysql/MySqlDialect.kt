@@ -6,6 +6,7 @@ import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.mysql.cmd.MySqlQueryTableCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryIndexCmd
+import com.kit.dbsync.core.dialect.mysql.sql.*
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType

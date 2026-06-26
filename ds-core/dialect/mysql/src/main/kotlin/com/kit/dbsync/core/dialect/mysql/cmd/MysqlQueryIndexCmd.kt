@@ -25,7 +25,7 @@ private const val MYSQL_QUERY_INDEX_SQL = """
            INDEX_COMMENT,
            EXPRESSION
     FROM information_schema.statistics
-    WHERE TABLE_SCHEMA = database() AND TABLE_NAME IN :${TABLE_LIST_PARAM}
+    WHERE TABLE_SCHEMA = database() AND TABLE_NAME IN (:${TABLE_LIST_PARAM})
     ORDER BY table_name, index_name, seq_in_index
 """
 

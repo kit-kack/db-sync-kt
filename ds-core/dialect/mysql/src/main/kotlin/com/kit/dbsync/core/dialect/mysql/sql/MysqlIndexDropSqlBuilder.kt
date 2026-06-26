@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/1/10.
-package com.kit.dbsync.core.dialect.mysql
+package com.kit.dbsync.core.dialect.mysql.sql
 
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex

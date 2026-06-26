@@ -33,7 +33,7 @@ private const val PG_QUERY_COLUMN_SQL = """
     JOIN pg_catalog.pg_attribute a ON a.attrelid = pgc.oid AND a.attname = c.column_name
     LEFT JOIN pg_attrdef ad ON ad.adrelid = pgc.oid AND ad.adnum = a.attnum
     WHERE c.table_schema = :${SCHEMA_PARAM}
-      AND c.table_name IN :${TABLE_LIST_PARAM}
+      AND c.table_name IN (:${TABLE_LIST_PARAM})
     ORDER BY c.table_name, c.ordinal_position
 """
 
@@ -46,10 +46,7 @@ class PgQueryColumnCmd(
 
     override fun execute(): List<TableColumn> {
         val list = sqlQuery.query(
-            PG_QUERY_COLUMN_SQL, mapOf(
-                SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
-                TABLE_LIST_PARAM to tableNameSpace.tableNameList
-            )
+            PG_QUERY_COLUMN_SQL, tableNameSpace.toMap()
         )
         return list.map { row ->
 

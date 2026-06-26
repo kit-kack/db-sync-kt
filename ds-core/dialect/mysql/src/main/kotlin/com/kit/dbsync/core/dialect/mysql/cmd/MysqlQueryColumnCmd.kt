@@ -29,7 +29,7 @@ private const val MYSQL_QUERY_COLUMN_SQL = """
                 generation_expression
             from information_schema.columns
             where table_schema = database()
-              and table_name IN :${TABLE_LIST_PARAM}
+              and table_name IN (:${TABLE_LIST_PARAM})
             order by table_name,ordinal_position
         """
 

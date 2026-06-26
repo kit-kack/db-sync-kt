@@ -2,7 +2,7 @@ package com.kit.dbsync.web.api
 
 
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.service.DbSyncService
@@ -67,7 +67,7 @@ class DbSyncApiController(
      */
     @PostMapping("/load-table")
     @UserVisit
-    fun loadTableList(@RequestBody request: DbSyncLoadTableRequest): List<Table> {
+    fun loadTableList(@RequestBody request: DbSyncLoadTableRequest): List<LiteTable> {
         return dbSyncService.loadTableList(request.sceneId, request.env)
     }
 }

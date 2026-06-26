@@ -2,7 +2,10 @@
 package com.kit.dbsync.core.dialect.mysql.cmd
 
 import com.kit.dbsync.core.model.LiteTable
-import com.kit.dbsync.core.query.*
+import com.kit.dbsync.core.query.Cmd
+import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.query.TABLE_LIST_PARAM
+import com.kit.dbsync.core.query.TableNameSpace
 
 
 private const val MYSQL_QUERY_TABLE_SQL = """
@@ -12,7 +15,7 @@ private const val MYSQL_QUERY_TABLE_SQL = """
            TABLE_COLLATION,
            TABLE_COMMENT
     FROM information_schema.tables
-    where TABLE_SCHEMA = database() AND TABLE_NAME in :${TABLE_LIST_PARAM}
+    where TABLE_SCHEMA = database() AND TABLE_NAME in (:${TABLE_LIST_PARAM})
 """
 
 class MySqlQueryTableCmd(
@@ -21,15 +24,12 @@ class MySqlQueryTableCmd(
 ) : Cmd<List<LiteTable>> {
     override fun execute(): List<LiteTable> {
         val list = sqlQuery.query(
-            MYSQL_QUERY_TABLE_SQL, mapOf(
-                SCHEMA_PARAM to tableNameSpace.schemaName!!,
-                TABLE_LIST_PARAM to tableNameSpace.tableNameList
-            )
+            MYSQL_QUERY_TABLE_SQL, tableNameSpace.toMap()
         )
         return list.map {
             LiteTable(
-                tableName = it["TABLE_NAME"] as String,
-                tableComment = it["TABLE_COMMENT"] as String?
+                tableName = it["table_name"] as String,
+                tableComment = it["table_comment"] as String?
             )
         }
     }

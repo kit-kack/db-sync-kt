@@ -14,7 +14,7 @@ private const val PG_QUERY_TABLE_SQL = """
     LEFT JOIN pg_description d ON d.objoid = c.oid AND d.objsubid = 0
     WHERE c.relkind = 'r'
       AND n.nspname = :${SCHEMA_PARAM}
-      AND c.relname IN :${TABLE_LIST_PARAM}
+      AND c.relname IN (:${TABLE_LIST_PARAM})
     ORDER BY c.relname
 """
 
@@ -24,10 +24,7 @@ class PgQueryTableCmd(
 ) : Cmd<List<LiteTable>> {
     override fun execute(): List<LiteTable> {
         val list = sqlQuery.query(
-            PG_QUERY_TABLE_SQL, mapOf(
-                SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
-                TABLE_LIST_PARAM to tableNameSpace.tableNameList
-            )
+            PG_QUERY_TABLE_SQL, tableNameSpace.toMap()
         )
         return list.map {
             LiteTable(

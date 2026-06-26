@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.config
 
+import cn.hutool.core.collection.ConcurrentHashSet
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.query.MetadataQuery
@@ -56,6 +57,7 @@ class DatasourceHolder(
     }
 
     private val lowerTableCache = ConcurrentHashMap<String, Table>()
+    private val notFoundTableCache = ConcurrentHashSet<String>()
 
 
     fun doLoadTableList(tableList: Collection<String>): List<Table> {
@@ -70,6 +72,9 @@ class DatasourceHolder(
                 result.add(this.lowerTableCache[lowercaseTableName]!!)
                 continue
             }
+            if (this.notFoundTableCache.contains(lowercaseTableName)) {
+                continue
+            }
             toBeLoadTableNameList.add(sqlQuery.dbIdentifierStoreMode.convert(tableName))
         }
 
@@ -77,9 +82,15 @@ class DatasourceHolder(
         if (toBeLoadTableNameList.isNotEmpty()) {
             val tableNameSpace = TableNameSpace(toBeLoadTableNameList.toList(), sqlQuery.schema, sqlQuery.catalog)
             val loadedTableList = metadataQuery.resolveTableList(tableNameSpace)
+            val notFoundTableNameSet = toBeLoadTableNameList.map { it.lowercase() }.toMutableSet()
             loadedTableList.forEach { table ->
-                this.lowerTableCache[table.tableName.lowercase()] = table
+                val lowercaseTableName = table.tableName.lowercase()
+                this.lowerTableCache[lowercaseTableName] = table
+                notFoundTableNameSet.remove(lowercaseTableName)
                 result.add(table)
+            }
+            notFoundTableNameSet.forEach { notFoundTableName ->
+                this.notFoundTableCache.add(notFoundTableName)
             }
         }
         return result

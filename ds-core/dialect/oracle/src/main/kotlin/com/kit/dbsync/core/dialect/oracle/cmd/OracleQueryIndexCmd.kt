@@ -44,7 +44,7 @@ private const val ORACLE_QUERY_INDEX_SQL = """
                         LEFT JOIN USER_IND_EXPRESSIONS e ON i.index_name = e.index_name AND c.column_position = e.column_position
                         LEFT JOIN USER_CONSTRAINTS cc ON i.index_name = cc.INDEX_NAME
                 WHERE
-                    i.table_name IN :${TABLE_LIST_PARAM}
+                    i.table_name IN (:${TABLE_LIST_PARAM})
                     AND (i.GLOBAL_STATS = 'YES' OR i.CONSTRAINT_INDEX = 'YES')
                 ORDER BY
                     i.table_name, i.index_name, c.column_position

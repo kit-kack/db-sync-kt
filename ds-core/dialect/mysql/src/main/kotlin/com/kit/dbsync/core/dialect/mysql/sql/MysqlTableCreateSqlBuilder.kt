@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/3/21.
-package com.kit.dbsync.core.dialect.mysql
+package com.kit.dbsync.core.dialect.mysql.sql
 
 import com.kit.dbsync.core.dialect.mysql.utils.MySqlUtils
 import com.kit.dbsync.core.model.GeneratedColumnType
