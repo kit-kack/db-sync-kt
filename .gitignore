@@ -36,6 +36,8 @@ build/
 .DS_Store
 
 sql/
+!**/src/main/**/sql/
+!**/src/test/**/sql/
 application-local.yml
 pnpm-lock.yaml
 node_modules/
@@ -52,7 +54,13 @@ yarn.lock
 pnpm-lock.yaml
 package-lock.json
 .fleet/
+
+
+# Agents
 .codex/
 .claude/
 .qoder/
 .zed/
+.omc
+AGENTS.md
+openspec
