@@ -126,7 +126,7 @@ class SceneService(
         } else {
             val detail = detail(scene.id!!, false)
             sceneMapper.update(scene, true)
-            if (detail.configuration != scene.configuration) {
+            if (!scene.configuration.isNullOrBlank() && detail.configuration != scene.configuration) {
                 sceneConfService.resolveConfiguration(scene.configuration!!, scene.id!!)
             }
             scene

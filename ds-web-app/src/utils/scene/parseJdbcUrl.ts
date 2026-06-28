@@ -13,7 +13,8 @@ const SQLSERVER_URL_PATTERN = /^sqlserver:\/\/([^:\/;]+)(?::(\d+))?(?:;databaseN
 const H2_URL_PATTERN = /^h2:tcp:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 const GENERIC_URL_PATTERN = /^[^:]+:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 
-export function parseJdbcUrl(url: string | undefined): Result {
+export function parseJdbcUrl(database: Readonly<Database>): Result {
+    const url = database.jdbcUrl
     if (!url) return { host: '', port: '0', catalog: '', valid: false }
     try {
         // Remove jdbc: prefix if present
@@ -68,6 +69,10 @@ export function parseJdbcUrl(url: string | undefined): Result {
                         catalog = oracleServiceMatch[3]
                     }
                 }
+            }
+            // oracle需要加上当前用户
+            if (catalog) {
+                catalog = `${database.username}@${catalog}`
             }
         } else if (dialect === 'sqlserver') {
             const sqlServerMatch = SQLSERVER_URL_PATTERN.exec(cleanUrl)

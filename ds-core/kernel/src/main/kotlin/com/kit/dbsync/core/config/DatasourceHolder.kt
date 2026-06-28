@@ -12,6 +12,7 @@ import com.kit.kitool.console.table.Tableful
 import com.zaxxer.hikari.util.DriverDataSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.properties.Delegates
 
 class DatasourceHolder(
     val datasource: DriverDataSource,
@@ -25,16 +26,30 @@ class DatasourceHolder(
     val sqlQuery = SqlQuery(namedParameterJdbcTemplate)
     val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
 
+    var finalSchema: String? = null
+
+    var catalog: String? = null
+
+    /**
+     * 数据库主版本号
+     */
+    var dbMajorVersion by Delegates.notNull<Int>()
+
+    /**
+     * 数据库标识符存储模式
+     */
+    var dbIdentifierStoreMode by Delegates.notNull<IdentifierStoreMode>()
+
     init {
         this.sqlQuery.useConnection { conn ->
-            sqlQuery.catalog = conn.catalog
-            sqlQuery.schema = conn.schema
+            this.catalog = conn.catalog
+            this.finalSchema = this.schema ?: conn.schema
 
             val metaData = conn.metaData
             val dbName = metaData.databaseProductName
             val dbVersion = metaData.databaseProductVersion
             val dbMajorVersion = metaData.databaseMajorVersion
-            sqlQuery.dbMajorVersion = dbMajorVersion
+            this.dbMajorVersion = dbMajorVersion
             val dbMinorVersion = metaData.databaseMinorVersion
             val dbIdentifierStoreMode = if (metaData.storesUpperCaseIdentifiers()) {
                 IdentifierStoreMode.UPPERCASE
@@ -43,7 +58,7 @@ class DatasourceHolder(
             } else {
                 IdentifierStoreMode.ORIGINAL
             }
-            sqlQuery.dbIdentifierStoreMode = dbIdentifierStoreMode
+            this.dbIdentifierStoreMode = dbIdentifierStoreMode
             val output = Tableful.of()
                 .buildTable(
                     Tableful.Row.of("Database Name", dbName),
@@ -75,12 +90,12 @@ class DatasourceHolder(
             if (this.notFoundTableCache.contains(lowercaseTableName)) {
                 continue
             }
-            toBeLoadTableNameList.add(sqlQuery.dbIdentifierStoreMode.convert(tableName))
+            toBeLoadTableNameList.add(this.dbIdentifierStoreMode.convert(tableName))
         }
 
         // 然后去读取数据库
         if (toBeLoadTableNameList.isNotEmpty()) {
-            val tableNameSpace = TableNameSpace(toBeLoadTableNameList.toList(), sqlQuery.schema, sqlQuery.catalog)
+            val tableNameSpace = TableNameSpace(toBeLoadTableNameList.toList(), this.finalSchema, this.catalog)
             val loadedTableList = metadataQuery.resolveTableList(tableNameSpace)
             val notFoundTableNameSet = toBeLoadTableNameList.map { it.lowercase() }.toMutableSet()
             loadedTableList.forEach { table ->

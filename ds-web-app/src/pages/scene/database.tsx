@@ -13,7 +13,6 @@ import KingbaseIcon from '@assets/database/kingbase.svg?react'
 import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
-import OceanbaseIcon from '@assets/database/oceanbase.svg?react'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import {
     $devDatabase,
@@ -34,27 +33,35 @@ import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
 import { store } from '@/store'
 import { loadSceneForMode } from '@/utils/scene/scene-operate'
 
-const PRESET_DIALECTS: Record<string, { icon: () => React.ReactNode; driverClassName: string }> = {
+const PRESET_DIALECTS: Record<
+    string,
+    { icon: () => React.ReactNode; driverClassName: string; supportSchema: boolean }
+> = {
     postgresql: {
         icon: () => <PostgresqlIcon />,
         driverClassName: 'org.postgresql.Driver',
+        supportSchema: true,
     },
     oracle: {
         icon: () => <OracleIcon />,
         driverClassName: 'oracle.jdbc.OracleDriver',
+        supportSchema: false,
     },
     mysql: {
         icon: () => <MysqlIcon />,
         driverClassName: 'com.mysql.cj.jdbc.Driver',
+        supportSchema: false,
     },
     kingbase: {
         icon: () => <KingbaseIcon />,
         driverClassName: 'com.kingbase8.Driver',
+        supportSchema: true,
     },
-    oceanbase: {
-        icon: () => <OceanbaseIcon />,
-        driverClassName: 'com.alipay.oceanbase.jdbc.Driver',
-    },
+    // oceanbase: {
+    //     icon: () => <OceanbaseIcon />,
+    //     driverClassName: 'com.alipay.oceanbase.jdbc.Driver',
+    //     supportSchema: true,
+    // },
 }
 
 function DataBaseIcon({ type }: { type: string | undefined }) {
@@ -159,8 +166,15 @@ export function DatabaseForm({
             jdbcUrl: isEmpty,
             username: isEmpty,
             password: isEmpty,
+            schema: (v) => {
+                if (form.values.dialect && PRESET_DIALECTS[form.values.dialect].supportSchema) {
+                    return isEmpty(v)
+                }
+                return false
+            },
         },
     })
+    const supportSchema = form.values.dialect && PRESET_DIALECTS[form.values.dialect].supportSchema
 
     useEffect(() => {
         form.setFieldValue('password', `${data || ''}`)
@@ -172,8 +186,14 @@ export function DatabaseForm({
 
     const handleSubmit = form.onSubmit((values) => {
         const { password } = values
+        const newValues = {
+            ...values,
+            ...parseJdbcUrl(values),
+            password: void 0,
+            schema: supportSchema ? values.schema : void 0,
+        }
 
-        onSubmit?.({ ...values, ...parseJdbcUrl(values.jdbcUrl || ''), password: void 0 })
+        onSubmit?.(newValues)
         // @ts-ignore
         sceneApis.changeScenePwd({ sceneId, env: source.toUpperCase(), pwd: password }).then(() => {
             doClose?.()
@@ -225,13 +245,16 @@ export function DatabaseForm({
                 key={form.key('jdbcUrl')}
                 {...form.getInputProps('jdbcUrl')}
             />
-            <TextInput
-                label="schema（可选）"
-                placeholder="请输入schema"
-                name="schema"
-                key={form.key('schema')}
-                {...form.getInputProps('schema')}
-            />
+            {supportSchema && (
+                <TextInput
+                    label="schema"
+                    placeholder="请输入schema"
+                    name="schema"
+                    required
+                    key={form.key('schema')}
+                    {...form.getInputProps('schema')}
+                />
+            )}
             <TextInput
                 label="用户名"
                 placeholder="请输入用户名"

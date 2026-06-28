@@ -35,7 +35,7 @@ fun List<AlignRow>.toAlignedStrList(delimiter: String = " "): MutableList<String
     val maxColumnCount = rows.maxOf { it.columns.size }
     val newRows = List(rows.size) { AlignRow() }
     for (columnIndex in 0 until maxColumnCount) {
-        val canPass = rows.all { row -> row.columns.getOrNull(columnIndex).isNullOrBlank() }
+        val canPass = rows.all { row -> row.columns.getOrNull(columnIndex).isNullOrEmpty() }
         if (canPass) {
             continue
         }
@@ -63,5 +63,5 @@ fun List<AlignRow>.toAlignedStrList(delimiter: String = " "): MutableList<String
             }
         }
     }
-    return strList.map { it.toString() }.toMutableList()
+    return strList.map { it.toString().trimEnd() }.toMutableList()
 }

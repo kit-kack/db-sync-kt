@@ -20,6 +20,7 @@ private const val ORACLE_QUERY_INDEX_SQL = """
                     I.INDEX_NAME,
                     I.INDEX_TYPE,
                     I.UNIQUENESS,
+                    I.GENERATED,
                     CASE WHEN CC.CONSTRAINT_TYPE = 'P' THEN 1 ELSE 0 END AS IS_PRIMARY_KEY,
                     -- COMPRESSION <N>
                     ( CASE WHEN(I.COMPRESSION = 'ENABLED' AND I.PREFIX_LENGTH IS NOT NUll) THEN 'COMPRESSION ' || I.PREFIX_LENGTH || ' ' ELSE '' END)
@@ -114,6 +115,9 @@ class OracleQueryIndexCmd(
                     if (!ObjectUtils.isEmpty(first["suffix"])) {
                         it.attrs[TableIndex.ORACLE_SUFFIX_PARAMS] =
                             QuoteStr.newQuoteStr(first["suffix"].toString(), dialect)
+                    }
+                    if ("Y" == first["generated"]) {
+                        it.attrs[TableIndex.COMMON_IS_GENERATED] = true
                     }
                 }
             }

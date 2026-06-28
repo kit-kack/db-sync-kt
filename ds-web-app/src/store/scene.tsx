@@ -152,7 +152,7 @@ function convertDatasourceItemToDatabase(
         ...runtimeConf?.dataSource?.[env],
     }) as Database
     if (target.jdbcUrl) {
-        const parse = parseJdbcUrl(target.jdbcUrl)
+        const parse = parseJdbcUrl(target)
         target.host = parse.host || ''
         target.port = parse.port || ''
         target.catalog = parse.catalog || ''

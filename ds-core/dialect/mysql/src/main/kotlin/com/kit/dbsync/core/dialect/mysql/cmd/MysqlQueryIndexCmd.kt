@@ -38,7 +38,7 @@ class MysqlQueryIndexCmd(
         val list = sqlQuery.query(MYSQL_QUERY_INDEX_SQL, tableNameSpace.toMap())
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
-        // key_name: 索引名称
+        // index_name: 索引名称
         // seq_in_index: 索引字段顺序
         // column_name: 索引字段名称
         // collation: 索引字段排序规则 A-ASC D-DESC <null>-无
@@ -101,7 +101,7 @@ class MysqlQueryIndexCmd(
      * 解析索引类型
      */
     private fun resolveIndexType(item: Map<String, Any?>): IndexType {
-        if ("PRIMARY" == item["key_name"]) {
+        if ("PRIMARY" == item["index_name"]) {
             return IndexType.PRIMARY
         }
         return when (val str = item["index_type"]) {

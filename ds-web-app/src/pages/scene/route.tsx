@@ -40,8 +40,8 @@ import {
 import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
 import { ALL_GROUPS } from '../modules/all-groups'
 import { LightRays } from '@/components/ui/light-gray-background'
-import { useRef } from 'react'
-import { VisualEditor } from './tabs/VisualEditor'
+import { useRef, useState } from 'react'
+import { VisualEditor, type VisualEditorRef } from './tabs/VisualEditor'
 import { useSwitchMode } from './hooks/useSwitchMode'
 import { SceneConfigurationEditor } from './tabs/SceneConfiguration'
 
@@ -66,6 +66,9 @@ export function ScenePage() {
     const refreshFileList = () => fileListRef.current?.refresh()
     const { status, startSync, stopSync } = useDbSync({ refreshFileList })
     const { mode, loading, switchMode } = useSwitchMode()
+
+    const visualEditorRef = useRef<VisualEditorRef>(null)
+    const [tableListLoading, setTableListLoading] = useState(false)
 
     useTitle(`[${scene.name}]数据库同步工具`)
 
@@ -190,9 +193,19 @@ export function ScenePage() {
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
+                    {mode === SceneMode.VISUAL && (
+                        <ActionIcon
+                            size="xs"
+                            variant="transparent"
+                            loading={tableListLoading}
+                            onClick={() => visualEditorRef.current?.refreshTableList()}
+                        >
+                            <RiRefreshLine color="var(--ai-color)" />
+                        </ActionIcon>
+                    )}
+
                     <ActionIcon
                         size="xs"
-                        radius="xl"
                         variant="transparent"
                         loading={loading}
                         onClick={switchMode}
@@ -205,7 +218,6 @@ export function ScenePage() {
                     </ActionIcon>
                     <ActionIcon
                         size="xs"
-                        radius="xl"
                         variant="transparent"
                         onClick={() => window.open('/docs/guide/getting-started.html', '_blank')}
                     >
@@ -218,7 +230,11 @@ export function ScenePage() {
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg">
                         {mode === SceneMode.VISUAL ? (
-                            <VisualEditor key={scene.id + ':' + mode} />
+                            <VisualEditor
+                                key={scene.id + ':' + mode}
+                                ref={visualEditorRef}
+                                onLoadingChange={setTableListLoading}
+                            />
                         ) : (
                             <SceneConfigurationEditor key={scene.id + ':' + mode} />
                         )}

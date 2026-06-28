@@ -2,7 +2,9 @@
 package com.kit.dbsync.core.dialect.oracle.sql
 
 import com.kit.dbsync.core.dialect.oracle.utils.OracleUtils
+import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.utils.AlignRow
@@ -34,6 +36,22 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                 }
                 .column(column.nonNull) { style("not null") }
         }.toAlignedStrList()
+        if (table.primaryKeys.isNotEmpty()) {
+            val pkCols = table.primaryKeys.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) }
+            // 取主键索引名称作为约束名称
+            val prefix = table.indexList
+                .firstOrNull { it.isType(IndexType.PRIMARY) }
+                ?.let {
+                    // 如果是自动生成的主键索引，则不添加约束名称
+                    if (it.attrs[TableIndex.COMMON_IS_GENERATED] == true) {
+                        ""
+                    } else {
+                        "${style("add constraint")} ${it.indexName} "
+                    }
+                } ?: ""
+
+            parts.add("    ${prefix}${style("primary key")} ($pkCols)")
+        }
 
         sb.append(parts.joinToString(",\n"))
             .append("\n);")
@@ -49,7 +67,8 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                 .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
         }
 
-        table.indexList.forEach { index ->
+        // Non-primary indexes
+        table.indexList.filter { !it.isType(IndexType.PRIMARY) }.forEach { index ->
             sb.append('\n')
                 .append(OracleIndexCreateSqlBuilder(sqlGenerator, index).build())
         }

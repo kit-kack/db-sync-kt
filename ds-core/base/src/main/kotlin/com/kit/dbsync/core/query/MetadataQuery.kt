@@ -24,22 +24,8 @@ class MetadataQuery(
      * 解析所有表
      */
     fun resolveAllLiteTable(connection: Connection, schemaName: String?): List<LiteTable> {
-        try {
-            val tableMapList =
-                connection.metaData.getTables(connection.catalog, schemaName, null, arrayOf("TABLE")).use {
-                    LOWERCASE_RESULT_ROW_EXTRACTOR.extractData(it)
-                }
-            return tableMapList.stream().map {
-                val tableName = it["table_name"] as String
-                val tableComment = it["remarks"] as String?
-                LiteTable(
-                    tableName,
-                    tableComment
-                )
-            }.toList()
-        } catch (e: SQLException) {
-            throw RuntimeException(e)
-        }
+        val tableNameSpace = TableNameSpace(emptyList(), schemaName ?: connection.schema, connection.catalog)
+        return currentDialectInstance.queryTables(sqlQuery, tableNameSpace)
     }
 
 

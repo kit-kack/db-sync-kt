@@ -162,6 +162,11 @@ class TableIndex(
         val COMMON_HAS_EXPRESSION = Lookup<TableIndex, Boolean>("索引表达式")
 
         /**
+         * 是否自动生成，例如 没有手工指定而是自动生成的索引名称
+         */
+        val COMMON_IS_GENERATED = Lookup<TableIndex, Boolean>("是否自动生成")
+
+        /**
          * mysql:是否为前缀索引
          */
         val MYSQL_IS_PREFIX = Lookup<TableIndex, Boolean>("前缀索引")

@@ -127,7 +127,7 @@ export function ModuleCodeButton({
     return (
         <Menu>
             <Menu.Target>
-                <ActionIcon variant="subtle" className={className}>
+                <ActionIcon variant="subtle" size="xs" className={className}>
                     <RiSpaceShipLine size={16} color="var(--ai-color)" />
                 </ActionIcon>
             </Menu.Target>

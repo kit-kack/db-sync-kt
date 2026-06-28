@@ -13,7 +13,7 @@ import {
     $sceneMode,
     $testDatabase,
     type Database,
-    SceneMode
+    SceneMode,
 } from '@/store/scene'
 import type { LoaderFunctionArgs } from 'react-router'
 import type { SceneConfiguration } from './configuration-def'
@@ -35,8 +35,8 @@ export async function loadScene(sceneId: string) {
     store.set($nowConfiguration, scene.configuration)
     store.set($nowRuntimeConf, structuredClone(configuration))
     store.set($originRuntimeConf, configuration)
-    store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase.jdbcUrl) })
-    store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase.jdbcUrl) })
+    store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase) })
+    store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase) })
 
     return scene
 }

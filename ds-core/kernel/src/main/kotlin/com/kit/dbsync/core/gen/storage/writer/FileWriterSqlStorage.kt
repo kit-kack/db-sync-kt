@@ -11,6 +11,7 @@ import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import com.kit.dbsync.core.result.StatementType
 import java.io.Writer
 import java.nio.file.Files
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
@@ -50,32 +51,38 @@ class FileWriterSqlStorage(
         val dir = sqlDir.toFile()
         val list = dir.list() ?: return
         // 获取所有阶段的文件并进行分组
-        val allStageFiles = list.asSequence()
-            .filterNotNull()
-            .sortedWith { a, b ->
-                if (a.endsWith(LATEST_SUFFIX)) {
-                    if (b.endsWith(LATEST_SUFFIX)) b.compareTo(a) else 1
-                } else if (b.endsWith(LATEST_SUFFIX)) -1 else b.compareTo(a)
-            }
-            .groupBy {
-                it.substring(it.lastIndexOf('-'))
-            }
+        val fileList = resolveFileItemFromFileList(list)
+        val allStageFiles = fileList
+            .asSequence()
+            .sortedBy { it.num }
+            .groupBy { it.scene }
         // 开始处理每个阶段的文件： 删除或移除LATEST标志
         val retainOldFileCount = GenerateProperty.RETAIN_OLD_FILE_COUNT.readValue(configFlyweight.genConfig) ?: 3
+        var maxNum = 0
         allStageFiles.values.forEach {
             var count = 0
-            it.forEach { filename ->
-                val path = Path(sqlDir.toString(), filename)
+            it.forEach { file ->
+                val num = file.num
+                if (num != null && num > maxNum) maxNum = num
+
                 if (count >= retainOldFileCount) {
+                    val path = Path(sqlDir.toString(), file.filename)
                     Files.deleteIfExists(path)
-                } else if (filename.contains(LATEST_SUFFIX)) {
+                }
+                count++
+            }
+        }
+        val replaceSuffix = '(' + (maxNum + 1).toString().padStart(3, '0') + ')'
+        allStageFiles.values.forEach {
+            it.forEach { file ->
+                if (file.num == null) {
+                    val path = Path(sqlDir.toString(), file.filename)
                     // 移除LATEST标志
                     Files.move(
                         path,
-                        Path(sqlDir.toString(), filename.replace(LATEST_SUFFIX, "${System.currentTimeMillis()}"))
+                        Path(sqlDir.toString(), file.filename.replace(LATEST_SUFFIX, replaceSuffix))
                     )
                 }
-                count++
             }
         }
         // 完成之后，发布文件夹刷新事件
@@ -120,4 +127,57 @@ class FileWriterSqlStorage(
         // 读取文件内容
         return Files.readString(Path(sqlDir.toString(), filename))
     }
+
+    /**
+     * 从 yyyy-MM-dd-(num)-scene.sql 中解析出 num
+     */
+    private fun resolveNumFromFilename(filename: String, currentDatePrefix: String): Int? {
+        if (!filename.startsWith(currentDatePrefix)) return null
+        val aspects = filename.split("-")
+        if (aspects.size < 4) return null
+        val numAspect = aspects[3]
+        if (numAspect.startsWith('(') && numAspect.endsWith(')')) {
+            return try {
+                numAspect.substring(1, numAspect.length - 1).toInt()
+            } catch (_: Exception) {
+                null
+            }
+        }
+        return null
+    }
+
+
+}
+
+class FileItem(
+    val num: Int?,
+    val scene: String,
+    val filename: String,
+)
+
+
+private fun resolveFileItemFromFileList(fileList: Array<String>): List<FileItem> {
+    val list = mutableListOf<FileItem>()
+    val now = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    for (filename in fileList) {
+        if (!filename.startsWith(now)) {
+            continue
+        }
+        val aspects = filename.split("-")
+        if (aspects.size != 5) {
+            continue
+        }
+        val numAspect = aspects[3]
+        val num: Int
+        if (numAspect.startsWith('(') && numAspect.endsWith(')')) {
+            try {
+                list.add(FileItem(numAspect.substring(1, numAspect.length - 1).toInt(), aspects[4], filename))
+            } catch (_: Exception) {
+                continue
+            }
+        } else if (LATEST_SUFFIX == numAspect) {
+            list.add(FileItem(null, aspects[4], filename))
+        }
+    }
+    return list
 }
