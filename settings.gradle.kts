@@ -1,9 +1,23 @@
 rootProject.name = "db-sync"
 
+fun isIgnoreFile(filename: String): Boolean {
+    if (filename.startsWith(".")) {
+        return true
+    }
+    return when (filename) {
+        "dist", "target", "node_modules", "build" -> true
+        else -> false
+    }
+}
+
 fun loadProject(file: File, prefix: String = "") {
+    if (isIgnoreFile(file.name)) {
+        return
+    }
     val projectName = "$prefix:${file.name}"
     // 判断是否存在build.gradle.kts文件
     if (File(file, "build.gradle.kts").exists()) {
+        println("Loading project $projectName")
         include(projectName)
     }
     // 不存在查询子目录

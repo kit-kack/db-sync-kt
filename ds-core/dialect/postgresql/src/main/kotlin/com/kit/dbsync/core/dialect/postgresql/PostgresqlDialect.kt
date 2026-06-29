@@ -2,12 +2,14 @@ package com.kit.dbsync.core.dialect.postgresql
 
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryColumnCmd
+import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryIndexCmd
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryTableCmd
 import com.kit.dbsync.core.dialect.postgresql.sql.*
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -102,6 +104,17 @@ open class PostgresqlDialect : Dialect {
         tableNameSpace: TableNameSpace,
     ): List<TableIndex> {
         return PgQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
+    }
+
+
+    /**
+     * 查询外键
+     */
+    override fun queryForeignKeys(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableForeignKey> {
+        return PgQueryForeignKeyCmd(sqlQuery, tableNameSpace).execute()
     }
 
 

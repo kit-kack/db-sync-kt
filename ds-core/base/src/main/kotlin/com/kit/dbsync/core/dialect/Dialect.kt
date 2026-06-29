@@ -6,6 +6,7 @@ import com.kit.dbsync.core.dialect.common.*
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -63,6 +64,11 @@ interface Dialect {
      * 查询索引
      */
     fun queryIndex(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableIndex>
+
+    /**
+     * 查询外键
+     */
+    fun queryForeignKeys(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableForeignKey>
 }
 
 

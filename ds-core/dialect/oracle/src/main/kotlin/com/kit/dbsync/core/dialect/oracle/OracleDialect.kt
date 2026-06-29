@@ -3,12 +3,14 @@ package com.kit.dbsync.core.dialect.oracle
 import cn.hutool.core.date.DateTime
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryColumnCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryIndexCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryTableCmd
 import com.kit.dbsync.core.dialect.oracle.sql.*
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -136,6 +138,16 @@ class OracleDialect : Dialect {
         tableNameSpace: TableNameSpace
     ): List<TableIndex> {
         return OracleQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
+    }
+
+    /**
+     * 查询外键
+     */
+    override fun queryForeignKeys(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableForeignKey> {
+        return OracleQueryForeignKeyCmd(sqlQuery, tableNameSpace).execute()
     }
 
     /**

@@ -5,11 +5,13 @@ import cn.hutool.core.date.DateTime
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.mysql.cmd.MySqlQueryTableCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
+import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryIndexCmd
 import com.kit.dbsync.core.dialect.mysql.sql.*
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -143,6 +145,17 @@ class MySqlDialect : Dialect {
         tableNameSpace: TableNameSpace
     ): List<TableIndex> {
         return MysqlQueryIndexCmd(sqlQuery, tableNameSpace, this).execute()
+    }
+
+
+    /**
+     * 查询外键
+     */
+    override fun queryForeignKeys(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableForeignKey> {
+        return MysqlQueryForeignKeyCmd(sqlQuery, tableNameSpace).execute()
     }
 
 
