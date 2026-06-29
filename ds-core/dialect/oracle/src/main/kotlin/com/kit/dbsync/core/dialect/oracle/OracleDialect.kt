@@ -7,11 +7,7 @@ import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryIndexCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryTableCmd
 import com.kit.dbsync.core.dialect.oracle.sql.*
-import com.kit.dbsync.core.model.LiteTable
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableForeignKey
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
@@ -103,6 +99,8 @@ class OracleDialect : Dialect {
             SqlType.MODIFY_COLUMN -> OracleColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> OracleIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> OracleIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_FOREIGN_KEY -> OracleForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.DROP_FOREIGN_KEY -> OracleForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_TABLE_COMMENT -> OracleTableCommentModifySqlBuilder(
                 sqlGenerator,
                 params.getChangedItem(sqlType)

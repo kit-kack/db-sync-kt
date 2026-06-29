@@ -6,11 +6,7 @@ import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryIndexCmd
 import com.kit.dbsync.core.dialect.postgresql.cmd.PgQueryTableCmd
 import com.kit.dbsync.core.dialect.postgresql.sql.*
-import com.kit.dbsync.core.model.LiteTable
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableForeignKey
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
@@ -80,6 +76,8 @@ open class PostgresqlDialect : Dialect {
             SqlType.MODIFY_COLUMN -> PgColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> PgIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> PgIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_FOREIGN_KEY -> PgForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.DROP_FOREIGN_KEY -> PgForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_TABLE_COMMENT -> PgTableCommentModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.CREATE_TABLE -> PgTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)

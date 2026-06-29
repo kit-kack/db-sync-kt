@@ -2,11 +2,7 @@
 package com.kit.dbsync.core.dialect.postgresql.cmd
 
 import com.kit.dbsync.core.model.TableForeignKey
-import com.kit.dbsync.core.query.Cmd
-import com.kit.dbsync.core.query.SCHEMA_PARAM
-import com.kit.dbsync.core.query.SqlQuery
-import com.kit.dbsync.core.query.TABLE_LIST_PARAM
-import com.kit.dbsync.core.query.TableNameSpace
+import com.kit.dbsync.core.query.*
 
 
 private const val PG_QUERY_FOREIGN_KEY_SQL = """
@@ -41,49 +37,13 @@ private const val PG_QUERY_FOREIGN_KEY_SQL = """
     ORDER BY t.relname, c.conname, k
 """
 
-private const val PG_QUERY_ALL_FOREIGN_KEY_SQL = """
-    SELECT
-        t.relname AS table_name,
-        c.conname AS constraint_name,
-        (SELECT attname FROM pg_attribute WHERE attrelid = c.conrelid AND attnum = c.conkey[k]) AS column_name,
-        ft.relname AS referenced_table_name,
-        (SELECT attname FROM pg_attribute WHERE attrelid = c.confrelid AND attnum = c.confkey[k]) AS referenced_column_name,
-        CASE c.confdeltype
-            WHEN 'c' THEN 'CASCADE'
-            WHEN 'n' THEN 'SET NULL'
-            WHEN 'r' THEN 'RESTRICT'
-            WHEN 'a' THEN 'NO ACTION'
-            WHEN 'd' THEN 'SET DEFAULT'
-        END AS delete_rule,
-        CASE c.confupdtype
-            WHEN 'c' THEN 'CASCADE'
-            WHEN 'n' THEN 'SET NULL'
-            WHEN 'r' THEN 'RESTRICT'
-            WHEN 'a' THEN 'NO ACTION'
-            WHEN 'd' THEN 'SET DEFAULT'
-        END AS update_rule
-    FROM pg_constraint c
-             JOIN pg_class t ON c.conrelid = t.oid
-             JOIN pg_class ft ON c.confrelid = ft.oid
-             JOIN pg_namespace n ON t.relnamespace = n.oid
-             JOIN generate_subscripts(c.conkey, 1) k ON TRUE
-    WHERE c.contype = 'f'
-        AND n.nspname = :${SCHEMA_PARAM}
-    ORDER BY t.relname, c.conname, k
-"""
-
 class PgQueryForeignKeyCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace
 ) : Cmd<List<TableForeignKey>> {
     override fun execute(): List<TableForeignKey> {
-        val hasFilter = tableNameSpace.tableNameList.isNotEmpty()
-        val sql = if (hasFilter) PG_QUERY_FOREIGN_KEY_SQL else PG_QUERY_ALL_FOREIGN_KEY_SQL
         val list = sqlQuery.query(
-            sql, mapOf(
-                SCHEMA_PARAM to (tableNameSpace.schemaName ?: "public"),
-                TABLE_LIST_PARAM to tableNameSpace.tableNameList
-            )
+            PG_QUERY_FOREIGN_KEY_SQL, tableNameSpace.toMap()
         )
         // pg返回结果
         // constraint_name: 外键约束名

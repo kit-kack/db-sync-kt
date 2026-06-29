@@ -2,10 +2,7 @@
 package com.kit.dbsync.core.dialect.mysql.sql
 
 import com.kit.dbsync.core.dialect.mysql.utils.MySqlUtils
-import com.kit.dbsync.core.model.GeneratedColumnType
-import com.kit.dbsync.core.model.IndexType
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.utils.AlignRow
@@ -27,7 +24,7 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
             .append(" (\n")
 
 
-        val parts = table.columnList.mapIndexed { i, column ->
+        val parts = table.columnList.map { column ->
             AlignRow.of()
                 .column("   ")
                 .column(sqlGenerator.transformIfIsKeyword(column.columnName))  // column name
@@ -54,11 +51,67 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
                 }
         }.toAlignedStrList()
 
-        if (table.primaryKeys.isNotEmpty()) {
-            val pkCols = table.primaryKeys.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) }
-            parts.add("    ${style("primary key")} ($pkCols)")
+
+        // indexes
+        table.indexList.forEach { index ->
+            // ref: MySqlIndexCreateSqlBuilder
+            val sb = StringBuilder()
+            sb.append("    ")
+            val bracketContent = index.joinColumnOrElList(sqlGenerator)
+            if (index.isType(IndexType.PRIMARY)) {
+                sb.append(style("primary key"))
+                    .append(" (")
+                    .append(bracketContent)
+                    .append(')')
+            } else {
+                if (index.type.isKeyword) {
+                    sb.append(style(index.type.keyword.lowercase()))
+                        .append(style("index"))
+                        .append(' ')
+                        .append(sqlGenerator.transformIfIsKeyword(index.indexName))
+                        .append(" (")
+                        .append(bracketContent)
+                        .append(')')
+                }
+            }
+            if (index.isType(IndexType.HASH)) {
+                sb.append(' ').append(style("using hash"))
+            }
+            // 索引备注
+            index.attrs[TableIndex.COMMON_REMARKS]?.let {
+                sb.append(style(" comment "))
+                    .append(sqlGenerator.translateEscapeCharsWhenStorage(it, TableColumnType.TEXT_TYPE))
+            }
+            parts.add(sb.toString())
         }
 
+        // foreign keys
+        table.foreignKeyList.forEach { foreignKey ->
+            // ref: MysqlForeignKeyAddSqlBuilder
+            val sb = StringBuilder()
+            sb.append("    ")
+                .append(style("constraint"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.fkName))
+                .append(' ')
+                .append(style("foreign key"))
+                .append(" (")
+                .append(foreignKey.columnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(") ")
+                .append(style("references"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.referencedTableName))
+                .append(" (")
+                .append(foreignKey.referencedColumnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(')')
+            foreignKey.deleteRule?.let {
+                sb.append(' ').append(style("on delete")).append(' ').append(style(it.lowercase()))
+            }
+            foreignKey.updateRule?.let {
+                sb.append(' ').append(style("on update")).append(' ').append(style(it.lowercase()))
+            }
+            parts.add(sb.toString())
+        }
 
         sb.append(parts.joinToString(",\n"))
 
@@ -70,13 +123,6 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
         } else ""
 
         sb.append("\n)$tableCommentBlock;")
-
-
-        // Non-primary indexes
-        table.indexList.filter { !it.isType(IndexType.PRIMARY) }.forEach { index ->
-            sb.append('\n')
-                .append(MysqlIndexCreateSqlBuilder(sqlGenerator, index).build())
-        }
 
         return sb.toString()
     }

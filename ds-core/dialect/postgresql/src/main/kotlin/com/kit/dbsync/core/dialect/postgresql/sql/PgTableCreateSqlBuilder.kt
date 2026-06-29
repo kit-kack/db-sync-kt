@@ -24,7 +24,7 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
             .append(sqlGenerator.transformedTableName)
             .append(" (\n")
 
-        val parts = table.columnList.mapIndexed { i, column ->
+        val parts = table.columnList.map { column ->
             AlignRow.of()
                 .column("   ")
                 .column(sqlGenerator.transformIfIsKeyword(column.columnName))  // column name
@@ -49,6 +49,35 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
         if (table.primaryKeys.isNotEmpty()) {
             val pkCols = table.primaryKeys.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) }
             parts.add("    ${style("primary key")} ($pkCols)")
+        }
+
+
+        // foreign keys
+        table.foreignKeyList.forEach { foreignKey ->
+            // ref: PgForeignKeyAddSqlBuilder
+            val sb = StringBuilder()
+            sb.append("    ")
+                .append(style("constraint"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.fkName))
+                .append(' ')
+                .append(style("foreign key"))
+                .append(" (")
+                .append(foreignKey.columnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(") ")
+                .append(style("references"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.referencedTableName))
+                .append(" (")
+                .append(foreignKey.referencedColumnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(')')
+            foreignKey.deleteRule?.let {
+                sb.append(' ').append(style("on delete")).append(' ').append(style(it.lowercase()))
+            }
+            foreignKey.updateRule?.let {
+                sb.append(' ').append(style("on update")).append(' ').append(style(it.lowercase()))
+            }
+            parts.add(sb.toString())
         }
 
         sb.append(parts.joinToString(",\n"))

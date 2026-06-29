@@ -229,6 +229,7 @@ class Table(
     val columnList: List<TableColumn>,
     val primaryKeys: List<String>,
     val indexList: List<TableIndex>,
+    val foreignKeyList: List<TableForeignKey> = emptyList(),
 ) {
 
     @get:JsonIgnore

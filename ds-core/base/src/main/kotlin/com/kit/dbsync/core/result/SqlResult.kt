@@ -1,10 +1,7 @@
 // Created by kitkack on 2025/7/5.
 package com.kit.dbsync.core.result
 
-import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TableIndex
-import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.utils.LookupKey
 import org.intellij.lang.annotations.Language
 
@@ -83,6 +80,14 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         // 创建索引
         @JvmField
         val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
+
+        // 添加外键
+        @JvmField
+        val ADD_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("addForeignKeySql", "添加外键", StatementType.DDL)
+
+        // 删除外键
+        @JvmField
+        val DROP_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("dropForeignKeySql", "删除外键", StatementType.DDL)
     }
 }
 

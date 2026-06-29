@@ -8,11 +8,7 @@ import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryForeignKeyCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryIndexCmd
 import com.kit.dbsync.core.dialect.mysql.sql.*
-import com.kit.dbsync.core.model.LiteTable
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableForeignKey
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
@@ -109,6 +105,8 @@ class MySqlDialect : Dialect {
             SqlType.MODIFY_COLUMN -> MysqlColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> MysqlIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> MysqlIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.ADD_FOREIGN_KEY -> MysqlForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.DROP_FOREIGN_KEY -> MysqlForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_TABLE_COMMENT -> MysqlTableCommentModifySqlBuilder(
                 sqlGenerator,
                 params.getChangedItem(sqlType)

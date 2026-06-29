@@ -4,6 +4,7 @@ package com.kit.dbsync.core.gen.structure
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableColumn
+import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlType
 
@@ -70,6 +71,28 @@ internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Cha
     }
 
 
+    // 4.对比表外键
+    val testForeignKeyMap = convertForeignKeyListToMap(testTable.foreignKeyList)
+    // 遍历开发环境所有的外键
+    devTable.foreignKeyList.forEach {
+        val testTableForeignKey = testForeignKeyMap.remove(it.fkName)
+
+        if (testTableForeignKey == null) {
+            // 测试环境没有该外键，需要新增外键
+            chain.collect(SqlType.ADD_FOREIGN_KEY, it)
+        } else if (it != testTableForeignKey) {
+            // 外键信息不一致，需要删除后重新添加
+            chain.collect(SqlType.DROP_FOREIGN_KEY, testTableForeignKey)
+            chain.collect(SqlType.ADD_FOREIGN_KEY, it)
+        }
+    }
+
+    // 测试环境剩余的外键在开发环境中没有，所以需要进行删除
+    testForeignKeyMap.values.forEach {
+        chain.collect(SqlType.DROP_FOREIGN_KEY, it)
+    }
+
+
     return chain
 }
 
@@ -88,5 +111,14 @@ private fun convertColumnListToMap(columnList: List<TableColumn>): MutableMap<St
 private fun convertIndexListToMap(indexList: List<TableIndex>): MutableMap<String, TableIndex> {
     return indexList.associateByTo(mutableMapOf()) {
         it.internalCompareIndexName
+    }
+}
+
+/**
+ * 将外键列表转换为map
+ */
+private fun convertForeignKeyListToMap(foreignKeyList: List<TableForeignKey>): MutableMap<String, TableForeignKey> {
+    return foreignKeyList.associateByTo(mutableMapOf()) {
+        it.fkName
     }
 }

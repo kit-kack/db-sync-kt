@@ -28,32 +28,12 @@ private const val MYSQL_QUERY_FOREIGN_KEY_SQL = """
     ORDER BY kcu.TABLE_NAME, kcu.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
 """
 
-private const val MYSQL_QUERY_ALL_FOREIGN_KEY_SQL = """
-    SELECT
-        kcu.TABLE_NAME,
-        kcu.CONSTRAINT_NAME,
-        kcu.COLUMN_NAME,
-        kcu.ORDINAL_POSITION,
-        kcu.REFERENCED_TABLE_NAME,
-        kcu.REFERENCED_COLUMN_NAME,
-        rc.DELETE_RULE,
-        rc.UPDATE_RULE
-    FROM information_schema.KEY_COLUMN_USAGE kcu
-    JOIN information_schema.REFERENTIAL_CONSTRAINTS rc
-        ON kcu.CONSTRAINT_NAME = rc.CONSTRAINT_NAME
-        AND kcu.CONSTRAINT_SCHEMA = rc.CONSTRAINT_SCHEMA
-    WHERE kcu.TABLE_SCHEMA = database()
-        AND kcu.REFERENCED_TABLE_NAME IS NOT NULL
-    ORDER BY kcu.TABLE_NAME, kcu.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
-"""
-
 class MysqlQueryForeignKeyCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace
 ) : Cmd<List<TableForeignKey>> {
     override fun execute(): List<TableForeignKey> {
-        val sql = if (tableNameSpace.tableNameList.isEmpty()) MYSQL_QUERY_ALL_FOREIGN_KEY_SQL else MYSQL_QUERY_FOREIGN_KEY_SQL
-        val list = sqlQuery.query(sql, tableNameSpace.toMap())
+        val list = sqlQuery.query(MYSQL_QUERY_FOREIGN_KEY_SQL, tableNameSpace.toMap())
         // mysql返回结果
         // constraint_name: 外键约束名
         // column_name: 外键字段名

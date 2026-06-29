@@ -40,11 +40,14 @@ class MetadataQuery(
                 CompletableFuture.supplyAsync { currentDialectInstance.queryColumns(sqlQuery, tableNameSpace) }
             val tableIndexFuture =
                 CompletableFuture.supplyAsync { currentDialectInstance.queryIndex(sqlQuery, tableNameSpace) }
+            val tableForeignKeyFuture =
+                CompletableFuture.supplyAsync { currentDialectInstance.queryForeignKeys(sqlQuery, tableNameSpace) }
 
-            CompletableFuture.allOf(tableListFuture, tableColumnFuture, tableIndexFuture).join()
+            CompletableFuture.allOf(tableListFuture, tableColumnFuture, tableIndexFuture, tableForeignKeyFuture).join()
             val tableMap = tableListFuture.get().associateBy { it.tableName }
 
             val tableIndexMap = tableIndexFuture.get().groupBy { it.tableName }
+            val tableForeignKeyMap = tableForeignKeyFuture.get().groupBy { it.tableName }
 
             val tableColumnList = tableColumnFuture.get()
             // 需要转换类型
@@ -56,6 +59,7 @@ class MetadataQuery(
 
             return tableMap.map { (tableName, liteTable) ->
                 val indexList = tableIndexMap[tableName] ?: emptyList()
+                val foreignKeyList = tableForeignKeyMap[tableName] ?: emptyList()
                 // 解析注解
                 Table(
                     tableNameSpace.schemaName,
@@ -63,7 +67,8 @@ class MetadataQuery(
                     liteTable.tableComment,
                     tableColumnMap[tableName] ?: emptyList(),
                     resolvePrimaryKeyFromIndex(indexList),
-                    indexList
+                    indexList,
+                    foreignKeyList
                 )
             }
 

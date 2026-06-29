@@ -26,32 +26,14 @@ private const val ORACLE_QUERY_FOREIGN_KEY_SQL = """
     ORDER BY uc.TABLE_NAME, uc.CONSTRAINT_NAME, ucc.POSITION
 """
 
-private const val ORACLE_QUERY_ALL_FOREIGN_KEY_SQL = """
-    SELECT
-        uc.TABLE_NAME,
-        uc.CONSTRAINT_NAME,
-        ucc.COLUMN_NAME,
-        ucc.POSITION,
-        uc.R_CONSTRAINT_NAME,
-        (SELECT TABLE_NAME FROM USER_CONSTRAINTS WHERE CONSTRAINT_NAME = uc.R_CONSTRAINT_NAME) AS REFERENCED_TABLE_NAME,
-        (SELECT COLUMN_NAME FROM USER_CONS_COLUMNS
-          WHERE CONSTRAINT_NAME = uc.R_CONSTRAINT_NAME AND POSITION = ucc.POSITION) AS REFERENCED_COLUMN_NAME,
-        uc.DELETE_RULE
-    FROM USER_CONSTRAINTS uc
-    JOIN USER_CONS_COLUMNS ucc ON uc.CONSTRAINT_NAME = ucc.CONSTRAINT_NAME
-    WHERE uc.CONSTRAINT_TYPE = 'R'
-    ORDER BY uc.TABLE_NAME, uc.CONSTRAINT_NAME, ucc.POSITION
-"""
 
 class OracleQueryForeignKeyCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace
 ) : Cmd<List<TableForeignKey>> {
     override fun execute(): List<TableForeignKey> {
-        val hasFilter = tableNameSpace.tableNameList.isNotEmpty()
-        val sql = if (hasFilter) ORACLE_QUERY_FOREIGN_KEY_SQL else ORACLE_QUERY_ALL_FOREIGN_KEY_SQL
         val list = sqlQuery.query(
-            sql, mapOf(
+            ORACLE_QUERY_FOREIGN_KEY_SQL, mapOf(
                 TABLE_LIST_PARAM to tableNameSpace.tableNameList.map { it.uppercase() }
             )
         )

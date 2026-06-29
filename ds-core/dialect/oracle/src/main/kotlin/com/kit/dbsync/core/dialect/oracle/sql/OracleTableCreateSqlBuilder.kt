@@ -23,7 +23,7 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
             .append(sqlGenerator.transformedTableName)
             .append(" (\n")
 
-        val parts = table.columnList.mapIndexed { _, column ->
+        val parts = table.columnList.map { column ->
             AlignRow.of()
                 .column("   ")
                 .column(sqlGenerator.transformIfIsKeyword(column.columnName))
@@ -51,6 +51,31 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                 } ?: ""
 
             parts.add("    ${prefix}${style("primary key")} ($pkCols)")
+        }
+
+        // foreign keys
+        table.foreignKeyList.forEach { foreignKey ->
+            // ref: OracleForeignKeyAddSqlBuilder
+            val sb = StringBuilder()
+            sb.append("    ")
+                .append(style("constraint"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.fkName))
+                .append(' ')
+                .append(style("foreign key"))
+                .append(" (")
+                .append(foreignKey.columnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(") ")
+                .append(style("references"))
+                .append(' ')
+                .append(sqlGenerator.transformIfIsKeyword(foreignKey.referencedTableName))
+                .append(" (")
+                .append(foreignKey.referencedColumnNameList.joinToString(", ") { sqlGenerator.transformIfIsKeyword(it) })
+                .append(')')
+            foreignKey.deleteRule?.let {
+                sb.append(' ').append(style("on delete")).append(' ').append(style(it.lowercase()))
+            }
+            parts.add(sb.toString())
         }
 
         sb.append(parts.joinToString(",\n"))
