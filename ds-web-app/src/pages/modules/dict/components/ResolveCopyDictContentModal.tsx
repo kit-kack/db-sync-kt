@@ -1,6 +1,6 @@
 import { type ModalConfirmOptionsOrProps, showConfirmModal } from '@/utils/showModal'
 import type { LocalDictGroup, LocalDictItem } from '../hooks/useGetDictData'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
     findSimilarGroupList,
     isSameDictItem,
@@ -195,40 +195,54 @@ export default function ResolveCopyDictContentModal(
         })
     }, [content, separatorType, separator, hasValueSeparator, valueSeparator])
 
-    props.useConfirm(() => {
-        const dictList = listItem
-        const result = findSimilarGroupList(props.localDictCacheData, listItem, MatchMode.NonLimit)
+    useEffect(() => {
+        props.onConfirm(() => {
+            const dictList = listItem
+            const result = findSimilarGroupList(
+                props.localDictCacheData,
+                listItem,
+                MatchMode.NonLimit,
+            )
 
-        if (result.length <= 0) {
-            return Promise.resolve<ResolvedDictResult>({
-                group: null,
-                dictList,
-            })
-        }
-
-        return showConfirmModal<ResolvedDictResult>((options) => ({
-            size: 'max(40vw, 600px)',
-            title: '字典匹配',
-            labels: {
-                confirm: '确定',
-                cancel: '忽略匹配，直接引入',
-            },
-            confirmProps: { className: 'hidden!' },
-            children: (
-                <DictMatchTableModal
-                    {...options}
-                    localDictCacheData={props.localDictCacheData}
-                    toAddDictList={listItem}
-                />
-            ),
-        })).catch((type) => {
-            if (type === 'cancel') {
-                return Promise.resolve({
+            if (result.length <= 0) {
+                return Promise.resolve<ResolvedDictResult>({
                     group: null,
                     dictList,
                 })
             }
-            return Promise.reject(type)
+
+            return new Promise<ResolvedDictResult>((resolve, reject) => {
+                showConfirmModal<ResolvedDictResult>((options) => ({
+                    size: 'max(40vw, 600px)',
+                    title: '字典匹配',
+                    labels: {
+                        confirm: '确定',
+                        cancel: '忽略匹配，直接引入',
+                    },
+                    confirmProps: { className: 'hidden!' },
+                    children: (
+                        <DictMatchTableModal
+                            {...options}
+                            localDictCacheData={props.localDictCacheData}
+                            toAddDictList={listItem}
+                        />
+                    ),
+                }))
+                    .then((result) => {
+                        resolve(result)
+                    })
+                    .catch((type) => {
+                        console.debug('modal xxxxxxxxxxxxxxx catch', type)
+                        if (type === 'cancel') {
+                            resolve({
+                                group: null,
+                                dictList,
+                            })
+                        } else {
+                            reject(type)
+                        }
+                    })
+            })
         })
     }, [listItem])
 

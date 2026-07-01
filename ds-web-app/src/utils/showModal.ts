@@ -46,6 +46,8 @@ export function showModal(initializer: ModalInitializer) {
 export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
     let modalId: string | null = null
     let confirmCallback: (() => Promise<T>) | null = null
+    let modalTitle: ModalSettings['title'] | null = null
+    let closed: boolean = false
 
     function useConfirm(callback: () => Promise<T>, deps?: any[]) {
         useEffect(() => {
@@ -59,7 +61,10 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
         }
 
         async function doConfirm() {
-            console.log('doConfirm')
+            if (closed) {
+                return
+            }
+            closed = true
             if (confirmCallback) {
                 const result = await confirmCallback()
                 resolve(result)
@@ -73,6 +78,10 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
         }
 
         function doCancel() {
+            if (closed) {
+                return
+            }
+            closed = true
             if (modalId) {
                 modals.close(modalId)
                 modalId = null
@@ -81,12 +90,19 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
         }
 
         function doClose() {
+            if (closed) {
+                return
+            }
+            closed = true
             if (modalId) {
                 modals.close(modalId)
                 modalId = null
             }
             reject('close')
         }
+
+        const config = initializer({ useConfirm, doConfirm, doCancel, doClose, onConfirm })
+        modalTitle = config.title || ''
 
         modalId = modals.openConfirmModal({
             centered: true,
@@ -100,7 +116,7 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             onConfirm: doConfirm,
             onCancel: doCancel,
             labels: { confirm: '确定', cancel: '取消' },
-            ...initializer({ useConfirm, doConfirm, doCancel, doClose, onConfirm }),
+            ...config,
         })
     })
 }

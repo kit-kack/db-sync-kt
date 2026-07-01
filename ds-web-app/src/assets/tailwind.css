@@ -1,8 +1,11 @@
 @import 'tailwind-preset-mantine';
 @layer mantine, mantine-datatable;
 
-body {
-    background-image: url('./background.svg');
+html[data-mantine-color-scheme='light'] body {
+    background: url('./bg-light.png') 0% 0% / 100% 100% no-repeat;
+}
+html[data-mantine-color-scheme='dark'] body {
+    background: url('./bg-dark.png') 0% 0% / 100% 100% no-repeat;
 }
 
 /* 针对编辑器本体的圆角平滑处理 */
