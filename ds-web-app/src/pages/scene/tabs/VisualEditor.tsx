@@ -272,6 +272,7 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                 return {
                     ...runtimeInfo,
                     tableName,
+                    tableComment: dbTableMap.get(tableName),
                     notInDb: hasRuntimeInfo && !dbTableMap.has(tableName),
                 }
             })
@@ -345,20 +346,22 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                             grow={!collapsed}
                             style={{ transition: 'all 0.35s cubic-bezier(0.4, 0, 0.2, 1)' }}
                         >
-                            <SegmentedControl
-                                data={PRESET_SYNC_WAY_LIST}
-                                withItemsBorders={false}
-                                classNames={{
-                                    indicator:
-                                        getGenerateConf('table-data-sync') === 'full'
-                                            ? 'bg-[var(--mantine-color-orange-light)]!'
-                                            : 'bg-[var(--mantine-color-green-light)]!',
-                                }}
-                                value={getGenerateConf('table-data-sync') || 'diff'}
-                                onChange={(value) => {
-                                    saveGenerateConf('table-data-sync', value)
-                                }}
-                            />
+                            {collapsed && (
+                                <SegmentedControl
+                                    data={PRESET_SYNC_WAY_LIST}
+                                    withItemsBorders={false}
+                                    classNames={{
+                                        indicator:
+                                            getGenerateConf('table-data-sync') === 'full'
+                                                ? 'bg-[var(--mantine-color-orange-light)]!'
+                                                : 'bg-[var(--mantine-color-green-light)]!',
+                                    }}
+                                    value={getGenerateConf('table-data-sync') || 'diff'}
+                                    onChange={(value) => {
+                                        saveGenerateConf('table-data-sync', value)
+                                    }}
+                                />
+                            )}
 
                             {collapsed &&
                                 (() => {
@@ -415,6 +418,24 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                     checked={getGenerateConf('sql-file-split') || false}
                                     onChange={(e) => {
                                         saveGenerateConf('sql-file-split', e.target.checked)
+                                    }}
+                                />
+                            </div>
+                            <div
+                                style={{
+                                    opacity: collapsed ? 0 : 1,
+                                    maxWidth: collapsed ? 0 : undefined,
+                                    overflow: 'hidden',
+                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: collapsed ? 0 : undefined,
+                                }}
+                            >
+                                <Checkbox
+                                    label="批量INSERT"
+                                    checked={getGenerateConf('support-batch-insert') || false}
+                                    onChange={(e) => {
+                                        saveGenerateConf('support-batch-insert', e.target.checked)
                                     }}
                                 />
                             </div>

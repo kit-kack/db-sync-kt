@@ -31,6 +31,7 @@ export function useFetchTableList() {
         sceneApis
             .loadTableList(sceneId, 'DEV')
             .then((data) => {
+                console.log('fetch table data', data)
                 setLocalTableCache(data || [])
                 setLocalTableCacheTime(Date.now())
             })

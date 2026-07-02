@@ -1,5 +1,5 @@
 import type { DynamicTableItem } from '@/utils/scene/configuration-def'
-import { ActionIcon, Card, Chip, Group, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Card, Chip, Group, Text } from '@mantine/core'
 import {
     RiArrowRightDoubleLine,
     RiArrowRightSLine,
@@ -23,26 +23,16 @@ export interface TableItemProps {
     onSelect?: (tableName: string, e: React.MouseEvent) => void
 }
 
-function getBorderColor(
-    item: Pick<TableItemProps, 'disabled' | 'data' | 'structure' | 'selected'>,
-): string | undefined {
-    if (item.selected) {
-        return 'var(--mantine-color-indigo-outline)'
-    }
-}
-
 function getCardBackground(
     item: Pick<TableItemProps, 'disabled' | 'structure' | 'data' | 'selected'>,
 ): string | undefined {
     if (item.selected) {
-        return 'var(--mantine-color-indigo-light)'
-    }
-    if (item.disabled) {
-        return 'var(--mantine-cyan-color-light-hover)'
+        return 'var(--mantine-color-teal-light)'
     }
     if (item.structure || item.data) {
-        return 'var(--mantine-color-indigo-light)'
+        return void 0
     }
+    return 'transparent'
 }
 
 function stopPropagation(e: React.MouseEvent) {
@@ -64,8 +54,6 @@ export function TableItem(props: TableItemProps) {
         onSelect,
     } = props
 
-    const borderColor = getBorderColor({ disabled, data, structure, selected })
-
     function handleCardClick(e: React.MouseEvent) {
         onSelect?.(tableName, e)
     }
@@ -77,9 +65,9 @@ export function TableItem(props: TableItemProps) {
             mb={4}
             shadow="xs"
             onClick={handleCardClick}
+            bd="none"
             style={{
                 backgroundColor: getCardBackground({ disabled, structure, data, selected }),
-                borderColor,
             }}
         >
             <Group justify="space-between">
@@ -97,11 +85,24 @@ export function TableItem(props: TableItemProps) {
                             <RiEyeLine color="var(--ai-color)" size={16} />
                         )}
                     </ActionIcon>
-                    <Tooltip label={tableComment || '无注释'} disabled={!tableComment}>
-                        <Text c={notInDb ? 'red' : disabled ? 'dimmed' : undefined}>
+                    <Text truncate="end" size="xs" className="max-w-[40vw]">
+                        <Text
+                            component="span"
+                            size="md"
+                            fw={500}
+                            td={disabled ? 'line-through' : void 0}
+                            c={notInDb ? 'red' : disabled ? 'dimmed' : void 0}
+                        >
                             {tableName}
                         </Text>
-                    </Tooltip>
+                        {tableComment && (
+                            <Text component="span" c="dimmed">
+                                &nbsp;&nbsp;&nbsp;&nbsp;
+                                {tableComment}
+                            </Text>
+                        )}
+                    </Text>
+
                     {notInDb && (
                         <ActionIcon
                             variant="transparent"
@@ -118,6 +119,7 @@ export function TableItem(props: TableItemProps) {
                     <Chip
                         size="xs"
                         checked={structure}
+                        disabled={disabled}
                         onClick={(e) => {
                             stopPropagation(e)
                             onUpdateDynamicTableItem(tableName, { structure: !structure })
@@ -128,7 +130,11 @@ export function TableItem(props: TableItemProps) {
                     <Chip
                         size="xs"
                         checked={data}
+                        disabled={disabled}
                         onClick={(e) => {
+                            if (disabled) {
+                                return
+                            }
                             stopPropagation(e)
                             onUpdateDynamicTableItem(tableName, { data: !data })
                         }}
@@ -140,6 +146,9 @@ export function TableItem(props: TableItemProps) {
                         variant="subtle"
                         size="xs"
                         onClick={(e) => {
+                            if (disabled) {
+                                return
+                            }
                             stopPropagation(e)
                             onEditConf(tableName)
                         }}

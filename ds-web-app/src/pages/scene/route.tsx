@@ -39,7 +39,6 @@ import {
 } from '@/utils/scene/scene-operate'
 import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
 import { ALL_GROUPS } from '../modules/all-groups'
-import { LightRays } from '@/components/ui/light-gray-background'
 import { useRef, useState } from 'react'
 import { VisualEditor, type VisualEditorRef } from './tabs/VisualEditor'
 import { useSwitchMode } from './hooks/useSwitchMode'
@@ -225,9 +224,9 @@ export function ScenePage() {
                     </ActionIcon>
                     <ModuleCodeButton group={ALL_GROUPS.GENERAL_SYNC} />
                 </Group>
-                <LightRays />
+                {/*<LightRays />*/}
 
-                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
+                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
                     <div className="size-full rounded-lg">
                         {mode === SceneMode.VISUAL ? (
                             <VisualEditor

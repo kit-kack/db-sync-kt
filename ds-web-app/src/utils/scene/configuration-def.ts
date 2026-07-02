@@ -26,6 +26,7 @@ export interface Generate {
     'table-data-sync'?: 'diff' | 'full'
     'sql-file-split'?: boolean
     'retain-old-file-count'?: number
+    'support-batch-insert'?: boolean
 }
 
 export interface DynamicTableItem {
