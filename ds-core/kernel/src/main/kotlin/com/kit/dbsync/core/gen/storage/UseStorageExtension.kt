@@ -160,8 +160,6 @@ private fun internalUseSqlStorage(
     val sqlResultOutputHelper = SqlResultOutputHelper(configFlyweight)
     val advancedAction = AdvancedActionImpl(configFlyweight, sqlResultOutputHelper)
     block.accept(advancedAction)
-    // clean up
-    sqlResultOutputHelper.finalOutputFilter()
 
     if (!manualClose) {
         // close once

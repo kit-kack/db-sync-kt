@@ -76,9 +76,6 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
         ruleMap.forEach { (tableName, ruleTextList) ->
             registerRule(tableName, ruleTextList)
         }
-        ruleHelperList.forEach {
-            it.afterAllRulesResolved(context)
-        }
     }
 
 

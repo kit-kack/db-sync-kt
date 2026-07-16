@@ -2,9 +2,11 @@ package com.kit.dbsync.core.query
 
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectRegistry
-import com.kit.dbsync.core.model.*
+import com.kit.dbsync.core.model.IndexType
+import com.kit.dbsync.core.model.LiteTable
+import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.type.TypeMappingHelper
-import org.springframework.jdbc.core.RowMapperResultSetExtractor
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.CompletableFuture
@@ -95,8 +97,3 @@ data class TableNameSpace(val tableNameList: List<String>, val schemaName: Strin
     }
 }
 
-
-/**
- * 小写字段解析
- */
-internal val LOWERCASE_RESULT_ROW_EXTRACTOR = RowMapperResultSetExtractor(LowercaseColumnMapRowMapper.INSTANCE)
