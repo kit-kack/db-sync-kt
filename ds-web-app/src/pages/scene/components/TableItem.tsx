@@ -27,7 +27,7 @@ function getCardBackground(
     item: Pick<TableItemProps, 'disabled' | 'structure' | 'data' | 'selected'>,
 ): string | undefined {
     if (item.selected) {
-        return 'var(--mantine-color-teal-light)'
+        return 'var(--mantine-color-blue-light)'
     }
     if (item.structure || item.data) {
         return void 0

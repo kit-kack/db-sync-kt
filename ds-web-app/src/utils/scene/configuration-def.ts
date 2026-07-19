@@ -27,6 +27,7 @@ export interface Generate {
     'sql-file-split'?: boolean
     'retain-old-file-count'?: number
     'support-batch-insert'?: boolean
+    'batch-insert-size'?: number
 }
 
 export interface DynamicTableItem {

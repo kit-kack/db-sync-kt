@@ -11,9 +11,11 @@ import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 
 
 internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
-    
+
 
     private val isIncludeSchema = GenerateProperty.INCLUDE_SCHEMA.readBoolValue(configFlyweight.genConfig)
+    private val supportBatchInsert = GenerateProperty.SUPPORT_BATCH_INSERT.readBoolValue(configFlyweight.genConfig)
+    private val batchInsertSize = GenerateProperty.BATCH_INSERT_SIZE.readValue(configFlyweight.genConfig) ?: 10
 
     /**
      * 这里使用测试环境的生成语法
@@ -26,7 +28,9 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
             style = holder.style,
             transformIfIsKeyword = holder.transformIfIsKeyword,
             isIncludeSchema,
-            sqlOutputStyle = configFlyweight.sqlOutputStyle
+            sqlOutputStyle = configFlyweight.sqlOutputStyle,
+            supportBatchInsert,
+            batchInsertSize
         )
     }
 
@@ -39,7 +43,6 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         dataList: MutableList<Pair<SqlType<*>, Any?>>,
         callback: SqlBuilderCallback?
     ) {
-        // 过滤处理，仅处理DML中Collection<Row>类型的数据
         val sqlGenerator = createSqlGenerator(lowercaseTableName)
         val sqlResultList = mutableListOf<SqlResult>()
         // 直接处理

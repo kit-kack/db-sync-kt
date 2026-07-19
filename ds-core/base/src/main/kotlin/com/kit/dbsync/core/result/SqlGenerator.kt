@@ -25,7 +25,9 @@ class SqlGenerator(
     val style: KeywordHandleFunc,
     val transformIfIsKeyword: KeywordHandleFunc,
     val isIncludeSchema: Boolean,
-    val sqlOutputStyle: SqlOutputStyle
+    val sqlOutputStyle: SqlOutputStyle,
+    val supportBatchInsert: Boolean,
+    val batchInsertSize: Int
 ) {
 
 

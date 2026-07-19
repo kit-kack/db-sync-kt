@@ -1,5 +1,6 @@
 package com.kit.dbsync.web.api
 
+import com.kit.dbsync.core.gen.storage.writer.FileWriterSqlStorageConstant
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.SceneService
 import jakarta.servlet.http.HttpServletResponse
@@ -9,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.nio.file.Files
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlin.io.path.Path
 
 @RequestMapping("/api/file")
@@ -24,6 +27,9 @@ class GenFileApiController(
     @UserVisit
     fun listAll(@RequestParam sceneId: String, @RequestParam domain: String): List<Map<String, Any>> {
         sceneService.checkSceneOperate(sceneId)
+        val now = LocalDateTime.now()
+        val latestPrefix =
+            "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${FileWriterSqlStorageConstant.LATEST_SUFFIX}"
         val dir = Path(System.getProperty("user.dir"), "sql", sceneId, domain)
         return dir.toFile().listFiles()?.filter {
             it != null && it.isFile
@@ -32,6 +38,7 @@ class GenFileApiController(
         }?.map {
             mapOf<String, Any>(
                 "filename" to it.name,
+                "isLatest" to it.name.startsWith(latestPrefix),
                 "time" to it.lastModified(),
                 "size" to it.length(),
             )

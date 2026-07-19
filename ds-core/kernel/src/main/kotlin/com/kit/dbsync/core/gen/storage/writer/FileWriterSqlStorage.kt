@@ -18,8 +18,11 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 
+object FileWriterSqlStorageConstant {
+    const val LATEST_SUFFIX = "●latest●"
+    const val LATEST_FILE_NUM: Int = Int.MAX_VALUE
+}
 
-internal const val LATEST_SUFFIX = "●latest●"
 
 class FileWriterSqlStorage(
     configFlyweight: ConfigFlyweight,
@@ -54,7 +57,7 @@ class FileWriterSqlStorage(
         val fileList = resolveFileItemFromFileList(list)
         val allStageFiles = fileList
             .asSequence()
-            .sortedBy { it.num }
+            .sortedByDescending { it.num }
             .groupBy { it.scene }
         // 开始处理每个阶段的文件： 删除或移除LATEST标志
         val retainOldFileCount = GenerateProperty.RETAIN_OLD_FILE_COUNT.readValue(configFlyweight.genConfig) ?: 3
@@ -63,7 +66,7 @@ class FileWriterSqlStorage(
             var count = 0
             it.forEach { file ->
                 val num = file.num
-                if (num != null && num > maxNum) maxNum = num
+                if (num != FileWriterSqlStorageConstant.LATEST_FILE_NUM && num > maxNum) maxNum = num
 
                 if (count >= retainOldFileCount) {
                     val path = Path(sqlDir.toString(), file.filename)
@@ -75,12 +78,15 @@ class FileWriterSqlStorage(
         val replaceSuffix = '(' + (maxNum + 1).toString().padStart(3, '0') + ')'
         allStageFiles.values.forEach {
             it.forEach { file ->
-                if (file.num == null) {
+                if (file.num == FileWriterSqlStorageConstant.LATEST_FILE_NUM) {
                     val path = Path(sqlDir.toString(), file.filename)
                     // 移除LATEST标志
                     Files.move(
                         path,
-                        Path(sqlDir.toString(), file.filename.replace(LATEST_SUFFIX, replaceSuffix))
+                        Path(
+                            sqlDir.toString(),
+                            file.filename.replace(FileWriterSqlStorageConstant.LATEST_SUFFIX, replaceSuffix)
+                        )
                     )
                 }
             }
@@ -107,7 +113,8 @@ class FileWriterSqlStorage(
             Files.createDirectories(sqlDir)
         }
         val now = LocalDateTime.now()
-        val filename = "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${LATEST_SUFFIX}-${scene}.sql"
+        val filename =
+            "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${FileWriterSqlStorageConstant.LATEST_SUFFIX}-${scene}.sql"
         this.sceneFilenameMapping[filename] = scene
         val writer = Files.newOutputStream(Path(sqlDir.toString(), filename)).bufferedWriter()
         // 发布创建开始事件
@@ -128,29 +135,11 @@ class FileWriterSqlStorage(
         return Files.readString(Path(sqlDir.toString(), filename))
     }
 
-    /**
-     * 从 yyyy-MM-dd-(num)-scene.sql 中解析出 num
-     */
-    private fun resolveNumFromFilename(filename: String, currentDatePrefix: String): Int? {
-        if (!filename.startsWith(currentDatePrefix)) return null
-        val aspects = filename.split("-")
-        if (aspects.size < 4) return null
-        val numAspect = aspects[3]
-        if (numAspect.startsWith('(') && numAspect.endsWith(')')) {
-            return try {
-                numAspect.substring(1, numAspect.length - 1).toInt()
-            } catch (_: Exception) {
-                null
-            }
-        }
-        return null
-    }
-
 
 }
 
 class FileItem(
-    val num: Int?,
+    val num: Int,
     val scene: String,
     val filename: String,
 )
@@ -168,15 +157,14 @@ private fun resolveFileItemFromFileList(fileList: Array<String>): List<FileItem>
             continue
         }
         val numAspect = aspects[3]
-        val num: Int
         if (numAspect.startsWith('(') && numAspect.endsWith(')')) {
             try {
                 list.add(FileItem(numAspect.substring(1, numAspect.length - 1).toInt(), aspects[4], filename))
             } catch (_: Exception) {
                 continue
             }
-        } else if (LATEST_SUFFIX == numAspect) {
-            list.add(FileItem(null, aspects[4], filename))
+        } else if (FileWriterSqlStorageConstant.LATEST_SUFFIX == numAspect) {
+            list.add(FileItem(FileWriterSqlStorageConstant.LATEST_FILE_NUM, aspects[4], filename))
         }
     }
     return list

@@ -11,6 +11,7 @@ import {
     SegmentedControl,
     Select,
     Stack,
+    TagsInput,
     Text,
     TextInput,
     ThemeIcon,
@@ -431,13 +432,48 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                     flexShrink: collapsed ? 0 : undefined,
                                 }}
                             >
-                                <Checkbox
-                                    label="批量INSERT"
-                                    checked={getGenerateConf('support-batch-insert') || false}
-                                    onChange={(e) => {
-                                        saveGenerateConf('support-batch-insert', e.target.checked)
-                                    }}
-                                />
+                                <Group gap="xs" wrap="nowrap">
+                                    <Checkbox
+                                        label="批量INSERT"
+                                        checked={getGenerateConf('support-batch-insert') || false}
+                                        onChange={(e) => {
+                                            const checked = e.target.checked
+                                            saveGenerateConf('support-batch-insert', checked)
+                                        }}
+                                    />
+                                    <div
+                                        style={{
+                                            opacity: getGenerateConf('support-batch-insert')
+                                                ? 1
+                                                : 0,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease',
+                                        }}
+                                    >
+                                        <NumberInput
+                                            hideControls
+                                            min={2}
+                                            w={60}
+                                            size="xs"
+                                            value={getGenerateConf('batch-insert-size')}
+                                            onChange={(value) => {
+                                                saveGenerateConf('batch-insert-size', value)
+                                            }}
+                                        />
+                                    </div>
+                                    <Text
+                                        size="xs"
+                                        style={{
+                                            opacity: getGenerateConf('support-batch-insert')
+                                                ? 1
+                                                : 0,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease',
+                                        }}
+                                    >
+                                        条数
+                                    </Text>
+                                </Group>
                             </div>
                         </Group>
 
@@ -473,11 +509,33 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                 }}
                             />
                             <NumberInput
-                                label="保留旧文件数量"
+                                label="每日保留旧文件数量"
                                 disabled={!isAdminMode}
                                 value={getGenerateConf('retain-old-file-count') || 3}
                                 onChange={(value) => {
                                     saveGenerateConf('retain-old-file-count', value)
+                                }}
+                            />
+                        </Group>
+
+                        <Group
+                            grow
+                            style={{
+                                opacity: collapsed ? 0 : 1,
+                                maxHeight: collapsed ? 0 : undefined,
+                                overflow: 'hidden',
+                                transition: 'opacity 0.3s ease, max-height 0.35s ease',
+                            }}
+                        >
+                            <TagsInput
+                                label="差异忽略列"
+                                placeholder="输入列名后回车"
+                                value={getGenerateConf('diff-ignore-columns') || []}
+                                onChange={(value) => {
+                                    saveGenerateConf(
+                                        'diff-ignore-columns',
+                                        value.map((v) => v.toLowerCase()),
+                                    )
                                 }}
                             />
                         </Group>

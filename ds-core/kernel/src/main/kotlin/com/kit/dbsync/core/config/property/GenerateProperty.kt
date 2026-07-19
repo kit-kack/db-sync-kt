@@ -46,6 +46,15 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
             ConfigStrList::class
         )
 
+        /**
+         * 是否支持批量INSERT语句
+         */
+        val SUPPORT_BATCH_INSERT = GenerateProperty("support-batch-insert", Boolean::class)
+
+        /**
+         * 批量INSERT语句数量
+         */
+        val BATCH_INSERT_SIZE = GenerateProperty("batch-insert-size", Int::class)
     }
 
 

@@ -20,10 +20,11 @@ export const fileApis = {
     },
 }
 
-interface FileItem {
+export interface FileItem {
     filename: string
     time: number
     size: number
+    isLatest: boolean
 }
 
 function triggerBrowserDownload(res: any, filename: string) {

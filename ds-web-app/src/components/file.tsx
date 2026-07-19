@@ -1,4 +1,4 @@
-import { fileApis } from '@/api/file'
+import { fileApis, type FileItem as FileItemType } from '@/api/file'
 import { useCopy } from '@/hooks/useCopy'
 import { $theme } from '@/store/ui'
 import { formatFileSize, formatTime } from '@/utils/misc'
@@ -126,13 +126,13 @@ function FileItem({
     sceneId,
     domain,
 }: {
-    file: { filename: string; time: number; size: number }
+    file: FileItemType
     onView: () => void
     sceneId: string
     domain: string
 }) {
     // 检查文件名是否包含 ●latest●
-    const isLatest = file.filename.includes('●latest●')
+    const isLatest = file.isLatest
 
     return (
         <Group
