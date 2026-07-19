@@ -88,6 +88,18 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         // 删除外键
         @JvmField
         val DROP_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("dropForeignKeySql", "删除外键", StatementType.DDL)
+
+
+        // 自定义DDL语句
+        @JvmField
+        val CUSTOM_DDL =
+            SqlType<LookupKey<TableForeignKey>>("customDdl", "自定义DDL语句", StatementType.DDL)
+
+
+        // 自定义DML语句
+        @JvmField
+        val CUSTOM_DML =
+            SqlType<LookupKey<TableForeignKey>>("customDml", "自定义DML语句", StatementType.DML)
     }
 }
 
