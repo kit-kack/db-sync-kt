@@ -285,11 +285,19 @@ private fun doCollectTableForGeneral(
                         mutableMapOf()
                     }
                 }
+                confMap.putAll(config as Map<String, Any?>)
+
                 val isDisabled = confMap.remove(DYNAMIC_DISABLED_FIELD).asTrue()
                 if (isDisabled) {
                     map[DYNAMIC_DISABLED_FIELD] = true
                 }
-                confMap.putAll(config as Map<String, Any?>)
+
+                val group = confMap.remove(DYNAMIC_GROUP_FIELD)
+                if(group != null) {
+                    map[DYNAMIC_GROUP_FIELD] = group
+                }
+
+                map[DYNAMIC_CONF_FIELD] = confMap
             }
         }
     }

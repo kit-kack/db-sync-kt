@@ -2,7 +2,8 @@ package com.kit.dbsync.core.model.type
 
 
 import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.utils.parseSyncYml
+import com.kit.dbsync.core.utils.EmbedSpElPayload
+import com.kit.dbsync.core.utils.parseYamlToMap
 import java.util.concurrent.ConcurrentHashMap
 
 
@@ -32,8 +33,8 @@ object TypeMappingHelper {
             if (rule != NOT_SUPPORT_TYPE) {
                 return rule
             }
-        } else if (rule is DynamicType) {
-            return rule.ensureType(columnType)
+        } else if (rule is EmbedSpElPayload) {
+            return rule.resolve(columnType)
         }
         // not support type
         return TableColumnType.NOT_SUPPORT
@@ -54,7 +55,7 @@ object TypeMappingHelper {
             checkNotNull(inputStream) {
                 "不支持的数据库类型映射关系: $pathKey"
             }
-            val mapping = parseSyncYml(
+            val mapping = parseYamlToMap(
                 inputStream.bufferedReader().readText()
             )
             val extendsConfig = mapping["@extend@"]
@@ -74,7 +75,7 @@ object TypeMappingHelper {
                 }
                 val finalType = value.trim()
                 if (finalType.contains($$"${")) {
-                    map[key] = DynamicType(finalType)
+                    map[key] = EmbedSpElPayload(finalType)
                 } else {
                     map[key] = finalType
                 }

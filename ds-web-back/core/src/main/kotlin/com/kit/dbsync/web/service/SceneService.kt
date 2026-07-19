@@ -75,7 +75,7 @@ class SceneService(
             select(ModuleTemplate::code)
             whereWith {
                 (ModuleTemplate::domain eq Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN)
-                    .and(ModuleTemplate::lookup eq Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP)
+                    .and(ModuleTemplate::lookup eq Constants.Modules.MODULE_GENERAL_SYNC_YAML_LOOKUP)
                     .and(ModuleTemplate::profile eq profile)
             }
         }

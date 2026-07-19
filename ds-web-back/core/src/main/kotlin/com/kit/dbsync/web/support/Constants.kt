@@ -23,6 +23,12 @@ object Constants {
         /**
          * 数据库同步配置文件子配置名
          */
-        const val MODULE_GENERAL_SYNC_LOOKUP = "SYNC-YML"
+        const val MODULE_GENERAL_SYNC_YAML_LOOKUP = "SYNC-YML"
+
+
+        /**
+         * 数据库同步元配置子配置名
+         */
+        const val MODULE_GENERAL_SYNC_META_LOOKUP = "META_YML"
     }
 }

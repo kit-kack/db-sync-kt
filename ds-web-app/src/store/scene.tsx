@@ -42,8 +42,8 @@ export interface TableItem {
 }
 
 export const enum SceneMode {
-    CODE,
-    VISUAL,
+    CODE = 'code',
+    VISUAL = 'visual',
 }
 
 export const $nowScene = atom<SceneInstance>({} as SceneInstance)

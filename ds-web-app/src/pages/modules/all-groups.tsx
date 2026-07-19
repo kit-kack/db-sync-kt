@@ -42,6 +42,12 @@ export const ALL_GROUPS = initAllGroup({
         path: 'sync',
         loader: sceneClientLoader,
         Component: ScenePage,
+        lookups: {
+            META_YML: {
+                language: 'yaml',
+                desc: '元配置',
+            },
+        },
     },
     // 字典生成
     DICT_GEN: {

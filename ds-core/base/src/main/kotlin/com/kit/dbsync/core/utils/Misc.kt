@@ -56,7 +56,7 @@ inline fun requireNotBlank(str: String?): String {
 /**
  * 解析YAML内容
  */
-fun parseSyncYml(configuration: String): Map<String, Any> = Yaml().load(configuration)
+fun parseYamlToMap(configuration: String): Map<String, Any> = Yaml().load(configuration)
 
 
 private val HEX_CHARS_FOR_LOWER = "0123456789abcdef".toCharArray()

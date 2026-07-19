@@ -5,7 +5,7 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.event.DefaultDbEventDispatcher
 import com.kit.dbsync.core.event.EventLogOutputHandler
-import com.kit.dbsync.core.utils.parseSyncYml
+import com.kit.dbsync.core.utils.parseYamlToMap
 
 fun interface RunSqlCommand {
     @Throws(Exception::class)
@@ -67,7 +67,7 @@ private fun createConfigFlyweight(
     profile: String,
     configuration: String
 ): ConfigFlyweight {
-    val config = parseSyncYml(configuration)
+    val config = parseYamlToMap(configuration)
 
     val dispatcher = DefaultDbEventDispatcher()
     dispatcher.addListener(EventLogOutputHandler())

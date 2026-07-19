@@ -18,33 +18,34 @@ import {
 import type { LoaderFunctionArgs } from 'react-router'
 import type { SceneConfiguration } from './configuration-def'
 import { parseJdbcUrl } from './parseJdbcUrl'
+import { $uiSetting } from '@/store/ui'
 
 /**
  * 加载场景
  */
 export async function loadScene(sceneId: string) {
-    const [scene, configuration, testDatabase, devDatabase] = await Promise.all([
-        await sceneApis.details(sceneId),
-        await sceneApis.loadConf<SceneConfiguration>(sceneId, 'main'),
-        await sceneApis.loadConf<Database>(sceneId, 'test'),
-        await sceneApis.loadConf<Database>(sceneId, 'dev'),
-    ])
-    store.set($sceneMode, SceneMode.VISUAL)
-    store.set($nowScene, scene)
-    store.set($originConfguration, scene.configuration)
-    store.set($nowConfiguration, scene.configuration)
-    store.set($nowRuntimeConf, structuredClone(configuration))
-    store.set($originRuntimeConf, configuration)
-    store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase) })
-    store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase) })
-
-    return scene
+    const uiSetting = store.get($uiSetting)
+    const sceneMode =
+        uiSetting.preferSceneMode === SceneMode.CODE ? SceneMode.CODE : SceneMode.VISUAL
+    await loadSceneForMode(sceneId, sceneMode)
 }
 
 export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
     store.set($sceneMode, mode)
     if (mode === SceneMode.VISUAL) {
-        return loadScene(sceneId)
+        const [scene, configuration, testDatabase, devDatabase] = await Promise.all([
+            await sceneApis.details(sceneId),
+            await sceneApis.loadConf<SceneConfiguration>(sceneId, 'main'),
+            await sceneApis.loadConf<Database>(sceneId, 'test'),
+            await sceneApis.loadConf<Database>(sceneId, 'dev'),
+        ])
+        store.set($nowScene, scene)
+        store.set($originConfguration, scene.configuration)
+        store.set($nowConfiguration, scene.configuration)
+        store.set($nowRuntimeConf, structuredClone(configuration))
+        store.set($originRuntimeConf, configuration)
+        store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase) })
+        store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase) })
     } else {
         const scene = await sceneApis.details(sceneId)
         store.set($nowScene, scene)

@@ -210,13 +210,13 @@ class ModuleService(
             val scene = requireNotNull(sceneMapper.selectOneById(sceneId))
             currentModuleList.removeIf {
                 it.domain == Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN
-                        && it.lookup == Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+                        && it.lookup == Constants.Modules.MODULE_GENERAL_SYNC_YAML_LOOKUP
             }
             currentModuleList.add(ModuleTemplate().apply {
                 this.domain = Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN
-                lookup = Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+                lookup = Constants.Modules.MODULE_GENERAL_SYNC_YAML_LOOKUP
                 profile = templateProfileToAdd
-                name = Constants.Modules.MODULE_GENERAL_SYNC_LOOKUP
+                name = Constants.Modules.MODULE_GENERAL_SYNC_YAML_LOOKUP
                 desc = "通用同步配置"
                 language = "yaml"
                 code = scene.configuration

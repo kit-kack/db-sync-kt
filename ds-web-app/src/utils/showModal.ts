@@ -6,18 +6,28 @@ export interface ModalOptionsOrProps {
     doClose: () => void
 }
 
+type PrimiseOrT<T> = T | Promise<T>
+
 export interface ModalConfirmOptionsOrProps<T> extends ModalOptionsOrProps {
-    onConfirm: (callback: () => Promise<T>) => void
-    useConfirm: (callback: () => Promise<T>, deps?: any[]) => void
+    onConfirm: (callback: () => PrimiseOrT<T>) => void
+    onClose: (callback: () => PrimiseOrT<void>) => void
+    onCancel: (callback: () => PrimiseOrT<void>) => void
+    useConfirm: (callback: () => PrimiseOrT<T>, deps?: any[]) => void
     doConfirm: () => void
     doCancel: () => void
 }
 
 type ModalInitializer = (options: ModalOptionsOrProps) => Omit<ModalSettings, 'onClose'>
 
+type onCallbackFunc<T> = Pick<ModalConfirmOptionsOrProps<T>, 'onConfirm' | 'onCancel' | 'onClose'>
+
+type onCallbackType<T> = {
+    [K in keyof onCallbackFunc<T>]?: Parameters<onCallbackFunc<T>[K]>[0]
+}
+
 type ModalConfirmInitializer<T> = (
     options: ModalConfirmOptionsOrProps<T>,
-) => Omit<ModalSettings, 'onClose'>
+) => Omit<ModalSettings, 'onClose' | 'onConfirm' | 'onCancel'> & onCallbackType<T>
 
 export function showModal(initializer: ModalInitializer) {
     let modalId: string | null = null
@@ -45,19 +55,26 @@ export function showModal(initializer: ModalInitializer) {
 
 export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
     let modalId: string | null = null
-    let confirmCallback: (() => Promise<T>) | null = null
-    let modalTitle: ModalSettings['title'] | null = null
+    let confirmCallback: onCallbackType<T>['onConfirm'] | null = null
+    let closeCallback: onCallbackType<T>['onClose'] | null = null
+    let cancelCallback: onCallbackType<T>['onCancel'] | null = null
     let closed: boolean = false
 
-    function useConfirm(callback: () => Promise<T>, deps?: any[]) {
+    function useConfirm(callback: () => PrimiseOrT<T>, deps?: any[]) {
         useEffect(() => {
             confirmCallback = callback
         }, deps || [])
     }
 
     return new Promise<T>((resolve, reject) => {
-        function onConfirm(callback: () => Promise<T>) {
+        function onConfirm(callback: onCallbackType<T>['onConfirm']) {
             confirmCallback = callback
+        }
+        function onClose(callback: onCallbackType<T>['onClose']) {
+            closeCallback = callback
+        }
+        function onCancel(callback: onCallbackType<T>['onCancel']) {
+            cancelCallback = callback
         }
 
         async function doConfirm() {
@@ -77,9 +94,12 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             }
         }
 
-        function doCancel() {
+        async function doCancel() {
             if (closed) {
                 return
+            }
+            if (cancelCallback) {
+                await cancelCallback()
             }
             closed = true
             if (modalId) {
@@ -89,9 +109,12 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             reject('cancel')
         }
 
-        function doClose() {
+        async function doClose() {
             if (closed) {
                 return
+            }
+            if (closeCallback) {
+                await closeCallback()
             }
             closed = true
             if (modalId) {
@@ -101,9 +124,24 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             reject('close')
         }
 
-        const config = initializer({ useConfirm, doConfirm, doCancel, doClose, onConfirm })
-        modalTitle = config.title || ''
-
+        const config = initializer({
+            useConfirm,
+            doConfirm,
+            doCancel,
+            doClose,
+            onConfirm,
+            onClose,
+            onCancel,
+        })
+        if (config.onConfirm) {
+            onConfirm(config.onConfirm)
+        }
+        if (config.onCancel) {
+            onCancel(config.onCancel)
+        }
+        if (config.onClose) {
+            onClose(config.onClose)
+        }
         modalId = modals.openConfirmModal({
             centered: true,
             overlayProps: {
@@ -112,11 +150,12 @@ export function showConfirmModal<T>(initializer: ModalConfirmInitializer<T>) {
             },
             closeOnCancel: false,
             closeOnConfirm: false,
+
+            labels: { confirm: '确定', cancel: '取消' },
+            ...config,
             onClose: doClose,
             onConfirm: doConfirm,
             onCancel: doCancel,
-            labels: { confirm: '确定', cancel: '取消' },
-            ...config,
         })
     })
 }

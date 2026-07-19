@@ -56,7 +56,13 @@ class ScriptApiController(
         val (scene, code) = getSceneAndModuleCode(context)
         var result: String? = null
         dbSyncService.runDbSync(scene) {
-            result = it.useMemorySqlStorage(DbSyncInitialCommentFn(securityService.getNowUsername())) {
+            val fn = DbSyncInitialCommentFn(
+                securityService.getNowUsername(),
+                WebMisc.getCurrentIpAddr(),
+                it.configFlyweight
+            )
+
+            result = it.useMemorySqlStorage(fn) {
                 executeKotlinScript(
                     code, context.attrs, uniqueId = WebMisc.genUniqueScriptId(
                         sceneId = context.sceneId,

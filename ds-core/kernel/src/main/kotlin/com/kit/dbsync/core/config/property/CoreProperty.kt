@@ -14,5 +14,11 @@ class CoreProperty<T : Any> private constructor(key: String, clazz: KClass<T>) :
          * 生成配置
          */
         val GENERATE = CoreProperty("generate", ConfigMap::class)
+
+
+        /**
+         * 元配置
+         */
+        val META = CoreProperty("meta", ConfigMap::class)
     }
 }

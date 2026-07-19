@@ -19,9 +19,9 @@ function buildInitialValue(tableName: string, conf: object): string {
     return `\
 # 在此编辑 ${tableName} 的规则
 rules:
-  # 示例： 
+  # 示例：
   # -keys: id
-  
+
 \
 `
 }
@@ -104,34 +104,10 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
                     whiteSpace: 'pre-line',
                 }}
             >
-                一些可用规则:
-                <Anchor href="/docs/guide/rules/primary-keys-rule.html" target="_blank">
-                    keys
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/pass-rule.html" target="_blank">
-                    pass
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/ignore-rule.html" target="_blank">
-                    ignore
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/generate-rule.html" target="_blank">
-                    gen
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/group-rule.html" target="_blank">
-                    group
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/relation-rule.html" target="_blank">
-                    ref
-                </Anchor>
-                ,{' '}
-                <Anchor href="/docs/guide/rules/filter-rule.html" target="_blank">
-                    filter
-                </Anchor>
+              参考{' '}
+                 <Anchor href="/docs/guide/getting-started.html#conf" target="_blank">
+                  快速开始
+                </Anchor> 文档进行配置
             </Text>
 
             <Group justify="flex-end" gap="sm">

@@ -14,6 +14,8 @@ import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.EnvHolder
+import org.springframework.expression.ExpressionParser
+import org.springframework.expression.spel.standard.SpelExpressionParser
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import java.util.UUID
@@ -29,6 +31,7 @@ class ConfigFlyweight(
     val profile: String,
     val config: ConfigMap,
     val eventDispatcher: DbEventDispatcher,
+    val expressionParser: ExpressionParser = SpelExpressionParser()
 ) : PluginRegistrySupport() {
     @Volatile
     internal var configLoaded: Boolean = false
@@ -48,6 +51,7 @@ class ConfigFlyweight(
     // utils
     val ruleResolver = RuleResolver(sqlTemplate)
 
+
     @Volatile
     internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
@@ -66,6 +70,8 @@ class ConfigFlyweight(
             else -> SqlOutputStyle.LOWERCASE
         }
     }
+
+    val metaConfig = CoreProperty.META.readValue(config) ?: mapOf<String, Any?>()
 
 
     fun execute(command: RunSqlCommand) {

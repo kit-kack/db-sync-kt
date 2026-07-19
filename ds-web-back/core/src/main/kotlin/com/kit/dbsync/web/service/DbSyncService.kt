@@ -10,6 +10,7 @@ import com.kit.dbsync.core.gen.storage.useFileSqlStorage
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.core.query.MetadataQuery
 import com.kit.dbsync.core.query.SqlQuery
+import com.kit.dbsync.core.utils.parseYamlToMap
 import com.kit.dbsync.web.api.DbSyncSceneRequest
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.ConfJson
@@ -31,6 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class DbSyncService(
     private val sceneService: SceneService,
     private val sceneConfService: SceneConfService,
+    private val moduleService: ModuleService,
     private val securityService: SecurityService,
 ) : DbEventListener {
     companion object {
@@ -76,7 +78,7 @@ class DbSyncService(
             RunningSessionInfo(
                 execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(
                     request, scene,
-                    DbSyncInitialCommentFn(sessionId)
+                    execIpAddr,sessionId
                 ).also {
                     log.info("start a new DbSyncThread for sceneId: $sceneIdDesc")
                     it.start()
@@ -240,12 +242,28 @@ class DbSyncService(
         } else {
             sceneConfService.getFullConf(scene, configuration)
         }
+        // 获取META配置
+        val metaConfig = moduleService.getModuleItem(scene.id!!, Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN, Constants.Modules.MODULE_GENERAL_SYNC_META_LOOKUP)
+        val metaMap = metaConfig?.code?.let {
+            try {
+                parseYamlToMap(it)
+            }catch (_:Exception){
+                null
+            }
+        } ?: mutableMapOf()
+
+
+        val finalMap = mutableMapOf<String, Any?>()
+        finalMap.putAll(config)
+        finalMap["meta"] = metaMap
+
+
         val eventDispatcher = DefaultDbEventDispatcher()
         eventDispatcher.addListener(EventLogOutputHandler())
         eventDispatcher.addListener(this)
         val configFlyweight = ConfigFlyweight(
             scene.id!!,
-            config,
+            finalMap,
             eventDispatcher
         )
         configFlyweight.execute(command)
@@ -277,7 +295,8 @@ class DbSyncService(
     inner class DbSyncThread(
         private val request: DbSyncSceneRequest,
         private val scene: Scene,
-        private val initialCommentFn: DbSyncInitialCommentFn
+        private val execIpAddr: String,
+        private val username: String,
     ) :
         Thread("sync[${scene.name}]") {
         override fun run() {
@@ -288,7 +307,7 @@ class DbSyncService(
                     configuration = request.configuration
                 ) {
                     it.useFileSqlStorage(
-                        initialCommentFn,
+                        DbSyncInitialCommentFn(username,execIpAddr,it.configFlyweight),
                         targetDirname = "${scene.id}/${Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN}"
                     ) {
                         syncStructureAndData {

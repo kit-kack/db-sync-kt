@@ -6,7 +6,7 @@ import com.kit.dbsync.core.config.property.DataSourceProperty
 import com.kit.dbsync.core.config.property.mutableConfigMapOf
 import com.kit.dbsync.core.config.utils.convertDynamicMapToGeneralList
 import com.kit.dbsync.core.config.utils.convertGeneralListToDynamicMap
-import com.kit.dbsync.core.utils.parseSyncYml
+import com.kit.dbsync.core.utils.parseYamlToMap
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.model.Config
@@ -51,7 +51,7 @@ class SceneConfService(
 ) {
 
     fun getFullConf(scene: Scene, configuration: String): ConfJson {
-        val config = parseSyncYml(requireNotBlank(configuration) {
+        val config = parseYamlToMap(requireNotBlank(configuration) {
             "场景配置为空,请检查配置"
         })
         overridePwdIfBlank(config, Env.DEV, scene.devPwd)
@@ -150,7 +150,7 @@ class SceneConfService(
     @Suppress("UNCHECKED_CAST")
     fun resolveConfiguration(yaml: String, sceneId: String) {
 
-        val config = parseSyncYml(yaml) as MutableMap<String, Any>
+        val config = parseYamlToMap(yaml) as MutableMap<String, Any>
 
         // 这里需要移除dataSource配置
         val dataSource = config.remove("dataSource")?.let {

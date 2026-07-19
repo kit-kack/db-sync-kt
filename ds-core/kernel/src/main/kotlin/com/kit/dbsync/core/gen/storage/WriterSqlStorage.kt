@@ -3,14 +3,23 @@ package com.kit.dbsync.core.gen.storage
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.property.MetaProperty
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.core.utils.DEFAULT_FORMATTER
+import com.kit.dbsync.core.utils.EmbedSpElPayload
 import java.io.Writer
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 
 typealias InitialCommentBlockFn = () -> String
+
+@Suppress("unused")
+class FileStartContentContext(
+    val username: String,
+    val ip: String,
+    val now: String
+)
 
 
 abstract class WriterSqlStorage(
@@ -127,14 +136,34 @@ abstract class WriterSqlStorage(
 
     }
 
+    private fun obtainContext(): FileStartContentContext {
+        return FileStartContentContext(
+            System.getProperty("user.username"),
+            "127.0.0.1",
+            LocalDateTime.now().format(DEFAULT_FORMATTER)
+        )
+    }
+
+    val fileStartContentExpr: EmbedSpElPayload? by lazy {
+        MetaProperty.FILE_START_CONTENT.readValue(configFlyweight.metaConfig)?.let {
+            EmbedSpElPayload(it,configFlyweight.expressionParser)
+        }
+    }
+
     /**
      * 默认的写入文件开始信息
      */
     internal open fun doWriteFirstCommentInfo(writer: Writer) {
-        val fileLine = if (initialCommentBlock == null) {
-            "-- Generated at ${LocalDateTime.now().format(DEFAULT_FORMATTER)}"
-        } else initialCommentBlock()
-        writer.append(fileLine).appendLine()
+        if(initialCommentBlock == null){
+            // 读取meta配置
+            if(fileStartContentExpr != null){
+                writer.appendLine(fileStartContentExpr!!.resolve(obtainContext()))
+            }else{
+                writer.appendLine("-- Generated at ${LocalDateTime.now().format(DEFAULT_FORMATTER)}")
+            }
+        }else{
+            writer.appendLine(initialCommentBlock())
+        }
     }
 
 

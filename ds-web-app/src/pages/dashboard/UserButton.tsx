@@ -3,12 +3,13 @@ import { APP_URL, removeToken } from '@/utils/init-axios'
 import { Avatar, Badge, Button, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
 import { useAtom, useAtomValue } from 'jotai'
 import { LabelFor } from '@/components/form/LabelFor'
-import { RiAppsLine, RiMoonFill, RiSunLine } from '@remixicon/react'
+import { RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine } from '@remixicon/react'
 import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
 import { $uiSetting } from '@/store/ui'
 import { router } from '@/routes'
 import { getOAuthPlatformConfig } from '@/utils/oauth'
 import { getRoleName } from '@/utils/user/role'
+import { SceneMode } from '@/store/scene'
 
 const BASE_THEME_LIST = [
     {
@@ -37,6 +38,22 @@ const BASE_THEME_LIST = [
     },
 ]
 
+const PREFER_SCENE_MODE_LIST = [
+  {
+    value: SceneMode.VISUAL, label: (
+      <Tooltip label="可视化" openDelay={500}>
+          <RiListView size={16} className="block" />
+      </Tooltip>
+    ) },
+  {
+    value: SceneMode.CODE, label: (
+      <Tooltip label="YAML配置" openDelay={500}>
+          <RiCodeLine size={16} className="block" />
+      </Tooltip>
+    ) },
+
+]
+
 function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     const [uiSetting, setUiSetting] = useAtom($uiSetting)
     // const navigate = useNavigate()
@@ -53,7 +70,18 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                         setUiSetting({ ...uiSetting, theme: value as 'light' | 'dark' | 'auto' })
                     }
                 />
-            </LabelFor>
+        </LabelFor>
+        <LabelFor label="偏好界面模式">
+            <SegmentedControl
+                data={PREFER_SCENE_MODE_LIST}
+                size="xs"
+                withItemsBorders={false}
+                value={uiSetting.preferSceneMode}
+                onChange={(value) =>
+                    setUiSetting({ ...uiSetting, preferSceneMode: value as SceneMode })
+                }
+            />
+        </LabelFor>
             <Group justify="center" className="w-full mt-4">
                 <Button
                     variant="light"
