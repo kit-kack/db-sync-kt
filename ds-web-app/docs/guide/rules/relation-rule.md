@@ -4,7 +4,7 @@
 
 指定两张表之间的字段关联关系。注意：字段关联只能是单向的，不能双向配置。
 
-正常情况下效果等同于 [GroupRule](./group-rule)，但本规则额外支持树型结构优化输出，并可为 [FilterRule](./filter-rule) 提供辅助分析。
+正常情况下效果等同于 [GroupRule](./group-rule)，但本规则额外支持树型结构优化输出
 
 ```yaml
 rules:

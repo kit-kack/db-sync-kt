@@ -20,7 +20,6 @@ import kotlin.io.path.exists
 
 object FileWriterSqlStorageConstant {
     const val LATEST_SUFFIX = "●latest●"
-    const val LATEST_FILE_NUM: Int = Int.MAX_VALUE
 }
 
 
@@ -54,42 +53,21 @@ class FileWriterSqlStorage(
         val dir = sqlDir.toFile()
         val list = dir.list() ?: return
         // 获取所有阶段的文件并进行分组
-        val fileList = resolveFileItemFromFileList(list)
-        val allStageFiles = fileList
-            .asSequence()
-            .sortedByDescending { it.num }
-            .groupBy { it.scene }
-        // 开始处理每个阶段的文件： 删除或移除LATEST标志
-        val retainOldFileCount = GenerateProperty.RETAIN_OLD_FILE_COUNT.readValue(configFlyweight.genConfig) ?: 3
-        var maxNum = 0
-        allStageFiles.values.forEach {
-            var count = 0
-            it.forEach { file ->
-                val num = file.num
-                if (num != FileWriterSqlStorageConstant.LATEST_FILE_NUM && num > maxNum) maxNum = num
-
-                if (count >= retainOldFileCount) {
-                    val path = Path(sqlDir.toString(), file.filename)
-                    Files.deleteIfExists(path)
-                }
-                count++
-            }
+        val (fileList, maxNum) = resolveLatestFileItem(list)
+        if(fileList.isEmpty()){
+            return
         }
         val replaceSuffix = '(' + (maxNum + 1).toString().padStart(3, '0') + ')'
-        allStageFiles.values.forEach {
-            it.forEach { file ->
-                if (file.num == FileWriterSqlStorageConstant.LATEST_FILE_NUM) {
-                    val path = Path(sqlDir.toString(), file.filename)
-                    // 移除LATEST标志
-                    Files.move(
-                        path,
-                        Path(
-                            sqlDir.toString(),
-                            file.filename.replace(FileWriterSqlStorageConstant.LATEST_SUFFIX, replaceSuffix)
-                        )
-                    )
-                }
-            }
+        fileList.forEach { file ->
+            val path = Path(sqlDir.toString(), file.filename)
+            // 移除LATEST标志
+            Files.move(
+                path,
+                Path(
+                    sqlDir.toString(),
+                    file.filename.replace(FileWriterSqlStorageConstant.LATEST_SUFFIX, replaceSuffix)
+                )
+            )
         }
         // 完成之后，发布文件夹刷新事件
         configFlyweight.triggerEvent(FileEvent(FileEventType.REFRESH))
@@ -138,16 +116,16 @@ class FileWriterSqlStorage(
 
 }
 
-class FileItem(
-    val num: Int,
+class LatestFileItem(
     val scene: String,
     val filename: String,
 )
 
 
-private fun resolveFileItemFromFileList(fileList: Array<String>): List<FileItem> {
-    val list = mutableListOf<FileItem>()
+private fun resolveLatestFileItem(fileList: Array<String>): Pair<List<LatestFileItem>, Int> {
+    val list = mutableListOf<LatestFileItem>()
     val now = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    var maxNum = 0
     for (filename in fileList) {
         if (!filename.startsWith(now)) {
             continue
@@ -159,13 +137,16 @@ private fun resolveFileItemFromFileList(fileList: Array<String>): List<FileItem>
         val numAspect = aspects[3]
         if (numAspect.startsWith('(') && numAspect.endsWith(')')) {
             try {
-                list.add(FileItem(numAspect.substring(1, numAspect.length - 1).toInt(), aspects[4], filename))
+                val num = numAspect.substring(1, numAspect.length - 1).toInt()
+                if(num > maxNum) {
+                    maxNum = num
+                }
             } catch (_: Exception) {
                 continue
             }
         } else if (FileWriterSqlStorageConstant.LATEST_SUFFIX == numAspect) {
-            list.add(FileItem(FileWriterSqlStorageConstant.LATEST_FILE_NUM, aspects[4], filename))
+            list.add(LatestFileItem( aspects[4], filename))
         }
     }
-    return list
+    return list to maxNum
 }

@@ -32,11 +32,6 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
          */
         val SQL_FILE_SPLIT = GenerateProperty("sql-file-split", Boolean::class)
 
-        /**
-         * 保留旧SQL文件数量
-         */
-        val RETAIN_OLD_FILE_COUNT = GenerateProperty("retain-old-file-count", Int::class)
-
 
         /**
          * 差异对比时忽略的列

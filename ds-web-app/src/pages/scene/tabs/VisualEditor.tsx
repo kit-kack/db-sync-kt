@@ -1,4 +1,4 @@
-import type { DynamicTableItem, Generate } from '@/utils/scene/configuration-def'
+import type {DynamicTableItem, Generate} from '@/utils/scene/configuration-def'
 import {
     ActionIcon,
     Button,
@@ -16,17 +16,17 @@ import {
     TextInput,
     ThemeIcon,
 } from '@mantine/core'
-import { RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill } from '@remixicon/react'
-import { useAtom, useAtomValue } from 'jotai'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { $nowRuntimeConf } from '@/store/scene'
-import { $theme } from '@/store/ui'
-import { showModal } from '@/utils/showModal'
-import { useFetchTableList } from '../hooks/useFetchTableList'
-import { TableConfModal } from '../components/TableConfModal'
-import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
-import { GroupedTableList } from '../components/GroupedTableList'
-import { $isAdminMode } from '@/store/user'
+import {RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill} from '@remixicon/react'
+import {useAtom, useAtomValue} from 'jotai'
+import {forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react'
+import {$nowRuntimeConf} from '@/store/scene'
+import {$theme} from '@/store/ui'
+import {showModal} from '@/utils/showModal'
+import {useFetchTableList} from '../hooks/useFetchTableList'
+import {TableConfModal} from '../components/TableConfModal'
+import {GroupSelectionMode, useGroupSelection} from '../hooks/useGroupSelection'
+import {GroupedTableList} from '../components/GroupedTableList'
+import {$isAdminMode} from '@/store/user'
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -506,14 +506,6 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                 value={getGenerateConf('update-statement') || 'update'}
                                 onChange={(value) => {
                                     saveGenerateConf('update-statement', value)
-                                }}
-                            />
-                            <NumberInput
-                                label="每日保留旧文件数量"
-                                disabled={!isAdminMode}
-                                value={getGenerateConf('retain-old-file-count') || 3}
-                                onChange={(value) => {
-                                    saveGenerateConf('retain-old-file-count', value)
                                 }}
                             />
                         </Group>
