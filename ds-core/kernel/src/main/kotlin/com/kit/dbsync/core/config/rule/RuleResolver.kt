@@ -58,14 +58,19 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
         val lowerTableName = tableName.lowercase()
         ruleTextList.forEach { ruleVariant ->
             val (ruleName, param) = handleRuleVariant(ruleVariant)
-            val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]) {
-                "不支持规则@${ruleName}，请配置合法规则"
-            }
-            requireNotBlank(lowerTableName) {
-                "${ruleHelper.friendlyRuleName}规则必须在表的rules下面定义且表名不能为空"
-            }
-            ruleHelper.resolveRule(param, lowerTableName, context)
+            this.registerRule(lowerTableName, ruleName, param)
         }
+    }
+
+
+    fun registerRule(lowerTableName: String, ruleName: String, param: String) {
+        val ruleHelper = requireNotNull(ruleHelperLookupMap[ruleName.lowercase()]) {
+            "不支持规则@${ruleName}，请配置合法规则"
+        }
+        requireNotBlank(lowerTableName) {
+            "${ruleHelper.friendlyRuleName}规则必须在表的rules下面定义且表名不能为空"
+        }
+        ruleHelper.resolveRule(param, lowerTableName, context)
     }
 
     /**
