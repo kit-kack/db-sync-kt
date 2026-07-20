@@ -1,8 +1,8 @@
-import { readSceneInClientLoader } from '@/utils/scene/scene-operate'
-import { useAtomValue } from 'jotai'
-import type { LoaderFunctionArgs } from 'react-router'
-import { ALL_GROUPS } from '../all-groups'
-import { ModuleCodeButton } from '../_base/ModuleCodeButton'
+import {readSceneInClientLoader} from '@/utils/scene/scene-operate'
+import {useAtomValue} from 'jotai'
+import type {LoaderFunctionArgs} from 'react-router'
+import {ALL_GROUPS} from '../all-groups'
+import {ModuleCodeButton} from '../_base/ModuleCodeButton'
 import {
     ActionIcon,
     AppShell,
@@ -36,29 +36,29 @@ import {
     RiSortNumberAsc,
 } from '@remixicon/react'
 import ExtensionIcon from '@assets/better-window-ai-extension.svg?react'
-import { useGetDictData } from './hooks/useGetDictData'
-import { formatTime } from '@/utils/misc'
-import { AiConfigButton } from '@/components/ai/AiConfigButton'
-import { useAiAction } from '@/components/ai/hooks/useAiAction'
-import { useMemo, useState } from 'react'
-import { DataTable, DataTableDraggableRow } from 'mantine-datatable'
-import { useEnhancedDictList } from './hooks/useEnhancedDictList'
-import { CacheableIco } from '@/components/CacheableIco'
-import { $ai } from '@/store/ai'
-import { notifications } from '@mantine/notifications'
-import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd'
-import { showConfirmModal } from '@/utils/showModal'
-import type { ResolvedDictResult } from './components/ResolveCopyDictContentModal'
+import {useGetDictData} from './hooks/useGetDictData'
+import {formatTime} from '@/utils/misc'
+import {AiConfigButton} from '@/components/ai/AiConfigButton'
+import {useAiAction} from '@/components/ai/hooks/useAiAction'
+import {useMemo, useState} from 'react'
+import {DataTable, DataTableDraggableRow} from 'mantine-datatable'
+import {useEnhancedDictList} from './hooks/useEnhancedDictList'
+import {CacheableIco} from '@/components/CacheableIco'
+import {$ai} from '@/store/ai'
+import {notifications} from '@mantine/notifications'
+import {DragDropContext, Draggable, Droppable, type DropResult} from '@hello-pangea/dnd'
+import {showConfirmModal} from '@/utils/showModal'
+import type {ResolvedDictResult} from './components/ResolveCopyDictContentModal'
 import ResolveCopyDictContentModal from './components/ResolveCopyDictContentModal'
-import { useGenSql } from './hooks/useGenSql'
-import { useEventListener } from 'ahooks'
-import type { ChatCompletionMessageFunctionToolCall } from 'openai/resources/index.mjs'
-import { TextAnimate } from '@/components/ui/text-animate'
-import { isEmpty } from 'lodash-es'
-import type { AiAction } from '@/components/ai/type'
-import { dictGenPrompt } from './prompt'
-import { $isAdminMode } from '@/store/user'
-import { showSortStepModal } from './components/SortStepModal'
+import {useGenSql} from './hooks/useGenSql'
+import {useEventListener} from 'ahooks'
+import type {ChatCompletionMessageFunctionToolCall} from 'openai/resources/index.mjs'
+import {TextAnimate} from '@/components/ui/text-animate'
+import {isEmpty} from 'lodash-es'
+import type {AiAction} from '@/components/ai/type'
+import {dictGenPrompt} from './prompt'
+import {$isAdminMode} from '@/store/user'
+import {showSortStepModal} from './components/SortStepModal'
 
 export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     const result = await readSceneInClientLoader(loader)
@@ -354,14 +354,18 @@ export function DictGenPage() {
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
                     {isAdminMode && (
-                        <ActionIcon
-                            size="xs"
-                            radius="xl"
-                            variant="transparent"
-                            onClick={() => window.open('/docs/code/dict/fetch-data.html', '_blank')}
-                        >
-                            <RiQuestionnaireLine color="var(--ai-color)" />
-                        </ActionIcon>
+                        <Tooltip label="帮助">
+                            <ActionIcon
+                                size="xs"
+                                radius="xl"
+                                variant="transparent"
+                                onClick={() =>
+                                    window.open('/docs/code/dict/fetch-data.html', '_blank')
+                                }
+                            >
+                                <RiQuestionnaireLine color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
                     )}
 
                     <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />

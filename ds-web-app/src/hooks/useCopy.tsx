@@ -69,13 +69,13 @@ export function doCopyAction(text: string): boolean {
     if (result) {
         notifications.show({
             title: '复制成功',
-            message: '已复制到剪贴板'
+            message: '已复制到剪贴板',
         })
     } else {
         notifications.show({
             title: '复制失败',
             message: '当前环境不支持复制功能,请手动复制',
-            color: 'red'
+            color: 'red',
         })
     }
     document.body.removeChild(textarea)

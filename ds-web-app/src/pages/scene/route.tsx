@@ -1,4 +1,4 @@
-import { $statisticsUi } from '@/store/ui'
+import {$statisticsUi} from '@/store/ui'
 import {
     ActionIcon,
     AppShell,
@@ -24,25 +24,21 @@ import {
     RiSave2Line,
     RiStopFill,
 } from '@remixicon/react'
-import { useMount, useTitle } from 'ahooks'
-import { useAtomValue, useSetAtom } from 'jotai'
-import { type LoaderFunctionArgs } from 'react-router'
-import { DatabaseCard } from './database'
-import { $configurationChanged, $nowScene, SceneMode } from '@/store/scene'
-import { FileList, type FileListRef } from '@components/file'
-import { DbSyncStatus, useDbSync } from './hooks/useDbSync'
-import { useMediaQuery } from '@mantine/hooks'
-import {
-    readSceneInClientLoader,
-    resetRuntimeConf,
-    saveRuntimeConf,
-} from '@/utils/scene/scene-operate'
-import { ModuleCodeButton } from '../modules/_base/ModuleCodeButton'
-import { ALL_GROUPS } from '../modules/all-groups'
-import { useRef, useState } from 'react'
-import { VisualEditor, type VisualEditorRef } from './tabs/VisualEditor'
-import { useSwitchMode } from './hooks/useSwitchMode'
-import { SceneConfigurationEditor } from './tabs/SceneConfiguration'
+import {useMount, useTitle} from 'ahooks'
+import {useAtomValue, useSetAtom} from 'jotai'
+import {type LoaderFunctionArgs} from 'react-router'
+import {DatabaseCard} from './database'
+import {$configurationChanged, $nowScene, SceneMode} from '@/store/scene'
+import {FileList, type FileListRef} from '@components/file'
+import {DbSyncStatus, useDbSync} from './hooks/useDbSync'
+import {useMediaQuery} from '@mantine/hooks'
+import {readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf,} from '@/utils/scene/scene-operate'
+import {ModuleCodeButton} from '../modules/_base/ModuleCodeButton'
+import {ALL_GROUPS} from '../modules/all-groups'
+import {useRef, useState} from 'react'
+import {VisualEditor, type VisualEditorRef} from './tabs/VisualEditor'
+import {useSwitchMode} from './hooks/useSwitchMode'
+import {SceneConfigurationEditor} from './tabs/SceneConfiguration'
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader)
@@ -193,35 +189,41 @@ export function ScenePage() {
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
                     {mode === SceneMode.VISUAL && (
+                        <Tooltip label="刷新">
+                            <ActionIcon
+                                size="xs"
+                                variant="transparent"
+                                loading={tableListLoading}
+                                onClick={() => visualEditorRef.current?.refreshTableList()}
+                            >
+                                <RiRefreshLine color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
+                    )}
+
+                    <Tooltip label="切换模式">
                         <ActionIcon
                             size="xs"
                             variant="transparent"
-                            loading={tableListLoading}
-                            onClick={() => visualEditorRef.current?.refreshTableList()}
+                            loading={loading}
+                            onClick={switchMode}
                         >
-                            <RiRefreshLine color="var(--ai-color)" />
+                            {mode === SceneMode.CODE ? (
+                                <RiListView color="var(--ai-color)" />
+                            ) : (
+                                <RiCodeLine color="var(--ai-color)" />
+                            )}
                         </ActionIcon>
-                    )}
-
-                    <ActionIcon
-                        size="xs"
-                        variant="transparent"
-                        loading={loading}
-                        onClick={switchMode}
-                    >
-                        {mode === SceneMode.CODE ? (
-                            <RiListView color="var(--ai-color)" />
-                        ) : (
-                            <RiCodeLine color="var(--ai-color)" />
-                        )}
-                    </ActionIcon>
-                    <ActionIcon
-                        size="xs"
-                        variant="transparent"
-                        onClick={() => window.open('/docs/guide/getting-started.html', '_blank')}
-                    >
-                        <RiQuestionnaireLine color="var(--ai-color)" />
-                    </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label="帮助">
+                        <ActionIcon
+                  size="xs"
+                  variant="transparent"
+                  onClick={() => window.open('/docs/guide/getting-started.html', '_blank')}
+              >
+                  <RiQuestionnaireLine color="var(--ai-color)" />
+              </ActionIcon>
+                    </Tooltip>
                     <ModuleCodeButton group={ALL_GROUPS.GENERAL_SYNC} />
                 </Group>
                 {/*<LightRays />*/}

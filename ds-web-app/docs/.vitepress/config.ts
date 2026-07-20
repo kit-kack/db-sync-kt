@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress'
+import {defineConfig} from 'vitepress'
 
 export default defineConfig({
     outDir: '../dist/docs',
@@ -56,7 +56,6 @@ export default defineConfig({
                                 { text: 'GenerateRule', link: '/guide/rules/generate-rule' },
                                 { text: 'GroupRule', link: '/guide/rules/group-rule' },
                                 { text: 'RelationRule', link: '/guide/rules/relation-rule' },
-                                { text: 'FilterRule', link: '/guide/rules/filter-rule' },
                             ],
                         },
                     ],
