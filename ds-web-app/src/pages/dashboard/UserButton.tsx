@@ -1,15 +1,18 @@
-import { $isAdminMode, $user } from '@/store/user'
-import { APP_URL, removeToken } from '@/utils/init-axios'
-import { Avatar, Badge, Button, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
-import { useAtom, useAtomValue } from 'jotai'
-import { LabelFor } from '@/components/form/LabelFor'
-import { RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine } from '@remixicon/react'
-import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
-import { $uiSetting } from '@/store/ui'
-import { router } from '@/routes'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
-import { getRoleName } from '@/utils/user/role'
-import { SceneMode } from '@/store/scene'
+import {$isAdminMode, $user, changePassword} from '@/store/user'
+import {APP_URL, removeToken} from '@/utils/init-axios'
+import {Avatar, Badge, Button, Group, PasswordInput, SegmentedControl, Stack, Text, Tooltip} from '@mantine/core'
+import {useAtom, useAtomValue} from 'jotai'
+import {LabelFor} from '@/components/form/LabelFor'
+import {RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine} from '@remixicon/react'
+import {type ModalOptionsOrProps, showModal} from '@/utils/showModal'
+import {$uiSetting} from '@/store/ui'
+import {router} from '@/routes'
+import {getOAuthPlatformConfig} from '@/utils/oauth'
+import {getRoleName} from '@/utils/user/role'
+import {SceneMode} from '@/store/scene'
+import {useForm} from '@mantine/form'
+import {useRequest} from 'ahooks'
+import {notifications} from '@mantine/notifications'
 
 const BASE_THEME_LIST = [
     {
@@ -54,6 +57,77 @@ const PREFER_SCENE_MODE_LIST = [
 
 ]
 
+function ChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
+    const form = useForm({
+        initialValues: {
+            newPassword: '',
+            confirmPassword: '',
+        },
+        validate: {
+            newPassword: (value) =>
+                !value ? '请输入新密码' : value.length < 6 ? '密码至少6位' : null,
+            confirmPassword: (value, values) =>
+                !value ? '请确认新密码' : value !== values.newPassword ? '两次输入的密码不一致' : null,
+        },
+    })
+
+    const { loading, run: submitChangePassword } = useRequest(
+        async (values: typeof form.values) => {
+            await changePassword(values.newPassword)
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({
+                    title: '修改成功',
+                    message: '密码已修改，请重新登录',
+                })
+                props.doClose()
+                removeToken()
+                router.navigate('/login', { replace: true })
+            },
+            onError: (error) => {
+                notifications.show({
+                    title: '修改失败',
+                    message: error.message,
+                    color: 'red',
+                })
+            },
+        },
+    )
+
+    const handleSubmit = form.onSubmit((values) => {
+        submitChangePassword(values)
+    })
+
+    return (
+        <form onSubmit={handleSubmit} className="p-4">
+            <Stack gap="md">
+                <PasswordInput
+                    label="新密码"
+                    placeholder="请输入新密码"
+                    required
+                    {...form.getInputProps('newPassword')}
+                />
+                <PasswordInput
+                    label="确认新密码"
+                    placeholder="请再次输入新密码"
+                    required
+                    {...form.getInputProps('confirmPassword')}
+                />
+                <Group justify="flex-end" mt="md">
+                    <Button variant="default" onClick={props.doClose}>
+                        取消
+                    </Button>
+                    <Button type="submit" loading={loading}>
+                        确定
+                    </Button>
+                </Group>
+            </Stack>
+        </form>
+    )
+}
+
 function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     const [uiSetting, setUiSetting] = useAtom($uiSetting)
     // const navigate = useNavigate()
@@ -83,6 +157,18 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
             />
         </LabelFor>
             <Group justify="center" className="w-full mt-4">
+                <Button
+                    variant="light"
+                    fullWidth
+                    onClick={() =>
+                        showModal((options) => ({
+                            title: '修改密码',
+                            children: <ChangePasswordModal {...options} />,
+                        }))
+                    }
+                >
+                    修改密码
+                </Button>
                 <Button
                     variant="light"
                     color="red"

@@ -1,7 +1,7 @@
-import { usersApis } from '@/api/users'
-import type { User } from '@/store/user'
-import { APP_URL } from '@/utils/init-axios'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
+import {usersApis} from '@/api/users'
+import type {User} from '@/store/user'
+import {APP_URL} from '@/utils/init-axios'
+import {getOAuthPlatformConfig} from '@/utils/oauth'
 import {
     ActionIcon,
     Avatar,
@@ -20,18 +20,12 @@ import {
     TextInput,
     Title,
 } from '@mantine/core'
-import { modals } from '@mantine/modals'
-import { useForm } from '@mantine/form'
-import { notifications } from '@mantine/notifications'
-import {
-    RiAddLine,
-    RiMore2Line,
-    RiShieldUserLine,
-    RiUserForbidLine,
-    RiUserLine,
-} from '@remixicon/react'
-import { useRequest } from 'ahooks'
-import { useEffect, useState } from 'react'
+import {modals} from '@mantine/modals'
+import {useForm} from '@mantine/form'
+import {notifications} from '@mantine/notifications'
+import {RiAddLine, RiMore2Line, RiShieldUserLine, RiUserForbidLine, RiUserLine,} from '@remixicon/react'
+import {useRequest} from 'ahooks'
+import {useEffect, useState} from 'react'
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -65,13 +59,13 @@ function CreateUserModal({
         initialValues: {
             username: '',
             realname: '',
-            password: '',
+            password: '123456',
             role: 'user',
         },
         validate: {
             username: (value) => (!value ? '请输入用户名' : null),
             realname: (value) => (!value ? '请输入真实姓名' : null),
-            password: (value) => (!value ? '请输入密码' : value.length < 6 ? '密码至少6位' : null),
+            password: (value) => (!value ? '请输入初始密码' : value.length < 6 ? '初始密码至少6位' : null),
         },
     })
 
@@ -121,8 +115,8 @@ function CreateUserModal({
                         {...form.getInputProps('realname')}
                     />
                     <PasswordInput
-                        label="密码"
-                        placeholder="请输入密码"
+                        label="初始密码"
+                        placeholder="请输入初始密码"
                         required
                         {...form.getInputProps('password')}
                     />
@@ -181,9 +175,6 @@ function EditUserModal({
     const { loading, run: editUser } = useRequest(
         async (values: typeof form.values) => {
             await usersApis.updateUser(user!.username, values.realname)
-            if (values.password) {
-                await usersApis.changePassword(user!.username, values.password)
-            }
         },
         {
             manual: true,
@@ -212,11 +203,6 @@ function EditUserModal({
                         placeholder="请输入真实姓名"
                         required
                         {...form.getInputProps('realname')}
-                    />
-                    <PasswordInput
-                        label="新密码"
-                        placeholder="不填则不修改密码"
-                        {...form.getInputProps('password')}
                     />
                     <Group justify="flex-end" mt="md">
                         <Button variant="outline" onClick={onClose}>

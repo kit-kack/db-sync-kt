@@ -1,5 +1,5 @@
-import type { User } from '@/store/user'
-import { $axios } from '@/utils/init-axios'
+import type {User} from '@/store/user'
+import {$axios} from '@/utils/init-axios'
 
 export const usersApis = {
     async getList() {
@@ -23,7 +23,7 @@ export const usersApis = {
         return $axios.put<void>(`/api/user/${username}`, { realname })
     },
 
-    changePassword(username: string, password: string) {
-        return $axios.post<void>(`/api/change-password`, { username, password })
+    changePassword(password: string) {
+        return $axios.post<void>(`/api/change-password`, { password })
     },
 }

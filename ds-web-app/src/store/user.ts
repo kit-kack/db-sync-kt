@@ -1,5 +1,6 @@
-import { atom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
+import {atom} from 'jotai'
+import {atomWithStorage} from 'jotai/utils'
+import {usersApis} from '@/api/users'
 
 export interface User {
     username: string
@@ -20,3 +21,10 @@ export const $isSuperAdminMode = atom((get) => {
     const role = get($user)?.role
     return role === 'superadmin'
 })
+
+/**
+ * 修改当前登录用户密码
+ */
+export function changePassword(password: string) {
+    return usersApis.changePassword(password)
+}

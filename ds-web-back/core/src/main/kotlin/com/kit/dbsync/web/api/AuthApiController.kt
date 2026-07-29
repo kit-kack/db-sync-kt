@@ -2,7 +2,8 @@
 package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.databind.json.JsonMapper
-import com.kit.dbsync.web.auth.SuperAdminVisit
+import com.kit.dbsync.web.auth.SecurityService
+import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.DEFAULT_APP_URL
 import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*
 @Controller
 class AuthApiController(
     private val userAuthService: UserAuthService,
+    private val securityService: SecurityService,
     private val oauthPlatformService: OAuthPlatformService
 ) {
 
@@ -33,7 +35,6 @@ class AuthApiController(
     }
 
     data class ChangePasswordVo(
-        val username: String,
         val password: String
     )
 
@@ -42,9 +43,9 @@ class AuthApiController(
      */
     @PostMapping("/change-password")
     @ResponseBody
-    @SuperAdminVisit
+    @UserVisit
     fun changePassword(@RequestBody changePasswordVo: ChangePasswordVo) {
-        userAuthService.changePassword(changePasswordVo.username, changePasswordVo.password)
+        userAuthService.changePassword(securityService.getNowUsername(), changePasswordVo.password)
     }
 
 
