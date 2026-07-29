@@ -3,6 +3,7 @@ package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.databind.json.JsonMapper
 import com.kit.dbsync.web.auth.SuperAdminVisit
+import com.kit.dbsync.web.service.DEFAULT_APP_URL
 import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
 import jakarta.servlet.http.HttpServletRequest
@@ -52,8 +53,10 @@ class AuthApiController(
      */
     @GetMapping("/oauth-platform")
     @ResponseBody
-    fun getOAuthPlatform(): String? {
-        return oauthPlatformService.getOAuthPlatform()?.platformName
+    fun getOAuthPlatform(appUrl: String?): String? {
+        return oauthPlatformService.getOAuthPlatform(appUrl ?: DEFAULT_APP_URL).doSafeGet {
+            platformName
+        }
     }
 
 
@@ -61,8 +64,8 @@ class AuthApiController(
      * OAuth跳转登录
      */
     @RequestMapping("/oauth")
-    fun oauth(): String {
-        val redirectUrl = oauthPlatformService.getOAuthPlatform()?.redirectUrl
+    fun oauth(appUrl: String?): String {
+        val redirectUrl = oauthPlatformService.getOAuthPlatform(appUrl ?: DEFAULT_APP_URL).doSafeGet { redirectUrl }
         check(!redirectUrl.isNullOrBlank()) {
             "不支持OAuth登录"
         }

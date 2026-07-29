@@ -1,14 +1,19 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
     ActionIcon,
     Button,
+    Collapse,
     Group,
     Loader,
     Menu,
     PasswordInput,
     Text,
+    Textarea,
     TextInput,
+    Tooltip,
 } from '@mantine/core'
+import { RiLink, RiScanLine } from '@remixicon/react'
+import { notifications } from '@mantine/notifications'
 import KingbaseIcon from '@assets/database/kingbase.svg?react'
 import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
@@ -30,6 +35,7 @@ import { useRequest } from 'ahooks'
 import { sceneApis } from '@/api/scene'
 import { $isAdminMode } from '@/store/user'
 import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
+import { parseDataSourceConfig } from '@/utils/scene/parseDataSourceConfig'
 import { store } from '@/store'
 import { loadSceneForMode } from '@/utils/scene/scene-operate'
 
@@ -153,6 +159,8 @@ export function DatabaseForm({
     source: 'test' | 'dev'
 }) {
     const sceneId = useAtomValue($sceneId)
+    const [parseOpen, setParseOpen] = useState(false)
+    const [parseText, setParseText] = useState('')
     const { data, error, loading } = useRequest(
         // @ts-ignore
         async () => await sceneApis.getScenePwd(sceneId, source.toUpperCase()),
@@ -180,6 +188,59 @@ export function DatabaseForm({
         form.setFieldValue('password', `${data || ''}`)
     }, [data])
 
+    const { run: runTestConnection, loading: testingConnection } = useRequest(
+        async () => {
+            const values = form.getValues()
+            return await sceneApis.testConnection({
+                jdbcUrl: values.jdbcUrl || '',
+                driverClassName: values.driverClassName || '',
+                username: values.username || '',
+                password: values.password,
+                schema: values.schema,
+                dialect: values.dialect || '',
+            })
+        },
+        {
+            manual: true,
+            onSuccess: (result) => {
+                notifications.show({
+                    title: result.success ? '连接成功' : '连接失败',
+                    message: result.message,
+                    color: result.success ? 'green' : 'red',
+                })
+            },
+            onError: (err) => {
+                notifications.show({
+                    title: '连接失败',
+                    message: err instanceof Error ? err.message : '请求异常',
+                    color: 'red',
+                })
+            },
+        },
+    )
+
+    const handleApplyParsedConfig = useCallback(() => {
+        const parsed = parseDataSourceConfig(parseText, source)
+        if (!parsed.jdbcUrl && !parsed.driverClassName && !parsed.username) {
+            notifications.show({
+                title: '解析失败',
+                message: '未能从粘贴内容中识别到数据源配置，请检查格式',
+                color: 'red',
+            })
+            return
+        }
+        form.setValues((prev) => ({
+            ...prev,
+            ...parsed,
+        }))
+        setParseOpen(false)
+        notifications.show({
+            title: '解析成功',
+            message: '已自动填充到表单',
+            color: 'green',
+        })
+    }, [parseText, source, form])
+
     if (error) {
         return <div>无权修改</div>
     }
@@ -202,85 +263,134 @@ export function DatabaseForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <TextInput
-                placeholder="请输入驱动类"
-                label="驱动类"
-                required
-                key={form.key('driverClassName')}
-                {...form.getInputProps('driverClassName')}
-                leftSection={
-                    <Menu shadow="md" width={200}>
-                        <Menu.Target>
-                            <ActionIcon variant="subtle">
-                                <DataBaseIcon type={form.values.dialect} />
-                            </ActionIcon>
-                        </Menu.Target>
+            {!parseOpen && (
+                <>
+                    <TextInput
+                        placeholder="请输入驱动类"
+                        label="驱动类"
+                        required
+                        key={form.key('driverClassName')}
+                        {...form.getInputProps('driverClassName')}
+                        leftSection={
+                            <Menu shadow="md" width={200}>
+                                <Menu.Target>
+                                    <ActionIcon variant="subtle">
+                                        <DataBaseIcon type={form.values.dialect} />
+                                    </ActionIcon>
+                                </Menu.Target>
 
-                        <Menu.Dropdown>
-                            <Menu.Label>Dialect</Menu.Label>
-                            {Object.entries(PRESET_DIALECTS).map(([type, { icon }]) => (
-                                <Menu.Item
-                                    key={type}
-                                    leftSection={icon()}
-                                    onClick={() => {
-                                        form.setValues({
-                                            ...form.values,
-                                            dialect: type,
-                                            driverClassName: PRESET_DIALECTS[type].driverClassName,
-                                        })
-                                    }}
-                                >
-                                    {type}
-                                </Menu.Item>
-                            ))}
-                        </Menu.Dropdown>
-                    </Menu>
-                }
-            />
-            <TextInput
-                label="JDBC URL"
-                placeholder="请输入JDBC URL"
-                name="jdbcUrl"
-                required
-                key={form.key('jdbcUrl')}
-                {...form.getInputProps('jdbcUrl')}
-            />
-            {supportSchema && (
-                <TextInput
-                    label="schema"
-                    placeholder="请输入schema"
-                    name="schema"
-                    required
-                    key={form.key('schema')}
-                    {...form.getInputProps('schema')}
-                />
+                                <Menu.Dropdown>
+                                    <Menu.Label>Dialect</Menu.Label>
+                                    {Object.entries(PRESET_DIALECTS).map(([type, { icon }]) => (
+                                        <Menu.Item
+                                            key={type}
+                                            leftSection={icon()}
+                                            onClick={() => {
+                                                form.setValues({
+                                                    ...form.values,
+                                                    dialect: type,
+                                                    driverClassName:
+                                                        PRESET_DIALECTS[type].driverClassName,
+                                                })
+                                            }}
+                                        >
+                                            {type}
+                                        </Menu.Item>
+                                    ))}
+                                </Menu.Dropdown>
+                            </Menu>
+                        }
+                    />
+                    <TextInput
+                        label="JDBC URL"
+                        placeholder="请输入JDBC URL"
+                        name="jdbcUrl"
+                        required
+                        key={form.key('jdbcUrl')}
+                        {...form.getInputProps('jdbcUrl')}
+                    />
+                    {supportSchema && (
+                        <TextInput
+                            label="schema"
+                            placeholder="请输入schema"
+                            name="schema"
+                            required
+                            key={form.key('schema')}
+                            {...form.getInputProps('schema')}
+                        />
+                    )}
+                    <TextInput
+                        label="用户名"
+                        placeholder="请输入用户名"
+                        name="username"
+                        required
+                        key={form.key('username')}
+                        {...form.getInputProps('username')}
+                    />
+                    <PasswordInput
+                        label="密码"
+                        name="password"
+                        placeholder="请输入密码"
+                        description="存储于服务器，非管理员无法查看"
+                        disabled={loading}
+                        leftSection={loading && <Loader color="blue" size={16} />}
+                        inputWrapperOrder={['label', 'error', 'input', 'description']}
+                        required
+                        key={form.key('password')}
+                        {...form.getInputProps('password')}
+                    />
+                </>
             )}
-            <TextInput
-                label="用户名"
-                placeholder="请输入用户名"
-                name="username"
-                required
-                key={form.key('username')}
-                {...form.getInputProps('username')}
-            />
-            <PasswordInput
-                label="密码"
-                name="password"
-                placeholder="请输入密码"
-                description="存储于服务器，非管理员无法查看"
-                disabled={loading}
-                leftSection={loading && <Loader color="blue" size={16} />}
-                inputWrapperOrder={['label', 'error', 'input', 'description']}
-                required
-                key={form.key('password')}
-                {...form.getInputProps('password')}
-            />
-            <Group justify="flex-end" mt="md">
-                <Button variant="outline" onClick={doClose}>
-                    取消
-                </Button>
-                <Button type="submit">保存</Button>
-            </Group>
+            <Collapse in={parseOpen}>
+                <Textarea
+                    description="粘贴 Spring Datasource 配置"
+                    placeholder={`url: jdbc:mysql://localhost:3306/db\ndriver-class-name: com.mysql.cj.jdbc.Driver\nusername: root\npassword: 123456`}
+                    value={parseText}
+                    onChange={(e) => setParseText(e.currentTarget.value)}
+                    autosize
+                    minRows={10}
+                />
+            </Collapse>
+            {parseOpen ? (
+                <Group justify="flex-end" mt="md">
+                    <Button variant="light" onClick={() => setParseOpen(false)}>
+                        返回
+                    </Button>
+                    <Button onClick={handleApplyParsedConfig}>解析</Button>
+                </Group>
+            ) : (
+                <Group justify="space-between" mt="md">
+                    <Group gap="xs">
+                        <Tooltip label="解析配置">
+                            <ActionIcon
+                                variant="transparent"
+                                size="sm"
+                                onClick={() => setParseOpen(true)}
+                            >
+                                <RiScanLine color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label="测试连接">
+                            <ActionIcon
+                                variant="transparent"
+                                size="sm"
+                                onClick={runTestConnection}
+                                loading={testingConnection}
+                            >
+                                <RiLink color="var(--ai-color)" />
+                            </ActionIcon>
+                        </Tooltip>
+                    </Group>
+                    <Group gap="xs">
+                        <Button variant="outline" size="sm" onClick={doClose}>
+                            取消
+                        </Button>
+                        <Button type="submit" size="sm">
+                            保存
+                        </Button>
+                    </Group>
+                </Group>
+            )}
         </form>
     )
 }

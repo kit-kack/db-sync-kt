@@ -37,6 +37,17 @@ abstract class OAuthPlatform {
     @Volatile
     internal var platformName: String = ""
 
+    fun isValid(): Boolean {
+        return this !== INVALID_PLATFORM
+    }
+
+    inline fun <T> doSafeGet(invoke: OAuthPlatform.() -> T): T? {
+        if (!this.isValid()) {
+            return null
+        }
+        return invoke(this)
+    }
+
 
     companion object {
         val presetOAuthPlatformMap by lazy {
@@ -47,6 +58,29 @@ abstract class OAuthPlatform {
                     throw RuntimeException("OAuthPlatform实现类必须提供无参构造函数", e)
                 }
             }.first
+        }
+        val INVALID_PLATFORM = object : OAuthPlatform() {
+            /**
+             * 授权跳转地址
+             */
+            override val redirectUrl: String
+                get() = error("invalid platform")
+
+            /**
+             * 授权码字段名称
+             */
+            override val codeKey: String
+                get() = error("invalid platform")
+
+            /**
+             * 获取用户信息
+             */
+            override fun requestUserInfo(
+                code: String,
+                restTemplate: RestTemplate
+            ): OAuthUser {
+                error("invalid platform")
+            }
         }
     }
 }

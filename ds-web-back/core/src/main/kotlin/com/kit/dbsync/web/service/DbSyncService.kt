@@ -12,6 +12,7 @@ import com.kit.dbsync.core.query.MetadataQuery
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.utils.parseYamlToMap
 import com.kit.dbsync.web.api.DbSyncSceneRequest
+import com.kit.dbsync.web.api.DbSyncTestConnectionRequest
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.model.Scene
@@ -42,7 +43,7 @@ class DbSyncService(
     data class RunningSessionInfo(
         val execIpAddr: String,
         val sessionId: String,
-        @JsonIgnore val dbSyncThread: DbSyncThread
+        @all:JsonIgnore val dbSyncThread: DbSyncThread
     )
 
     /**
@@ -78,7 +79,7 @@ class DbSyncService(
             RunningSessionInfo(
                 execIpAddr = execIpAddr, sessionId = sessionId, DbSyncThread(
                     request, scene,
-                    execIpAddr,sessionId
+                    execIpAddr, sessionId
                 ).also {
                     log.info("start a new DbSyncThread for sceneId: $sceneIdDesc")
                     it.start()
@@ -220,6 +221,26 @@ class DbSyncService(
 
     }
 
+    fun testConnection(request: DbSyncTestConnectionRequest): Map<String, Any> {
+        return try {
+            val datasource = DriverDataSource(
+                request.jdbcUrl,
+                request.driverClassName,
+                Properties(),
+                request.username,
+                request.password ?: "",
+            )
+            val sqlQuery = SqlQuery(NamedParameterJdbcTemplate(datasource))
+            val valid = sqlQuery.useConnection {
+                it.isValid(300)
+            }!!
+            mapOf("success" to valid, "message" to "连接成功")
+        } catch (e: Exception) {
+            log.error("test connection error", e)
+            mapOf("success" to false, "message" to (e.message ?: "连接失败"))
+        }
+    }
+
     private fun readDataSourcePropertiesNow(map: Map<String, Any?>, key: String, required: Boolean): String? {
         val result = map[key]?.toString()
         check(!required || StringUtils.hasText(result)) {
@@ -243,11 +264,15 @@ class DbSyncService(
             sceneConfService.getFullConf(scene, configuration)
         }
         // 获取META配置
-        val metaConfig = moduleService.getModuleItem(scene.id!!, Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN, Constants.Modules.MODULE_GENERAL_SYNC_META_LOOKUP)
+        val metaConfig = moduleService.getModuleItem(
+            scene.id!!,
+            Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN,
+            Constants.Modules.MODULE_GENERAL_SYNC_META_LOOKUP
+        )
         val metaMap = metaConfig?.code?.let {
             try {
                 parseYamlToMap(it)
-            }catch (_:Exception){
+            } catch (_: Exception) {
                 null
             }
         } ?: mutableMapOf()
@@ -307,7 +332,7 @@ class DbSyncService(
                     configuration = request.configuration
                 ) {
                     it.useFileSqlStorage(
-                        DbSyncInitialCommentFn(username,execIpAddr,it.configFlyweight),
+                        DbSyncInitialCommentFn(username, execIpAddr, it.configFlyweight),
                         targetDirname = "${scene.id}/${Constants.Modules.MODULE_GENERAL_SYNC_DOMAIN}"
                     ) {
                         syncStructureAndData {

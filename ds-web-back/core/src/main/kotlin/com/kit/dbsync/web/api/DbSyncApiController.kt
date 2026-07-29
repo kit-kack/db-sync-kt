@@ -3,6 +3,7 @@ package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.model.LiteTable
+import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.service.DbSyncService
@@ -24,6 +25,15 @@ data class DbSyncSceneRequest(
 )
 
 data class DbSyncLoadTableRequest(val sceneId: String, val env: Env)
+
+data class DbSyncTestConnectionRequest(
+    @field:NotBlank val jdbcUrl: String,
+    @field:NotBlank val driverClassName: String,
+    @field:NotBlank val username: String,
+    val password: String?,
+    val schema: String?,
+    @field:NotBlank val dialect: String
+)
 
 @RestController
 @RequestMapping("/api/dbsync")
@@ -69,5 +79,14 @@ class DbSyncApiController(
     @UserVisit
     fun loadTableList(@RequestBody request: DbSyncLoadTableRequest): List<LiteTable> {
         return dbSyncService.loadTableList(request.sceneId, request.env)
+    }
+
+    /**
+     * 测试数据库连接
+     */
+    @PostMapping("/test-connection")
+    @AdminVisit
+    fun testConnection(@RequestBody @Validated request: DbSyncTestConnectionRequest): Map<String, Any> {
+        return dbSyncService.testConnection(request)
     }
 }

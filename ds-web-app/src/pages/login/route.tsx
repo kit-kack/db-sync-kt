@@ -46,7 +46,11 @@ export function LoginPage() {
     const navigate = useNavigate()
 
     const handleOAuthLogin = () => {
-        window.open(`${APP_URL}/api/oauth`, '_oauth', 'popup=true,width=800,height=600')
+        window.open(
+            `${APP_URL}/api/oauth?appUrl=${APP_URL}`,
+            '_oauth',
+            'popup=true,width=800,height=600',
+        )
     }
 
     useEventListener('message', (event) => {

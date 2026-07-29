@@ -1,7 +1,7 @@
-import {fileApis, type FileItem as FileItemType} from '@/api/file'
-import {useCopy} from '@/hooks/useCopy'
-import {$theme} from '@/store/ui'
-import {formatFileSize, formatTime} from '@/utils/misc'
+import { fileApis, type FileItem as FileItemType } from '@/api/file'
+import { useCopy } from '@/hooks/useCopy'
+import { $theme } from '@/store/ui'
+import { formatFileSize, formatTime } from '@/utils/misc'
 import {
     ActionIcon,
     Box,
@@ -16,11 +16,11 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import {Editor} from '@monaco-editor/react'
-import {RiDownloadLine, RiFileCopyLine, RiFileTextLine} from '@remixicon/react'
-import {useRequest} from 'ahooks'
-import {useAtomValue} from 'jotai'
-import {forwardRef, useEffect, useImperativeHandle, useMemo, useState} from 'react'
+import { Editor } from '@monaco-editor/react'
+import { RiDownloadLine, RiFileCopyLine, RiFileTextLine } from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useAtomValue } from 'jotai'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 
 // 文件内容查看弹窗组件
 function FileContentModal({
@@ -62,8 +62,8 @@ function FileContentModal({
                     <Text fw={500}>{filename}</Text>
                 </Group>
             }
-            size="max(400px, 50vw)"
-        centered
+            size="max(50vw, 400px)"
+            centered
         >
             <Box pos="relative" h={500}>
                 <LoadingOverlay visible={loading} />

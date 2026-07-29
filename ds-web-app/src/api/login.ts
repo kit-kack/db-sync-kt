@@ -1,12 +1,12 @@
 import type { User } from '@/store/user'
-import { $axios } from '@/utils/init-axios'
+import { $axios, APP_URL } from '@/utils/init-axios'
 
 export const loginApis = {
     /**
      * 获取OAuth平台
      */
     async getOAuthPlatform() {
-        return (await $axios.get<string | null>('/api/oauth-platform')).data
+        return (await $axios.get<string | null>('/api/oauth-platform?appUrl=' + APP_URL)).data
     },
 
     /**

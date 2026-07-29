@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service
 
 private const val OAUTH_PLAFORM_CACHE_NAME = "config.oauth-platform"
 private const val CONFIG_KEY = "oauth"
+internal const val DEFAULT_APP_URL = "default"
 
 @Service
 class OAuthPlatformService(
@@ -19,20 +20,26 @@ class OAuthPlatformService(
     /**
      * 获取OAuth平台
      */
-    @Cacheable(cacheNames = [OAUTH_PLAFORM_CACHE_NAME])
-    fun getOAuthPlatform(): OAuthPlatform? {
-        val config = configService.getConfig(null, CONFIG_KEY) ?: return null
-        val map = config.json ?: return null
-        val platform = MapUtil.getStr(map, "platform") ?: return null
-        val url = MapUtil.getStr(map, "url") ?: return null
-        val clientId = MapUtil.getStr(map, "clientId") ?: return null
-        val clientSecret = MapUtil.getStr(map, "clientSecret") ?: return null
-        val oauthCallbackUrl = MapUtil.getStr(map, "callbackUrl") ?: return null
-        val instance = OAuthPlatform.presetOAuthPlatformMap[platform] ?: return null
+    @Cacheable(cacheNames = [OAUTH_PLAFORM_CACHE_NAME], key = "#appUrl")
+    fun getOAuthPlatform(appUrl: String = DEFAULT_APP_URL): OAuthPlatform {
+        val config = configService.getConfig(null, CONFIG_KEY) ?: return OAuthPlatform.INVALID_PLATFORM
+        val map = config.json ?: return OAuthPlatform.INVALID_PLATFORM
+        val platform = MapUtil.getStr(map, "platform") ?: return OAuthPlatform.INVALID_PLATFORM
+        val url = MapUtil.getStr(map, "url") ?: return OAuthPlatform.INVALID_PLATFORM
+        val clientId = MapUtil.getStr(map, "clientId") ?: return OAuthPlatform.INVALID_PLATFORM
+        val clientSecret = MapUtil.getStr(map, "clientSecret") ?: return OAuthPlatform.INVALID_PLATFORM
+        val oauthCallbackUrlList =
+            MapUtil.getStr(map, "callbackUrl")?.split('\n') ?: return OAuthPlatform.INVALID_PLATFORM
+        if (oauthCallbackUrlList.isEmpty()) {
+            return OAuthPlatform.INVALID_PLATFORM
+        }
+        val instance = OAuthPlatform.presetOAuthPlatformMap[platform] ?: return OAuthPlatform.INVALID_PLATFORM
         instance.url = url
         instance.clientId = clientId
         instance.clientSecret = clientSecret
-        instance.oauthCallbackUrl = oauthCallbackUrl
+        instance.oauthCallbackUrl = if (appUrl.isNotBlank() && appUrl != DEFAULT_APP_URL) {
+            oauthCallbackUrlList.firstOrNull { it.startsWith(appUrl) } ?: oauthCallbackUrlList.first()
+        } else oauthCallbackUrlList.first()
         instance.platformName = platform
         return instance
     }

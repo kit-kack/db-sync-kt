@@ -10,6 +10,7 @@ import {
     Menu,
     PasswordInput,
     Stack,
+    Textarea,
     TextInput,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -153,10 +154,10 @@ export function OAuthPage() {
                         {...form.getInputProps('clientSecret')}
                     />
 
-                    <TextInput
+                    <Textarea
                         label="回调地址"
                         placeholder="请输入回调地址"
-                        required
+                        autosize
                         {...form.getInputProps('callbackUrl')}
                     />
 
