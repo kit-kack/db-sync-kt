@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 
 private const val CONFIG_CACHE_NAME = "config"
 
-private const val DEFAULT_GLOBAL_SCENE_ID = "<global>"
+const val DEFAULT_GLOBAL_SCENE_ID = "<global>"
 
 
 /**
@@ -27,22 +27,22 @@ class ConfigService(
     private val cacheManager: CacheManager
 ) {
 
-    private fun doGetFinalSceneId(sceneId: String?): String{
-        return sceneId ?: DEFAULT_GLOBAL_SCENE_ID
-    }
 
     /**
      * 获取配置
      */
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = [CONFIG_CACHE_NAME], key = "#sceneId + ':' + #item")
-    fun getConfig(sceneId: String?, item: String): Config? {
+    fun getConfig(item: String, sceneId: String = DEFAULT_GLOBAL_SCENE_ID): Config? {
         return configMapper.selectOneByCondition(
-            (Config::sceneId eq doGetFinalSceneId(sceneId))
+            (Config::sceneId eq sceneId)
                     and (Config::item eq item)
         )
     }
 
+    private fun doGetFinalSceneId(sceneId: String?): String {
+        return sceneId ?: DEFAULT_GLOBAL_SCENE_ID
+    }
 
     /**
      * 刷新保存配置

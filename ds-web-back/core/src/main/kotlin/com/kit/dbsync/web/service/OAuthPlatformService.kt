@@ -22,7 +22,7 @@ class OAuthPlatformService(
      */
     @Cacheable(cacheNames = [OAUTH_PLAFORM_CACHE_NAME], key = "#appUrl")
     fun getOAuthPlatform(appUrl: String = DEFAULT_APP_URL): OAuthPlatform {
-        val config = configService.getConfig(null, CONFIG_KEY) ?: return OAuthPlatform.INVALID_PLATFORM
+        val config = configService.getConfig(CONFIG_KEY) ?: return OAuthPlatform.INVALID_PLATFORM
         val map = config.json ?: return OAuthPlatform.INVALID_PLATFORM
         val platform = MapUtil.getStr(map, "platform") ?: return OAuthPlatform.INVALID_PLATFORM
         val url = MapUtil.getStr(map, "url") ?: return OAuthPlatform.INVALID_PLATFORM

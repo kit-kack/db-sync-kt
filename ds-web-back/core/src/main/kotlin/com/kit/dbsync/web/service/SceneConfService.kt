@@ -140,7 +140,7 @@ class SceneConfService(
 
 
     fun getConfJson(sceneId: String, item: String): ConfJson? {
-        return configService.getConfig(sceneId, item)?.json
+        return configService.getConfig(item, sceneId)?.json
     }
 
 

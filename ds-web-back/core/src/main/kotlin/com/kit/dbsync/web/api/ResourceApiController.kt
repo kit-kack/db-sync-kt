@@ -40,7 +40,7 @@ class ResourceApiController(
      */
     @GetMapping("/preview/{id}")
     fun preview(@PathVariable id: String): ResponseEntity<ByteArray> {
-        val resource = resourceMapper.selectOneById(id)
+        val resource = resourceMapper.selectOneById(id) ?: return ResponseEntity.badRequest().build()
 
         return ResponseEntity
             .ok()
