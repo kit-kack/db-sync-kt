@@ -1,4 +1,8 @@
-import {$statisticsUi} from '@/store/ui'
+import type {FileListRef} from "@components/file";
+import {FileList} from "@components/file";
+import type {LoaderFunctionArgs} from "react-router";
+import type {VisualEditorRef} from "./tabs/VisualEditor";
+import {VisualEditor} from "./tabs/VisualEditor";
 import {
     ActionIcon,
     AppShell,
@@ -11,7 +15,8 @@ import {
     Text,
     ThemeIcon,
     Tooltip,
-} from '@mantine/core'
+} from "@mantine/core";
+import {useMediaQuery} from "@mantine/hooks";
 import {
     RiArrowGoBackLine,
     RiArrowRightDoubleLine,
@@ -23,59 +28,56 @@ import {
     RiRestartLine,
     RiSave2Line,
     RiStopFill,
-} from '@remixicon/react'
-import {useMount, useTitle} from 'ahooks'
-import {useAtomValue, useSetAtom} from 'jotai'
-import {type LoaderFunctionArgs} from 'react-router'
-import {DatabaseCard} from './database'
-import {$configurationChanged, $nowScene, SceneMode} from '@/store/scene'
-import {FileList, type FileListRef} from '@components/file'
-import {DbSyncStatus, useDbSync} from './hooks/useDbSync'
-import {useMediaQuery} from '@mantine/hooks'
-import {readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf,} from '@/utils/scene/scene-operate'
-import {ModuleCodeButton} from '../modules/_base/ModuleCodeButton'
-import {ALL_GROUPS} from '../modules/all-groups'
-import {useRef, useState} from 'react'
-import {VisualEditor, type VisualEditorRef} from './tabs/VisualEditor'
-import {useSwitchMode} from './hooks/useSwitchMode'
-import {SceneConfigurationEditor} from './tabs/SceneConfiguration'
+} from "@remixicon/react";
+import {useMount, useTitle} from "ahooks";
+import {useAtomValue, useSetAtom} from "jotai";
+import {useRef, useState} from "react";
+import {$configurationChanged, $nowScene, SceneMode} from "@/store/scene";
+import {$statisticsUi} from "@/store/ui";
+import {readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf} from "@/utils/scene/scene-operate";
+import {ModuleCodeButton} from "../modules/_base/ModuleCodeButton";
+import {ALL_GROUPS} from "../modules/all-groups";
+import {DatabaseCard} from "./database";
+import {DbSyncStatus, useDbSync} from "./hooks/useDbSync";
+import {useSwitchMode} from "./hooks/useSwitchMode";
+import {SceneConfigurationEditor} from "./tabs/SceneConfiguration";
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
-    return await readSceneInClientLoader(loader)
+    return await readSceneInClientLoader(loader);
 }
 
 function StatisticsBlock() {
-    const statisticsUiFunc = useAtomValue($statisticsUi)
+    const statisticsUiFunc = useAtomValue($statisticsUi);
     if (statisticsUiFunc) {
-        return statisticsUiFunc
+        return statisticsUiFunc;
     }
-    return null
+    return null;
 }
 
 export function ScenePage() {
-    const scene = useAtomValue($nowScene)
-    const setStatisticsUi = useSetAtom($statisticsUi)
-    const configurationChanged = useAtomValue($configurationChanged)
-    const isLargeScreen = useMediaQuery(`(width >= 1600px)`)
-    const fileListRef = useRef<FileListRef>(null)
-    const refreshFileList = () => fileListRef.current?.refresh()
-    const { status, startSync, stopSync } = useDbSync({ refreshFileList })
-    const { mode, loading, switchMode } = useSwitchMode()
+    const scene = useAtomValue($nowScene);
+    const setStatisticsUi = useSetAtom($statisticsUi);
+    const configurationChanged = useAtomValue($configurationChanged);
+    const isLargeScreen = useMediaQuery(`(width >= 1600px)`);
+    const fileListRef = useRef<FileListRef>(null);
+    const refreshFileList = () => fileListRef.current?.refresh();
+    const { status, startSync, stopSync } = useDbSync({ refreshFileList });
+    const { mode, loading, switchMode } = useSwitchMode();
 
-    const visualEditorRef = useRef<VisualEditorRef>(null)
-    const [tableListLoading, setTableListLoading] = useState(false)
+    const visualEditorRef = useRef<VisualEditorRef>(null);
+    const [tableListLoading, setTableListLoading] = useState(false);
 
-    useTitle(`[${scene.name}]数据库同步工具`)
+    useTitle(`[${scene.name}]数据库同步工具`);
 
     useMount(() => {
         // setStatisticsUi(() => <div>Scene Page {scene.id}</div>)
-        return () => setStatisticsUi(null)
-    })
+        return () => setStatisticsUi(null);
+    });
 
     return (
         <AppShell
             header={{ height: 60 }}
-            aside={{ width: 330, breakpoint: 'md', collapsed: { desktop: false, mobile: true } }}
+            aside={{ width: 330, breakpoint: "md", collapsed: { desktop: false, mobile: true } }}
         >
             <AppShell.Header>
                 <Center className="w-full! relative" h={60}>
@@ -95,13 +97,13 @@ export function ScenePage() {
                                         <Button
                                             variant="transparent"
                                             size="xs"
-                                            leftSection={
+                                            leftSection={(
                                                 <RiArrowGoBackLine
                                                     size={16}
                                                     className="md:max-lg:hidden"
                                                     color="var(--button-color)"
                                                 />
-                                            }
+                                            )}
                                             onClick={() => resetRuntimeConf()}
                                         >
                                             还原
@@ -109,12 +111,12 @@ export function ScenePage() {
                                         <Button
                                             size="xs"
                                             variant="light"
-                                            leftSection={
+                                            leftSection={(
                                                 <RiSave2Line
                                                     size={16}
                                                     color="var(--button-color)"
                                                 />
-                                            }
+                                            )}
                                             onClick={() => saveRuntimeConf()}
                                         >
                                             保存
@@ -208,37 +210,41 @@ export function ScenePage() {
                             loading={loading}
                             onClick={switchMode}
                         >
-                            {mode === SceneMode.CODE ? (
-                                <RiListView color="var(--ai-color)" />
-                            ) : (
-                                <RiCodeLine color="var(--ai-color)" />
-                            )}
+                            {mode === SceneMode.CODE
+                                ? (
+                                        <RiListView color="var(--ai-color)" />
+                                    )
+                                : (
+                                        <RiCodeLine color="var(--ai-color)" />
+                                    )}
                         </ActionIcon>
                     </Tooltip>
                     <Tooltip label="帮助">
                         <ActionIcon
-                  size="xs"
-                  variant="transparent"
-                  onClick={() => window.open('/docs/guide/getting-started.html', '_blank')}
-              >
-                  <RiQuestionnaireLine color="var(--ai-color)" />
-              </ActionIcon>
+                            size="xs"
+                            variant="transparent"
+                            onClick={() => window.open("/docs/guide/getting-started.html", "_blank")}
+                        >
+                            <RiQuestionnaireLine color="var(--ai-color)" />
+                        </ActionIcon>
                     </Tooltip>
                     <ModuleCodeButton group={ALL_GROUPS.GENERAL_SYNC} />
                 </Group>
-                {/*<LightRays />*/}
+                {/* <LightRays /> */}
 
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
                     <div className="size-full rounded-lg">
-                        {mode === SceneMode.VISUAL ? (
-                            <VisualEditor
-                                key={scene.id + ':' + mode}
-                                ref={visualEditorRef}
-                                onLoadingChange={setTableListLoading}
-                            />
-                        ) : (
-                            <SceneConfigurationEditor key={scene.id + ':' + mode} />
-                        )}
+                        {mode === SceneMode.VISUAL
+                            ? (
+                                    <VisualEditor
+                                        key={`${scene.id}:${mode}`}
+                                        ref={visualEditorRef}
+                                        onLoadingChange={setTableListLoading}
+                                    />
+                                )
+                            : (
+                                    <SceneConfigurationEditor key={`${scene.id}:${mode}`} />
+                                )}
                     </div>
                 </div>
             </AppShell.Main>
@@ -268,5 +274,5 @@ export function ScenePage() {
                 </AppShell.Section>
             </AppShell.Aside>
         </AppShell>
-    )
+    );
 }

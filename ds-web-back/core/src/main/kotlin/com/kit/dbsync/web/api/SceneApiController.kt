@@ -5,10 +5,13 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.auth.GeneralView
+import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.service.SceneService
+import com.kit.dbsync.web.service.SceneVisitService
+import com.kit.dbsync.web.service.UserService
 import com.kit.dbsync.web.support.WebMisc
 import jakarta.validation.constraints.NotBlank
 import org.springframework.validation.annotation.Validated
@@ -19,7 +22,10 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/scene")
 @CrossOrigin(origins = ["*"])
 class SceneApiController(
-    private val sceneService: SceneService
+    private val sceneService: SceneService,
+    private val securityService: SecurityService,
+    private val userService: UserService,
+    private val sceneVisitService: SceneVisitService,
 ) {
 
 
@@ -91,6 +97,44 @@ class SceneApiController(
         return sceneService.info()
     }
 
+
+    /**
+     * 场景在线访问用户
+     */
+    data class VisitorVo(
+        val username: String,
+        val realname: String?,
+        val avatarId: String?,
+        val ip: String,
+        val current: Boolean
+    )
+
+
+    /**
+     * 上报当前用户访问场景模块，并返回当前在线访问用户列表
+     */
+    @UserVisit
+    @PostMapping("/{sceneId}/visit/{module}")
+    fun visit(@PathVariable sceneId: String, @PathVariable module: String): List<VisitorVo> {
+        val ip = WebMisc.getCurrentIpAddr()
+        val username = securityService.getNowUsername()
+        val result = sceneVisitService.visit(sceneId, module, ip)
+
+        val resp = result.visitors.map {
+            VisitorVo(
+                username = it.username,
+                realname = it.realname,
+                avatarId = it.avatarId,
+                ip = it.ip,
+                current = it.username == username && it.ip == ip
+            )
+        }
+        // 如果只有自己当前一人访问，则不显示
+        if (resp.size == 1 && resp.first().current) {
+            return emptyList()
+        }
+        return resp
+    }
 
     /**
      * 获取场景数据库密码

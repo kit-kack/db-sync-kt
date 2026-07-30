@@ -56,6 +56,22 @@ class UserService(
     }
 
     /**
+     * 获取当前登录用户信息
+     */
+    @Transactional(readOnly = true)
+    fun getCurrentUser(username: String): User {
+        if (superadminUsername == username) {
+            return User().apply {
+                this.username = username
+                this.role = UserRole.SUPER_ADMIN.value
+            }
+        }
+        return checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+            "用户不存在"
+        }
+    }
+
+    /**
      * 获取用户角色
      */
     @Cacheable(cacheNames = ["user.role"], key = "#username")
