@@ -1,8 +1,8 @@
-import type {SceneVisitor} from "@/api/scene";
-import {sceneApis} from "@/api/scene";
-import type {SceneInstance} from "@/store/scene";
-import {$loadedSceneId, $nowScene} from "@/store/scene";
-import DbSyncIcon from "@assets/database/db.svg?react";
+import type { SceneVisitor } from '@/api/scene'
+import { sceneApis } from '@/api/scene'
+import type { SceneInstance } from '@/store/scene'
+import { $loadedSceneId, $nowScene } from '@/store/scene'
+import DbSyncIcon from '@assets/database/db.svg?react'
 import {
     ActionIcon,
     AppShell,
@@ -15,10 +15,10 @@ import {
     Stack,
     Text,
     ThemeIcon,
-    Tooltip
-} from "@mantine/core";
-import {modals} from "@mantine/modals";
-import {notifications} from "@mantine/notifications";
+    Tooltip,
+} from '@mantine/core'
+import { modals } from '@mantine/modals'
+import { notifications } from '@mantine/notifications'
 import {
     RiAddLine,
     RiArrowDownSLine,
@@ -29,82 +29,80 @@ import {
     RiLockLine,
     RiMore2Line,
     RiSparkling2Fill,
-} from "@remixicon/react";
-import {useRequest} from "ahooks";
-import {useAtomValue} from "jotai";
-import {useMemo, useState} from "react";
-import {Outlet, redirect, useLoaderData} from "react-router";
-import {inviteApis} from "@/api/invite";
-import {useGetSceneIdAndModule} from "@/hooks/useGetSceneIdAndModule";
-import {useModuleNavigation} from "@/hooks/useModuleNavigation";
-import {store} from "@/store";
-import {$newInvitedSceneList, removeNewInviteScene, saveNewInviteScene} from "@/store/invite";
-import {$isAdminMode, $isSuperAdminMode} from "@/store/user";
-import {APP_URL} from "@/utils/init-axios";
-import {getInviteFromSession} from "@/utils/invite";
-import {getFullSceneName} from "@/utils/scene/scene-name";
-import {loadScene} from "@/utils/scene/scene-operate";
-import {ALL_GROUPS} from "../modules/all-groups";
-import {UserButton} from "./UserButton";
+} from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useAtomValue } from 'jotai'
+import { useMemo, useState } from 'react'
+import { Outlet, redirect, useLoaderData } from 'react-router'
+import { inviteApis } from '@/api/invite'
+import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
+import { useModuleNavigation } from '@/hooks/useModuleNavigation'
+import { store } from '@/store'
+import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
+import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
+import { getInviteFromSession } from '@/utils/invite'
+import { getFullSceneName } from '@/utils/scene/scene-name'
+import { loadScene } from '@/utils/scene/scene-operate'
+import { ALL_GROUPS } from '../modules/all-groups'
+import { UserButton } from './UserButton'
+import { UserAvatar } from '@/components/UserAvatar'
 
 export async function dashboardClientLoader() {
-    const inviteCode = getInviteFromSession();
+    const inviteCode = getInviteFromSession()
     if (inviteCode) {
-        const newSceneId = await inviteApis.useInviteCode(inviteCode);
+        const newSceneId = await inviteApis.useInviteCode(inviteCode)
         if (newSceneId) {
-            saveNewInviteScene(newSceneId);
+            saveNewInviteScene(newSceneId)
             notifications.show({
-                title: "授权码使用成功",
+                title: '授权码使用成功',
                 message: inviteCode,
-            });
-            throw redirect(`/scene/${newSceneId}`);
-        }
-        else {
+            })
+            throw redirect(`/scene/${newSceneId}`)
+        } else {
             notifications.show({
-                title: "你已被授权访问相关场景，该授权码不会被使用",
+                title: '你已被授权访问相关场景，该授权码不会被使用',
                 message: inviteCode,
-            });
+            })
         }
     }
-    const sceneGroupList = await sceneApis.getAllGroupList();
-    return { sceneGroupList };
+    const sceneGroupList = await sceneApis.getAllGroupList()
+    return { sceneGroupList }
 }
 
 function ScenePolicyBadge({
     policy,
     isNew,
-}: Readonly<{ policy: SceneInstance["policy"]; isNew: boolean }>) {
+}: Readonly<{ policy: SceneInstance['policy']; isNew: boolean }>) {
     if (isNew) {
         return (
             <ThemeIcon
                 size="xs"
                 color="red"
                 variant="gradient"
-                gradient={{ from: "#20E2D79A", to: "#F9FEA5", deg: 120 }}
+                gradient={{ from: '#20E2D79A', to: '#F9FEA5', deg: 120 }}
             >
                 <RiSparkling2Fill size={10} color="var(--ti-color)" />
             </ThemeIcon>
-        );
+        )
     }
-    if (policy === "public") {
+    if (policy === 'public') {
         return (
             <ThemeIcon size="xs" variant="light" color="red">
                 <RiGlobalLine size={10} color="var(--ti-color)" />
             </ThemeIcon>
-        );
-    }
-    else if (policy === "auth") {
+        )
+    } else if (policy === 'auth') {
         return (
             <ThemeIcon size="xs" variant="light" color="orange">
                 <RiGroupLine size={10} color="var(--ti-color)" />
             </ThemeIcon>
-        );
+        )
     }
     return (
         <ThemeIcon size="xs" variant="light" color="green">
             <RiLockLine size={10} color="var(--ti-color)" />
         </ThemeIcon>
-    );
+    )
 }
 
 // 带有下拉菜单的 NavLink 组件
@@ -117,31 +115,31 @@ function NavLinkWithMenu({
     onEdit,
     onDelete,
 }: Readonly<{
-    scene: SceneInstance;
-    isActive: boolean;
-    isAdminMode: boolean;
-    isNew: boolean;
-    onClick: () => void;
-    onEdit: () => void;
-    onDelete: () => void;
+    scene: SceneInstance
+    isActive: boolean
+    isAdminMode: boolean
+    isNew: boolean
+    onClick: () => void
+    onEdit: () => void
+    onDelete: () => void
 }>) {
-    const [isHovered, setIsHovered] = useState(false);
+    const [isHovered, setIsHovered] = useState(false)
     const handleEdit = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onEdit();
-    };
+        e.preventDefault()
+        e.stopPropagation()
+        onEdit()
+    }
 
     const handleDelete = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onDelete();
-    };
+        e.preventDefault()
+        e.stopPropagation()
+        onDelete()
+    }
 
     const handleMenuClick = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-    };
+        e.preventDefault()
+        e.stopPropagation()
+    }
     //         style={{
     // 当 hover 时，确保整个容器有统一的背景色
     //     backgroundColor: isHovered
@@ -155,8 +153,8 @@ function NavLinkWithMenu({
         <div
             className={`relative flex items-center group rounded-xs ${
                 isActive
-                    ? "bg-(--mantine-color-gray-1)! dark:bg-(--mantine-color-dark-7)! hover:bg-(--mantine-color-gray-2)! dark:hover:bg-(--mantine-color-dark-6)!"
-                    : "hover:bg-(--mantine-color-gray-0)!  dark:hover:bg-(--mantine-color-dark-8)!"
+                    ? 'bg-(--mantine-color-gray-1)! dark:bg-(--mantine-color-dark-7)! hover:bg-(--mantine-color-gray-2)! dark:hover:bg-(--mantine-color-dark-6)!'
+                    : 'hover:bg-(--mantine-color-gray-0)!  dark:hover:bg-(--mantine-color-dark-8)!'
             }`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
@@ -165,11 +163,11 @@ function NavLinkWithMenu({
             <div
                 className="flex-1 cursor-pointer"
                 onClick={(event) => {
-                    event.preventDefault();
+                    event.preventDefault()
                     if (isNew) {
-                        removeNewInviteScene(scene.id);
+                        removeNewInviteScene(scene.id)
                     }
-                    onClick();
+                    onClick()
                 }}
             >
                 <NavLink
@@ -179,7 +177,7 @@ function NavLinkWithMenu({
                     label={scene.name}
                     leftSection={<ScenePolicyBadge policy={scene.policy} isNew={isNew} />}
                     classNames={{
-                        root: "bg-transparent! hover:bg-transparent!",
+                        root: 'bg-transparent! hover:bg-transparent!',
                     }}
                 />
             </div>
@@ -227,68 +225,71 @@ function NavLinkWithMenu({
                 </div>
             )}
         </div>
-    );
+    )
 }
 
 export function DashboardLayout() {
-    const { sceneGroupList } = useLoaderData<typeof dashboardClientLoader>();
-    const { navigate, navigateToScene } = useModuleNavigation();
-    const isAdminMode = useAtomValue($isAdminMode);
-    const isSuperAdminMode = useAtomValue($isSuperAdminMode);
-    const newInvitedSceneList = useAtomValue($newInvitedSceneList);
-    const nowScene = useAtomValue($nowScene);
+    const { sceneGroupList } = useLoaderData<typeof dashboardClientLoader>()
+    const { navigate, navigateToScene } = useModuleNavigation()
+    const isAdminMode = useAtomValue($isAdminMode)
+    const isSuperAdminMode = useAtomValue($isSuperAdminMode)
+    const newInvitedSceneList = useAtomValue($newInvitedSceneList)
+    const nowScene = useAtomValue($nowScene)
 
-    const { sceneId, domain } = useGetSceneIdAndModule();
+    const { sceneId, domain } = useGetSceneIdAndModule()
 
-    const [visitors, setVisitors] = useState<SceneVisitor[]>([]);
+    const [visitors, setVisitors] = useState<SceneVisitor[]>([])
 
-    useRequest(async () => {
-        if (!sceneId || !domain) {
-            setVisitors([]);
-            return [];
-        }
-        const activeVisitors = await sceneApis.visitScene(sceneId, domain);
-        setVisitors(activeVisitors);
-        return activeVisitors;
-    }, {
-        pollingInterval: 5_000,
-        refreshDeps: [sceneId, domain],
-    });
+    useRequest(
+        async () => {
+            if (!sceneId || !domain) {
+                setVisitors([])
+                return []
+            }
+            const activeVisitors = await sceneApis.visitScene(sceneId, domain)
+            setVisitors(activeVisitors)
+            return activeVisitors
+        },
+        {
+            pollingInterval: 5_000,
+            refreshDeps: [sceneId, domain],
+        },
+    )
 
     const nowModuleGroupName = useMemo(() => {
         if (domain) {
             if (nowScene.moduleList) {
                 for (const module of nowScene.moduleList) {
                     if (module.domain === domain) {
-                        return module.name;
+                        return module.name
                     }
                 }
             }
-            return "数据库同步工具";
+            return '数据库同步工具'
         }
-        return null;
-    }, [domain, nowScene.moduleList]);
+        return null
+    }, [domain, nowScene.moduleList])
 
     // 跳转场景
     const handleSceneClick = (scene: SceneInstance) => {
         if (sceneId === scene.id) {
-            return;
+            return
         }
         loadScene(scene.id).then(() => {
-            store.set($loadedSceneId, scene.id);
-            navigateToScene(scene.id, ALL_GROUPS.GENERAL_SYNC);
-        });
-    };
+            store.set($loadedSceneId, scene.id)
+            navigateToScene(scene.id, ALL_GROUPS.GENERAL_SYNC)
+        })
+    }
 
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
-        navigate(`/config/${scene.id}`);
-    };
+        navigate(`/config/${scene.id}`)
+    }
 
     // 处理删除场景
     const handleDeleteScene = (scene: SceneInstance) => {
         modals.openConfirmModal({
-            title: "删除场景",
+            title: '删除场景',
             autoFocus: true,
             withOverlay: true,
             zIndex: 1000,
@@ -301,23 +302,23 @@ export function DashboardLayout() {
                     " 吗？此操作不可撤销。
                 </Text>
             ),
-            labels: { confirm: "删除", cancel: "取消" },
-            confirmProps: { color: "red" },
+            labels: { confirm: '删除', cancel: '取消' },
+            confirmProps: { color: 'red' },
             onConfirm: () => {
                 sceneApis.deleteScene(scene.id).then(() => {
-                    console.log("删除场景成功:", scene.id);
-                    navigate("/dashboard", {
+                    console.log('删除场景成功:', scene.id)
+                    navigate('/dashboard', {
                         unstable_defaultShouldRevalidate: true,
-                    });
-                });
+                    })
+                })
             },
-        });
-    };
+        })
+    }
 
     // 场景树形列表
     const SceneTree = sceneGroupList.map((group) => {
-        if (group.type === "unknown") {
-            return group.scenes?.map(scene => (
+        if (group.type === 'unknown') {
+            return group.scenes?.map((scene) => (
                 <NavLinkWithMenu
                     key={scene.id}
                     scene={scene}
@@ -328,11 +329,11 @@ export function DashboardLayout() {
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
                 />
-            ));
+            ))
         }
 
         // 判断有没有 子级active，如果有则父级opened
-        const hasActiveChild = group.scenes?.some(scene => nowScene.id === scene.id);
+        const hasActiveChild = group.scenes?.some((scene) => nowScene.id === scene.id)
 
         return (
             <NavLink
@@ -342,7 +343,7 @@ export function DashboardLayout() {
                 className="rounded-xs"
                 defaultOpened={hasActiveChild}
             >
-                {group.scenes?.map(scene => (
+                {group.scenes?.map((scene) => (
                     <NavLinkWithMenu
                         key={scene.id}
                         scene={scene}
@@ -355,13 +356,13 @@ export function DashboardLayout() {
                     />
                 ))}
             </NavLink>
-        );
-    });
+        )
+    })
 
     return (
         <AppShell
             layout="alt"
-            navbar={{ width: 250, breakpoint: "sm", collapsed: { mobile: false } }}
+            navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: false } }}
             padding="md"
         >
             <AppShell.Navbar>
@@ -374,8 +375,8 @@ export function DashboardLayout() {
                             variant="light"
                             fullWidth
                             onClick={(event) => {
-                                event.preventDefault();
-                                navigate("/misc");
+                                event.preventDefault()
+                                navigate('/misc')
                             }}
                         >
                             <NavLink
@@ -383,7 +384,7 @@ export function DashboardLayout() {
                                 className="rounded-xs pointer-events-none truncate"
                                 label="配置管理"
                                 classNames={{
-                                    root: "bg-transparent! hover:bg-transparent!",
+                                    root: 'bg-transparent! hover:bg-transparent!',
                                 }}
                             />
                         </Button>
@@ -398,7 +399,7 @@ export function DashboardLayout() {
                             <ActionIcon
                                 variant="subtle"
                                 size={18}
-                                onClick={() => navigate("/config/new")}
+                                onClick={() => navigate('/config/new')}
                             >
                                 <RiAddLine color="var(--ai-color)" />
                             </ActionIcon>
@@ -417,105 +418,117 @@ export function DashboardLayout() {
                 </AppShell.Section>
                 <AppShell.Section p="md">
                     <Group gap={1}>
-                        {nowScene.moduleList
-                            && nowScene.moduleList.length > 0
-                            && nowModuleGroupName && (
-                            <Menu width="target">
-                                <Menu.Target>
-                                    <Button
-                                        variant="subtle"
-                                        size="xs"
-                                        fw={500}
-                                        c="dimmed"
-                                        className="select-none"
-                                        leftSection={<DbSyncIcon width={14} height={14} />}
-                                        rightSection={(
-                                            <RiArrowDownSLine
-                                                size={14}
-                                                color="var(--button-color)"
-                                            />
-                                        )}
-                                        fullWidth
-                                        justify="space-between"
-                                    >
-                                        {nowModuleGroupName}
-                                    </Button>
-                                </Menu.Target>
-                                <Menu.Dropdown>
-                                    {nowScene.moduleList.map(module => (
-                                        <Menu.Item
+                        {nowScene.moduleList &&
+                            nowScene.moduleList.length > 0 &&
+                            nowModuleGroupName && (
+                                <Menu width="target">
+                                    <Menu.Target>
+                                        <Button
+                                            variant="subtle"
+                                            size="xs"
                                             fw={500}
                                             c="dimmed"
                                             className="select-none"
-                                            onClick={() => {
-                                                navigateToScene(
-                                                    nowScene.id,
-                                                    ALL_GROUPS[
-                                                        module.domain as keyof typeof ALL_GROUPS
-                                                    ],
-                                                );
-                                            }}
+                                            leftSection={<DbSyncIcon width={14} height={14} />}
+                                            rightSection={
+                                                <RiArrowDownSLine
+                                                    size={14}
+                                                    color="var(--button-color)"
+                                                />
+                                            }
+                                            fullWidth
+                                            justify="space-between"
                                         >
-                                            {module.name}
-                                        </Menu.Item>
-                                    ))}
-                                </Menu.Dropdown>
-                            </Menu>
-                        )}
+                                            {nowModuleGroupName}
+                                        </Button>
+                                    </Menu.Target>
+                                    <Menu.Dropdown>
+                                        {nowScene.moduleList.map((module) => (
+                                            <Menu.Item
+                                                fw={500}
+                                                c="dimmed"
+                                                className="select-none"
+                                                onClick={() => {
+                                                    navigateToScene(
+                                                        nowScene.id,
+                                                        ALL_GROUPS[
+                                                            module.domain as keyof typeof ALL_GROUPS
+                                                        ],
+                                                    )
+                                                }}
+                                            >
+                                                {module.name}
+                                            </Menu.Item>
+                                        ))}
+                                    </Menu.Dropdown>
+                                </Menu>
+                            )}
                     </Group>
                 </AppShell.Section>
             </AppShell.Navbar>
             <AppShell.Main>
-          <Outlet />
-          <div className="fixed bottom-2 pl-4 z-20">
-            {visitors.length > 0 && (
-              <Group gap={2}>
-                <Tooltip classNames={{
-                  tooltip: "text-[var(--mantine-color-text)]! bg-[var(--mantine-color-body)]!"
-                }} label={
-                  <Stack >{visitors.map((visitor, index) => (
-                    <Group  key={`${visitor.username}@${visitor.ip}${index}`}>
-                      <Avatar
-                          src={visitor.avatarId ? `${APP_URL}/api/resource/preview/${visitor.avatarId}` : null}
-                          radius="xl"
-                          size="sm"
-                          variant="transparent"
-                          className={visitor.current ? "ring-2 ring-blue-500" : void 0}
-                      />
-                      <Text size="sm">{visitor.username}<Text c="gray" size="sm" inline>({visitor.ip})</Text></Text>
-
-                    </Group>
-                  ))}</Stack>
-                }>
-                  <Avatar.Group spacing="xs">
-                      {visitors.slice(0,5).map((visitor,index) => (
-                        <Avatar
-                           key={`${visitor.username}@${visitor.ip}${index}`}
-                            src={visitor.avatarId ? `${APP_URL}/api/resource/preview/${visitor.avatarId}` : null}
-                            radius="xl"
-                            size="xs"
-                            variant="transparent"
-                            className={visitor.current ? "ring-2 ring-blue-500" : void 0}
-                        />
-                      ))}
-                    {
-                      visitors.length > 5 &&
-                      <Avatar
-                          radius="xl"
-                          size="xs"
-                          variant="transparent"
-                      >+{ visitors.length - 5 }</Avatar>
-                 }
-
-               </Avatar.Group>
-                </Tooltip>
-                <Text size="xs">正在访问</Text>
-              </Group>
-
-
-            )}
-          </div>
-        </AppShell.Main>
+                <Outlet />
+                <div className="fixed bottom-2 pl-4 z-20">
+                    {visitors.length > 0 && (
+                        <Group gap={4}>
+                            <Tooltip
+                                classNames={{
+                                    tooltip:
+                                        'text-[var(--mantine-color-text)]! bg-[var(--mantine-color-body)]!',
+                                }}
+                                label={
+                                    <Stack>
+                                        {visitors.map((visitor, index) => (
+                                            <Group
+                                                key={`${visitor.username}@${visitor.ip}${index}`}
+                                            >
+                                                <UserAvatar
+                                                    avatarId={visitor.avatarId}
+                                                    radius="xl"
+                                                    size="sm"
+                                                    className={
+                                                        visitor.current
+                                                            ? 'ring-2 ring-blue-500'
+                                                            : void 0
+                                                    }
+                                                />
+                                                <Text size="sm">
+                                                    {visitor.username}
+                                                    <Text c="gray" size="sm" inline>
+                                                        ({visitor.ip})
+                                                    </Text>
+                                                </Text>
+                                            </Group>
+                                        ))}
+                                    </Stack>
+                                }
+                            >
+                                <Avatar.Group spacing="xs">
+                                    {visitors.slice(0, 5).map((visitor, index) => (
+                                        <UserAvatar
+                                            key={`${visitor.username}@${visitor.ip}${index}`}
+                                            avatarId={visitor.avatarId}
+                                            radius="xl"
+                                            size="xs"
+                                            className={
+                                                visitor.current ? 'ring-2 ring-blue-500' : void 0
+                                            }
+                                        />
+                                    ))}
+                                    {visitors.length > 5 && (
+                                        <Avatar radius="xl" size="xs" variant="transparent">
+                                            +{visitors.length - 5}
+                                        </Avatar>
+                                    )}
+                                </Avatar.Group>
+                            </Tooltip>
+                            <Text size="xs" className="select-none">
+                                正在访问
+                            </Text>
+                        </Group>
+                    )}
+                </div>
+            </AppShell.Main>
         </AppShell>
-    );
+    )
 }

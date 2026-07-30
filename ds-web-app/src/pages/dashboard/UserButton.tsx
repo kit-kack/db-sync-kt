@@ -1,18 +1,28 @@
-import {$isAdminMode, $user, changePassword} from '@/store/user'
-import {APP_URL, removeToken} from '@/utils/init-axios'
-import {Avatar, Badge, Button, Group, PasswordInput, SegmentedControl, Stack, Text, Tooltip} from '@mantine/core'
-import {useAtom, useAtomValue} from 'jotai'
-import {LabelFor} from '@/components/form/LabelFor'
-import {RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine} from '@remixicon/react'
-import {type ModalOptionsOrProps, showModal} from '@/utils/showModal'
-import {$uiSetting} from '@/store/ui'
-import {router} from '@/routes'
-import {getOAuthPlatformConfig} from '@/utils/oauth'
-import {getRoleName} from '@/utils/user/role'
-import {SceneMode} from '@/store/scene'
-import {useForm} from '@mantine/form'
-import {useRequest} from 'ahooks'
-import {notifications} from '@mantine/notifications'
+import { $isAdminMode, $isLocalUser, $user, changePassword } from '@/store/user'
+import { removeToken } from '@/utils/init-axios'
+import {
+    Badge,
+    Button,
+    Group,
+    PasswordInput,
+    SegmentedControl,
+    Stack,
+    Text,
+    Tooltip,
+} from '@mantine/core'
+import { useAtom, useAtomValue } from 'jotai'
+import { LabelFor } from '@/components/form/LabelFor'
+import { RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine } from '@remixicon/react'
+import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
+import { $uiSetting } from '@/store/ui'
+import { router } from '@/routes'
+import { getOAuthPlatformConfig } from '@/utils/oauth'
+import { getRoleName } from '@/utils/user/role'
+import { SceneMode } from '@/store/scene'
+import { useForm } from '@mantine/form'
+import { useRequest } from 'ahooks'
+import { notifications } from '@mantine/notifications'
+import { UserAvatar } from '@/components/UserAvatar'
 
 const BASE_THEME_LIST = [
     {
@@ -42,19 +52,22 @@ const BASE_THEME_LIST = [
 ]
 
 const PREFER_SCENE_MODE_LIST = [
-  {
-    value: SceneMode.VISUAL, label: (
-      <Tooltip label="可视化" openDelay={500}>
-          <RiListView size={16} className="block" />
-      </Tooltip>
-    ) },
-  {
-    value: SceneMode.CODE, label: (
-      <Tooltip label="YAML配置" openDelay={500}>
-          <RiCodeLine size={16} className="block" />
-      </Tooltip>
-    ) },
-
+    {
+        value: SceneMode.VISUAL,
+        label: (
+            <Tooltip label="可视化" openDelay={500}>
+                <RiListView size={16} className="block" />
+            </Tooltip>
+        ),
+    },
+    {
+        value: SceneMode.CODE,
+        label: (
+            <Tooltip label="YAML配置" openDelay={500}>
+                <RiCodeLine size={16} className="block" />
+            </Tooltip>
+        ),
+    },
 ]
 
 function ChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
@@ -67,7 +80,11 @@ function ChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
             newPassword: (value) =>
                 !value ? '请输入新密码' : value.length < 6 ? '密码至少6位' : null,
             confirmPassword: (value, values) =>
-                !value ? '请确认新密码' : value !== values.newPassword ? '两次输入的密码不一致' : null,
+                !value
+                    ? '请确认新密码'
+                    : value !== values.newPassword
+                      ? '两次输入的密码不一致'
+                      : null,
         },
     })
 
@@ -130,8 +147,8 @@ function ChangePasswordModal(props: Readonly<ModalOptionsOrProps>) {
 
 function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     const [uiSetting, setUiSetting] = useAtom($uiSetting)
+    const isLocalUser = useAtomValue($isLocalUser)
     // const navigate = useNavigate()
-
     return (
         <form className="flex justify-between align-center flex-wrap justify-items-end gap-y-2 text-[12px] p-4">
             <LabelFor label="主题">
@@ -144,31 +161,33 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                         setUiSetting({ ...uiSetting, theme: value as 'light' | 'dark' | 'auto' })
                     }
                 />
-        </LabelFor>
-        <LabelFor label="偏好界面模式">
-            <SegmentedControl
-                data={PREFER_SCENE_MODE_LIST}
-                size="xs"
-                withItemsBorders={false}
-                value={uiSetting.preferSceneMode}
-                onChange={(value) =>
-                    setUiSetting({ ...uiSetting, preferSceneMode: value as SceneMode })
-                }
-            />
-        </LabelFor>
-            <Group justify="center" className="w-full mt-4">
-                <Button
-                    variant="light"
-                    fullWidth
-                    onClick={() =>
-                        showModal((options) => ({
-                            title: '修改密码',
-                            children: <ChangePasswordModal {...options} />,
-                        }))
+            </LabelFor>
+            <LabelFor label="偏好界面模式">
+                <SegmentedControl
+                    data={PREFER_SCENE_MODE_LIST}
+                    size="xs"
+                    withItemsBorders={false}
+                    value={uiSetting.preferSceneMode}
+                    onChange={(value) =>
+                        setUiSetting({ ...uiSetting, preferSceneMode: value as SceneMode })
                     }
-                >
-                    修改密码
-                </Button>
+                />
+            </LabelFor>
+            <Group justify="center" className="w-full mt-4">
+                {isLocalUser && (
+                    <Button
+                        variant="light"
+                        fullWidth
+                        onClick={() =>
+                            showModal((options) => ({
+                                title: '修改密码',
+                                children: <ChangePasswordModal {...options} />,
+                            }))
+                        }
+                    >
+                        修改密码
+                    </Button>
+                )}
                 <Button
                     variant="light"
                     color="red"
@@ -193,8 +212,6 @@ export function UserButton() {
     if (!user) {
         return <>Invalid User</>
     }
-    const avatarUrl =
-        user && user.avatarId !== null ? `${APP_URL}/api/resource/preview/${user!.avatarId}` : null
     const config = getOAuthPlatformConfig(user?.oauthPlatform || '本地', 16)
 
     const roleBlock = isAdminMode ? <Badge size="xs">{getRoleName(user.role)}</Badge> : null
@@ -212,7 +229,7 @@ export function UserButton() {
             }
         >
             <Group>
-                <Avatar src={avatarUrl} radius="xl" />
+                <UserAvatar avatarId={user.avatarId} radius="xl" />
                 <div className="flex-1 justify-start!">
                     <Group gap={2}>
                         <Text size="sm" fw={500} inline>

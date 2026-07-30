@@ -1,6 +1,6 @@
-import {atom} from 'jotai'
-import {atomWithStorage} from 'jotai/utils'
-import {usersApis} from '@/api/users'
+import { atom } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
+import { usersApis } from '@/api/users'
 
 export interface User {
     username: string
@@ -20,6 +20,12 @@ export const $isAdminMode = atom((get) => {
 export const $isSuperAdminMode = atom((get) => {
     const role = get($user)?.role
     return role === 'superadmin'
+})
+
+export const $isLocalUser = atom((get) => {
+    const user = get($user)
+    if (!user) return false
+    return !user.oauthPlatform && user.role != 'admin' && user.role != 'superadmin'
 })
 
 /**

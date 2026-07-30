@@ -1,10 +1,8 @@
-import {usersApis} from '@/api/users'
-import type {User} from '@/store/user'
-import {APP_URL} from '@/utils/init-axios'
-import {getOAuthPlatformConfig} from '@/utils/oauth'
+import { usersApis } from '@/api/users'
+import type { User } from '@/store/user'
+import { getOAuthPlatformConfig } from '@/utils/oauth'
 import {
     ActionIcon,
-    Avatar,
     Badge,
     Button,
     Card,
@@ -20,12 +18,19 @@ import {
     TextInput,
     Title,
 } from '@mantine/core'
-import {modals} from '@mantine/modals'
-import {useForm} from '@mantine/form'
-import {notifications} from '@mantine/notifications'
-import {RiAddLine, RiMore2Line, RiShieldUserLine, RiUserForbidLine, RiUserLine,} from '@remixicon/react'
-import {useRequest} from 'ahooks'
-import {useEffect, useState} from 'react'
+import { modals } from '@mantine/modals'
+import { useForm } from '@mantine/form'
+import { notifications } from '@mantine/notifications'
+import {
+    RiAddLine,
+    RiMore2Line,
+    RiShieldUserLine,
+    RiUserForbidLine,
+    RiUserLine,
+} from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useEffect, useState } from 'react'
+import { UserAvatar } from '@/components/UserAvatar'
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -65,7 +70,8 @@ function CreateUserModal({
         validate: {
             username: (value) => (!value ? '请输入用户名' : null),
             realname: (value) => (!value ? '请输入真实姓名' : null),
-            password: (value) => (!value ? '请输入初始密码' : value.length < 6 ? '初始密码至少6位' : null),
+            password: (value) =>
+                !value ? '请输入初始密码' : value.length < 6 ? '初始密码至少6位' : null,
         },
     })
 
@@ -320,10 +326,6 @@ export function UserPage() {
 
     const rows = users?.map((user) => {
         const roleConfig = ROLE_CONFIG[user.role as keyof typeof ROLE_CONFIG] || ROLE_CONFIG.user
-        const avatarUrl =
-            user && user.avatarId !== null
-                ? `${APP_URL}/api/resource/preview/${user!.avatarId}`
-                : null
 
         const config = getOAuthPlatformConfig(user.oauthPlatform || '本地')
 
@@ -331,7 +333,7 @@ export function UserPage() {
             <Table.Tr key={user.username}>
                 <Table.Td>
                     <Group gap="sm">
-                        <Avatar size="sm" radius="xl" src={avatarUrl}></Avatar>
+                        <UserAvatar avatarId={user.avatarId} size="sm" radius="xl" />
                         <div>
                             <Text fw={500} size="sm">
                                 {user.realname || user.username}

@@ -5,7 +5,6 @@ import {
     ActionIcon,
     AppShell,
     Autocomplete,
-    Avatar,
     Badge,
     Box,
     Button,
@@ -41,11 +40,12 @@ import { useImmer } from 'use-immer'
 import { notifications } from '@mantine/notifications'
 import { useDisclosure } from '@mantine/hooks'
 import { doCopyAction } from '@/hooks/useCopy'
-import { APP_URL, WEB_URL } from '@/utils/init-axios'
+import { WEB_URL } from '@/utils/init-axios'
 import { ALL_GROUPS } from '../modules/all-groups'
 import type { ModuleRootTemplate } from '../modules/type'
 import { store } from '@/store'
 import { useModuleNavigation } from '@/hooks/useModuleNavigation'
+import { UserAvatar } from '@/components/UserAvatar'
 
 export async function sceneConfigClientLoader(loader: LoaderFunctionArgs) {
     const sceneId = loader.params.sceneId
@@ -444,17 +444,13 @@ export function SceneConfigPage() {
                                             <Table.Tbody>
                                                 {inviteData.userList.map((user) => {
                                                     const detail = user.user
-                                                    const avatarUrl =
-                                                        detail && detail.avatarId !== null
-                                                            ? `${APP_URL}/api/resource/preview/${detail.avatarId}`
-                                                            : null
                                                     return (
                                                         <Table.Tr key={user.username}>
                                                             <Table.Td>
                                                                 <Group gap="sm">
-                                                                    <Avatar
+                                                                    <UserAvatar
                                                                         size="sm"
-                                                                        src={avatarUrl}
+                                                                        avatarId={detail?.avatarId}
                                                                     />
                                                                     <div>
                                                                         <Text size="sm" fw={500}>
