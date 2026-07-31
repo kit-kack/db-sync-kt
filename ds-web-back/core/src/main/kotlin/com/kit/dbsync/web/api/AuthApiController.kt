@@ -56,7 +56,7 @@ class AuthApiController(
     @ResponseBody
     fun getOAuthPlatform(appUrl: String?): String? {
         return oauthPlatformService.getOAuthPlatform(appUrl ?: DEFAULT_APP_URL).doSafeGet {
-            platformName
+            oAuthParam.platform
         }
     }
 

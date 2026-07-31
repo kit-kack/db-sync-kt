@@ -1,11 +1,16 @@
 package com.kit.dbsync.web.support.oauth
 
 
+
 import com.kit.dbsync.core.utils.ClassScanHelper
 import org.springframework.web.client.RestTemplate
-import kotlin.reflect.full.createInstance
+import kotlin.reflect.KClass
+import kotlin.reflect.full.companionObject
+import kotlin.reflect.full.companionObjectInstance
+import kotlin.reflect.full.isSubclassOf
 
-abstract class OAuthPlatform {
+abstract class OAuthPlatform(val oAuthParam: OAuthParam) {
+
     /**
      * 授权跳转地址
      */
@@ -22,21 +27,6 @@ abstract class OAuthPlatform {
     abstract fun requestUserInfo(code: String, restTemplate: RestTemplate): OAuthUser
 
 
-    @Volatile
-    internal var clientId: String = ""
-
-    @Volatile
-    internal var clientSecret: String = ""
-
-    @Volatile
-    internal var url: String = ""
-
-    @Volatile
-    internal var oauthCallbackUrl: String = ""
-
-    @Volatile
-    internal var platformName: String = ""
-
     fun isValid(): Boolean {
         return this !== INVALID_PLATFORM
     }
@@ -50,16 +40,12 @@ abstract class OAuthPlatform {
 
 
     companion object {
-        val presetOAuthPlatformMap by lazy {
+        val PRESET_OAUTH_PLATFORM_LOOKUP_MAP by lazy {
             ClassScanHelper.scan(OAuthPlatform::class.java, OAuthPlatform::class.java.packageName) {
-                try {
-                    it.createInstance() as OAuthPlatform
-                } catch (e: Exception) {
-                    throw RuntimeException("OAuthPlatform实现类必须提供无参构造函数", e)
-                }
-            }.first
+                resolveOAuthPlatformHelper(it)
+            }
         }
-        val INVALID_PLATFORM = object : OAuthPlatform() {
+        val INVALID_PLATFORM = object : OAuthPlatform(OAuthParam.EMPTY) {
             /**
              * 授权跳转地址
              */
@@ -82,6 +68,42 @@ abstract class OAuthPlatform {
                 error("invalid platform")
             }
         }
+
+
+        /**
+         * 解析OAuthPlatformHelper类
+         */
+        private fun resolveOAuthPlatformHelper(ruleClass: KClass<*>): OAuthPlatformHelper<*> {
+            // 获取内部的companion
+            val companion = ruleClass.companionObject
+            require(companion != null && companion.isSubclassOf(OAuthPlatformHelper::class)) {
+                "规则类${ruleClass.qualifiedName}的companion对象不是OAuthPlatformHelper的子类"
+            }
+            return ruleClass.companionObjectInstance as OAuthPlatformHelper<*>
+        }
+    }
+}
+
+
+abstract class OAuthPlatformHelper<T : OAuthPlatform>(private val clazz: KClass<T>) {
+
+    /**
+     * 创建OAuthPlatform实例
+     */
+    abstract fun createInstance(param: OAuthParam): T
+
+}
+
+
+data class OAuthParam(
+    val clientId: String,
+    val clientSecret: String,
+    val url: String,
+    val callbackUrl: String,
+    val platform: String
+){
+    companion object{
+        val EMPTY = OAuthParam("","","","","")
     }
 }
 

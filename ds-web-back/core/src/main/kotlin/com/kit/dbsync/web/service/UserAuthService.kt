@@ -114,7 +114,7 @@ class UserAuthService(
             this.realname = oauthUser.realname
             this.oauthUserId = oauthUser.id
             this.oauthToken = oauthUser.accessToken
-            this.oauthPlatform = oAuthPlatform.platformName
+            this.oauthPlatform = oAuthPlatform.oAuthParam.platform
             this.avatarId = uploadUserAvatar(restTemplate, oauthUser.avatarUrl, user.avatarId)
         }
 

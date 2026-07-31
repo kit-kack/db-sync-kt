@@ -15,9 +15,8 @@ object ClassScanHelper {
         parentClass: Class<*>,
         backPackage: String,
         convert: (target: KClass<*>) -> T
-    ): Pair<MutableMap<String, T>, MutableList<T>> {
+    ): MutableMap<String, T> {
         val lookupMap = mutableMapOf<String, T>()
-        val list = mutableListOf<T>()
         // 扫描所有rule实现类
         val scanner = ClassPathScanningCandidateComponentProvider(false)
         scanner.addIncludeFilter(AssignableTypeFilter(parentClass))
@@ -29,7 +28,6 @@ object ClassScanHelper {
 
             // 转换实例
             val instance = convert(targetClass)
-            list.add(instance)
 
             // 获取@Search注解
             val search = targetClass.annotations.firstOrNull { it is Search } as? Search
@@ -45,6 +43,6 @@ object ClassScanHelper {
             }
 
         }
-        return Pair(lookupMap, list)
+        return lookupMap
     }
 }

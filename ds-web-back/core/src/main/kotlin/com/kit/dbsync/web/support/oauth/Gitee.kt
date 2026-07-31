@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/1/24.
 package com.kit.dbsync.web.support.oauth
 
+
 import com.kit.dbsync.core.utils.Search
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.client.getForObject
@@ -9,13 +10,12 @@ import org.springframework.web.util.UriComponentsBuilder
 
 @Suppress("DuplicatedCode", "unused")
 @Search(["gitee"])
-internal class Gitee : OAuthPlatform() {
-    override val redirectUrl: String
-        get() = try {
-            UriComponentsBuilder.fromUriString(this.url)
+internal class Gitee(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
+    override val redirectUrl = try {
+            UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/oauth/authorize")
-                .queryParam("client_id", this.clientId)
-                .queryParam("redirect_uri", this.oauthCallbackUrl)
+                .queryParam("client_id", oAuthParam.clientId)
+                .queryParam("redirect_uri", oAuthParam.callbackUrl)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "user_info")
                 .build().toUriString()
@@ -31,20 +31,20 @@ internal class Gitee : OAuthPlatform() {
         code: String,
         restTemplate: RestTemplate
     ): OAuthUser {
-        val requestUrl = UriComponentsBuilder.fromUriString(this.url)
+        val requestUrl = UriComponentsBuilder.fromUriString(oAuthParam.url)
             .path("/oauth/token")
             .queryParam("grant_type", "authorization_code")
             .queryParam("code", code)
-            .queryParam("client_id", this.clientId)
-            .queryParam("client_secret", this.clientSecret)
-            .queryParam("redirect_uri", this.oauthCallbackUrl)
+            .queryParam("client_id", oAuthParam.clientId)
+            .queryParam("client_secret", oAuthParam.clientSecret)
+            .queryParam("redirect_uri", oAuthParam.callbackUrl)
             .build().toUriString()
         val response = restTemplate.postForObject<Map<String, Any>>(requestUrl)
 
         val accessToken = response["access_token"] ?: error("授权码无效")
 
         val userInfo = restTemplate.getForObject<Map<String, Any>>(
-            UriComponentsBuilder.fromUriString(this.url)
+            UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/api/v5/user")
                 .queryParam("access_token", accessToken)
                 .toUriString()
@@ -56,5 +56,13 @@ internal class Gitee : OAuthPlatform() {
             accessToken = accessToken.toString(),
             avatarUrl = userInfo["avatar_url"].toString()
         )
+    }
+
+
+    companion object : OAuthPlatformHelper<Gitee>(Gitee::class) {
+        /**
+         * 创建OAuthPlatform实例
+         */
+        override fun createInstance(param: OAuthParam) = Gitee(param)
     }
 }

@@ -9,14 +9,13 @@ import org.springframework.web.util.UriComponentsBuilder
 
 @Search(["github"])
 @Suppress("unused")
-internal class Github : OAuthPlatform() {
-    override val redirectUrl: String
-        get() = try {
-            UriComponentsBuilder.fromUriString(this.url)
+internal class Github(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
+    override val redirectUrl = try {
+            UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/login/oauth/authorize")
-                .queryParam("client_id", this.clientId)
-                .queryParam("client_secret", this.clientSecret)
-                .queryParam("redirect_uri", this.oauthCallbackUrl)
+                .queryParam("client_id", oAuthParam.clientId)
+                .queryParam("client_secret", oAuthParam.clientSecret)
+                .queryParam("redirect_uri", oAuthParam.callbackUrl)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "read:user")
                 .build().toUriString()
@@ -33,16 +32,16 @@ internal class Github : OAuthPlatform() {
         code: String,
         restTemplate: RestTemplate
     ): OAuthUser {
-        val requestUrl = UriComponentsBuilder.fromUriString(this.url)
+        val requestUrl = UriComponentsBuilder.fromUriString(oAuthParam.url)
             .path("/login/oauth/access_token")
-            .queryParam("client_id", this.clientId)
-            .queryParam("client_secret", this.clientSecret)
+            .queryParam("client_id", oAuthParam.clientId)
+            .queryParam("client_secret", oAuthParam.clientSecret)
             .queryParam("code", code)
             .build().toUriString()
         val response = restTemplate.postForObject<Map<String, Any>>(requestUrl)
         val accessToken = response["access_token"] ?: error("授权码无效")
         val userInfo = restTemplate.getForObject<Map<String, Any>>(
-            UriComponentsBuilder.fromUriString(this.url)
+            UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/user")
                 .queryParam("access_token", accessToken)
                 .build().toUriString()
@@ -54,5 +53,14 @@ internal class Github : OAuthPlatform() {
             accessToken = accessToken.toString(),
             avatarUrl = userInfo["avatar_url"].toString(),
         )
+    }
+
+
+
+    companion object : OAuthPlatformHelper<Github>(Github::class) {
+        /**
+         * 创建OAuthPlatform实例
+         */
+        override fun createInstance(param: OAuthParam) = Github(param)
     }
 }
