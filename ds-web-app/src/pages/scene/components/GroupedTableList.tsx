@@ -52,7 +52,17 @@ export function GroupedTableList(props: GroupedTableListProps) {
     return (
         <Stack gap={0}>
             {groupEntries.map(([groupName, items]) => (
-                <Fieldset legend={groupName} key={groupName} py={1} px={8} mb={4} bg="transparent">
+                <Fieldset
+                    legend={groupName}
+                    key={groupName}
+                    py={1}
+                    px={8}
+                    mb={4}
+                    classNames={{
+                        root: 'bg-[#d4d4d840]! border-[#d4d4d810]! dark:bg-[#52525b40]! dark:border-[#52525b10]!',
+                        legend: 'text-[var(--mantine-color-primary-6)] dark:text-[var(--mantine-color-primary-3)]',
+                    }}
+                >
                     {items.map((item) => (
                         <TableItem
                             key={item.tableName}
