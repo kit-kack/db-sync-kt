@@ -1,14 +1,11 @@
-import { $statisticsUi, $theme } from '@/store/ui'
-import {
-    createFetchEventSourceInstance,
-    type FetchEventSourceInstance,
-} from '@/utils/fetch-event-source'
-import { $axios, getTokenSync, TOKEN_KEY } from '@/utils/init-axios'
-import { notifications } from '@mantine/notifications'
-import { useFavicon } from 'ahooks'
-import { useAtomValue, useSetAtom } from 'jotai'
-import { useEffect, useRef, useState } from 'react'
-import { useImmer } from 'use-immer'
+import {$statisticsUi, $theme} from '@/store/ui'
+import {createFetchEventSourceInstance, type FetchEventSourceInstance,} from '@/utils/fetch-event-source'
+import {$axios, getTokenSync, TOKEN_KEY} from '@/utils/init-axios'
+import {notifications} from '@mantine/notifications'
+import {useFavicon} from 'ahooks'
+import {useAtomValue, useSetAtom} from 'jotai'
+import {useEffect, useRef, useState} from 'react'
+import {useImmer} from 'use-immer'
 import {
     Badge,
     Box,
@@ -32,10 +29,11 @@ import {
     RiTimeLine,
     RiTimelineView,
 } from '@remixicon/react'
-import { formatDiffTime } from '@/utils/misc'
-import { showModal } from '@/utils/showModal'
-import { Editor } from '@monaco-editor/react'
-import { $nowRuntimeConf, $nowScene } from '@/store/scene'
+import {formatDiffTime} from '@/utils/misc'
+import {showModal} from '@/utils/showModal'
+import {Editor} from '@monaco-editor/react'
+import {$nowDebouncedConfiguration, $nowRuntimeConf, $sceneId, $sceneMode, SceneMode} from '@/store/scene'
+import {store} from "@/store";
 
 export const enum DbSyncStatus {
     RUNNING = 1,
@@ -63,11 +61,7 @@ export type DbEvent = {
     timestamp: number
 } & Record<string, any>
 
-export interface DbEventLog {
-    message: string
-    event: DbEvent
-    group: string
-}
+
 
 export interface DbSyncStatistics {
     data: {
@@ -122,8 +116,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     })
     const fetchEventSourceRef = useRef<FetchEventSourceInstance | null>(null)
     const runtimeLog = useRef<string>('')
-    const runtimeConf = useAtomValue($nowRuntimeConf)
-    const scene = useAtomValue($nowScene)
+    const sceneId = useAtomValue($sceneId)
     const setStatisticsUi = useSetAtom($statisticsUi)
     const [favicon, setFavicon] = useState<string>('db.svg')
     const changeFaviconTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -337,7 +330,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         }
         reset()
         fetchEventSourceRef.current = null
-    }, [scene.id])
+    }, [sceneId])
 
     function invokeEvent(event: DbEvent) {
         const isValidEvent = event && event.source && event.source.startsWith('dbsync-')
@@ -403,6 +396,13 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         const instance = createFetchEventSourceInstance()
         fetchEventSourceRef.current = instance
 
+        const sceneMode = store.get($sceneMode);
+        const body = sceneMode == SceneMode.CODE ? {
+            configuration: store.get($nowDebouncedConfiguration)
+        }: {
+            tableConf: store.get($nowRuntimeConf)
+        }
+
         try {
             await instance.fetch(`/api/dbsync`, {
                 method: 'POST',
@@ -410,14 +410,14 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                     [TOKEN_KEY]: getTokenSync() || '',
                 },
                 body: JSON.stringify({
-                    tableConf: runtimeConf,
-                    sceneId: scene.id,
+                    ...body,
+                    sceneId: sceneId,
                 }),
                 onmessage: (event) => {
                     invokeEvent(event.data)
                 },
 
-                onerror: (error) => {},
+                onerror: () => {},
             })
         } catch (e) {
             setStatus(DbSyncStatus.ERROR)
@@ -441,7 +441,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         $axios
             .delete(`/api/dbsync`, {
                 params: {
-                    sceneId: scene.id,
+                    sceneId: sceneId,
                 },
             })
             .then(() => {

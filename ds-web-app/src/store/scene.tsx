@@ -1,8 +1,8 @@
-import { atom } from 'jotai'
-import type { ModuleRootTemplate } from '@/pages/modules/type'
-import type { DatasourceItem, SceneConfiguration } from '@/utils/scene/configuration-def'
+import {atom} from 'jotai'
+import type {ModuleRootTemplate} from '@/pages/modules/type'
+import type {DatasourceItem, SceneConfiguration} from '@/utils/scene/configuration-def'
 import YAML from 'yaml'
-import { parseJdbcUrl } from '@/utils/scene/parseJdbcUrl'
+import {parseJdbcUrl} from '@/utils/scene/parseJdbcUrl'
 
 export interface SceneGroup {
     name: string
@@ -55,7 +55,7 @@ export const $sceneMode = atom<SceneMode>(SceneMode.VISUAL)
 export const $originRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
 export const $nowRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
 
-export const $originConfguration = atom<string>('')
+export const $originConfiguration = atom<string>('')
 export const $nowConfiguration = atom<string>('')
 export const $nowDebouncedConfiguration = atom(
     (get) => {
@@ -113,7 +113,7 @@ function deepEqual(a: unknown, b: unknown): boolean {
 export const $configurationChanged = atom((get) => {
     if (get($sceneMode) === SceneMode.VISUAL)
         return !deepEqual(get($originRuntimeConf), get($nowRuntimeConf))
-    else return get($nowConfiguration) !== get($originConfguration)
+    else return get($nowConfiguration) !== get($originConfiguration)
 })
 
 export const $testDatabase = atom<Database>({} as Database)

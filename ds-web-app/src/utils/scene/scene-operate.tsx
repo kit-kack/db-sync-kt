@@ -1,5 +1,5 @@
-import { sceneApis } from '@/api/scene'
-import { store } from '@/store'
+import {sceneApis} from '@/api/scene'
+import {store} from '@/store'
 import {
     $devDatabase,
     $loadedSceneId,
@@ -7,7 +7,7 @@ import {
     $nowDebouncedConfiguration,
     $nowRuntimeConf,
     $nowScene,
-    $originConfguration,
+    $originConfiguration,
     $originRuntimeConf,
     $sceneId,
     $sceneMode,
@@ -15,10 +15,10 @@ import {
     type Database,
     SceneMode,
 } from '@/store/scene'
-import type { LoaderFunctionArgs } from 'react-router'
-import type { SceneConfiguration } from './configuration-def'
-import { parseJdbcUrl } from './parseJdbcUrl'
-import { $uiSetting } from '@/store/ui'
+import type {LoaderFunctionArgs} from 'react-router'
+import type {SceneConfiguration} from './configuration-def'
+import {parseJdbcUrl} from './parseJdbcUrl'
+import {$uiSetting} from '@/store/ui'
 
 /**
  * 加载场景
@@ -40,7 +40,7 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
             await sceneApis.loadConf<Database>(sceneId, 'dev'),
         ])
         store.set($nowScene, scene)
-        store.set($originConfguration, scene.configuration)
+        store.set($originConfiguration, scene.configuration)
         store.set($nowConfiguration, scene.configuration)
         store.set($nowRuntimeConf, structuredClone(configuration))
         store.set($originRuntimeConf, configuration)
@@ -49,7 +49,7 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
     } else {
         const scene = await sceneApis.details(sceneId)
         store.set($nowScene, scene)
-        store.set($originConfguration, scene.configuration)
+        store.set($originConfiguration, scene.configuration)
         store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
     }
 }
@@ -73,7 +73,7 @@ export function resetRuntimeConf() {
     if (store.get($sceneMode) === SceneMode.VISUAL) {
         store.set($nowRuntimeConf, structuredClone(store.get($originRuntimeConf)))
     } else {
-        store.set($nowConfiguration, store.get($originConfguration))
+        store.set($nowConfiguration, store.get($originConfiguration))
     }
 }
 
@@ -89,7 +89,7 @@ export function saveRuntimeConf() {
     } else {
         const configuration = store.get($nowConfiguration)
         sceneApis.saveScene({ id: store.get($sceneId), configuration }).then(() => {
-            store.set($originConfguration, structuredClone(configuration))
+            store.set($originConfiguration, structuredClone(configuration))
         })
     }
 }
