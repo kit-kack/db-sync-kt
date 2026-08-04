@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.dialect.postgresql.sql
 
 
-import com.kit.dbsync.core.dialect.postgresql.sql.utils.PgUtils
+import com.kit.dbsync.core.dialect.postgresql.utils.PgUtils
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.result.SqlGenerator
@@ -33,7 +33,7 @@ class PgColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn)
 
         // default
         column.defaultEl?.let {
-            sb.append(' ').append(style("default")).append(" ").append(PgUtils.addBracketIfNeed(it, sqlGenerator.style))
+            sb.append(' ').append(style("default")).append(" ").append(PgUtils.addBracketIfNeed(it, column.columnType,sqlGenerator))
         }
 
         // PostgreSQL 生成列支持

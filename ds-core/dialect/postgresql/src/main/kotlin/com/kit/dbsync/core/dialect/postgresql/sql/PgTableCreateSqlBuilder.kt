@@ -1,7 +1,7 @@
 // Created by kitkack on 2026/3/21.
 package com.kit.dbsync.core.dialect.postgresql.sql
 
-import com.kit.dbsync.core.dialect.postgresql.sql.utils.PgUtils
+import com.kit.dbsync.core.dialect.postgresql.utils.PgUtils
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
@@ -31,7 +31,7 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
                 .column(style(column.columnType.getSafeLowerHumanReadableType()))  // type
                 .column(PgUtils.isNeedNotNullMarkedType(column)) { style("not null") }  // not null
                 .column(column.defaultEl != null) {  // default
-                    style("default") + ' ' + PgUtils.addBracketIfNeed(column.defaultEl!!, sqlGenerator.style)
+                    style("default") + ' ' + PgUtils.addBracketIfNeed(column.defaultEl!!,column.columnType, sqlGenerator)
                 }
                 .column(column.generatedColumnType != GeneratedColumnType.NONE && column.expr != null) {  // PostgreSQL 生成列支持
                     val builder = StringBuilder()

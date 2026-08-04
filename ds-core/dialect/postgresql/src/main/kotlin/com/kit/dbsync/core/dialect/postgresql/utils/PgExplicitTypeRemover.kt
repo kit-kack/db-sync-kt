@@ -9,7 +9,7 @@ import java.io.StringReader
  */
 object PgExplicitTypeRemover {
     class ObjectContainer(var property: String, val value: String = "") {
-        var children: MutableList<ObjectContainer> = ArrayList<ObjectContainer>()
+        var children: MutableList<ObjectContainer> = mutableListOf()
 
         companion object {
             val SPACE = ObjectContainer("plain", " ")
@@ -20,7 +20,7 @@ object PgExplicitTypeRemover {
         val tz = SyntaxTokenizer(StringReader(sql))
         var root = ObjectContainer("root")
         resolve(root, -1, tz)
-        root = optimize(root)!!
+        root = optimize(root,null)!!
         root.property = "root"
         return format(root)
     }
@@ -39,7 +39,7 @@ object PgExplicitTypeRemover {
         return "($str)"
     }
 
-    private fun optimize(node: ObjectContainer): ObjectContainer? {
+    private fun optimize(node: ObjectContainer, parent: ObjectContainer?): ObjectContainer? {
         if ("type" == node.property) {
             // 判断结尾是否包含空格
             if (node.value.endsWith(" ")) {
@@ -51,13 +51,15 @@ object PgExplicitTypeRemover {
             // 遍历子节点
 
             val newChildrenList: List<ObjectContainer> = node.children.mapNotNull {
-                optimize(it)
+                optimize(it,node)
             }
 
             val size = newChildrenList.size
             if (size == 0) {
-                // 无子节点的情况下，移除当前节点
-                return null
+                // 无子节点且父节点只有当前节点的情况下，移除当前节点
+                if(parent != null && parent.children.size == 1){
+                    return null
+                }
             }
             if (size == 1) {
                 val nestedChild: ObjectContainer = newChildrenList[0]
