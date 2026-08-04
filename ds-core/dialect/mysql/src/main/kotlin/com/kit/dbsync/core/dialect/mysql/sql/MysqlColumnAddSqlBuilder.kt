@@ -44,7 +44,7 @@ class MysqlColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
         // default block
         column.defaultEl?.let {
             sb.append(' ').append(style("default")).append(' ')
-                .append(MySqlUtils.addBracketIfNeed(it, sqlGenerator.style))
+                .append(MySqlUtils.addBracketIfNeed(it,column.columnType,sqlGenerator))
         }
         // comment block
         if (StringUtils.hasLength(column.remarks)) {

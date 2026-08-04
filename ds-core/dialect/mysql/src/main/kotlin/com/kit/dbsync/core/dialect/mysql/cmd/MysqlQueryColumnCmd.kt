@@ -19,6 +19,7 @@ private const val MYSQL_QUERY_COLUMN_SQL = """
                 column_default,
                 is_nullable,
                 data_type,
+                column_type,
                 character_maximum_length,
                 character_octet_length,
                 numeric_precision,
@@ -49,7 +50,8 @@ class MysqlQueryColumnCmd(
                     -1
                 ),
                 scale = MapUtil.getInt(row, "numeric_scale", null) ?: MapUtil.getInt(row, "datetime_precision", -1),
-                charOctetLength = MapUtil.getInt(row, "character_octet_length", -1)
+                charOctetLength = MapUtil.getInt(row, "character_octet_length", -1),
+                realType = MapUtil.getStr(row, "column_type")
             )
 
             // 处理 extra 字段（如 auto_increment）

@@ -42,7 +42,7 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
                 }
                 .column(column.nonNull) { style("not null") }  // not null
                 .column(column.defaultEl != null) {  // default
-                    style("default") + ' ' + MySqlUtils.addBracketIfNeed(column.defaultEl!!, sqlGenerator.style)
+                    style("default") + ' ' + MySqlUtils.addBracketIfNeed(column.defaultEl!!,column.columnType, sqlGenerator)
                 }
                 .column(StringUtils.hasLength(column.remarks)) {
                     style("comment") + ' ' + sqlGenerator.translateEscapeCharsWhenStorage(
@@ -65,14 +65,14 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
                     .append(')')
             } else {
                 if (index.type.isKeyword) {
-                    sb.append(style(index.type.keyword.lowercase()))
-                        .append(style("index"))
-                        .append(' ')
-                        .append(sqlGenerator.transformIfIsKeyword(index.indexName))
-                        .append(" (")
-                        .append(bracketContent)
-                        .append(')')
+                    sb.append(style(index.type.keyword.lowercase())).append(' ')
                 }
+                sb.append(style("index"))
+                    .append(' ')
+                    .append(sqlGenerator.transformIfIsKeyword(index.indexName))
+                    .append(" (")
+                    .append(bracketContent)
+                    .append(')')
             }
             if (index.isType(IndexType.HASH)) {
                 sb.append(' ').append(style("using hash"))

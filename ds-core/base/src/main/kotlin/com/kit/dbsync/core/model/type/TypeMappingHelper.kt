@@ -27,7 +27,7 @@ object TypeMappingHelper {
             // 查询 <ANY>
             val anyRule = typeMapping[ANY_TYPE]
             if (anyRule == ANY_TYPE) {
-                return columnType.name
+                return columnType.realType ?: columnType.name
             }
         } else if (rule is String) {
             if (rule != NOT_SUPPORT_TYPE) {

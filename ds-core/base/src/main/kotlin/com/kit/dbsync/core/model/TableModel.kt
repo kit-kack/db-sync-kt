@@ -24,7 +24,11 @@ class TableColumnType(
     /**
      *  字段真实长度
      */
-    var charOctetLength: Int
+    var charOctetLength: Int,
+    /**
+     * 实际类型
+     */
+    var realType: String? = null
 
 ) {
     /**
