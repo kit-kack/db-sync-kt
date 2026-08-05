@@ -13,8 +13,6 @@ import com.kit.dbsync.web.service.SceneService
 import com.kit.dbsync.web.service.SceneVisitService
 import com.kit.dbsync.web.service.UserService
 import com.kit.dbsync.web.support.WebMisc
-import jakarta.validation.constraints.NotBlank
-import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.*
 
 
@@ -144,22 +142,6 @@ class SceneApiController(
     fun pwd(@PathVariable sceneId: String, @PathVariable env: Env): String? {
         return sceneService.pwd(sceneId, env)
     }
-
-    data class ChangeScenePwdVo(
-        @field:NotBlank val sceneId: String,
-        val env: Env,
-        val pwd: String
-    )
-
-    /**
-     * 修改场景数据库密码
-     */
-    @AdminVisit
-    @PostMapping("/pwd")
-    fun pwd(@RequestBody @Validated changeScenePwdVo: ChangeScenePwdVo) {
-        sceneService.changeEnvPwd(changeScenePwdVo.sceneId, changeScenePwdVo.env, changeScenePwdVo.pwd)
-    }
-
 
     /**
      * 获取场景配置

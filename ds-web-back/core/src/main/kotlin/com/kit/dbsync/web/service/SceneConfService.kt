@@ -202,6 +202,12 @@ class SceneConfService(
             "场景不存在"
         }
         scene.configuration = this.getMergedConfStr(sceneId)
+        val map = json as HashMap
+        if (sceneConf == SceneConf.DEV) {
+            scene.devPwd = map.remove("password")?.toString()
+        } else if (sceneConf == SceneConf.TEST) {
+            scene.testPwd = map.remove("password")?.toString()
+        }
         sceneMapper.update(scene)
     }
 

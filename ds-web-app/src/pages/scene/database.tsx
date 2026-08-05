@@ -94,17 +94,21 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const databaseName = schema && catalog ? `${catalog}.${schema}` : schema || catalog || '未知'
 
     const handleSave = useCallback(
-        (updatedDatabase: Database) => {
-            sceneApis.saveConf(sceneId, source, updatedDatabase).then(() => {
-                if (source === 'test') {
-                    setTestDatabase({ ...updatedDatabase })
-                } else {
-                    setDevDatabase({ ...updatedDatabase })
-                }
-                if (store.get($sceneMode) === SceneMode.CODE) {
-                    loadSceneForMode(sceneId, SceneMode.CODE)
-                }
-            })
+        (updatedDatabase: Database, doClose?: () => void) => {
+            sceneApis
+                .saveConf(sceneId, source, updatedDatabase)
+                .then(() => {
+                    const newUpdatedDatabase = { ...updatedDatabase, password: void 0 }
+                    if (source === 'test') {
+                        setTestDatabase(newUpdatedDatabase)
+                    } else {
+                        setDevDatabase(newUpdatedDatabase)
+                    }
+                    if (store.get($sceneMode) === SceneMode.CODE) {
+                        loadSceneForMode(sceneId, SceneMode.CODE)
+                    }
+                })
+                .finally(() => doClose?.())
         },
         [source, testDatabase, devDatabase],
     )
@@ -126,7 +130,7 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
                             database={database}
                             source={source}
                             {...options}
-                            onSubmit={handleSave}
+                            onSubmit={(values) => handleSave(values, options.doClose)}
                         />
                     ),
                 }))
@@ -246,19 +250,13 @@ export function DatabaseForm({
     }
 
     const handleSubmit = form.onSubmit((values) => {
-        const { password } = values
         const newValues = {
             ...values,
             ...parseJdbcUrl(values),
-            password: void 0,
             schema: supportSchema ? values.schema : void 0,
         }
 
         onSubmit?.(newValues)
-        // @ts-ignore
-        sceneApis.changeScenePwd({ sceneId, env: source.toUpperCase(), pwd: password }).then(() => {
-            doClose?.()
-        })
     })
 
     return (

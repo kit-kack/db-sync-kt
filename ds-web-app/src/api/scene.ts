@@ -1,115 +1,110 @@
-import type {ModuleRootTemplate} from "@/pages/modules/type";
-import type {SceneGroup, SceneInstance} from "@/store/scene";
-import type {Table} from "@/utils/scene/database";
-import {$axios} from "@/utils/init-axios";
+import type { ModuleRootTemplate } from '@/pages/modules/type'
+import type { SceneGroup, SceneInstance } from '@/store/scene'
+import type { Table } from '@/utils/scene/database'
+import { $axios } from '@/utils/init-axios'
 
 export interface SceneVisitor {
-    username: string;
-    realname?: string;
-    avatarId?: string;
-    ip: string;
-    current: boolean;
+    username: string
+    realname?: string
+    avatarId?: string
+    ip: string
+    current: boolean
 }
 
 export const sceneApis = {
     /** 获取所有场景列表 */
     async getAllGroupList() {
-        const res = await $axios.get("/api/scene/all");
-        const list = res.data as SceneInstance[];
+        const res = await $axios.get('/api/scene/all')
+        const list = res.data as SceneInstance[]
         const sceneGroupMap = list.reduce(
             (acc, scene) => {
-                const key = scene.groupName || "未命名分组";
+                const key = scene.groupName || '未命名分组'
                 const group = acc[key] || {
                     name: key,
                     scenes: [],
-                    type: scene.groupName == null ? "unknown" : void 0,
-                };
-                group.scenes!.push(scene);
-                acc[key] = group;
-                return acc;
+                    type: scene.groupName == null ? 'unknown' : void 0,
+                }
+                group.scenes!.push(scene)
+                acc[key] = group
+                return acc
             },
             {} as Record<string, SceneGroup>,
-        );
-        return Object.values(sceneGroupMap);
+        )
+        return Object.values(sceneGroupMap)
     },
 
     /** 上报访问场景模块并获取在线访问用户列表 */
     async visitScene(sceneId: string, module: string) {
-        const res = await $axios.post<SceneVisitor[]>(`/api/scene/${sceneId}/visit/${module}`);
-        return res.data;
+        const res = await $axios.post<SceneVisitor[]>(`/api/scene/${sceneId}/visit/${module}`)
+        return res.data
     },
 
     /** 获取详情 */
     async details(id: string) {
-        const scene = (await $axios.get<SceneInstance>(`/api/scene/detail/${id}`)).data;
-        return scene;
+        const scene = (await $axios.get<SceneInstance>(`/api/scene/detail/${id}`)).data
+        return scene
     },
 
     async getInitData() {
-        const data = (await $axios.get("/api/scene/info")).data as SceneFormInfo;
-        return data;
+        const data = (await $axios.get('/api/scene/info')).data as SceneFormInfo
+        return data
     },
 
     async saveScene(scene: Partial<SceneInstance>): Promise<SceneInstance> {
-        const res = await $axios.post("/api/scene", scene);
-        return res.data;
+        const res = await $axios.post('/api/scene', scene)
+        return res.data
     },
 
     async deleteScene(sceneId: string) {
-        const res = await $axios.delete(`/api/scene/${sceneId}`);
-        return res.data;
+        const res = await $axios.delete(`/api/scene/${sceneId}`)
+        return res.data
     },
 
-    async getScenePwd(sceneId: string, env: "TEST" | "DEV"): Promise<string> {
-        const res = await $axios.get(`/api/scene/pwd/${sceneId}/${env}`);
-        return res.data;
+    async getScenePwd(sceneId: string, env: 'TEST' | 'DEV'): Promise<string> {
+        const res = await $axios.get(`/api/scene/pwd/${sceneId}/${env}`)
+        return res.data
     },
 
-    async changeScenePwd(params: { sceneId: string; env: "TEST" | "DEV"; pwd: string }) {
-        const res = await $axios.post(`/api/scene/pwd`, params);
-        return res.data;
-    },
-
-    async loadTableData(sceneId: string, env: "TEST" | "DEV") {
+    async loadTableData(sceneId: string, env: 'TEST' | 'DEV') {
         const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, {
             sceneId,
             env,
-        });
-        return res.data;
+        })
+        return res.data
     },
 
-    async loadConf<T>(sceneId: string, conf: "main" | "test" | "dev"): Promise<T> {
-        const res = await $axios.get<T>(`/api/scene/${sceneId}/conf/${conf}`);
-        return res.data;
+    async loadConf<T>(sceneId: string, conf: 'main' | 'test' | 'dev'): Promise<T> {
+        const res = await $axios.get<T>(`/api/scene/${sceneId}/conf/${conf}`)
+        return res.data
     },
 
-    async saveConf<T>(sceneId: string, conf: "main" | "test" | "dev", configuration: T) {
-        const res = await $axios.post(`/api/scene/${sceneId}/conf/${conf}`, configuration);
-        return res.data;
+    async saveConf<T>(sceneId: string, conf: 'main' | 'test' | 'dev', configuration: T) {
+        const res = await $axios.post(`/api/scene/${sceneId}/conf/${conf}`, configuration)
+        return res.data
     },
 
-    async loadTableList(sceneId: string, env: "TEST" | "DEV") {
-        const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, { sceneId, env });
-        return res.data;
+    async loadTableList(sceneId: string, env: 'TEST' | 'DEV') {
+        const res = await $axios.post<Table[]>(`/api/dbsync/load-table`, { sceneId, env })
+        return res.data
     },
 
     async testConnection(params: {
-        jdbcUrl: string;
-        driverClassName: string;
-        username: string;
-        password?: string;
-        schema?: string;
-        dialect: string;
+        jdbcUrl: string
+        driverClassName: string
+        username: string
+        password?: string
+        schema?: string
+        dialect: string
     }) {
         const res = await $axios.post<{ success: boolean; message: string }>(
             `/api/dbsync/test-connection`,
             params,
-        );
-        return res.data;
+        )
+        return res.data
     },
-};
+}
 
 export interface SceneFormInfo {
-    templateList: ModuleRootTemplate[];
-    groupList: string[];
+    templateList: ModuleRootTemplate[]
+    groupList: string[]
 }

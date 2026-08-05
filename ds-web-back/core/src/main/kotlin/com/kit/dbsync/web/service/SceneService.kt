@@ -7,7 +7,6 @@ import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.WebMisc
-import com.mybatisflex.core.update.UpdateChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
@@ -192,20 +191,4 @@ class SceneService(
         }
     }
 
-    /**
-     * 修改场景密码
-     */
-    @Transactional
-    fun changeEnvPwd(sceneId: String, env: Env, pwd: String) {
-        val chain = UpdateChain.of(sceneMapper)
-            .eq(Scene::id, sceneId)
-        if (env == Env.DEV) {
-            chain.set(Scene::devPwd, pwd)
-        } else {
-            chain.set(Scene::testPwd, pwd)
-        }
-        check(chain.update()) {
-            "场景不存在"
-        }
-    }
 }
