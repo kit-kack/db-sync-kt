@@ -7,7 +7,7 @@ import com.kit.dbsync.core.result.SqlGenerator
 
 
 private val MYSQL_STR_REGEX = Regex("""^'(?:[^'\\]|\\.|'')*'$""")
-private val MYSQL_IDENTIFIER_REGEX = Regex("""^([a-zA-Z0-9_$.]*|`(?:[^`]|``)*`)$""")
+private val MYSQL_IDENTIFIER_REGEX = Regex("""^([a-zA-Z0-9_$.()]*|`(?:[^`]|``)*`)$""")
 
 object MySqlUtils {
 
@@ -28,9 +28,9 @@ object MySqlUtils {
     /**
      * 如果需要则添加括号
      */
-    fun addBracketIfNeed(content: String,columnType: TableColumnType, sqlGenerator: SqlGenerator): String {
+    fun addBracketIfNeed(content: String, columnType: TableColumnType, sqlGenerator: SqlGenerator): String {
         // 字符串类型
-        if(columnType.charOctetLength > 0){
+        if (columnType.charOctetLength > 0) {
             return sqlGenerator.translateEscapeCharsWhenStorage(content, TableColumnType.TEXT_TYPE)
         }
         val sqlContentType = this.resolveSqlContentType(content)

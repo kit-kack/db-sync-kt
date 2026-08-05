@@ -33,7 +33,7 @@ class OracleColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: Table
 
         column.defaultEl?.let {
             sb.append(' ').append(style("default")).append(' ')
-                .append(OracleUtils.addBracketIfNeed(it, sqlGenerator.style))
+                .append(OracleUtils.addBracketIfNeed(it, column.columnType, sqlGenerator))
         }
 
         if (column.nonNull) {

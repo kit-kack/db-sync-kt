@@ -2,7 +2,6 @@
 package com.kit.dbsync.core.dialect.postgresql.sql
 
 import com.kit.dbsync.core.dialect.common.ColumnDropSqlBuilder
-import com.kit.dbsync.core.dialect.postgresql.utils.PgUtils
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.builder.SqlBuilder
@@ -40,12 +39,12 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
             sb.append(' ').append(style("not null"))
         }
 
+        sb.append(';')
+
         // default
         column.defaultEl?.let {
-            sb.append(' ').append(style("default")).append(" ").append(PgUtils.addBracketIfNeed(it, column.columnType,sqlGenerator))
+            sb.append('\n').append(PgColumnDefaultModifySqlBuilder(sqlGenerator, column).build())
         }
-
-        sb.append(';')
 
         // comment
         column.remarks?.let {
@@ -54,5 +53,7 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
         }
 
         return sb.toString()
+
+
     }
 }

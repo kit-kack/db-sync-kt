@@ -8,7 +8,7 @@ import com.kit.dbsync.core.result.SqlGenerator
 
 
 private val PG_STR_REGEX = Regex("^(?:'(?:[^']|'')*'|[Ee]'(?:[^'\\\\]|\\\\.)*')$")
-private val PG_IDENTIFIER_REGEX = Regex("""^([a-zA-Z0-9_()]*|"(?:[^"]|"")*")$""")
+private val PG_IDENTIFIER_REGEX = Regex("""^([a-zA-Z0-9_.()]*|"(?:[^"]|"")*")$""")
 
 
 object PgUtils {
@@ -45,9 +45,9 @@ object PgUtils {
     /**
      * 如果需要则添加括号
      */
-    fun addBracketIfNeed(content: String,columnType: TableColumnType, sqlGenerator: SqlGenerator): String {
+    fun addBracketIfNeed(content: String, columnType: TableColumnType, sqlGenerator: SqlGenerator): String {
         // 字符串类型
-        if(columnType.charOctetLength > 0){
+        if (columnType.charOctetLength > 0) {
             return sqlGenerator.translateEscapeCharsWhenStorage(content, TableColumnType.TEXT_TYPE)
         }
         val sqlContentType = this.resolveSqlContentType(content)

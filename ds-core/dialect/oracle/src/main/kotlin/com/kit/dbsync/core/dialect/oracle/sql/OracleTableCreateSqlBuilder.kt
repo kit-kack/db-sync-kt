@@ -32,7 +32,11 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                     style("as") + " (" + column.expr!!.buildStr(this.sqlGenerator) + ')'
                 }
                 .column(column.defaultEl != null) {
-                    style("default") + ' ' + OracleUtils.addBracketIfNeed(column.defaultEl!!, sqlGenerator.style)
+                    style("default") + ' ' + OracleUtils.addBracketIfNeed(
+                        column.defaultEl!!,
+                        column.columnType,
+                        sqlGenerator
+                    )
                 }
                 .column(column.nonNull) { style("not null") }
         }.toAlignedStrList()
