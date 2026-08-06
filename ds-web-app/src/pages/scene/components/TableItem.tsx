@@ -17,6 +17,7 @@ export interface TableItemProps {
     notInDb?: boolean
     selected?: boolean
     conf?: object
+    structureAutoCheck?: boolean
     onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void
     onEditConf: (tableName: string) => void
     onRemoveTable: (tableName: string) => void
@@ -48,11 +49,15 @@ export function TableItem(props: TableItemProps) {
         data,
         notInDb,
         selected,
+        structureAutoCheck,
         onUpdateDynamicTableItem,
         onEditConf,
         onRemoveTable,
         onSelect,
     } = props
+
+    const structureChecked = structureAutoCheck ? true : structure
+    const structureDisabled = structureAutoCheck ? true : disabled
 
     function handleCardClick(e: React.MouseEvent) {
         onSelect?.(tableName, e)
@@ -118,8 +123,8 @@ export function TableItem(props: TableItemProps) {
                 <Group gap="xs">
                     <Chip
                         size="xs"
-                        checked={structure}
-                        disabled={disabled}
+                        checked={structureChecked}
+                        disabled={structureDisabled}
                         onClick={(e) => {
                             stopPropagation(e)
                             onUpdateDynamicTableItem(tableName, { structure: !structure })

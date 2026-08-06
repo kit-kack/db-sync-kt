@@ -16,6 +16,7 @@ export interface GroupedTableListItem {
 export interface GroupedTableListProps {
     columns: GroupedTableListItem[]
     selectedTableNames: Set<string>
+    structureAutoCheck?: boolean
     onSelect: (tableName: string, e: React.MouseEvent) => void
     onUpdateDynamicTableItem: (tableName: string, property: Partial<DynamicTableItem>) => void
     onEditConf: (tableName: string) => void
@@ -26,6 +27,7 @@ export function GroupedTableList(props: GroupedTableListProps) {
     const {
         columns,
         selectedTableNames,
+        structureAutoCheck,
         onSelect,
         onUpdateDynamicTableItem,
         onEditConf,
@@ -67,6 +69,7 @@ export function GroupedTableList(props: GroupedTableListProps) {
                         <TableItem
                             key={item.tableName}
                             {...item}
+                            structureAutoCheck={structureAutoCheck}
                             selected={selectedTableNames.has(item.tableName)}
                             onSelect={onSelect}
                             onUpdateDynamicTableItem={onUpdateDynamicTableItem}
@@ -80,6 +83,7 @@ export function GroupedTableList(props: GroupedTableListProps) {
                 <TableItem
                     key={item.tableName}
                     {...item}
+                    structureAutoCheck={structureAutoCheck}
                     selected={selectedTableNames.has(item.tableName)}
                     onSelect={onSelect}
                     onUpdateDynamicTableItem={onUpdateDynamicTableItem}

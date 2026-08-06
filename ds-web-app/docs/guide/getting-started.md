@@ -47,6 +47,7 @@ generate:
   sql-file-split: true           # 是否将 data 和 structure 的 SQL 拆分为独立文件
   support-batch-insert: false    # 是否支持批量INSERT
   batch-insert-size: 10          # 在上一条属性支持的情况下的批量INSERT数量
+  structure-auto-check: false   # 是否自动启用结构变更检测
   diff-ignore-columns:           # 全局差异忽略列，对比时忽略这些字段的变化
     - update_time
     - update_by
@@ -65,6 +66,7 @@ generate:
 | `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出                       |
 | `support-batch-insert` | `false` | 是否支持批量INSERT |
 | `batch-insert-size` | `10` | 在上一条属性支持的情况下的批量INSERT数量 |
+| `structure-auto-check` | `false` | 是否自动启用结构变更检测,启用后下面的`structure`属性配置将不生效 |
 | `diff-ignore-columns` | - | 全局忽略列，比对时跳过这些字段，可被 [IgnoreRule](./rules/ignore-rule) 继承 |
 |  |  |  |
 
@@ -156,6 +158,7 @@ generate:
   table-data-sync: diff
   sql-file-split: true
   support-batch-insert: false
+  structure-auto-check: false
   diff-ignore-columns:
     - update_time
     - create_time

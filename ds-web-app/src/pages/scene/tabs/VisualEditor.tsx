@@ -1,4 +1,4 @@
-import type {DynamicTableItem, Generate} from '@/utils/scene/configuration-def'
+import type { DynamicTableItem, Generate } from '@/utils/scene/configuration-def'
 import {
     ActionIcon,
     Button,
@@ -16,17 +16,17 @@ import {
     TextInput,
     ThemeIcon,
 } from '@mantine/core'
-import {RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill} from '@remixicon/react'
-import {useAtom, useAtomValue} from 'jotai'
-import {forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react'
-import {$nowRuntimeConf} from '@/store/scene'
-import {$theme} from '@/store/ui'
-import {showModal} from '@/utils/showModal'
-import {useFetchTableList} from '../hooks/useFetchTableList'
-import {TableConfModal} from '../components/TableConfModal'
-import {GroupSelectionMode, useGroupSelection} from '../hooks/useGroupSelection'
-import {GroupedTableList} from '../components/GroupedTableList'
-import {$isAdminMode} from '@/store/user'
+import { RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill } from '@remixicon/react'
+import { useAtom, useAtomValue } from 'jotai'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { $nowRuntimeConf } from '@/store/scene'
+import { $theme } from '@/store/ui'
+import { showModal } from '@/utils/showModal'
+import { useFetchTableList } from '../hooks/useFetchTableList'
+import { TableConfModal } from '../components/TableConfModal'
+import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
+import { GroupedTableList } from '../components/GroupedTableList'
+import { $isAdminMode } from '@/store/user'
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -258,6 +258,8 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
             }
         }
 
+        const structureAutoCheck = getGenerateConf('structure-auto-check') || false
+
         const columns = useMemo(() => {
             const runtimeMap = new Map(Object.entries(runtimeConf.dynamic || {}))
 
@@ -296,7 +298,6 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
             }
             return list
         }, [tableList, runtimeConf.dynamic])
-
         return (
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <Card
@@ -432,6 +433,24 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                     flexShrink: collapsed ? 0 : undefined,
                                 }}
                             >
+                                <Checkbox
+                                    label="结构自动检测"
+                                    checked={getGenerateConf('structure-auto-check') || false}
+                                    onChange={(e) => {
+                                        saveGenerateConf('structure-auto-check', e.target.checked)
+                                    }}
+                                />
+                            </div>
+                            <div
+                                style={{
+                                    opacity: collapsed ? 0 : 1,
+                                    maxWidth: collapsed ? 0 : undefined,
+                                    overflow: 'hidden',
+                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: collapsed ? 0 : undefined,
+                                }}
+                            >
                                 <Group gap="xs" wrap="nowrap">
                                     <Checkbox
                                         label="批量INSERT"
@@ -538,6 +557,7 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                         <GroupedTableList
                             columns={columns}
                             selectedTableNames={selectedTableNames}
+                            structureAutoCheck={structureAutoCheck}
                             onSelect={handleTableSelect}
                             onUpdateDynamicTableItem={updateDynamicTableItem}
                             onEditConf={handleEditConf}

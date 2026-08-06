@@ -28,6 +28,7 @@ export interface Generate {
     'retain-old-file-count'?: number
     'support-batch-insert'?: boolean
     'batch-insert-size'?: number
+    'structure-auto-check'?: boolean
 }
 
 export interface DynamicTableItem {
