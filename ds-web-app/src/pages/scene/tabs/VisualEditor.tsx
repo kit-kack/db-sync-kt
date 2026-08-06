@@ -16,7 +16,14 @@ import {
     TextInput,
     ThemeIcon,
 } from '@mantine/core'
-import { RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill } from '@remixicon/react'
+import {
+    RiCheckLine,
+    RiCloseLine,
+    RiEyeLine,
+    RiEyeOffLine,
+    RiSendToBack,
+    RiSwap2Fill,
+} from '@remixicon/react'
 import { useAtom, useAtomValue } from 'jotai'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { $nowRuntimeConf } from '@/store/scene'
@@ -26,7 +33,6 @@ import { useFetchTableList } from '../hooks/useFetchTableList'
 import { TableConfModal } from '../components/TableConfModal'
 import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
 import { GroupedTableList } from '../components/GroupedTableList'
-import { $isAdminMode } from '@/store/user'
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -110,7 +116,6 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
         const [runtimeConf, setRuntimeConf] = useAtom($nowRuntimeConf)
         const { tableList, tableListLoading, refreshTableList } = useFetchTableList()
         const theme = useAtomValue($theme)
-        const isAdminMode = useAtomValue($isAdminMode)
 
         useEffect(() => {
             onLoadingChange?.(tableListLoading)
@@ -165,6 +170,10 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
         const [collapsed, setCollapsed] = useState(true)
         const [hovered, setHovered] = useState(false)
         const fixedOrderRef = useRef<string[]>([])
+        const [filterMode, setFilterMode] = useState(false)
+        const [filterRegex, setFilterRegex] = useState('')
+        const [appliedFilter, setAppliedFilter] = useState('')
+        const filterInputRef = useRef<HTMLInputElement>(null)
 
         const {
             mode,
@@ -214,6 +223,34 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
             return () => window.removeEventListener('keydown', handleKeyDown)
         }, [mode, selectedTableNames, exitSelection, confirmGroup])
 
+        useEffect(() => {
+            function handleFilterKeyDown(e: KeyboardEvent) {
+                if (e.key === 'Escape') {
+                    if (filterMode) {
+                        e.preventDefault()
+                        setFilterMode(false)
+                        setFilterRegex('')
+                        setAppliedFilter('')
+                    }
+                    return
+                }
+                if (e.altKey && e.key.toLowerCase() === 'f') {
+                    e.preventDefault()
+                    if (collapsed) {
+                        setFilterMode((prev) => {
+                            if (!prev) {
+                                setTimeout(() => filterInputRef.current?.focus(), 50)
+                            }
+                            return !prev
+                        })
+                    }
+                }
+            }
+
+            window.addEventListener('keydown', handleFilterKeyDown)
+            return () => window.removeEventListener('keydown', handleFilterKeyDown)
+        }, [collapsed, filterMode])
+
         function handleEditConf(tableName: string) {
             const initialConf = runtimeConf.dynamic?.[tableName]?.conf || {}
 
@@ -240,6 +277,44 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                 ...runtimeConf,
                 dynamic: rest,
             })
+        }
+
+        function handleCheckAllByRegex(type: 'structure' | 'data') {
+            if (!filterRegex.trim()) return
+            try {
+                const regex = new RegExp(filterRegex, 'i')
+                const updates: Record<string, Partial<DynamicTableItem>> = {}
+                for (const col of columns) {
+                    if (col.disabled) continue
+                    if (regex.test(col.tableName)) {
+                        updates[col.tableName] = { [type]: true }
+                    }
+                }
+                if (Object.keys(updates).length > 0) {
+                    updateDynamicTableItemBatch(updates)
+                }
+            } catch {
+                // invalid regex, ignore
+            }
+        }
+
+        function handleUncheckAllByRegex(type: 'structure' | 'data') {
+            if (!filterRegex.trim()) return
+            try {
+                const regex = new RegExp(filterRegex, 'i')
+                const updates: Record<string, Partial<DynamicTableItem>> = {}
+                for (const col of columns) {
+                    if (col.disabled) continue
+                    if (regex.test(col.tableName)) {
+                        updates[col.tableName] = { [type]: false }
+                    }
+                }
+                if (Object.keys(updates).length > 0) {
+                    updateDynamicTableItemBatch(updates)
+                }
+            } catch {
+                // invalid regex, ignore
+            }
         }
 
         function handleTableSelect(tableName: string, e: React.MouseEvent) {
@@ -298,6 +373,36 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
             }
             return list
         }, [tableList, runtimeConf.dynamic])
+
+        const filteredColumns = useMemo(() => {
+            if (!appliedFilter.trim()) return columns
+            try {
+                const regex = new RegExp(appliedFilter, 'i')
+                return columns.filter((col) => regex.test(col.tableName))
+            } catch {
+                return columns
+            }
+        }, [columns, appliedFilter])
+
+        const matchedColumns = useMemo(() => {
+            if (!appliedFilter.trim()) return []
+            try {
+                const regex = new RegExp(appliedFilter, 'i')
+                return columns.filter((col) => !col.disabled && regex.test(col.tableName))
+            } catch {
+                return []
+            }
+        }, [columns, appliedFilter])
+
+        const structureAllChecked = useMemo(() => {
+            if (matchedColumns.length === 0) return false
+            return matchedColumns.every((col) => col.structure)
+        }, [matchedColumns])
+
+        const dataAllChecked = useMemo(() => {
+            if (matchedColumns.length === 0) return false
+            return matchedColumns.every((col) => col.data)
+        }, [matchedColumns])
         return (
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <Card
@@ -324,26 +429,28 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                         align="stretch"
                         style={{ transition: 'gap 0.35s cubic-bezier(0.4, 0, 0.2, 1)' }}
                     >
-                        <ActionIcon
-                            variant="subtle"
-                            size="md"
-                            onClick={() => setCollapsed(!collapsed)}
-                            style={{
-                                position: 'absolute',
-                                right: 16,
-                                top: collapsed ? '50%' : '28px',
-                                transform: `translateY(-50%) ${hovered ? 'scale(1)' : 'scale(0.8)'}`,
-                                opacity: hovered ? 1 : 0,
-                                transition: 'opacity 0.3s ease, transform 0.3s ease',
-                                pointerEvents: hovered ? 'auto' : 'none',
-                            }}
-                        >
-                            {collapsed ? (
-                                <RiEyeLine size={18} color="var(--ai-color)" />
-                            ) : (
-                                <RiEyeOffLine size={18} color="var(--ai-color)" />
-                            )}
-                        </ActionIcon>
+                        {!filterMode && (
+                            <ActionIcon
+                                variant="subtle"
+                                size="md"
+                                onClick={() => setCollapsed(!collapsed)}
+                                style={{
+                                    position: 'absolute',
+                                    right: 16,
+                                    top: collapsed ? '50%' : '28px',
+                                    transform: `translateY(-50%) ${hovered ? 'scale(1)' : 'scale(0.8)'}`,
+                                    opacity: hovered ? 1 : 0,
+                                    transition: 'opacity 0.3s ease, transform 0.3s ease',
+                                    pointerEvents: hovered ? 'auto' : 'none',
+                                }}
+                            >
+                                {collapsed ? (
+                                    <RiEyeLine size={18} color="var(--ai-color)" />
+                                ) : (
+                                    <RiEyeOffLine size={18} color="var(--ai-color)" />
+                                )}
+                            </ActionIcon>
+                        )}
                         <Group
                             grow={!collapsed}
                             style={{ transition: 'all 0.35s cubic-bezier(0.4, 0, 0.2, 1)' }}
@@ -365,7 +472,90 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                 />
                             )}
 
+                            {collapsed && filterMode && (
+                                <TextInput
+                                    ref={filterInputRef}
+                                    size="xs"
+                                    placeholder="输入正则筛选表名，按Enter键筛选，按Esc键取消操作"
+                                    value={filterRegex}
+                                    onChange={(e) => setFilterRegex(e.currentTarget.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            setAppliedFilter(filterRegex)
+                                        }
+                                    }}
+                                    style={{ flex: 1 }}
+                                    variant="unstyled"
+                                    styles={{
+                                        input: { paddingRight: 0 },
+                                        section: { justifyContent: 'flex-end' },
+                                    }}
+                                    rightSectionWidth={
+                                        appliedFilter.trim() ? (structureAutoCheck ? 100 : 200) : 8
+                                    }
+                                    rightSection={
+                                        appliedFilter.trim() && (
+                                            <Group
+                                                gap={4}
+                                                wrap="nowrap"
+                                                pr={4}
+                                                justify="flex-end"
+                                                h="100%"
+                                            >
+                                                {!structureAutoCheck && (
+                                                    <Button
+                                                        size="compact-xs"
+                                                        variant="light"
+                                                        color="green"
+                                                        leftSection={
+                                                            structureAllChecked ? (
+                                                                <RiCloseLine size={14} />
+                                                            ) : (
+                                                                <RiCheckLine size={14} />
+                                                            )
+                                                        }
+                                                        onClick={() =>
+                                                            structureAllChecked
+                                                                ? handleUncheckAllByRegex(
+                                                                      'structure',
+                                                                  )
+                                                                : handleCheckAllByRegex('structure')
+                                                        }
+                                                    >
+                                                        {structureAllChecked
+                                                            ? '取消勾选结构'
+                                                            : '一键勾选结构'}
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    size="compact-xs"
+                                                    variant="light"
+                                                    color="blue"
+                                                    leftSection={
+                                                        dataAllChecked ? (
+                                                            <RiCloseLine size={14} />
+                                                        ) : (
+                                                            <RiCheckLine size={14} />
+                                                        )
+                                                    }
+                                                    onClick={() =>
+                                                        dataAllChecked
+                                                            ? handleUncheckAllByRegex('data')
+                                                            : handleCheckAllByRegex('data')
+                                                    }
+                                                >
+                                                    {dataAllChecked
+                                                        ? '取消勾选数据'
+                                                        : '一键勾选数据'}
+                                                </Button>
+                                            </Group>
+                                        )
+                                    }
+                                />
+                            )}
+
                             {collapsed &&
+                                !filterMode &&
                                 (() => {
                                     if (mode === GroupSelectionMode.SELECTING) {
                                         return (
@@ -387,113 +577,127 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                     )
                                 })()}
 
-                            <div
-                                style={{
-                                    opacity: collapsed ? 0 : 1,
-                                    maxWidth: collapsed ? 0 : undefined,
-                                    overflow: 'hidden',
-                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: collapsed ? 0 : undefined,
-                                }}
-                            >
-                                <Checkbox
-                                    label="包含schema"
-                                    checked={getGenerateConf('include-schema') || false}
-                                    onChange={(e) => {
-                                        saveGenerateConf('include-schema', e.target.checked)
-                                    }}
-                                />
-                            </div>
-                            <div
-                                style={{
-                                    opacity: collapsed ? 0 : 1,
-                                    maxWidth: collapsed ? 0 : undefined,
-                                    overflow: 'hidden',
-                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: collapsed ? 0 : undefined,
-                                }}
-                            >
-                                <Checkbox
-                                    label="SQL文件拆分"
-                                    checked={getGenerateConf('sql-file-split') || false}
-                                    onChange={(e) => {
-                                        saveGenerateConf('sql-file-split', e.target.checked)
-                                    }}
-                                />
-                            </div>
-                            <div
-                                style={{
-                                    opacity: collapsed ? 0 : 1,
-                                    maxWidth: collapsed ? 0 : undefined,
-                                    overflow: 'hidden',
-                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: collapsed ? 0 : undefined,
-                                }}
-                            >
-                                <Checkbox
-                                    label="结构自动检测"
-                                    checked={getGenerateConf('structure-auto-check') || false}
-                                    onChange={(e) => {
-                                        saveGenerateConf('structure-auto-check', e.target.checked)
-                                    }}
-                                />
-                            </div>
-                            <div
-                                style={{
-                                    opacity: collapsed ? 0 : 1,
-                                    maxWidth: collapsed ? 0 : undefined,
-                                    overflow: 'hidden',
-                                    transition: 'opacity 0.3s ease, max-width 0.35s ease',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: collapsed ? 0 : undefined,
-                                }}
-                            >
-                                <Group gap="xs" wrap="nowrap">
-                                    <Checkbox
-                                        label="批量INSERT"
-                                        checked={getGenerateConf('support-batch-insert') || false}
-                                        onChange={(e) => {
-                                            const checked = e.target.checked
-                                            saveGenerateConf('support-batch-insert', checked)
-                                        }}
-                                    />
+                            {!collapsed && (
+                                <>
                                     <div
                                         style={{
-                                            opacity: getGenerateConf('support-batch-insert')
-                                                ? 1
-                                                : 0,
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
                                             overflow: 'hidden',
-                                            transition: 'opacity 0.3s ease',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
                                         }}
                                     >
-                                        <NumberInput
-                                            hideControls
-                                            min={2}
-                                            w={60}
-                                            size="xs"
-                                            value={getGenerateConf('batch-insert-size')}
-                                            onChange={(value) => {
-                                                saveGenerateConf('batch-insert-size', value)
+                                        <Checkbox
+                                            label="包含schema"
+                                            checked={getGenerateConf('include-schema') || false}
+                                            onChange={(e) => {
+                                                saveGenerateConf('include-schema', e.target.checked)
                                             }}
                                         />
                                     </div>
-                                    <Text
-                                        size="xs"
+                                    <div
                                         style={{
-                                            opacity: getGenerateConf('support-batch-insert')
-                                                ? 1
-                                                : 0,
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
                                             overflow: 'hidden',
-                                            transition: 'opacity 0.3s ease',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
                                         }}
                                     >
-                                        条数
-                                    </Text>
-                                </Group>
-                            </div>
+                                        <Checkbox
+                                            label="SQL文件拆分"
+                                            checked={getGenerateConf('sql-file-split') || false}
+                                            onChange={(e) => {
+                                                saveGenerateConf('sql-file-split', e.target.checked)
+                                            }}
+                                        />
+                                    </div>
+                                    <div
+                                        style={{
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
+                                        }}
+                                    >
+                                        <Checkbox
+                                            label="结构自动检测"
+                                            checked={
+                                                getGenerateConf('structure-auto-check') || false
+                                            }
+                                            onChange={(e) => {
+                                                saveGenerateConf(
+                                                    'structure-auto-check',
+                                                    e.target.checked,
+                                                )
+                                            }}
+                                        />
+                                    </div>
+                                    <div
+                                        style={{
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
+                                        }}
+                                    >
+                                        <Group gap="xs" wrap="nowrap">
+                                            <Checkbox
+                                                label="批量INSERT"
+                                                checked={
+                                                    getGenerateConf('support-batch-insert') || false
+                                                }
+                                                onChange={(e) => {
+                                                    const checked = e.target.checked
+                                                    saveGenerateConf(
+                                                        'support-batch-insert',
+                                                        checked,
+                                                    )
+                                                }}
+                                            />
+                                            <div
+                                                style={{
+                                                    opacity: getGenerateConf('support-batch-insert')
+                                                        ? 1
+                                                        : 0,
+                                                    overflow: 'hidden',
+                                                    transition: 'opacity 0.3s ease',
+                                                }}
+                                            >
+                                                <NumberInput
+                                                    hideControls
+                                                    min={2}
+                                                    w={60}
+                                                    size="xs"
+                                                    value={getGenerateConf('batch-insert-size')}
+                                                    onChange={(value) => {
+                                                        saveGenerateConf('batch-insert-size', value)
+                                                    }}
+                                                />
+                                            </div>
+                                            <Text
+                                                size="xs"
+                                                style={{
+                                                    opacity: getGenerateConf('support-batch-insert')
+                                                        ? 1
+                                                        : 0,
+                                                    overflow: 'hidden',
+                                                    transition: 'opacity 0.3s ease',
+                                                }}
+                                            >
+                                                条数
+                                            </Text>
+                                        </Group>
+                                    </div>
+                                </>
+                            )}
                         </Group>
 
                         <Group
@@ -555,7 +759,7 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                 <div style={{ flex: 1, minHeight: 0 }}>
                     <ScrollArea h="100%" offsetScrollbars type="always">
                         <GroupedTableList
-                            columns={columns}
+                            columns={filteredColumns}
                             selectedTableNames={selectedTableNames}
                             structureAutoCheck={structureAutoCheck}
                             onSelect={handleTableSelect}
