@@ -55,13 +55,13 @@ class ConfigFlyweight(
     @Volatile
     internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
+    val genConfig = CoreProperty.GENERATE.readValue(config) ?: mapOf<String, Any?>()
 
-    private val result = resolveTableList(config)
+    private val result = resolveTableList(config, genConfig, datasourceHolder)
     val dataTableList = result.dataList
     val structTableList = result.structList
 
 
-    val genConfig = CoreProperty.GENERATE.readValue(config) ?: mapOf<String, Any?>()
     val lowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
     val sqlOutputStyle by lazy {
         val style = GenerateProperty.SQL_OUTPUT_STYLE.readValue(this.genConfig)
@@ -76,9 +76,8 @@ class ConfigFlyweight(
 
     fun execute(command: RunSqlCommand) {
         // 1.first load all table structure
-        val allTableList = result.allTableList
         datasourceHolder.executeAllConcurrently {
-            this.doLoadTableList(allTableList)
+            this.doLoadTableList(result.allTableList)
         }
         // 2.resolve all rule
         ruleResolver.finalResolve(result.ruleMap)

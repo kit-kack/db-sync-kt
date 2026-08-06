@@ -1,6 +1,9 @@
 package com.kit.dbsync.core.config.utils
 
+import com.kit.dbsync.core.config.DatasourceHolder
 import com.kit.dbsync.core.config.property.ConfigMap
+import com.kit.dbsync.core.config.property.GenerateProperty
+import com.kit.dbsync.core.utils.EnvHolder
 import com.kit.dbsync.core.utils.asTrue
 import com.kit.dbsync.core.utils.ifNotEmpty
 
@@ -20,9 +23,13 @@ data class ResolveTableListResult(
 )
 
 /**
- * 解析配置文件中的列表
+ * 解析配置文件中的表列表
  */
-internal fun resolveTableList(config: ConfigMap): ResolveTableListResult {
+internal fun resolveTableList(
+    config: ConfigMap,
+    genConfig: ConfigMap,
+    datasourceHolder: EnvHolder<DatasourceHolder>
+): ResolveTableListResult {
     val dataList = linkedSetOf<String>()
     val structureList = linkedSetOf<String>()
 
@@ -35,28 +42,42 @@ internal fun resolveTableList(config: ConfigMap): ResolveTableListResult {
     // dynamic
     doResolveTableForDynamic(config, dataList, structureList, ruleMap)
     dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleMap))
-    structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleMap))
+
+    val enabledAutoCheckStructure = GenerateProperty.STRUCTURE_AUTO_CHECK.readBoolValue(genConfig)
+    if (enabledAutoCheckStructure) {
+        structureList.addAll(resolveAllDbTableNames(datasourceHolder, disabledSet))
+    } else {
+        structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleMap))
+    }
 
 
     // 所有表结构数据
     val allTableSet = mutableSetOf<String>()
-    dataList.forEach {
-        if (!disabledSet.contains(it)) {
-            allTableSet.add(it)
-        }
-    }
-    structureList.forEach {
-        if (!disabledSet.contains(it)) {
-            allTableSet.add(it)
-        }
-    }
+    allTableSet.addAll(dataList)
+    allTableSet.addAll(structureList)
 
 
     return ResolveTableListResult(
         dataList.toList(),
         structureList.toList(),
-        allTableSet, ruleMap
+        allTableSet,
+        ruleMap
     )
+}
+
+/**
+ * 查询数据库当前schema下所有表名，排除禁用的表
+ */
+private fun resolveAllDbTableNames(
+    datasourceHolder: EnvHolder<DatasourceHolder>,
+    disabledSet: Set<String>
+): List<String> {
+    val allDbTables = datasourceHolder.dev.sqlQuery.useConnection { conn ->
+        datasourceHolder.dev.metadataQuery.resolveAllLiteTable(conn, null)
+    } ?: emptyList()
+    return allDbTables
+        .map { it.tableName.lowercase() }
+        .filter { !disabledSet.contains(it) }
 }
 
 
@@ -293,7 +314,7 @@ private fun doCollectTableForGeneral(
                 }
 
                 val group = confMap.remove(DYNAMIC_GROUP_FIELD)
-                if(group != null) {
+                if (group != null) {
                     map[DYNAMIC_GROUP_FIELD] = group
                 }
 

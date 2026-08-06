@@ -10,6 +10,9 @@ class EventLogOutputHandler : DbEventListener {
     }
 
     override fun onEvent(event: DbEvent) {
+        if (event is SqlGenEvent) {
+            return
+        }
         if (logger.isInfoEnabled(marker)) {
             logger.info(marker, "[db-sync] " + event.log())
         }

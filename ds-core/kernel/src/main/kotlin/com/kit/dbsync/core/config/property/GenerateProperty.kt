@@ -50,6 +50,11 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
          * 批量INSERT语句数量
          */
         val BATCH_INSERT_SIZE = GenerateProperty("batch-insert-size", Int::class)
+
+        /**
+         * 是否自动检测所有未禁用表的结构（包括data列表中未在structure中声明的表）
+         */
+        val STRUCTURE_AUTO_CHECK = GenerateProperty("structure-auto-check", Boolean::class)
     }
 
 
