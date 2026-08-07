@@ -1,5 +1,5 @@
-import {sceneApis} from '@/api/scene'
-import {store} from '@/store'
+import { sceneApis } from '@/api/scene'
+import { store } from '@/store'
 import {
     $devDatabase,
     $loadedSceneId,
@@ -15,16 +15,16 @@ import {
     type Database,
     SceneMode,
 } from '@/store/scene'
-import type {LoaderFunctionArgs} from 'react-router'
-import type {SceneConfiguration} from './configuration-def'
-import {parseJdbcUrl} from './parseJdbcUrl'
-import {$uiSetting} from '@/store/ui'
+import type { LoaderFunctionArgs } from 'react-router'
+import type { SceneConfiguration } from './configuration-def'
+import { parseJdbcUrl } from './parseJdbcUrl'
+import { getStoredUiSetting } from '@/store/ui'
 
 /**
  * 加载场景
  */
 export async function loadScene(sceneId: string) {
-    const uiSetting = store.get($uiSetting)
+    const uiSetting = getStoredUiSetting()
     const sceneMode =
         uiSetting.preferSceneMode === SceneMode.CODE ? SceneMode.CODE : SceneMode.VISUAL
     await loadSceneForMode(sceneId, sceneMode)
