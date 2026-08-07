@@ -502,16 +502,49 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                                 justify="flex-end"
                                                 h="100%"
                                             >
+                                                <Button
+                                                    size="compact-xs"
+                                                    variant="light"
+                                                    color="green"
+                                                    leftSection={
+                                                        dataAllChecked ? (
+                                                            <RiCloseLine
+                                                                size={14}
+                                                                color="var(--button-color)"
+                                                            />
+                                                        ) : (
+                                                            <RiCheckLine
+                                                                size={14}
+                                                                color="var(--button-color)"
+                                                            />
+                                                        )
+                                                    }
+                                                    onClick={() =>
+                                                        dataAllChecked
+                                                            ? handleUncheckAllByRegex('data')
+                                                            : handleCheckAllByRegex('data')
+                                                    }
+                                                >
+                                                    {dataAllChecked
+                                                        ? '取消勾选数据'
+                                                        : '一键勾选数据'}
+                                                </Button>
                                                 {!structureAutoCheck && (
                                                     <Button
                                                         size="compact-xs"
                                                         variant="light"
-                                                        color="green"
+                                                        color="blue"
                                                         leftSection={
                                                             structureAllChecked ? (
-                                                                <RiCloseLine size={14} />
+                                                                <RiCloseLine
+                                                                    size={14}
+                                                                    color="var(--button-color)"
+                                                                />
                                                             ) : (
-                                                                <RiCheckLine size={14} />
+                                                                <RiCheckLine
+                                                                    size={14}
+                                                                    color="var(--button-color)"
+                                                                />
                                                             )
                                                         }
                                                         onClick={() =>
@@ -527,27 +560,6 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                                             : '一键勾选结构'}
                                                     </Button>
                                                 )}
-                                                <Button
-                                                    size="compact-xs"
-                                                    variant="light"
-                                                    color="blue"
-                                                    leftSection={
-                                                        dataAllChecked ? (
-                                                            <RiCloseLine size={14} />
-                                                        ) : (
-                                                            <RiCheckLine size={14} />
-                                                        )
-                                                    }
-                                                    onClick={() =>
-                                                        dataAllChecked
-                                                            ? handleUncheckAllByRegex('data')
-                                                            : handleCheckAllByRegex('data')
-                                                    }
-                                                >
-                                                    {dataAllChecked
-                                                        ? '取消勾选数据'
-                                                        : '一键勾选数据'}
-                                                </Button>
                                             </Group>
                                         )
                                     }
