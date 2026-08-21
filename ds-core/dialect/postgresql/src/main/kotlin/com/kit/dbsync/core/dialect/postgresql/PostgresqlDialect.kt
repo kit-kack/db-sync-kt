@@ -38,6 +38,9 @@ open class PostgresqlDialect : Dialect {
             return context.style(if (value) "true" else "false")
         }
         if (value is ByteArray) {
+            if (value.isEmpty()) {
+                return "''"
+            }
             return "'\\x${value.toHexStringFast(context.sqlOutputStyle)}'"
         }
 

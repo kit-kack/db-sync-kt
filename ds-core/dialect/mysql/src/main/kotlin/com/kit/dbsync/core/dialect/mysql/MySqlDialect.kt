@@ -49,6 +49,9 @@ class MySqlDialect : Dialect {
             return if (value) "1" else "0"
         }
         if (value is ByteArray) {
+            if (value.isEmpty()) {
+                return "''"
+            }
             return "0x" + value.toHexStringFast(context.sqlOutputStyle)
         }
         if (value is Date) {
