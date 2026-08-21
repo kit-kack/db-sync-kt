@@ -1,24 +1,32 @@
-import {defineConfig, loadEnv} from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import {resolve} from 'path'
-import tsconfigPaths from 'vite-tsconfig-paths'
+import { resolve } from 'path'
 import svgr from 'vite-plugin-svgr'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd())
     return {
-        plugins: [tailwindcss(), react(), svgr(), tsconfigPaths()],
+        plugins: [
+            tailwindcss(),
+            react({
+                babel: {
+                    plugins: [['babel-plugin-react-compiler', { target: '19' }]],
+                },
+            }),
+            svgr(),
+        ],
         resolve: {
+            tsconfigPaths: true,
             alias: {
-                '@': resolve(__dirname, './src'),
-                '@assets': resolve(__dirname, './src/assets'),
-                '@components': resolve(__dirname, './src/components'),
-                '@utils': resolve(__dirname, './src/utils'),
-                '@hooks': resolve(__dirname, './src/hooks'),
-                '@store': resolve(__dirname, './src/store'),
-                '@api': resolve(__dirname, './src/api'),
+                '@': resolve(import.meta.dirname, './src'),
+                '@assets': resolve(import.meta.dirname, './src/assets'),
+                '@components': resolve(import.meta.dirname, './src/components'),
+                '@utils': resolve(import.meta.dirname, './src/utils'),
+                '@hooks': resolve(import.meta.dirname, './src/hooks'),
+                '@store': resolve(import.meta.dirname, './src/store'),
+                '@api': resolve(import.meta.dirname, './src/api'),
             },
         },
         server: {
@@ -33,6 +41,6 @@ export default defineConfig(({ mode }) => {
                     target: env.VITE_APP_URL,
                 },
             },
-        }
+        },
     }
 })
