@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/7/4.
 package com.kit.dbsync.core.utils
 
+import com.kit.dbsync.core.config.Env
 import java.util.concurrent.atomic.AtomicInteger
 
 enum class OperationType {
@@ -117,6 +118,7 @@ class SqlOperation {
 }
 
 typealias SqlLambda = SqlOperation.() -> Operation
+typealias SqlLambdaWithEnv = SqlOperation.(env: Env) -> Operation
 
 fun resolveContextFromOperation(operation: Operation): SqlContext? {
     return operation.context

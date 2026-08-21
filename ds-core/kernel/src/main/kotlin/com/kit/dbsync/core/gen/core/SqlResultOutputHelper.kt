@@ -9,6 +9,8 @@ import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 
+typealias CustomGenMap = Map<SqlType<*>, (Any?) -> String>
+typealias CustomGenMutableMap = MutableMap<SqlType<*>, (Any?) -> String>
 
 internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
 
@@ -37,21 +39,33 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
 
     /**
      * 处理输出SQL语句，若存在过滤场景需暂存后置处理
+     * @param customGenMap 自定义sql生成器，按[SqlType]匹配优先生效，返回空白字符串则跳过该语句
      */
     internal fun deal(
         lowercaseTableName: String,
         dataList: MutableList<Pair<SqlType<*>, Any?>>,
-        callback: SqlBuilderCallback?
+        callback: SqlBuilderCallback?,
+        customGenMap: CustomGenMap
     ) {
         val sqlGenerator = createSqlGenerator(lowercaseTableName)
         val sqlResultList = mutableListOf<SqlResult>()
         // 直接处理
         dataList.forEach { (sqlType, data) ->
-            sqlGenerator.unsafeGenSql(sqlType, data, callback)
-                .ifValid {
-                    sqlResultList.add(it)
-                    configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+            val customGen = customGenMap[sqlType]
+            if (customGen != null) {
+                val sql = customGen.invoke(data)
+                if (sql.isNotBlank()) {
+                    val sqlResult = SqlResult(sqlType, sql)
+                    sqlResultList.add(sqlResult)
+                    configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, sqlResult))
                 }
+            } else {
+                sqlGenerator.unsafeGenSql(sqlType, data, callback)
+                    .ifValid {
+                        sqlResultList.add(it)
+                        configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))
+                    }
+            }
         }
         this.writeSqlResult(lowercaseTableName, sqlResultList)
     }

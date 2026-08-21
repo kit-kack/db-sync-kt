@@ -4,6 +4,8 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.gen.core.Chain
+import com.kit.dbsync.core.gen.core.CustomGenMap
+import com.kit.dbsync.core.gen.data.UseDiffData
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
@@ -21,7 +23,7 @@ interface AdvancedAction {
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    fun output(chain: Chain, callback: SqlBuilderCallback? = null)
+    fun output(chain: Chain, customGenMap: CustomGenMap? = null, callback: SqlBuilderCallback? = null)
 
 
     /**
@@ -51,6 +53,11 @@ interface AdvancedAction {
         testData: Collection<TableRow>,
         diffContext: DiffContext? = null
     ): Chain
+
+    /**
+     * 构建指定表的编程式差异覆盖API，链式设置查询、主键、忽略列等后调用`done()`输出SQL
+     */
+    fun useDiffData(tableName: String): UseDiffData
 
     /**
      * 查询表结构，差异生成ddl语句
