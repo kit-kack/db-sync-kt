@@ -14,34 +14,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Build entire project
 ./gradlew build
 
-# Run Spring Boot application (port 8080)
-./gradlew :ds-web-back:bootRun
+# Run Spring Boot application (port 8080) — bootRun lives on the :core submodule
+./gradlew :ds-web-back:core:bootRun
 
 # Create uber JAR (includes embedded frontend)
-./gradlew :ds-web-back:shadowJar
+./gradlew :ds-web-back:core:shadowJar
 
 # Run single test class
 ./gradlew :ds-core:test --tests "com.kit.dbsync.core.YourTest"
 
 # Run with specific profile
-./gradlew :ds-web-back:bootRun --args='--spring.profiles.active=local'
+./gradlew :ds-web-back:core:bootRun --args='--spring.profiles.active=local'
 ```
+
+`application-local.yml` is excluded from the shadow JAR (`ds-web-back/core/build.gradle.kts`), so local secrets never ship — supply it externally at deploy time. Convenience scripts: `run-web-back.sh` (backend), `run-web-app.sh` (frontend).
 
 ### Frontend (ds-web-app/)
 
 ```bash
 cd ds-web-app
 
-pnpm install
-pnpm dev          # Dev server
-pnpm build        # Production build
-pnpm lint         # ESLint check
-pnpm docs:dev     # VitePress docs dev
+pnpm install        # both pnpm-lock.yaml and yarn.lock exist; pnpm is canonical
+pnpm dev            # Dev server
+pnpm build          # Production build
+pnpm lint           # ESLint check
+pnpm docs:dev       # VitePress docs dev
 ```
+
+For split frontend/backend dev, the web-resource-embed plugin must be disabled in `ds-web-back/core/build.gradle.kts` (`configure<WebResourceEmbedExtension> { disabled = true }`) so the backend doesn't try to rebuild/embed the frontend.
 
 ## Architecture
 
 ### Module Structure
+
+Gradle modules are auto-discovered: `settings.gradle.kts` recursively includes any `ds-*/**` directory containing a `build.gradle.kts`. Dropping a new directory with a build file under a `ds-` root registers it — no manual `include()` needed. All subprojects get the Kotlin, Spring Boot, and dependency-management plugins applied from the root build script.
 
 ```
 ds-core/                          # Core library (no Spring dependency)
@@ -50,11 +56,12 @@ ds-core/                          # Core library (no Spring dependency)
 └── dialect/{mysql,postgresql,oracle,kingbase}/  # DB-specific implementations
 
 ds-web-back/                      # Spring Boot web application
-├── core/                         # REST API, services, MyBatis-Flex models
+├── core/                         # REST API, services, MyBatis-Flex models; runnable module (bootRun/shadowJar)
 ├── auth/                         # Sa-Token authentication
+├── ext/                          # Backend extensions
 └── mcp-server/                   # MCP (Model Context Protocol) server
 
-ds-web-app/                       # React 19 + TypeScript frontend
+ds-web-app/                       # React 19 + TypeScript frontend (Mantine 8 UI)
 ├── src/pages/scene/              # Main feature: sync scenario management
 ├── src/store/                    # Jotai state atoms
 └── src/api/                      # Axios API clients
@@ -99,8 +106,24 @@ tables:
 
 ### Web Local Config (`ds-web-back/core/src/main/resources/application-local.yml`)
 
+The web app persists its own config in an embedded H2 database, initialized from `classpath:db/schema-${db-sync.schema}.sql`:
+
 ```yaml
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:file:${user.dir}/h2/db-sync;MODE=MySQL
+    username: sa
+    password: pwd
+  sql:
+    init:
+      schema-locations:
+        - classpath:db/schema-${db-sync.schema}.sql
+      mode: always
+      encoding: UTF-8
+
 db-sync:
+  schema: mysql            # which schema-*.sql script to run
   superadmin:
     username: admin
     password: admin
