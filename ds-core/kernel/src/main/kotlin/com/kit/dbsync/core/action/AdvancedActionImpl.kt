@@ -4,7 +4,9 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.gen.core.Chain
+import com.kit.dbsync.core.gen.core.CustomGenMap
 import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
+import com.kit.dbsync.core.gen.data.UseDiffData
 import com.kit.dbsync.core.gen.data.internalFullDataOverride
 import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
@@ -33,11 +35,16 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    override fun output(chain: Chain, callback: SqlBuilderCallback?) {
+    override fun output(chain: Chain, customGenMap: CustomGenMap?, callback: SqlBuilderCallback?) {
         if (chain.tableName.isBlank()) {
             return
         }
-        sqlResultOutputHelper.deal(chain.tableName.lowercase(), chain.toDealDataList, callback)
+        sqlResultOutputHelper.deal(
+            chain.tableName.lowercase(),
+            chain.toDealDataList,
+            callback,
+            customGenMap ?: emptyMap()
+        )
     }
 
     /**
@@ -72,7 +79,7 @@ internal class AdvancedActionImpl internal constructor(
             devTable,
             devData,
             testData,
-            diffContext
+            diffContext ?: DiffContext.DEFAULT
         )
     }
 
@@ -101,8 +108,15 @@ internal class AdvancedActionImpl internal constructor(
         return internalManualDiffDataOverride(
             this.configFlyweight, table,
             convertDataRowFieldToLower(devData),
-            convertDataRowFieldToLower(testData), diffContext
+            convertDataRowFieldToLower(testData), diffContext ?: DiffContext.DEFAULT
         )
+    }
+
+    /**
+     * 构建指定表的编程式差异覆盖API，链式设置查询、主键、忽略列等后调用`done()`输出SQL
+     */
+    override fun useDiffData(tableName: String): UseDiffData {
+        return UseDiffData(tableName.lowercase(), this)
     }
 
     /**

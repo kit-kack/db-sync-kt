@@ -6,6 +6,7 @@ package com.kit.dbsync.core.config
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.utils.SqlContext
 import com.kit.dbsync.ext.DbSyncDsl
 import org.intellij.lang.annotations.Language
 import org.springframework.util.Assert
@@ -36,6 +37,22 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
                 this.namedParameterJdbcTemplate.query(transformedSql, params, LowercaseColumnMapRowMapper.INSTANCE)
             }
     }
+
+    /**
+     * 查询sql
+     */
+    fun querySql(env: Env, context: SqlContext): List<Map<String, Any?>> {
+        val transformedSql = resolveSchema(env, context.sql.toString())
+        return datasourceHolder
+            .executeWith(env) {
+                this.namedParameterJdbcTemplate.query(
+                    transformedSql,
+                    context.params,
+                    LowercaseColumnMapRowMapper.INSTANCE
+                )
+            }
+    }
+
 
     /**
      * 查询sql
@@ -71,6 +88,23 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
         params: Map<String, Any?>
     ): List<TableRow> {
         val list = this.querySql(env, sql, params)
+        val table = this.viewTable(Env.DEV, tableName)!!
+        return list.map {
+            TableRow(table).apply {
+                putAll(it)
+            }
+        }
+    }
+
+    /**
+     * 查询sql
+     */
+    fun querySqlWithTable(
+        env: Env,
+        tableName: String,
+        context: SqlContext
+    ): List<TableRow> {
+        val list = this.querySql(env, context)
         val table = this.viewTable(Env.DEV, tableName)!!
         return list.map {
             TableRow(table).apply {

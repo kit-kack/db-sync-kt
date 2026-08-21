@@ -37,12 +37,11 @@ internal fun internalManualDiffDataOverride(
     table: Table,
     devData: Collection<TableRow>,
     testData: Collection<TableRow>,
-    diffContext: DiffContext?
+    diffContext: DiffContext
 ): Chain {
-    val finalDiffContext = diffContext ?: DiffContext.DEFAULT
 
     // init table logic primary keys
-    val logicPrimaryKeys = obtainLogicPrimaryKeys(table, finalDiffContext)
+    val logicPrimaryKeys = obtainLogicPrimaryKeys(table, diffContext)
     Assert.notEmpty(
         logicPrimaryKeys,
         "表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）"
@@ -60,26 +59,33 @@ internal fun internalManualDiffDataOverride(
     val toUpdateList = mutableListOf<TableRow>()
 
 
-    val passRuleList = finalDiffContext.tableRuleSupplier.supplyRules(PassRule::class)
-    val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, finalDiffContext, table)
-    val isConvertToInsertForUpdateSt = finalDiffContext.isConvertToInsertForUpdateSt
+    val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
+    val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, diffContext, table)
+    val isConvertToInsertForUpdateSt = diffContext.isConvertToInsertForUpdateSt
 
     // 开始diff
     devRowMap.forEach { (lookupKey, devRow) ->
         val testRow = testRowMap.remove(lookupKey)
         // 判断是否忽略跳过比较一行数据
-        if (!isRowPassed(devRow, passRuleList)) {
+        if (!isRowPassed(devRow, diffContext, passRuleList)) {
             if (testRow == null) {
                 // 测试环境没有这条数据，需要插入
                 toInsertMap[lookupKey] = devRow
             } else {
                 // 需要对两条数据进行对比
-                val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet)
-                if (diffRow != null) {
-                    if (isConvertToInsertForUpdateSt) {
+                if (diffContext.compareFunction != null) {
+                    val result = diffContext.compareFunction!!.invoke(devRow, testRow)
+                    if (result) {
                         toInsertMap[lookupKey] = devRow
-                    } else {
-                        toUpdateList.add(diffRow)
+                    }
+                } else {
+                    val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet)
+                    if (diffRow != null) {
+                        if (isConvertToInsertForUpdateSt) {
+                            toInsertMap[lookupKey] = devRow
+                        } else {
+                            toUpdateList.add(diffRow)
+                        }
                     }
                 }
             }
@@ -88,10 +94,10 @@ internal fun internalManualDiffDataOverride(
 
     // testMap剩余的数据都将是需要删除的数据
     val toDeleteList = testRowMap.values.filter {
-        !isRowPassed(it, passRuleList)
+        !isRowPassed(it, diffContext, passRuleList)
     }.toMutableList()
     // 处理分组数据
-    handleGroupDataOverride(finalDiffContext, toInsertMap, toDeleteList, toUpdateList, table, devRowMap, chain)
+    handleGroupDataOverride(diffContext, toInsertMap, toDeleteList, toUpdateList, table, devRowMap, chain)
 
     // 1.delete
     toDeleteList.ifNotEmpty {
@@ -140,7 +146,10 @@ private fun convertToRowMapByPrimaryKeys(
 /**
  * 是否忽略行
  */
-private fun isRowPassed(tableRow: TableRow, passRuleList: List<PassRule>): Boolean {
+private fun isRowPassed(tableRow: TableRow, diffContext: DiffContext, passRuleList: List<PassRule>): Boolean {
+    diffContext.passFilter?.let {
+        return it.invoke(tableRow)
+    }
     if (passRuleList.isEmpty()) {
         return false
     }

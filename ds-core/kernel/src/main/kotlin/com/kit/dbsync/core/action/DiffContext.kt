@@ -3,6 +3,7 @@ package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.rule.EmptyTableRuleSupplier
 import com.kit.dbsync.core.config.rule.TableRuleSupplier
+import com.kit.dbsync.core.model.TableRow
 
 class DiffContext {
     /**
@@ -14,6 +15,16 @@ class DiffContext {
      * 表规则提供者
      */
     var tableRuleSupplier: TableRuleSupplier = EmptyTableRuleSupplier.INSTANCE
+
+    /**
+     *  pass过滤
+     */
+    var passFilter: ((TableRow) -> Boolean)? = null
+
+    /**
+     * 比较判断
+     */
+    var compareFunction: ((devRow: TableRow, testRow: TableRow) -> Boolean)? = null
 
 
     companion object {
