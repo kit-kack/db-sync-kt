@@ -104,16 +104,12 @@ private fun multiSync(
     structure: (tableName: String) -> Unit,
     data: (tableName: String) -> Unit
 ) {
-    CompletableFuture.allOf(
-        CompletableFuture.runAsync {
-            configFlyweight.structTableList.parallelStream().forEach {
-                structure(it)
-            }
-        },
-        CompletableFuture.runAsync {
-            configFlyweight.dataTableList.parallelStream().forEach {
-                data(it)
-            }
-        }
-    ).join()
+    val structFutures = configFlyweight.structTableList.map { item ->
+        CompletableFuture.runAsync({ structure(item) }, configFlyweight.executor)
+    }
+    val dataFutures = configFlyweight.dataTableList.map { item ->
+        CompletableFuture.runAsync({ data(item) }, configFlyweight.executor)
+    }
+
+    CompletableFuture.allOf(*(structFutures + dataFutures).toTypedArray()).join()
 }

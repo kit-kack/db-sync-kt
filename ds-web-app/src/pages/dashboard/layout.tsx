@@ -1,7 +1,7 @@
-import type { SceneVisitor } from '@/api/scene'
-import { sceneApis } from '@/api/scene'
-import type { SceneInstance } from '@/store/scene'
-import { $loadedSceneId, $nowScene } from '@/store/scene'
+import type {SceneVisitor} from '@/api/scene'
+import {sceneApis} from '@/api/scene'
+import type {SceneInstance} from '@/store/scene'
+import {$loadedSceneId, $nowScene} from '@/store/scene'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import {
     ActionIcon,
@@ -17,10 +17,11 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import {modals} from '@mantine/modals'
+import {notifications} from '@mantine/notifications'
 import {
     RiAddLine,
+    RiAppsLine,
     RiArrowDownSLine,
     RiDeleteBinLine,
     RiEditLine,
@@ -28,24 +29,25 @@ import {
     RiGroupLine,
     RiLockLine,
     RiMore2Line,
+    RiPlugFill,
     RiSparkling2Fill,
 } from '@remixicon/react'
-import { useRequest } from 'ahooks'
-import { useAtomValue } from 'jotai'
-import { useMemo, useState } from 'react'
-import { Outlet, redirect, useLoaderData } from 'react-router'
-import { inviteApis } from '@/api/invite'
-import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
-import { useModuleNavigation } from '@/hooks/useModuleNavigation'
-import { store } from '@/store'
-import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
-import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
-import { getInviteFromSession } from '@/utils/invite'
-import { getFullSceneName } from '@/utils/scene/scene-name'
-import { loadScene } from '@/utils/scene/scene-operate'
-import { ALL_GROUPS } from '../modules/all-groups'
-import { UserButton } from './UserButton'
-import { UserAvatar } from '@/components/UserAvatar'
+import {useRequest} from 'ahooks'
+import {useAtomValue} from 'jotai'
+import {useMemo, useState} from 'react'
+import {Outlet, redirect, useLoaderData} from 'react-router'
+import {inviteApis} from '@/api/invite'
+import {useGetSceneIdAndModule} from '@/hooks/useGetSceneIdAndModule'
+import {useModuleNavigation} from '@/hooks/useModuleNavigation'
+import {store} from '@/store'
+import {$newInvitedSceneList, removeNewInviteScene, saveNewInviteScene} from '@/store/invite'
+import {$isAdminMode, $isSuperAdminMode} from '@/store/user'
+import {getInviteFromSession} from '@/utils/invite'
+import {getFullSceneName} from '@/utils/scene/scene-name'
+import {loadScene} from '@/utils/scene/scene-operate'
+import {ALL_GROUPS} from '../modules/all-groups'
+import {UserButton} from './UserButton'
+import {UserAvatar} from '@/components/UserAvatar'
 
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
@@ -370,7 +372,7 @@ export function DashboardLayout() {
                     <UserButton />
                 </AppShell.Section>
                 {isSuperAdminMode && (
-                    <AppShell.Section px="md">
+                    <AppShell.Section py="xs" px="md">
                         <Button
                             variant="light"
                             fullWidth
@@ -382,10 +384,33 @@ export function DashboardLayout() {
                             <NavLink
                                 href="#"
                                 className="rounded-xs pointer-events-none truncate"
-                                label="配置管理"
+                                label="平台配置"
                                 classNames={{
                                     root: 'bg-transparent! hover:bg-transparent!',
                                 }}
+                                leftSection={<RiAppsLine size={16} />}
+                            />
+                        </Button>
+                    </AppShell.Section>
+                )}
+                {isAdminMode && (
+                    <AppShell.Section px="md">
+                        <Button
+                            variant="light"
+                            fullWidth
+                            onClick={(event) => {
+                                event.preventDefault()
+                                navigate('/interceptor')
+                            }}
+                        >
+                            <NavLink
+                                href="#"
+                                className="rounded-xs pointer-events-none truncate"
+                                label="拦截器配置"
+                                classNames={{
+                                    root: 'bg-transparent! hover:bg-transparent!',
+                                }}
+                                leftSection={<RiPlugFill  size={16} />}
                             />
                         </Button>
                     </AppShell.Section>

@@ -34,6 +34,7 @@ class DbSyncService(
     private val sceneService: SceneService,
     private val sceneConfService: SceneConfService,
     private val moduleService: ModuleService,
+    private val dbSyncInterceptorService: DbSyncInterceptorService,
     private val securityService: SecurityService,
 ) : DbEventListener {
     companion object {
@@ -291,6 +292,9 @@ class DbSyncService(
             finalMap,
             eventDispatcher
         )
+        dbSyncInterceptorService.getAllScriptInterceptors().forEach { (name, interceptor) ->
+            configFlyweight.registerInterceptor(name,interceptor)
+        }
         configFlyweight.execute(command)
     }
 

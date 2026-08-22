@@ -1,6 +1,6 @@
-import { usersApis } from '@/api/users'
-import type { User } from '@/store/user'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
+import {usersApis} from '@/api/users'
+import type {User} from '@/store/user'
+import {getOAuthPlatformConfig} from '@/utils/oauth'
 import {
     ActionIcon,
     Badge,
@@ -18,19 +18,13 @@ import {
     TextInput,
     Title,
 } from '@mantine/core'
-import { modals } from '@mantine/modals'
-import { useForm } from '@mantine/form'
-import { notifications } from '@mantine/notifications'
-import {
-    RiAddLine,
-    RiMore2Line,
-    RiShieldUserLine,
-    RiUserForbidLine,
-    RiUserLine,
-} from '@remixicon/react'
-import { useRequest } from 'ahooks'
-import { useEffect, useState } from 'react'
-import { UserAvatar } from '@/components/UserAvatar'
+import {modals} from '@mantine/modals'
+import {useForm} from '@mantine/form'
+import {notifications} from '@mantine/notifications'
+import {RiAddLine, RiMore2Line, RiShieldUserLine, RiUserForbidLine, RiUserLine,} from '@remixicon/react'
+import {useRequest} from 'ahooks'
+import {useEffect, useState} from 'react'
+import {UserAvatar} from '@/components/UserAvatar'
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -155,7 +149,7 @@ function EditUserModal({
     onClose,
     onSuccess,
 }: {
-    user: User | null
+    user: User
     opened: boolean
     onClose: () => void
     onSuccess: () => void
@@ -174,13 +168,13 @@ function EditUserModal({
     // 弹窗打开时填充当前值
     useEffect(() => {
         if (opened) {
-            form.setValues({ realname: user?.realname || '', password: '' })
+            form.setValues({ realname: user.realname || '', password: '' })
         }
     }, [opened, user])
 
     const { loading, run: editUser } = useRequest(
         async (values: typeof form.values) => {
-            await usersApis.updateUser(user!.username, values.realname)
+            await usersApis.updateUser(user.username, values.realname)
         },
         {
             manual: true,
@@ -203,7 +197,7 @@ function EditUserModal({
         <Modal opened={opened} onClose={onClose} title="修改用户" centered>
             <form onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <TextInput label="用户名" value={user?.username || ''} disabled />
+                    <TextInput label="用户名" value={user.username} disabled />
                     <TextInput
                         label="真实姓名"
                         placeholder="请输入真实姓名"
@@ -273,6 +267,7 @@ function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => 
 export function UserPage() {
     const [createModalOpened, setCreateModalOpened] = useState(false)
     const [editUser, setEditUser] = useState<User | null>(null)
+    const [editModalOpened, setEditModalOpened] = useState(false)
 
     // 2. 定义手动刷新函数
     const {
@@ -290,6 +285,12 @@ export function UserPage() {
     // } = useRequest(async () => {
     //     return await usersApis.getList()
     // })
+
+    // 打开修改用户弹窗
+    const handleEditUser = (user: User) => {
+        setEditUser(user)
+        setEditModalOpened(true)
+    }
 
     // 删除用户确认弹窗
     const handleDeleteUser = (user: User) => {
@@ -370,7 +371,7 @@ export function UserPage() {
                             </Text>
                         ) : (
                             <>
-                                <Button variant="subtle" onClick={() => setEditUser(user)}>
+                                <Button variant="subtle" onClick={() => handleEditUser(user)}>
                                     修改
                                 </Button>
                                 <Button
@@ -458,12 +459,14 @@ export function UserPage() {
             />
 
             {/* 修改用户弹窗 */}
-            <EditUserModal
-                user={editUser}
-                opened={editUser !== null}
-                onClose={() => setEditUser(null)}
-                onSuccess={refresh}
-            />
+            {editUser && (
+                <EditUserModal
+                    user={editUser}
+                    opened={editModalOpened}
+                    onClose={() => setEditModalOpened(false)}
+                    onSuccess={refresh}
+                />
+            )}
         </Container>
     )
 }

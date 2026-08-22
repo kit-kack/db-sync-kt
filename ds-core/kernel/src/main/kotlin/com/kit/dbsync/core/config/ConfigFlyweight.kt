@@ -20,6 +20,8 @@ import org.springframework.expression.spel.standard.SpelExpressionParser
 import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import java.util.UUID
+import java.util.concurrent.Executor
+import java.util.concurrent.ForkJoinPool
 import kotlin.collections.ArrayDeque
 
 
@@ -32,7 +34,8 @@ class ConfigFlyweight(
     val profile: String,
     val config: ConfigMap,
     val eventDispatcher: DbEventDispatcher,
-    val expressionParser: ExpressionParser = SpelExpressionParser()
+    val expressionParser: ExpressionParser = SpelExpressionParser(),
+    val executor: Executor = ForkJoinPool.commonPool()
 ) : InterceptorRegistrySupport() {
     @Volatile
     internal var configLoaded: Boolean = false

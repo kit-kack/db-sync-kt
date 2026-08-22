@@ -1,10 +1,10 @@
-import { Tabs } from '@mantine/core'
-import { RiUserLine, RiVerifiedBadgeLine } from '@remixicon/react'
-import { UserPage } from './components/users'
-import { type OAuthConfig, OAuthPage } from './components/oauth'
-import { configApis } from '@/api/config'
-import { useLoaderData } from 'react-router'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
+import {Tabs} from '@mantine/core'
+import {RiUserLine, RiVerifiedBadgeLine} from '@remixicon/react'
+import {UserPage} from './components/users'
+import {type OAuthConfig, OAuthPage} from './components/oauth'
+import {configApis} from '@/api/config'
+import {useLoaderData} from 'react-router'
+import {getOAuthPlatformConfig} from '@/utils/oauth'
 
 export async function miscClientLoader() {
     const oauthConfig = await configApis.getConfig<OAuthConfig>('oauth')
