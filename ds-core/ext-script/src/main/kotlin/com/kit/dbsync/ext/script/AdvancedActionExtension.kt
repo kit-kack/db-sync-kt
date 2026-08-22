@@ -2,7 +2,9 @@ package com.kit.dbsync.ext.script
 
 import com.kit.dbsync.core.action.AdvancedAction
 import kotlinx.coroutines.runBlocking
-import java.util.function.Consumer
+import java.util.function.Function
+import kotlin.script.experimental.api.ResultValue
+import kotlin.script.experimental.api.valueOrThrow
 
 /**
  * 执行kotlin脚本
@@ -14,13 +16,18 @@ fun AdvancedAction.executeKotlinScript(
     script: String,
     attrs: Map<String, Any?>,
     uniqueId: String?
-) {
+): Any? {
     // 构建context
     val context = ScriptContext(this, attrs)
 
     try {
-        runBlocking {
-            ScriptManager.evalScript(script, context, uniqueId)
+        return runBlocking {
+            val result = ScriptManager.evalScript(script, context, uniqueId).valueOrThrow().returnValue
+            if(result is ResultValue.Value){
+                result.value
+            }else{
+                null
+            }
         }
     } catch (e: Exception) {
         throw RuntimeException("执行脚本异常：${e.message}", e)
@@ -31,8 +38,8 @@ fun AdvancedAction.executeKotlinScript(
  * mock执行kotlin脚本
  */
 @Suppress("unused")
-fun AdvancedAction.mockExecuteKotlinScript(block: Consumer<ScriptContext>) {
+fun AdvancedAction.mockExecuteKotlinScript(block: Function<ScriptContext, Any?>): Any? {
     // 构建context
     val context = ScriptContext(this)
-    block.accept(context)
+    return block.apply(context)
 }

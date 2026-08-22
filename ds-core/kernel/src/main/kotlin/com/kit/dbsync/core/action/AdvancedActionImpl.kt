@@ -2,6 +2,8 @@ package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.config.interceptor.Interceptor
+import com.kit.dbsync.core.config.interceptor.InterceptorContext
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.core.CustomGenMap
@@ -51,6 +53,11 @@ internal class AdvancedActionImpl internal constructor(
      * 查询表数据，进行全表数据覆盖
      */
     override fun fullDataOverride(tableName: String): Chain {
+        triggerInterceptor(tableName){interceptor, context ->
+            interceptor.handleDataGen(context, GenerateMode.FULL)
+        }?.also {
+            return it
+        }
         return internalFullDataOverride(configFlyweight, tableName)
     }
 
@@ -68,6 +75,13 @@ internal class AdvancedActionImpl internal constructor(
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
             return this.fullDataOverride(tableName)
         }
+        triggerInterceptor(tableName){interceptor, context ->
+            interceptor.handleDataGen(context, GenerateMode.DIFF)
+        }?.also {
+            return it
+        }
+
+
         val devDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.DEV, tableName) }
         val testDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.TEST, tableName) }
         CompletableFuture.allOf(devDataFuture, testDataFuture).join()
@@ -127,6 +141,11 @@ internal class AdvancedActionImpl internal constructor(
         val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
+        triggerInterceptor(tableName){interceptor, context ->
+            interceptor.handleDataGen(context, GenerateMode.DIFF)
+        }?.also {
+            return it
+        }
         val testTable = sqlTemplate.viewTable(Env.TEST, tableName)
         return this.manualDiffTableStructure(devTable, testTable)
     }
@@ -172,6 +191,25 @@ internal class AdvancedActionImpl internal constructor(
         val run = RunUseTable()
         block.accept(run)
         this.recursiveGenerateForBaseTableOperation(run.topMockTable, env, mode)
+    }
+
+
+    /**
+     * 触发拦截器操作
+     */
+    private inline fun triggerInterceptor(tableName: String,block: (interceptor: Interceptor,context: InterceptorContext) -> Boolean): Chain?{
+        val interceptorList = this.configFlyweight.useInterceptorMap[tableName]?: return null
+        interceptorList.forEach {
+            val interceptor = this.configFlyweight.getInterceptor(it.interceptorName)
+            if(interceptor != null){
+                val context = InterceptorContext(tableName,it.attrs,this)
+                val doneFlag = block(interceptor, context)
+                if(doneFlag){
+                    return Chain.EMPTY_CHAIN
+                }
+            }
+        }
+        return null
     }
 
 }

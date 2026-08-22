@@ -7,11 +7,9 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.gen.core.CustomGenMutableMap
 import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
-import com.kit.dbsync.core.utils.LookupKey
-import com.kit.dbsync.core.utils.SqlLambdaWithEnv
-import com.kit.dbsync.core.utils.SqlOperation
-import com.kit.dbsync.core.utils.resolveContextFromOperation
+import com.kit.dbsync.core.utils.*
 import java.util.concurrent.CompletableFuture
 
 
@@ -113,9 +111,9 @@ class UseDiffData(
     /**
      * 自定义指定[sqlType]的SQL生成逻辑，覆盖默认生成器；返回空白字符串则不输出该语句
      */
-    fun <T> gen(sqlType: SqlType<LookupKey<T>>, callback: (data: T) -> String): UseDiffData {
+    fun <T> gen(sqlType: SqlType<LookupKey<T>>, callback: (sqlGenerator: SqlGenerator,data: T) -> String): UseDiffData {
         @Suppress("UNCHECKED_CAST")
-        this.genMap[sqlType] = callback as (Any?) -> String
+        this.genMap[sqlType] = callback as (SqlGenerator,Any?) -> String
         return this
     }
 
@@ -139,8 +137,9 @@ class UseDiffData(
         val devTable = sqlTemplate.viewDevTable(lowerTableName)
 
         // 并行加载dev/test两个环境数据
-        val devDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.DEV, queryBuilder) }
-        val testDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.TEST, queryBuilder) }
+        val sqlGenerator = advancedAction.configFlyweight.createSqlGenerator(lowerTableName)
+        val devDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.DEV,sqlGenerator, queryBuilder) }
+        val testDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.TEST,sqlGenerator, queryBuilder) }
         CompletableFuture.allOf(devDataFuture, testDataFuture).join()
         val chain = internalManualDiffDataOverride(
             this.advancedAction.configFlyweight,
@@ -156,8 +155,8 @@ class UseDiffData(
     /**
      * 使用[queryBuilder]查询指定环境数据，未得到有效查询上下文时返回空数据
      */
-    private fun queryData(sqlTemplate: SqlTemplate, env: Env, queryBuilder: SqlLambdaWithEnv): List<TableRow> {
-        val operation = queryBuilder(SqlOperation(), env)
+    private fun queryData(sqlTemplate: SqlTemplate, env: Env,sqlGenerator: SqlGenerator, queryBuilder: SqlLambdaWithEnv): List<TableRow> {
+        val operation = queryBuilder(SqlOperation(OutputType.QUERY,sqlGenerator), env)
         val sqlContext = resolveContextFromOperation(operation) ?: return emptyList()
         return sqlTemplate.querySqlWithTable(env, lowerTableName, sqlContext)
     }

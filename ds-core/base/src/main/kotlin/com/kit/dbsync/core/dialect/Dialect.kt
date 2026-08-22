@@ -3,11 +3,7 @@ package com.kit.dbsync.core.dialect
 
 
 import com.kit.dbsync.core.dialect.common.*
-import com.kit.dbsync.core.model.LiteTable
-import com.kit.dbsync.core.model.TableColumn
-import com.kit.dbsync.core.model.TableColumnType
-import com.kit.dbsync.core.model.TableForeignKey
-import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
@@ -85,45 +81,76 @@ internal fun defaultGenSql(
         return Some(TruncateSqlBuilder(sqlGenerator))
     }
     if (sqlType.statementType == StatementType.DML) {
-        val tableRowList = params.getChangedItem(SqlType.BATCH_INSERT)
-        if (tableRowList.isEmpty()) {
-            return Empty
-        }
-        val table = sqlGenerator.table
-
         val sqlBuilder = when (sqlType) {
-            SqlType.BATCH_INSERT, SqlType.BATCH_INSERT_WITHOUT_DELETE -> InsertSqlBuilder(
-                sqlGenerator,
-                tableRowList
-            ).also {
-                if (sqlType == SqlType.BATCH_INSERT) {
-                    it.prefixBuilder = DeleteSqlBuilder(sqlGenerator, table.lowerLogicPrimaryKeys, tableRowList)
+            SqlType.BATCH_INSERT -> {
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if (tableRowList.isEmpty()) {
+                    return Empty
+                }
+                InsertSqlBuilder(
+                    sqlGenerator,
+                    tableRowList
+                ).apply {
+                    prefixBuilder = DeleteSqlBuilder(sqlGenerator, keys, tableRowList)
                 }
             }
+            SqlType.BATCH_INSERT_WITHOUT_DELETE -> {
+                val tableRowList = params.getChangedItem(sqlType)
+                InsertSqlBuilder(
+                    sqlGenerator,
+                    tableRowList
+                )
+            }
 
-            SqlType.BATCH_DELETE -> DeleteSqlBuilder(
-                sqlGenerator,
-                table.lowerLogicPrimaryKeys,
-                tableRowList
-            )
+            SqlType.BATCH_DELETE -> {
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if (tableRowList.isEmpty()) {
+                    return Empty
+                }
+                DeleteSqlBuilder(
+                    sqlGenerator,
+                    keys,
+                    tableRowList
+                )
+            }
 
-            SqlType.BATCH_DELETE_GROUP -> DeleteSqlBuilder(
-                sqlGenerator,
-                tableRowList.first().keys,
-                tableRowList
-            )
+            SqlType.BATCH_DELETE_GROUP -> {
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if (tableRowList.isEmpty()) {
+                    return Empty
+                }
+                DeleteSqlBuilder(
+                    sqlGenerator,
+                    keys,
+                    tableRowList
+                )
+            }
 
-            SqlType.BATCH_UPDATE_ALL -> UpdateSqlBuilder(
-                sqlGenerator,
-                false,
-                tableRowList
-            )
+            SqlType.BATCH_UPDATE_ALL ->{
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if (tableRowList.isEmpty()) {
+                    return Empty
+                }
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    tableRowList,
+                    isOnlyUpdateDiffColumn = false,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
 
-            SqlType.BATCH_UPDATE_DIFF -> UpdateSqlBuilder(
-                sqlGenerator,
-                true,
-                tableRowList
-            )
+            SqlType.BATCH_UPDATE_DIFF ->{
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if (tableRowList.isEmpty()) {
+                    return Empty
+                }
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    tableRowList,
+                    isOnlyUpdateDiffColumn = true,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
 
             else -> return None
         }

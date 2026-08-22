@@ -31,12 +31,7 @@ class SqlGenerator(
 ) {
 
 
-    val transformedTableName =
-        if (table.schemaName.isNullOrBlank() || !this.isIncludeSchema) transformIfIsKeyword(table.tableName) else "${
-            transformIfIsKeyword(table.schemaName)
-        }.${
-            transformIfIsKeyword(table.tableName)
-        }"
+    val transformedTableName = getTransformedTableName(table.tableName)
 
     val genContext =
         GenContext(
@@ -46,6 +41,14 @@ class SqlGenerator(
             style,
             sqlOutputStyle
         )
+
+    fun getTransformedTableName(tableName: String): String {
+        return if (table.schemaName.isNullOrBlank() || !this.isIncludeSchema) transformIfIsKeyword(tableName) else "${
+            transformIfIsKeyword(table.schemaName)
+        }.${
+            transformIfIsKeyword(tableName)
+        }"
+    }
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -70,7 +73,7 @@ class SqlGenerator(
         if (sqlBuilderOption !is Some) {
             // TODO: 拦截错误事件，而不是直接错误
             check(sqlBuilderOption is None) {
-                "not support sqlType: ${sqlType.remark}"
+                "not support sqlType: ${sqlType.sqlKey}(${sqlType.remark})"
             }
             return sqlBuilderOption
         }
@@ -86,7 +89,7 @@ class SqlGenerator(
  * 获取列值
  */
 internal fun SqlGenerator.getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String {
-    val value = row[lowerColumnName] ?: return "NULL"
+    val value = row[lowerColumnName] ?: return this.style("null")
     val columnType = table.lowerColumnTypeLookupMap[lowerColumnName]!!
     // 单引号转义
     return dialectInstance.translateEscapeCharsWhenStorage(value, columnType, this.genContext)

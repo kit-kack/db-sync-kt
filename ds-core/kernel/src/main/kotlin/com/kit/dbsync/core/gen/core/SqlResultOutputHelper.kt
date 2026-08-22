@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.result.SqlGenerator
@@ -9,32 +8,10 @@ import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 
-typealias CustomGenMap = Map<SqlType<*>, (Any?) -> String>
-typealias CustomGenMutableMap = MutableMap<SqlType<*>, (Any?) -> String>
+typealias CustomGenMap = Map<SqlType<*>, (sqlGenerator: SqlGenerator,Any?) -> String>
+typealias CustomGenMutableMap = MutableMap<SqlType<*>, (sqlGenerator: SqlGenerator,Any?) -> String>
 
 internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweight) {
-
-
-    private val isIncludeSchema = GenerateProperty.INCLUDE_SCHEMA.readBoolValue(configFlyweight.genConfig)
-    private val supportBatchInsert = GenerateProperty.SUPPORT_BATCH_INSERT.readBoolValue(configFlyweight.genConfig)
-    private val batchInsertSize = GenerateProperty.BATCH_INSERT_SIZE.readValue(configFlyweight.genConfig) ?: 10
-
-    /**
-     * 这里使用测试环境的生成语法
-     */
-    private fun createSqlGenerator(lowercaseTableName: String): SqlGenerator {
-        val holder = configFlyweight.datasourceHolder.test
-        return SqlGenerator(
-            table = configFlyweight.sqlTemplate.viewDevTable(lowercaseTableName),
-            dialectInstance = holder.metadataQuery.currentDialectInstance,
-            style = holder.style,
-            transformIfIsKeyword = holder.transformIfIsKeyword,
-            isIncludeSchema,
-            sqlOutputStyle = configFlyweight.sqlOutputStyle,
-            supportBatchInsert,
-            batchInsertSize
-        )
-    }
 
 
     /**
@@ -47,13 +24,13 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
         callback: SqlBuilderCallback?,
         customGenMap: CustomGenMap
     ) {
-        val sqlGenerator = createSqlGenerator(lowercaseTableName)
+        val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
         val sqlResultList = mutableListOf<SqlResult>()
         // 直接处理
         dataList.forEach { (sqlType, data) ->
             val customGen = customGenMap[sqlType]
             if (customGen != null) {
-                val sql = customGen.invoke(data)
+                val sql = customGen.invoke(sqlGenerator,data)
                 if (sql.isNotBlank()) {
                     val sqlResult = SqlResult(sqlType, sql)
                     sqlResultList.add(sqlResult)

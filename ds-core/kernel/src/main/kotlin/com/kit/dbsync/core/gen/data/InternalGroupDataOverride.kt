@@ -141,7 +141,7 @@ internal fun handleGroupDataOverride(
 
     // 生成删除分组数据
     groupDeleteTableRowList.values.forEach {
-        chain.collect(SqlType.BATCH_DELETE_GROUP, it)
+        chain.collect(SqlType.BATCH_DELETE_GROUP, it to it.first().keys)
     }
     // 生成组内insert语句
     toInsertInGroupMap.values.ifNotEmpty {

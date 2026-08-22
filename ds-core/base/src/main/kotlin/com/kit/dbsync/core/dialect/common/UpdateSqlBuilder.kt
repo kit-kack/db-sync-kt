@@ -18,23 +18,44 @@ private val ROW_UPDATE_OUTER_ROW = Lookup<Row, Row>()
 /**
  * update数据sql构建器
  */
-class UpdateSqlBuilder(
-    sqlGenerator: SqlGenerator,
-    private val isOnlyUpdateDiffColumn: Boolean = false,
-    val tableRowList: Collection<TableRow>
-) : DmlSqlBuilder(sqlGenerator) {
+class UpdateSqlBuilder: DmlSqlBuilder {
+    private val isOnlyUpdateDiffColumn: Boolean
+    private val tableRowList: Collection<TableRow>
+
     /**
      * 内部update语句set的列，小写存储
      */
-    private val lowerUpdateSetColumnSet = this.getAllLowCaseColumnNames().apply {
-        removeAll(sqlGenerator.table.lowerLogicPrimaryKeys)
-    }
+    private val lowerUpdateSetColumnSet: MutableSet<String>
 
     /**
      * 内部update语句where的列，小写存储
      */
-    private val lowerUpdateWhereColumnSet: MutableSet<String> = mutableSetOf<String>().apply {
-        addAll(sqlGenerator.table.lowerLogicPrimaryKeys)
+    private val lowerUpdateWhereColumnSet: MutableSet<String>
+
+    constructor(sqlGenerator: SqlGenerator,
+                tableRowList: Collection<TableRow>,
+                isOnlyUpdateDiffColumn: Boolean = false,
+                manualMode: Boolean = false,
+                lowerLogicPrimaryKeys: Collection<String> = emptyList(),
+    ) : super(sqlGenerator) {
+        // manual模式下不进行初始赋值
+        if(manualMode){
+            this.lowerUpdateSetColumnSet = mutableSetOf()
+            this.lowerUpdateWhereColumnSet = mutableSetOf()
+        }else{
+            // 默认update全部列（排除keys）
+            this.lowerUpdateSetColumnSet = this.getAllLowCaseColumnNames().apply {
+                removeAll(lowerLogicPrimaryKeys)
+            }
+            // 默认使用keys
+            this.lowerUpdateWhereColumnSet = mutableSetOf<String>().apply {
+                addAll(lowerLogicPrimaryKeys)
+            }
+        }
+
+
+        this.isOnlyUpdateDiffColumn = isOnlyUpdateDiffColumn
+        this.tableRowList = tableRowList
     }
 
 
@@ -51,7 +72,7 @@ class UpdateSqlBuilder(
         lowerFinalUpdateWhereColumnSet: MutableSet<String>
     ): List<Row> {
         val setAssignExtraKeys = this.getLowerExtraKey(Position.SET_ASSIGN)
-        val whereAssignExtraKeys = this.getLowerExtraKey(Position.SET_ASSIGN)
+        val whereAssignExtraKeys = this.getLowerExtraKey(Position.WHERE_CONDITION)
         val outerRowList = tableRowList.map { tableRow ->
             // 取数的源
             val finalTableRow = if (isOnlyUpdateDiffColumn) {

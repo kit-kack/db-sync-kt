@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.result.SqlType
-import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.core.utils.LookupKey
 
 /**
@@ -14,12 +13,6 @@ class Chain(val tableName: String) {
      * 有参数的收集数据
      */
     fun <P> collect(sqlType: SqlType<LookupKey<P>>, params: P): Chain {
-        if (sqlType.statementType == StatementType.DML) {
-            if (params is Collection<*> && params.isEmpty()) {
-                // 跳过添加
-                return this
-            }
-        }
         toDealDataList.add(sqlType to params)
         return this
     }

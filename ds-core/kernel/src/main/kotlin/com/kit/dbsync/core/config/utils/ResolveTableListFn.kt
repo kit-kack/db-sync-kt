@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.config.utils
 
 import com.kit.dbsync.core.config.DatasourceHolder
+import com.kit.dbsync.core.config.interceptor.InterceptorUsage
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.utils.EnvHolder
@@ -13,13 +14,15 @@ private const val DATA_TABLE_KEY = "data"
 private const val STRUCTURE_TABLE_KEY = "structure"
 private const val CONF_TABLE_KEY = "conf"
 private const val DYNAMIC_TABLE_KEY = "dynamic"
+private const val INTERCEPTOR_CONFIG_KEY = "interceptor"
 
 
 data class ResolveTableListResult(
     val dataList: List<String>,
     val structList: List<String>,
     val allTableList: Set<String>,
-    val ruleMap: Map<String, List<*>>
+    val ruleMap: Map<String, List<*>>,
+    val useInterceptorMap: Map<String, List<InterceptorUsage>>,
 )
 
 /**
@@ -36,18 +39,19 @@ internal fun resolveTableList(
     val disabledSet = linkedSetOf<String>()
 
     val ruleMap = mutableMapOf<String, List<*>>()
+    val useInterceptorMap = mutableMapOf<String, List<InterceptorUsage>>()
 
     // conf 配置添加规则
-    doResolveTableForGeneral(config, CONF_TABLE_KEY, disabledSet, ruleMap)
+    doResolveTableForGeneral(config, CONF_TABLE_KEY, disabledSet, ruleMap, useInterceptorMap)
     // dynamic
-    doResolveTableForDynamic(config, dataList, structureList, ruleMap)
-    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleMap))
+    doResolveTableForDynamic(config, dataList, structureList, ruleMap, useInterceptorMap)
+    dataList.addAll(doResolveTableForGeneral(config, DATA_TABLE_KEY, disabledSet, ruleMap, useInterceptorMap))
 
     val enabledAutoCheckStructure = GenerateProperty.STRUCTURE_AUTO_CHECK.readBoolValue(genConfig)
     if (enabledAutoCheckStructure) {
         structureList.addAll(resolveAllDbTableNames(datasourceHolder, disabledSet))
     } else {
-        structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleMap))
+        structureList.addAll(doResolveTableForGeneral(config, STRUCTURE_TABLE_KEY, disabledSet, ruleMap, useInterceptorMap))
     }
 
 
@@ -61,7 +65,8 @@ internal fun resolveTableList(
         dataList.toList(),
         structureList.toList(),
         allTableSet,
-        ruleMap
+        ruleMap,
+        useInterceptorMap
     )
 }
 
@@ -88,7 +93,8 @@ private fun doResolveTableForGeneral(
     config: ConfigMap,
     tableProperty: String,
     disabledSet: MutableSet<String>,
-    ruleMap: MutableMap<String, List<*>>? = null
+    ruleMap: MutableMap<String, List<*>>? = null,
+    useInterceptorMap: MutableMap<String, List<InterceptorUsage>>? = null
 ): List<String> {
     val tables = config[tableProperty] as List<*>?
     if (tables.isNullOrEmpty()) {
@@ -122,6 +128,14 @@ private fun doResolveTableForGeneral(
                 if (ruleTextList is List<*>) {
                     ruleMap?.put(tableName, ruleTextList)
                 }
+                // 解析[interceptor]
+                val interceptorTextList = config[INTERCEPTOR_CONFIG_KEY]
+                if (interceptorTextList is List<*>) {
+                    val interceptorUsages = parseInterceptorList(interceptorTextList)
+                    if (interceptorUsages.isNotEmpty()) {
+                        useInterceptorMap?.put(tableName, interceptorUsages)
+                    }
+                }
             }
         }
         if (tableName != null) {
@@ -130,6 +144,28 @@ private fun doResolveTableForGeneral(
     }
 
     return tableSet.toList()
+}
+
+/**
+ * 解析yml中的interceptor配置
+ */
+private fun parseInterceptorList(interceptorTextList: List<*>): List<InterceptorUsage> {
+    val result = mutableListOf<InterceptorUsage>()
+    for (interceptorItem in interceptorTextList) {
+        when (interceptorItem) {
+            is String -> result.add(InterceptorUsage(interceptorItem.lowercase()))
+            is Map<*, *> -> {
+                for ((interceptorName, attrs) in interceptorItem) {
+                    val parsedAttrs = when (attrs) {
+                        is Map<*, *> -> attrs.entries.associate { it.key.toString() to it.value }
+                        else -> emptyMap()
+                    }
+                    result.add(InterceptorUsage(interceptorName.toString().lowercase(), parsedAttrs))
+                }
+            }
+        }
+    }
+    return result
 }
 
 
@@ -147,7 +183,8 @@ private fun doResolveTableForDynamic(
     config: ConfigMap,
     dataList: LinkedHashSet<String>,
     structureList: LinkedHashSet<String>,
-    ruleMap: MutableMap<String, List<*>>? = null
+    ruleMap: MutableMap<String, List<*>>? = null,
+    useInterceptorMap: MutableMap<String, List<InterceptorUsage>>? = null
 ) {
     val map = config[DYNAMIC_TABLE_KEY] ?: return
     check(map is Map<*, *>) {
@@ -156,9 +193,8 @@ private fun doResolveTableForDynamic(
 
     val finalMap = map as Map<String, Any?>
 
-    for (entry in finalMap.entries) {
-        val finalTableName = entry.key.lowercase()
-        val property = entry.value
+    for ((key, property) in finalMap) {
+        val finalTableName = key.lowercase()
         if (property !is Map<*, *>) {
             continue
         }
@@ -183,6 +219,14 @@ private fun doResolveTableForDynamic(
             if (ruleTextList is List<*>) {
                 ruleMap?.put(finalTableName, ruleTextList)
             }
+            // 解析[interceptor]
+            val interceptorTextList = conf[INTERCEPTOR_CONFIG_KEY]
+            if (interceptorTextList is List<*>) {
+                val interceptorUsages = parseInterceptorList(interceptorTextList)
+                if (interceptorUsages.isNotEmpty()) {
+                    useInterceptorMap?.put(finalTableName, interceptorUsages)
+                }
+            }
         }
 
 
@@ -199,9 +243,8 @@ fun convertDynamicMapToGeneralList(dynamicMap: Map<*, *>): Map<String, Any?> {
     val structureList = mutableListOf<String>()
     val confList = mutableListOf<Map<String, Map<String, Any?>>>()
 
-    for (entry in dynamicMap.entries) {
-        val finalTableName = entry.key.toString()
-        val property = entry.value
+    for ((key, property) in dynamicMap) {
+        val finalTableName = key.toString()
         if (property !is Map<*, *>) {
             continue
         }
@@ -264,6 +307,7 @@ fun convertGeneralListToDynamicMap(config: Map<*, *>): Map<String, Any?> {
 /**
  * 解析yml中的表配置
  */
+@Suppress("UNCHECKED_CAST")
 private fun doCollectTableForGeneral(
     config: ConfigMap,
     tableProperty: String,

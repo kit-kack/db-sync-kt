@@ -8,10 +8,9 @@ import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.getColumnValue
 import com.kit.dbsync.core.result.support.OriginSql
 import com.kit.dbsync.core.result.support.OriginSqlSupplier
+import com.kit.dbsync.core.result.support.SqlLambdaWithRow
 import com.kit.dbsync.core.result.support.ValueSupplier
-import com.kit.dbsync.core.utils.None
-import com.kit.dbsync.core.utils.Option
-import com.kit.dbsync.core.utils.Some
+import com.kit.dbsync.core.utils.*
 import java.util.*
 
 
@@ -64,6 +63,12 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
     }
 
     fun supplySql(pos: Position, column: String, originSqlSupplier: OriginSqlSupplier) {
+        this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
+            mutableMapOf()
+        }[pos] = originSqlSupplier
+    }
+
+    fun supplySql(pos: Position, column: String, originSqlSupplier: SqlLambdaWithRow) {
         this.lowerColumnContextMap.computeIfAbsent(column.lowercase()) {
             mutableMapOf()
         }[pos] = originSqlSupplier
@@ -124,6 +129,11 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
         val contextMap = this.lowerColumnContextMap[lowerCaseColumnName]
         if (contextMap != null && contextMap.containsKey(pos)) {
             val value = when (val context = contextMap[pos]) {
+                is SqlLambdaWithRow -> {
+                    val operation = SqlOperation(OutputType.GENERATE,sqlGenerator)
+                    val sql = resolveContextFromOperation(context.supply(operation,tableRow))?.sql ?: return None
+                    OriginSql(sql.toString())
+                }
                 is OriginSqlSupplier -> OriginSql(context.supply(tableRow))
                 is ValueSupplier -> context.supply(tableRow)
                 else -> context

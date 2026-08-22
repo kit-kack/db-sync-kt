@@ -2,6 +2,8 @@
 package com.kit.dbsync.core.utils
 
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.model.TableColumnType
+import com.kit.dbsync.core.result.SqlGenerator
 import java.util.concurrent.atomic.AtomicInteger
 
 enum class OperationType {
@@ -9,7 +11,9 @@ enum class OperationType {
     PARAM,
     MIXED
 }
-
+ enum class OutputType{
+    QUERY,GENERATE
+}
 class SqlContext {
     val sql = StringBuilder()
     val params = mutableMapOf<String, Any?>()
@@ -96,7 +100,9 @@ class Operation(
     }
 }
 
-class SqlOperation {
+class SqlOperation (
+    private val outputType: OutputType = OutputType.QUERY,
+    private val sqlGenerator: SqlGenerator) {
     private val count = AtomicInteger(0)
 
     fun start(): Operation {
@@ -107,14 +113,36 @@ class SqlOperation {
         return Operation.START
     }
 
-    fun param(name: String, value: Any?): Operation {
-        return Operation(OperationType.PARAM, name to value)
+    fun table(): Operation {
+        val context = SqlContext()
+        context.sql.append(if(outputType == OutputType.QUERY) "[[${sqlGenerator.table.tableName}]]" else sqlGenerator.transformedTableName)
+        return Operation(OperationType.MIXED, context = context)
+    }
+
+    fun table(tableName: String): Operation {
+        val context = SqlContext()
+        context.sql.append(if(outputType == OutputType.QUERY) "[[$tableName]]" else sqlGenerator.getTransformedTableName(tableName))
+        return Operation(OperationType.MIXED, context = context)
     }
 
     fun param(value: Any?): Operation {
-        val param = "param" + count.incrementAndGet()
-        return Operation(OperationType.PARAM, param to value)
+        return param("param" + count.incrementAndGet(),value)
     }
+
+    fun param(name: String, value: Any?,tableColumnType: TableColumnType = TableColumnType.TEXT_TYPE): Operation {
+        if(outputType == OutputType.GENERATE){
+            val context = SqlContext()
+            if(value == null){
+                context.sql.append(sqlGenerator.style("null"))
+            }else{
+                context.sql.append(sqlGenerator.translateEscapeCharsWhenStorage(value,tableColumnType))
+            }
+            return Operation(OperationType.MIXED, context = context)
+        }
+        return Operation(OperationType.PARAM, name to value)
+    }
+
+
 }
 
 typealias SqlLambda = SqlOperation.() -> Operation

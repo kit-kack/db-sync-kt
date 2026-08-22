@@ -13,6 +13,10 @@ enum class StatementType {
     DML,
     DDL
 }
+/**
+ * 数据和 keys（用于删除、更新等判断，一般为主键）
+ */
+typealias TableRowListWithKeys = Pair<Collection<TableRow>, Collection<String>>
 
 /**
  * sql语句类型
@@ -25,7 +29,7 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
 
     companion object {
         @JvmField
-        val BATCH_INSERT = SqlType<LookupKey<Collection<TableRow>>>("batchInsert", "批量插入表数据", StatementType.DML)
+        val BATCH_INSERT = SqlType<LookupKey<TableRowListWithKeys>>("batchInsert", "批量插入表数据", StatementType.DML)
 
         @JvmField
         val BATCH_INSERT_WITHOUT_DELETE =
@@ -34,20 +38,20 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         // 更新表数据
         @JvmField
         val BATCH_UPDATE_ALL =
-            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+            SqlType<LookupKey<TableRowListWithKeys>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
 
         @JvmField
         val BATCH_UPDATE_DIFF =
-            SqlType<LookupKey<Collection<TableRow>>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
+            SqlType<LookupKey<TableRowListWithKeys>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
 
         // 删除表数据
         @JvmField
-        val BATCH_DELETE = SqlType<LookupKey<Collection<TableRow>>>("batchDelete", "批量删除表数据", StatementType.DML)
+        val BATCH_DELETE = SqlType<LookupKey<TableRowListWithKeys>>("batchDelete", "批量删除表数据", StatementType.DML)
 
         // 删除表数据（分组）
         @JvmField
         val BATCH_DELETE_GROUP =
-            SqlType<LookupKey<Collection<TableRow>>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
+            SqlType<LookupKey<TableRowListWithKeys>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
 
         // 清空表数据
         @JvmField

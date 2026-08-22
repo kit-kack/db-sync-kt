@@ -11,8 +11,6 @@ interface TableRuleRegistrySupport {
     fun rule(ruleName: String, params: String)
 
     fun <R : Rule> rule(rule: R)
-
-
 }
 
 

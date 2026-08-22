@@ -41,19 +41,17 @@ internal fun internalManualDiffDataOverride(
 ): Chain {
 
     // init table logic primary keys
-    val logicPrimaryKeys = obtainLogicPrimaryKeys(table, diffContext)
+    val lowerLogicPrimaryKeys = obtainLogicPrimaryKeys(table, diffContext)
     Assert.notEmpty(
-        logicPrimaryKeys,
+        lowerLogicPrimaryKeys,
         "表${table.tableName}没有配置主键，无法进行数据对比（推荐使用全覆盖方式更新数据，或者在配置文件指定主键）"
     )
-    table.lowerLogicPrimaryKeys.clear()
-    table.lowerLogicPrimaryKeys.addAll(logicPrimaryKeys)
 
     // 生成sql工具
     val chain = Chain(table.tableName)
     // 数据分组
-    val devRowMap = convertToRowMapByPrimaryKeys(devData, logicPrimaryKeys)
-    val testRowMap = convertToRowMapByPrimaryKeys(testData, logicPrimaryKeys)
+    val devRowMap = convertToRowMapByPrimaryKeys(devData, lowerLogicPrimaryKeys)
+    val testRowMap = convertToRowMapByPrimaryKeys(testData, lowerLogicPrimaryKeys)
 
     val toInsertMap = mutableMapOf<String, TableRow>()
     val toUpdateList = mutableListOf<TableRow>()
@@ -79,7 +77,7 @@ internal fun internalManualDiffDataOverride(
                         toInsertMap[lookupKey] = devRow
                     }
                 } else {
-                    val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet)
+                    val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet,lowerLogicPrimaryKeys)
                     if (diffRow != null) {
                         if (isConvertToInsertForUpdateSt) {
                             toInsertMap[lookupKey] = devRow
@@ -101,16 +99,16 @@ internal fun internalManualDiffDataOverride(
 
     // 1.delete
     toDeleteList.ifNotEmpty {
-        chain.collect(SqlType.BATCH_DELETE, it)
+        chain.collect(SqlType.BATCH_DELETE, it to lowerLogicPrimaryKeys)
     }
 
     // 2.update
     toUpdateList.ifNotEmpty {
-        chain.collect(SqlType.BATCH_UPDATE_DIFF, it)
+        chain.collect(SqlType.BATCH_UPDATE_DIFF, it to lowerLogicPrimaryKeys)
     }
     // 3.insert
     toInsertMap.values.ifNotEmpty {
-        chain.collect(SqlType.BATCH_INSERT, it)
+        chain.collect(SqlType.BATCH_INSERT, it to lowerLogicPrimaryKeys)
     }
     return chain
 }
@@ -183,7 +181,11 @@ private fun getTableLowerCompareColumnList(
  * 对比两条数据，返回差异值组成的行，如果返回null则表示两条数据完全一致
  */
 private fun diffRow(
-    devTableRow: TableRow, testTableRow: TableRow, devTable: Table, lowerTableColumnCompareSet: Set<String>
+    devTableRow: TableRow,
+    testTableRow: TableRow,
+    devTable: Table,
+    lowerTableColumnCompareSet: Set<String>,
+    lowerLogicPrimaryKeys: Collection<String>
 ): TableRow? {
     val tableRow = TableRow(devTable, devTableRow)
     // 根据 要对比的字段 进行比对
@@ -200,7 +202,7 @@ private fun diffRow(
     }
 
     // 补充主键数据
-    devTable.lowerLogicPrimaryKeys.forEach {
+    lowerLogicPrimaryKeys.forEach {
         tableRow[it] = devTableRow.getValue(it)
     }
     return tableRow

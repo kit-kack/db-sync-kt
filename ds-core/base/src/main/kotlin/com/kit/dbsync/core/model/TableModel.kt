@@ -243,9 +243,6 @@ class Table(
         }
     }
 
-    @get:JsonIgnore
-    val lowerLogicPrimaryKeys = mutableSetOf<String>()
-
     /**
      * 小写列名到原始列名的映射表。
      * 因方言实现位于独立的 Gradle 模块中，放宽为 public 以支持跨模块访问。

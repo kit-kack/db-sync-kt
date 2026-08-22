@@ -2,7 +2,7 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.RunSqlCommand
-import com.kit.dbsync.core.config.plugin.PluginRegistrySupport
+import com.kit.dbsync.core.config.interceptor.InterceptorRegistrySupport
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.GenerateProperty
@@ -12,6 +12,7 @@ import com.kit.dbsync.core.config.utils.readDiffIgnoreColumns
 import com.kit.dbsync.core.config.utils.resolveTableList
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
+import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.EnvHolder
 import org.springframework.expression.ExpressionParser
@@ -32,7 +33,7 @@ class ConfigFlyweight(
     val config: ConfigMap,
     val eventDispatcher: DbEventDispatcher,
     val expressionParser: ExpressionParser = SpelExpressionParser()
-) : PluginRegistrySupport() {
+) : InterceptorRegistrySupport() {
     @Volatile
     internal var configLoaded: Boolean = false
     internal val configFlyweightId: String = UUID.randomUUID().toString()
@@ -56,10 +57,12 @@ class ConfigFlyweight(
     internal var sqlStorageDeque = ArrayDeque<SqlStorage>()
 
     val genConfig = CoreProperty.GENERATE.readValue(config) ?: mapOf<String, Any?>()
+    val metaConfig = CoreProperty.META.readValue(config) ?: mapOf<String, Any?>()
 
     private val result = resolveTableList(config, genConfig, datasourceHolder)
     val dataTableList = result.dataList
     val structTableList = result.structList
+    val useInterceptorMap = result.useInterceptorMap
 
 
     val lowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
@@ -70,8 +73,26 @@ class ConfigFlyweight(
             else -> SqlOutputStyle.LOWERCASE
         }
     }
+    private val isIncludeSchema = GenerateProperty.INCLUDE_SCHEMA.readBoolValue(genConfig)
+    private val supportBatchInsert = GenerateProperty.SUPPORT_BATCH_INSERT.readBoolValue(genConfig)
+    private val batchInsertSize = GenerateProperty.BATCH_INSERT_SIZE.readValue(genConfig) ?: 10
+    /**
+     * 这里使用测试环境的生成语法
+     */
+    fun createSqlGenerator(lowercaseTableName: String): SqlGenerator {
+        val holder = this.datasourceHolder.test
+        return SqlGenerator(
+            table = this.sqlTemplate.viewDevTable(lowercaseTableName),
+            dialectInstance = holder.metadataQuery.currentDialectInstance,
+            style = holder.style,
+            transformIfIsKeyword = holder.transformIfIsKeyword,
+            isIncludeSchema,
+            sqlOutputStyle = sqlOutputStyle,
+            supportBatchInsert,
+            batchInsertSize
+        )
+    }
 
-    val metaConfig = CoreProperty.META.readValue(config) ?: mapOf<String, Any?>()
 
 
     fun execute(command: RunSqlCommand) {
@@ -121,5 +142,4 @@ internal fun ConfigFlyweight.triggerEvent(event: DbEvent) {
     event.profile = this.profile
     this.eventDispatcher.dispatch(event)
 }
-
 
