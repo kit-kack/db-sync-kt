@@ -1,11 +1,11 @@
 # 快速开始
 
-同步配置文件为 YAML 格式，包含六个顶级节点：`dataSource`、`generate`、`meta`、`conf`、`data`、`structure`。
+同步配置文件为 YAML 格式。核心顶级节点：`dataSource`、`generate`、`meta`、`conf`、`data`、`structure`。
 
 ```yaml
-dataSource: # 数据源配置
+dataSource: # 数据源配置（base 公共配置 + dev/test 各自覆盖）
 generate:   # 生成配置
-meta:       # 元数据配置
+meta:       # 元数据配置（仅程序化调用生效）
 conf:       # 表规则配置
 data:       # 表数据同步
 structure:  # 表结构同步
@@ -14,23 +14,27 @@ structure:  # 表结构同步
 
 ## dataSource
 
-配置开发库（dev）与测试库（test）的数据源连接信息
+配置开发库（dev）与测试库（test）的数据源连接信息。`base` 为公共配置，`dev` / `test` 中同名参数会覆盖 `base`。
 
 ```yaml
 dataSource:
-  dev:                           # 开发环境（可覆盖 base 中的参数）
-    driverClassName: com.mysql.cj.jdbc.Driver             # JDBC 驱动类名
-    jdbcUrl: jdbc:mysql://dev-host:3306/mydb              # JDBC url
+  base:                          # 公共配置，dev/test 均继承
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://localhost:3306/mydb
+    username: root
+    password: root
+    dialect: mysql               # 数据库方言：mysql / postgresql / oracle / kingbase
+    schema:                      # 可选，指定 schema
+
+  dev:                           # 开发环境（覆盖 base）
+    jdbcUrl: jdbc:mysql://dev-host:3306/mydb
     username: dev_user
     password: dev_pass
-    schema:                      # 可选，指定 schema
-    dialect: mysql               # 数据库方言：mysql / postgresql / oracle / kingbase
 
-  test:                          # 测试环境（可覆盖 base 中的参数）
+  test:                          # 测试环境（覆盖 base）
     jdbcUrl: jdbc:mysql://test-host:3306/mydb
     username: test_user
     password: test_pass
-    # ...
 ```
 
 
@@ -47,7 +51,7 @@ generate:
   sql-file-split: true           # 是否将 data 和 structure 的 SQL 拆分为独立文件
   support-batch-insert: false    # 是否支持批量INSERT
   batch-insert-size: 10          # 在上一条属性支持的情况下的批量INSERT数量
-  structure-auto-check: false   # 是否自动启用结构变更检测
+  structure-auto-check: false    # 是否自动检测所有未禁用表的结构（启用后 structure 节点不生效）
   diff-ignore-columns:           # 全局差异忽略列，对比时忽略这些字段的变化
     - update_time
     - update_by
@@ -57,24 +61,23 @@ generate:
 
 ### 字段说明
 
-| 字段 | 默认值 | 说明                                                      |
-|------|--------|---------------------------------------------------------|
-| `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀                                  |
-| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase`                     |
-| `update-statement` | `update` | `update`：生成 UPDATE 语句；`insert`：转换为 DELETE + INSERT      |
-| `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖                              |
-| `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出                       |
+| 字段 | 默认值 | 说明 |
+|------|--------|------|
+| `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀 |
+| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase` |
+| `update-statement` | `update` | `update`：生成 UPDATE 语句；`insert`：转换为 DELETE + INSERT |
+| `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖 |
+| `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出 |
 | `support-batch-insert` | `false` | 是否支持批量INSERT |
 | `batch-insert-size` | `10` | 在上一条属性支持的情况下的批量INSERT数量 |
-| `structure-auto-check` | `false` | 是否自动启用结构变更检测,启用后下面的`structure`属性配置将不生效 |
+| `structure-auto-check` | `false` | 是否自动检测所有未禁用表的结构；启用后 `structure` 节点配置将不生效 |
 | `diff-ignore-columns` | - | 全局忽略列，比对时跳过这些字段，可被 [IgnoreRule](./rules/ignore-rule) 继承 |
-|  |  |  |
 
 
 ## meta
 
 ::: tip 提示
-在WEB服务中，用户配置该属性不会生效，仅限管理员可进行在右下角模块配置中配置使用
+在WEB服务中，用户配置该属性不会生效，仅限管理员可在右下角模块配置中配置使用
 :::
 
 配置生成文件的元数据信息，例如文件数量限制、文件开头内容等。
@@ -93,9 +96,7 @@ meta:
 | 字段 | 默认值 | 说明 |
 |------|--------|------|
 | `file-limit` | - | 生成文件数量限制，格式为 `每天数量 最大保留天数 总数量限制`，`-` 表示不限制。示例中 `30 7 -` 表示每天最多生成 30 个文件，最多保留 7 天，总数量不限制 |
-| `file-start-content` | - | 生成 SQL 文件时写入文件开头的内容，支持 SpEl表达式，例如`${username}`、`${now}`  |
-
-
+| `file-start-content` | - | 生成 SQL 文件时写入文件开头的内容，支持 SpEL表达式，例如`${username}`、`${now}` |
 
 
 ## conf
@@ -106,10 +107,13 @@ meta:
 conf:
   - table_name:
       rules:
-        - keys: id
+        - keys: id,name
         - ignore: update_time,create_time
+      interceptor:
+        - "@kit/version-check": # 拦截器配置
+            param1: value1
+            param2: value2
 ```
-
 
 
 ## data
@@ -118,9 +122,8 @@ conf:
 
 ```yaml
 data:
-  - simple_table 
+  - simple_table
 ```
-
 
 
 ## structure
@@ -139,15 +142,17 @@ structure:
 
 ```yaml
 dataSource:
-  dev:
+  base:
     driverClassName: com.mysql.cj.jdbc.Driver
     dialect: mysql
     jdbcUrl: jdbc:mysql://localhost:3306/mydb
     username: root
     password: secret
+  dev:
+    jdbcUrl: jdbc:mysql://localhost:3306/mydb
+    username: root
+    password: secret
   test:
-    driverClassName: com.mysql.cj.jdbc.Driver
-    dialect: mysql
     jdbcUrl: jdbc:mysql://localhost:3307/mydb
     username: root
     password: secret

@@ -6,9 +6,9 @@
 
 ```yaml
 rules:
-  - keys: id,name     # id 和 name 字段联合作为主键
-  - keys: <ALL>       # 所有字段均作为主键
-  - keys: !id,!name   # 除 id 和 name 之外的所有字段作为主键
+  - keys: id,name         # id 和 name 字段联合作为主键
+  - keys: <ALL>           # 所有字段均作为主键
+  - keys: "!id,!name"     # 除 id 和 name 之外的所有字段作为主键
 ```
 
 ## 语法说明

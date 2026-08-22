@@ -2,20 +2,20 @@
 
 ## chain / output
 
-`chain` 创建一个数据收集容器，`output` 将收集到的数据转换为 SQL 输出。`SqlBuilderCallback` 为 `Consumer<SqlBuilder>`，可传 `null`。
+`chain` 创建一个数据收集容器，`output` 将收集到的数据转换为 SQL 输出。`customGenMap` 可按 `SqlType` 自定义 SQL 生成逻辑，`SqlBuilderCallback` 为 `Consumer<SqlBuilder>`，均可传 `null`。
 
 ::: code-group
 ```kotlin [Kotlin]
 val chain = chain("sys_user")
-// 收集 批量插入SQL
-chain.collect(SqlType.BATCH_INSERT, emptyList())
+// 收集 清空表SQL
+chain.collect(SqlType.TRUNCATE)
 // 最终统一输出SQL
 output(chain)
 ```
 ```java [Java]
 var chain = action.chain("sys_user");
-// 收集 批量插入SQL
-chain.collect(SqlType.BATCH_INSERT, Collections.emptyList());
+// 收集 清空表SQL
+chain.collect(SqlType.TRUNCATE);
 // 最终统一输出SQL
 action.output(chain, null);
 ```
@@ -73,7 +73,7 @@ action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
     run.useTable("mock_menu")
         .lookupKeys(Map.of("code", "home"))
         .columnsWithDefault(Map.of("id", run.uuid()))
-        .columnsWithForceOverride(Map.of("name", "新首页"))
+        .columnsWithForceOverride(Map.of("name", "首页"))
         .gen();
 });
 ```
@@ -166,7 +166,7 @@ action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
         .lookupKeys(Map.of("code", "ext"))
         .columnsWithDefault(Map.of("id", run.uuid()))
         .columnsWithForceOverride(Map.of("sort", 3))
-        .gen { parent ->   // gen方法回调支持获取最终生成的数据
+        .gen(parent -> {   // gen方法回调支持获取最终生成的数据
             var menuCodeList = List.of("ext1", "ext2");
 
             for (int index = 0; index < menuCodeList.size(); index++) {
@@ -177,7 +177,7 @@ action.runUseTable(Env.DEV, GenerateMode.FULL, run -> {
                     .columnsWithForceOverride(Map.of("sort", index))
                     .gen();
             }
-        };
+        });
 });
 ```
 ```sql [最终生成的SQL]

@@ -13,6 +13,13 @@
 it.useFileSqlStorage {
     syncStructureAndData()
 }
+
+// 传入 interrupt 回调
+it.useFileSqlStorage {
+    syncStructureAndData { configFlyweight ->
+        // 可在同步前检查配置，或抛出异常终止执行
+    }
+}
 ```
 ```java [Java]
 UseStorageExtensionKt.useFileSqlStorage(it, action -> {
@@ -62,17 +69,50 @@ val chain1 = manualDiffDataOverride(table, devDataList)
 output(chain1)
 
 // 同时提供 dev 和 test 数据
-val chain2 = manualDiffDataOverride(table, devDataList, testDataList, null)
+val chain2 = manualDiffDataOverride(table, devDataList, testDataList)
 output(chain2)
 ```
 ```java [Java]
 // 仅提供 dev 数据，test 视为空
-var chain1 = action.manualDiffDataOverride(table, devDataList);
+var chain1 = action.manualDiffDataOverride(table, devDataList, null);
 action.output(chain1, null);
 
 // 同时提供 dev 和 test 数据
 var chain2 = action.manualDiffDataOverride(table, devDataList, testDataList, null);
 action.output(chain2, null);
+```
+:::
+
+### useDiffData
+
+编程式 API：基于自定义查询对单表数据进行差异覆盖。按 `query` 设定的查询语句分别查询 dev/test 两个环境的数据，依据逻辑主键逐行对比差异，生成 delete/update/insert 增量 SQL 并写入当前 SQL 存储。
+
+显式设置与表规则（通过 `rule` 注册或 YAML 中配置的规则）的优先级：
+
+- 逻辑主键：`keys` > `PrimaryKeysRule` > 表真实主键
+- 忽略列：`ignore` 与 `IgnoreRule` 取并集，全局 `diff-ignore-columns` 始终生效
+- 跳过行：`pass` 或 `PassRule` 任一命中即跳过该行
+- 分组覆盖：`groupKeys` > `GroupRule`
+
+::: code-group
+```kotlin [Kotlin]
+useDiffData("comm_text_resource")
+    .query {
+        start() + "select * from [[comm_text_resource]] where effective = true"
+    }
+    .keys("item_code")
+    .pass { it["item_code"] == "mock" }
+    .ignore("update_time")
+    .gen(SqlType.BATCH_DELETE) { _, _ -> "" }
+    .done()
+```
+```java [Java]
+action.useDiffData("comm_text_resource")
+    .query((op, env) -> op.start().plus("select * from [[comm_text_resource]] where effective = true"))
+    .keys("item_code")
+    .pass(row -> "mock".equals(row.get("item_code")))
+    .ignore("update_time")
+    .done();
 ```
 :::
 

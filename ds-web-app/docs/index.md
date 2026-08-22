@@ -21,4 +21,4 @@ features:
 ---
 技术栈：
 - 后端：<Badge type="tip" text="kotlin" /> <Badge type="tip" text="kotlin-script" /> <Badge type="tip" text="spring" /> <Badge type="info" text="mybatis-flex" /> <Badge type="info" text="sa-token" />
-- 前端：<Badge type="tip" text="react" /> <Badge type="tip" text="mantine ui" /> <Badge type="info" text="tailwindcss" /> <Badge type="info" text="jotai" /> <Badge type="info" text="ahooks" /> <Badge type="info" text="vitepress" />
+- 前端：<Badge type="tip" text="react 19" /> <Badge type="tip" text="react-router 7" /> <Badge type="tip" text="mantine ui" /> <Badge type="info" text="tailwindcss" /> <Badge type="info" text="jotai" /> <Badge type="info" text="monaco editor" /> <Badge type="info" text="vitepress" />

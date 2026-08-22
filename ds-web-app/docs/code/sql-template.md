@@ -6,20 +6,38 @@
 
 ### querySql
 
-执行任意 SQL，返回原始行数据（字段名自动转小写）。
+执行任意 SQL，返回原始行数据（字段名自动转小写）。可通过 `params` 传入命名参数（SQL 中使用 `:name` 占位），或直接传入 `SqlContext`。
 
 ::: code-group
 ```kotlin [Kotlin]
 val rows: List<Map<String, Any?>> = querySql(Env.DEV, "select * from sys_user where status = 1")
+
+// 带命名参数
+val rows2 = querySql(Env.DEV, "select * from sys_user where id = :id", mapOf("id" to 1))
+
+// 使用 SqlContext（同时携带 SQL 与参数）
+val rows3 = querySql(Env.DEV, SqlContext().apply {
+    sql.append("select * from sys_user where id = :id")
+    params["id"] = 1
+})
 ```
 ```java [Java]
 List<Map<String, Object>> rows = it.querySql(Env.DEV, "select * from sys_user where status = 1");
+
+// 带命名参数
+List<Map<String, Object>> rows2 = it.querySql(Env.DEV, "select * from sys_user where id = :id", Map.of("id", 1));
+
+// 使用 SqlContext（同时携带 SQL 与参数）
+SqlContext context = new SqlContext();
+context.getSql().append("select * from sys_user where id = :id");
+context.getParams().put("id", 1);
+List<Map<String, Object>> rows3 = it.querySql(Env.DEV, context);
 ```
 :::
 
 ### querySqlWithTable
 
-执行 SQL 并将结果包装为 `TableRow`，需指定表名以附带表结构信息。
+执行 SQL 并将结果包装为 `TableRow`，需指定表名以附带表结构信息（表结构固定取开发库）。同样支持 `params` / `SqlContext` 重载。
 
 ::: code-group
 ```kotlin [Kotlin]
