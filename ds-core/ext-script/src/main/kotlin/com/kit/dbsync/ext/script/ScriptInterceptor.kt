@@ -44,6 +44,7 @@ class ScriptInterceptor(
         attrs.putAll(context.attrs)
         attrs["tableName"] = context.tableName
         attrs["mode"] = mode.toString()
+        attrs["statementType"] = statementType.toString()
         val result = context.executeKotlinScript(script,attrs, uniqueId = null)
         return result == true
     }

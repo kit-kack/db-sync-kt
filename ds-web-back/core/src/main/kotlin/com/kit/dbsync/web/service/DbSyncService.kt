@@ -22,6 +22,7 @@ import com.kit.dbsync.web.support.WebMisc
 import com.zaxxer.hikari.util.DriverDataSource
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.stereotype.Service
 import org.springframework.util.StringUtils
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -36,6 +37,7 @@ class DbSyncService(
     private val moduleService: ModuleService,
     private val dbSyncInterceptorService: DbSyncInterceptorService,
     private val securityService: SecurityService,
+    private val threadPoolExecutor: ThreadPoolTaskExecutor
 ) : DbEventListener {
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncService::class.java)
@@ -211,7 +213,7 @@ class DbSyncService(
             readDataSourcePropertiesNow(target, "password", true),
         )
         val sqlQuery = SqlQuery(NamedParameterJdbcTemplate(datasource))
-        val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect)
+        val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect,this.threadPoolExecutor)
 
         return sqlQuery.useConnection {
             metadataQuery.resolveAllLiteTable(
@@ -290,7 +292,8 @@ class DbSyncService(
         val configFlyweight = ConfigFlyweight(
             scene.id!!,
             finalMap,
-            eventDispatcher
+            eventDispatcher,
+            executor = this.threadPoolExecutor
         )
         dbSyncInterceptorService.getAllScriptInterceptors().forEach { (name, interceptor) ->
             configFlyweight.registerInterceptor(name,interceptor)

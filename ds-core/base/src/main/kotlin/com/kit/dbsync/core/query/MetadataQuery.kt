@@ -10,11 +10,13 @@ import com.kit.dbsync.core.model.type.TypeMappingHelper
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 
 class MetadataQuery(
     private val sqlQuery: SqlQuery,
     private val currentDialect: String,
-    private val targetDialect: String
+    private val targetDialect: String,
+    private val executor: Executor
 ) {
     /**
      * Dialect实例
@@ -37,13 +39,13 @@ class MetadataQuery(
     fun resolveTableList(tableNameSpace: TableNameSpace): List<Table> {
         try {
             val tableListFuture =
-                CompletableFuture.supplyAsync { currentDialectInstance.queryTables(sqlQuery, tableNameSpace) }
+                CompletableFuture.supplyAsync({ currentDialectInstance.queryTables(sqlQuery, tableNameSpace) },executor)
             val tableColumnFuture =
-                CompletableFuture.supplyAsync { currentDialectInstance.queryColumns(sqlQuery, tableNameSpace) }
+                CompletableFuture.supplyAsync({ currentDialectInstance.queryColumns(sqlQuery, tableNameSpace) },executor)
             val tableIndexFuture =
-                CompletableFuture.supplyAsync { currentDialectInstance.queryIndex(sqlQuery, tableNameSpace) }
+                CompletableFuture.supplyAsync({ currentDialectInstance.queryIndex(sqlQuery, tableNameSpace) },executor)
             val tableForeignKeyFuture =
-                CompletableFuture.supplyAsync { currentDialectInstance.queryForeignKeys(sqlQuery, tableNameSpace) }
+                CompletableFuture.supplyAsync({ currentDialectInstance.queryForeignKeys(sqlQuery, tableNameSpace) },executor)
 
             CompletableFuture.allOf(tableListFuture, tableColumnFuture, tableIndexFuture, tableForeignKeyFuture).join()
             val tableMap = tableListFuture.get().associateBy { it.tableName }

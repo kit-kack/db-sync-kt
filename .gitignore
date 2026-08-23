@@ -54,6 +54,7 @@ yarn.lock
 pnpm-lock.yaml
 package-lock.json
 .fleet/
+.pnpm-store
 
 
 # Agents
@@ -62,5 +63,6 @@ package-lock.json
 .qoder/
 .zed/
 .omc
+.agents
 AGENTS.md
 openspec

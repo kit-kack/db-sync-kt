@@ -100,7 +100,7 @@ class ConfigFlyweight(
 
     fun execute(command: RunSqlCommand) {
         // 1.first load all table structure
-        datasourceHolder.executeAllConcurrently {
+        datasourceHolder.executeAllConcurrently(this.executor) {
             this.doLoadTableList(result.allTableList)
         }
         // 2.resolve all rule

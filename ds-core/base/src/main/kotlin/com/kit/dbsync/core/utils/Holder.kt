@@ -4,6 +4,7 @@ package com.kit.dbsync.core.utils
 import com.kit.dbsync.core.config.Env
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 
 
 /**
@@ -60,10 +61,10 @@ class EnvHolder<T>(val dev: T, val test: T) {
         block(this.dev, envHolder.dev)
     }
 
-    fun executeAllConcurrently(block: T.(env: Env) -> Unit) {
+    fun executeAllConcurrently(executor: Executor,block: T.(env: Env) -> Unit) {
         CompletableFuture.allOf(
-            CompletableFuture.runAsync { block(this.test, Env.TEST) },
-            CompletableFuture.runAsync { block(this.dev, Env.DEV) }
+            CompletableFuture.runAsync({ block(this.test, Env.TEST) },executor),
+            CompletableFuture.runAsync({ block(this.dev, Env.DEV) },executor)
         ).join()
     }
 

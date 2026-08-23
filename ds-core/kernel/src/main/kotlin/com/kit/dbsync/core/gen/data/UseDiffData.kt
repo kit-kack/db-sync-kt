@@ -133,16 +133,17 @@ class UseDiffData(
         checkNotNull(queryBuilder) {
             "表${lowerTableName}未通过query(...)设置查询语句，无法进行数据差异对比"
         }
-        val sqlTemplate = advancedAction.configFlyweight.sqlTemplate
+        val configFlyweight = advancedAction.configFlyweight
+        val sqlTemplate = configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(lowerTableName)
 
         // 并行加载dev/test两个环境数据
-        val sqlGenerator = advancedAction.configFlyweight.createSqlGenerator(lowerTableName)
-        val devDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.DEV,sqlGenerator, queryBuilder) }
-        val testDataFuture = CompletableFuture.supplyAsync { queryData(sqlTemplate, Env.TEST,sqlGenerator, queryBuilder) }
+        val sqlGenerator = configFlyweight.createSqlGenerator(lowerTableName)
+        val devDataFuture = CompletableFuture.supplyAsync({ queryData(sqlTemplate, Env.DEV,sqlGenerator, queryBuilder) },configFlyweight.executor)
+        val testDataFuture = CompletableFuture.supplyAsync({ queryData(sqlTemplate, Env.TEST,sqlGenerator, queryBuilder) },configFlyweight.executor)
         CompletableFuture.allOf(devDataFuture, testDataFuture).join()
         val chain = internalManualDiffDataOverride(
-            this.advancedAction.configFlyweight,
+            configFlyweight,
             devTable,
             devDataFuture.join(),
             testDataFuture.join(),

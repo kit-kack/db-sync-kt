@@ -82,8 +82,8 @@ internal class AdvancedActionImpl internal constructor(
         }
 
 
-        val devDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.DEV, tableName) }
-        val testDataFuture = CompletableFuture.supplyAsync { sqlTemplate.queryTableData(Env.TEST, tableName) }
+        val devDataFuture = CompletableFuture.supplyAsync({ sqlTemplate.queryTableData(Env.DEV, tableName) },configFlyweight.executor)
+        val testDataFuture = CompletableFuture.supplyAsync({ sqlTemplate.queryTableData(Env.TEST, tableName) },configFlyweight.executor)
         CompletableFuture.allOf(devDataFuture, testDataFuture).join()
         val devData = devDataFuture.join()
         val testData = testDataFuture.join()

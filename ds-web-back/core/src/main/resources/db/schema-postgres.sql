@@ -149,3 +149,13 @@ create table if not exists "db_sync_conf" (
        "json" text,
        primary key(item,scene_id)
 );
+
+
+
+create table if not exists "db_sync_interceptor"(
+    "name" varchar(32),
+    sort int,
+    "code" text,
+    "params" text,
+    primary key(name)
+)
