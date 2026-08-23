@@ -1,4 +1,4 @@
-package com.kit.dbsync.core.config.utils
+package com.kit.dbsync.core.config.table
 
 import com.kit.dbsync.core.config.DatasourceHolder
 import com.kit.dbsync.core.config.interceptor.InterceptorUsage
@@ -17,7 +17,7 @@ private const val DYNAMIC_TABLE_KEY = "dynamic"
 private const val INTERCEPTOR_CONFIG_KEY = "interceptor"
 
 
-data class ResolveTableListResult(
+internal class ResolveTableListResult(
     val dataList: List<String>,
     val structList: List<String>,
     val allTableList: Set<String>,

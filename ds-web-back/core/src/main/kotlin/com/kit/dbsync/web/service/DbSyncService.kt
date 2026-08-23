@@ -109,7 +109,7 @@ class DbSyncService(
         }.add(sseEmitter)
 
         log.info("sseEmitter send RunningEvent")
-        sseEmitter.send(SseEmitter.event().data(RunningEvent()).id(sceneId))
+        sseEmitter.send(SseEmitter.event().data(RunningEvent.INSTANCE).id(sceneId))
 
         // 加入会话
         this.noticeSessionJoinOrLeaveEvent(sceneId, true)
@@ -364,6 +364,10 @@ class DbSyncService(
 
 }
 
-class RunningEvent : DbEvent("running") {
+class RunningEvent private constructor(): DbEvent("running") {
     override fun log() = "正在运行..."
+
+    companion object{
+        val INSTANCE = RunningEvent()
+    }
 }

@@ -15,15 +15,6 @@ import org.springframework.util.Assert
 @DbSyncDsl
 open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
 
-//    /**
-//     * 执行sql,其中表名需要以[[...]]包裹
-//     */
-//    fun executeSql(env: Env, @Language("sql") sql: String) {
-//        configFlyweight.jdbcTemplate
-//            .executeWith(env) {
-//                this.execute(resolveSchema(env,sql))
-//            }
-//    }
 
     val datasourceHolder = configFlyweight.datasourceHolder
 
@@ -41,7 +32,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
     /**
      * 查询sql
      */
-    fun querySql(env: Env, context: SqlContext): List<Map<String, Any?>> {
+    internal fun querySql(env: Env, context: SqlContext): List<Map<String, Any?>> {
         val transformedSql = resolveSchema(env, context.sql.toString())
         return datasourceHolder
             .executeWith(env) {
@@ -99,7 +90,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
     /**
      * 查询sql
      */
-    fun querySqlWithTable(
+    internal fun querySqlWithTable(
         env: Env,
         tableName: String,
         context: SqlContext

@@ -198,15 +198,12 @@ internal class AdvancedActionImpl internal constructor(
      * 触发拦截器操作
      */
     private inline fun triggerInterceptor(tableName: String,block: (interceptor: Interceptor,context: InterceptorContext) -> Boolean): Chain?{
-        val interceptorList = this.configFlyweight.useInterceptorMap[tableName]?: return null
-        interceptorList.forEach {
-            val interceptor = this.configFlyweight.getInterceptor(it.interceptorName)
-            if(interceptor != null){
-                val context = InterceptorContext(tableName,it.attrs,this)
-                val doneFlag = block(interceptor, context)
-                if(doneFlag){
-                    return Chain.EMPTY_CHAIN
-                }
+        val usedInterceptorList = this.configFlyweight.getValidUsedInterceptorList(tableName)
+        usedInterceptorList.forEach {
+            val context = InterceptorContext(tableName,it.attrs,this)
+            val doneFlag = block(it.interceptor, context)
+            if(doneFlag){
+                return Chain.EMPTY_CHAIN
             }
         }
         return null

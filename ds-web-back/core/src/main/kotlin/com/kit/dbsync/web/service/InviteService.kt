@@ -111,7 +111,9 @@ class InviteService(
             emptyMap()
         }
         invites.forEach { invite ->
-            invite.attrs[INVITE_ATTRS_USER] = allUsers[invite.username]
+            allUsers[invite.username]?.let {
+                invite.attrs[INVITE_ATTRS_USER] = it
+            }
         }
         return SceneInviteResult(inviteCodes, invites)
     }

@@ -6,9 +6,9 @@ import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
 import com.kit.dbsync.core.config.rule.Rule
-import com.kit.dbsync.core.config.rule.TableRuleSupplier
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GroupRule
+import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import kotlin.reflect.KClass

@@ -4,7 +4,6 @@ package com.kit.dbsync.core.gen.storage.writer
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.property.MetaProperty
-import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn

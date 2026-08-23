@@ -4,6 +4,7 @@ package com.kit.dbsync.core.utils
 import com.kit.dbsync.core.config.Env
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
 
@@ -15,26 +16,26 @@ interface LookupKey<P>
 /**
  * 上述的类限制版本
  */
-open class Lookup<BASE, N>(val key: String = UUID.randomUUID().toString())
+open class Lookup<BASE, N: Any>(val key: String = UUID.randomUUID().toString())
 
 /**
  * 搭配[Lookup]使用的属性管理类
  */
-data class AttrHolder<BASE>(val attrs: MutableMap<String, Any?> = mutableMapOf<String, Any?>()) {
-
+class AttrHolder<BASE> {
+    val attrs = ConcurrentHashMap<String, Any>()
 
     @Suppress("UNCHECKED_CAST")
-    operator fun <N> get(key: Lookup<BASE, N>): N? {
-        return attrs[key.key] as N?
+    operator fun <N: Any> get(key: Lookup<BASE, N>): N? {
+        return attrs[key.key] as? N
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun <N> computeIfAbsent(key: Lookup<BASE, N>, defaultValue: () -> N): N {
+    fun <N: Any> computeIfAbsent(key: Lookup<BASE, N>, defaultValue: () -> N): N {
         return attrs.computeIfAbsent(key.key) { defaultValue() } as N
     }
 
 
-    operator fun <N> set(key: Lookup<BASE, N>, value: N) {
+    operator fun <N : Any> set(key: Lookup<BASE, N>, value: N) {
         attrs[key.key] = value
     }
 }

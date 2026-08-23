@@ -1,6 +1,7 @@
 // Created by kitkack on 2026/3/24.
-package com.kit.dbsync.core.config.rule
+package com.kit.dbsync.core.config.rule.supplier
 
+import com.kit.dbsync.core.config.rule.Rule
 import kotlin.reflect.KClass
 
 /**

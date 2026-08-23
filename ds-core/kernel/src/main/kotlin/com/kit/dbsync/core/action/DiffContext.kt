@@ -1,9 +1,9 @@
 // Created by kitkack on 2026/3/24.
 package com.kit.dbsync.core.action
 
-import com.kit.dbsync.core.config.rule.EmptyTableRuleSupplier
-import com.kit.dbsync.core.config.rule.TableRuleSupplier
 import com.kit.dbsync.core.config.rule.impl.UpdateStatementMode
+import com.kit.dbsync.core.config.rule.supplier.EmptyTableRuleSupplier
+import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
 import com.kit.dbsync.core.model.TableRow
 
 class DiffContext {

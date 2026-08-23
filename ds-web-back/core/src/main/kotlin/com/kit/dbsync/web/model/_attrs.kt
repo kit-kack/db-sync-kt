@@ -12,7 +12,7 @@ abstract class AbstractAttrs<T> {
     val attrs = AttrHolder<T>()
 
     @JsonAnyGetter
-    fun getAttrsMap(): Map<String, Any?> {
+    fun getAttrsMap(): Map<String, Any> {
         return attrs.attrs
     }
 }

@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.gen.core
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.triggerEvent
 import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlResult

@@ -10,10 +10,10 @@ import com.kit.dbsync.core.result.StatementType
  */
 abstract class SqlStorage {
     @Volatile
-    internal var isInitTriggered = false
+    private var isInitTriggered = false
 
     @Volatile
-    internal var isCloseTriggered = false
+    private var isCloseTriggered = false
 
     internal fun doInitOnce() {
         if (!this.isInitTriggered) {

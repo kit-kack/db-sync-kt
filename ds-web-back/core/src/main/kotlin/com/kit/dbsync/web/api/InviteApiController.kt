@@ -14,7 +14,7 @@ import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.*
 
 
-internal val INVITE_ATTRS_USER = Lookup<Invite, User?>("user")
+internal val INVITE_ATTRS_USER = Lookup<Invite, User>("user")
 
 
 @RestController

@@ -3,10 +3,16 @@ package com.kit.dbsync.core.config.interceptor
 import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 
-class InterceptorUsage(
+open class InterceptorUsage(
     val interceptorName: String,
     val attrs: Map<String, Any?> = emptyMap()
 )
+
+class ValidInterceptorUsage(
+    val interceptor: Interceptor,
+    val attrs: Map<String, Any?> = emptyMap()
+)
+
 
 class InterceptorContext(
     val tableName: String,

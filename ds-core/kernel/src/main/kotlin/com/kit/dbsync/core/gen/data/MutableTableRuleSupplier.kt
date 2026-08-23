@@ -3,7 +3,7 @@ package com.kit.dbsync.core.gen.data
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.RuleResolver
-import com.kit.dbsync.core.config.rule.TableRuleSupplier
+import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
 import kotlin.reflect.KClass
 
 
@@ -26,7 +26,7 @@ class MutableTableRuleSupplier(val configFlyweight: ConfigFlyweight, val lowerTa
         val ruleInstance = ruleInstanceList.filter { ruleClass.isInstance(it) } as List<R>
         result.addAll(ruleInstance)
         // 2.再读取 ruleResolver
-        val matchRules = this.ruleResolver.getMatchRules(lowerTableName, ruleClass)
+        val matchRules = this.ruleResolver.supplyRules(lowerTableName, ruleClass)
         result.addAll(matchRules)
         return result
     }

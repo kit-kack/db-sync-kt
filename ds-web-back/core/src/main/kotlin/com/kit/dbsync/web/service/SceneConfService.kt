@@ -4,8 +4,8 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.DataSourceProperty
 import com.kit.dbsync.core.config.property.mutableConfigMapOf
-import com.kit.dbsync.core.config.utils.convertDynamicMapToGeneralList
-import com.kit.dbsync.core.config.utils.convertGeneralListToDynamicMap
+import com.kit.dbsync.core.config.table.convertDynamicMapToGeneralList
+import com.kit.dbsync.core.config.table.convertGeneralListToDynamicMap
 import com.kit.dbsync.core.utils.parseYamlToMap
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.model.ConfJson

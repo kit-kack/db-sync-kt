@@ -1,36 +1,43 @@
 package com.kit.dbsync.core.config.rule
 
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.utils.ClassScanHelper
+import com.kit.dbsync.core.config.rule.supplier.RuleSupplier
 import com.kit.dbsync.core.utils.requireNotBlank
 import kotlin.reflect.KClass
-import kotlin.reflect.full.companionObject
-import kotlin.reflect.full.companionObjectInstance
-import kotlin.reflect.full.isSubclassOf
-
-/**
- * 规则正则表达式
- */
-val RULE_REGEX = Regex("^@?(\\w+)(\\(.*\\))$")
 
 
-class RuleResolver(sqlTemplate: SqlTemplate) {
-    companion object {
 
-        /**
-         * 全局规则助手lookupMap
-         */
-        internal val ALL_RULE_HELPER_LOOKUP_MAP by lazy {
-            scanAllRuleHelpers()
-        }
+open class RuleResolver(sqlTemplate: SqlTemplate): RuleSupplier {
 
-    }
 
     /**
      * 规则上下文
      */
     internal val context = RuleContext(sqlTemplate)
 
+
+    /**
+     * 为单表注册单条规则
+     */
+    fun registerRule(lowerTableName: String, ruleName: String, param: String) {
+        val ruleHelper = requireNotNull(RuleHelper.ALL_RULE_HELPER_LOOKUP_MAP[ruleName.lowercase()]) {
+            "不支持规则@${ruleName}，请配置合法规则"
+        }
+        requireNotBlank(lowerTableName) {
+            "${ruleHelper.friendlyRuleName}规则必须在表的rules下面定义且表名不能为空"
+        }
+        ruleHelper.resolveRule(param, lowerTableName, context)
+    }
+
+    /**
+     * 为多张表注册多条规则
+     */
+    fun registerRules(ruleMap: Map<String, List<*>>) {
+        // 注册规则
+        ruleMap.forEach { (tableName, ruleTextList) ->
+            registerRule(tableName, ruleTextList)
+        }
+    }
 
     /**
      * 注册规则
@@ -44,54 +51,28 @@ class RuleResolver(sqlTemplate: SqlTemplate) {
     }
 
 
-    fun registerRule(lowerTableName: String, ruleName: String, param: String) {
-        val ruleHelper = requireNotNull(ALL_RULE_HELPER_LOOKUP_MAP[ruleName.lowercase()]) {
-            "不支持规则@${ruleName}，请配置合法规则"
-        }
-        requireNotBlank(lowerTableName) {
-            "${ruleHelper.friendlyRuleName}规则必须在表的rules下面定义且表名不能为空"
-        }
-        ruleHelper.resolveRule(param, lowerTableName, context)
-    }
-
-    /**
-     * 最终完成解析
-     */
-    fun finalResolve(ruleMap: Map<String, List<*>>) {
-        // 注册规则
-        ruleMap.forEach { (tableName, ruleTextList) ->
-            registerRule(tableName, ruleTextList)
-        }
-    }
-
-
     /**
      * 获取所有符合的规则
      */
     @Suppress("UNCHECKED_CAST")
-    fun <R : Rule> getMatchRules(tableName: String, ruleClass: KClass<R>): List<R> {
+    override fun <R : Rule> supplyRules(tableName: String, ruleClass: KClass<R>): List<R> {
         return context.globalTableRules[tableName.lowercase()]?.filter { ruleClass.isInstance(it) } as? List<R>
             ?: emptyList()
     }
-
-    inner class InternalTableRuleSupplier(private val tableName: String) : TableRuleSupplier {
-        @Suppress("UNCHECKED_CAST")
-        override fun <R : Rule> supplyRules(ruleClass: KClass<R>): List<R> {
-            return this@RuleResolver.getMatchRules(tableName, ruleClass)
-        }
-    }
-
-
-    /**
-     * 创建内部表规则提供者
-     */
-    fun createTableRuleSupplier(tableName: String): TableRuleSupplier {
-        return InternalTableRuleSupplier(tableName.lowercase())
-    }
 }
+/**
+ * 规则正则表达式
+ */
+private val RULE_REGEX = Regex("^@?(\\w+)(\\(.*\\))$")
 
 /**
  * 处理规则变体，返回(ruleName,param)
+ * 其中可能格式如下(以yaml场景为例)：
+ * ```yaml
+ * - rule1(...)
+ * - @rule2(...)
+ * - rule3: ...
+ * ```
  */
 private fun handleRuleVariant(ruleVariant: Any?): Pair<String, String> {
     if (ruleVariant is String) {
@@ -114,27 +95,5 @@ private fun handleRuleVariant(ruleVariant: Any?): Pair<String, String> {
 }
 
 
-/**
- * 扫描获取所有的Rule对应的RuleHelper
- */
-internal fun scanAllRuleHelpers(): Map<String, RuleHelper<*>> {
-    val result = ClassScanHelper.scan(Rule::class.java, RuleResolver::class.java.packageName) {
-        resolveRuleHelper(it)
-    }
-    return result
-
-}
-
-/**
- * 解析规则助手
- */
-private fun resolveRuleHelper(ruleClass: KClass<*>): RuleHelper<*> {
-    // 获取内部的companion
-    val companion = ruleClass.companionObject
-    require(companion != null && companion.isSubclassOf(RuleHelper::class)) {
-        "规则类${ruleClass.qualifiedName}的companion对象不是RuleHelper的子类"
-    }
-    return ruleClass.companionObjectInstance as RuleHelper<*>
-}
 
 

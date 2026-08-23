@@ -57,8 +57,11 @@ class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-g
 /**
  * 完成事件
  */
-class FinishEvent : DbEvent("finish") {
+class FinishEvent private constructor(): DbEvent("finish") {
     override fun log(): String {
         return "完成"
+    }
+    companion object {
+        val INSTANCE = FinishEvent()
     }
 }
