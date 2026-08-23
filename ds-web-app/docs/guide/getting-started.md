@@ -46,7 +46,7 @@ dataSource:
 generate:
   include-schema: false          # 生成的 SQL 是否包含 schema 前缀
   sql-output-style: lowercase    # SQL 关键字大小写：lowercase / uppercase
-  update-statement: update       # 更新语句处理方式：update / insert（转换为 delete+insert）
+  update-statement: update       # 更新语句处理方式：update / insert / update-full
   table-data-sync: diff          # 数据同步模式：diff（差异覆盖）/ full（全量覆盖）
   sql-file-split: true           # 是否将 data 和 structure 的 SQL 拆分为独立文件
   support-batch-insert: false    # 是否支持批量INSERT
@@ -65,7 +65,7 @@ generate:
 |------|--------|------|
 | `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀 |
 | `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase` |
-| `update-statement` | `update` | `update`：生成 UPDATE 语句；`insert`：转换为 DELETE + INSERT |
+| `update-statement` | `update` | `update`：更新差异字段；`insert`：转换为 DELETE + INSERT；`update-full`：更新全部字段，可被 [UpdateRule](./rules/update-rule) 覆盖 |
 | `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖 |
 | `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出 |
 | `support-batch-insert` | `false` | 是否支持批量INSERT |

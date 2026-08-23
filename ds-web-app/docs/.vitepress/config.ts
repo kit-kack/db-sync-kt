@@ -54,6 +54,7 @@ export default defineConfig({
                                 { text: 'PassRule', link: '/guide/rules/pass-rule' },
                                 { text: 'IgnoreRule', link: '/guide/rules/ignore-rule' },
                                 { text: 'GenerateRule', link: '/guide/rules/generate-rule' },
+                                { text: 'UpdateRule', link: '/guide/rules/update-rule' },
                                 { text: 'GroupRule', link: '/guide/rules/group-rule' },
                                 { text: 'RelationRule', link: '/guide/rules/relation-rule' },
                             ],

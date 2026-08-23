@@ -7,6 +7,7 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
+import com.kit.dbsync.core.config.rule.impl.UpdateStatementMode
 import com.kit.dbsync.core.config.triggerEvent
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
@@ -26,9 +27,9 @@ internal fun internalSyncStructureAndData(
     }
     // 全局是否全量生成
     val isFullTableDataSync = "full" == GenerateProperty.TABLE_DATA_SYNC.readValue(configFlyweight.genConfig)
-    // 是否只更新差异列数据
-    val isConvertToInsertForUpdateSt =
-        "insert" == GenerateProperty.UPDATE_STATEMENT.readValue(configFlyweight.genConfig)
+    // 全局更新语句处理方式
+    val globalUpdateStatementMode =
+        UpdateStatementMode.parse(GenerateProperty.UPDATE_STATEMENT.readValue(configFlyweight.genConfig))
     val ruleResolver = configFlyweight.ruleResolver
 
     val totalDataCount = configFlyweight.dataTableList.size
@@ -80,7 +81,7 @@ internal fun internalSyncStructureAndData(
                     advancedAction.fullDataOverride(tableName)
                 } else {
                     advancedAction.diffDataOverride(tableName, DiffContext().apply {
-                        this.isConvertToInsertForUpdateSt = isConvertToInsertForUpdateSt
+                        this.defaultUpdateStatementMode = globalUpdateStatementMode
                         this.tableRuleSupplier = ruleResolver.createTableRuleSupplier(tableName)
                     })
                 }

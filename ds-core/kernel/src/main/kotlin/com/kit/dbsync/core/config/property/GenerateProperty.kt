@@ -17,7 +17,10 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
         val SQL_OUTPUT_STYLE = GenerateProperty("sql-output-style", String::class)
 
         /**
-         * 更新语句模式: 'update' | 'insert'
+         * 更新语句模式: 'update' | 'insert' | 'update-full'
+         * update：更新差异字段
+         * insert：转换为 delete+insert 语句
+         * update-full：更新全部字段
          */
         val UPDATE_STATEMENT = GenerateProperty("update-statement", String::class)
 

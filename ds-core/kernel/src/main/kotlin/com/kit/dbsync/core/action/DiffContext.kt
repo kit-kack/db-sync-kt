@@ -3,13 +3,14 @@ package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.rule.EmptyTableRuleSupplier
 import com.kit.dbsync.core.config.rule.TableRuleSupplier
+import com.kit.dbsync.core.config.rule.impl.UpdateStatementMode
 import com.kit.dbsync.core.model.TableRow
 
 class DiffContext {
     /**
-     * update语句是否转换为delete+insert语句
+     * 默认update语句处理方式，如果存在UpdateRule则优先取UpdateRule
      */
-    var isConvertToInsertForUpdateSt: Boolean = false
+    var defaultUpdateStatementMode: UpdateStatementMode = UpdateStatementMode.UPDATE
 
     /**
      * 表规则提供者

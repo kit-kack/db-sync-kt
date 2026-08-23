@@ -110,7 +110,9 @@ class ConfigFlyweight(
         // 3. start execute command
         // 提供外层事务包裹
         val statusHolder = EnvHolder.of(transactionManager) {
-            it.getTransaction(DefaultTransactionDefinition())
+            it.getTransaction(DefaultTransactionDefinition().apply {
+                isReadOnly = true
+            })
         }
         try {
             command.execute(sqlTemplate)

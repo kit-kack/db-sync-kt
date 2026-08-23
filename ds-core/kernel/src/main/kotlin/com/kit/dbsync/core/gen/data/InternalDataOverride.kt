@@ -4,9 +4,7 @@ package com.kit.dbsync.core.gen.data
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.rule.impl.IgnoreRule
-import com.kit.dbsync.core.config.rule.impl.PassRule
-import com.kit.dbsync.core.config.rule.impl.PrimaryKeysRule
+import com.kit.dbsync.core.config.rule.impl.*
 import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
@@ -59,7 +57,7 @@ internal fun internalManualDiffDataOverride(
 
     val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
     val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, diffContext, table)
-    val isConvertToInsertForUpdateSt = diffContext.isConvertToInsertForUpdateSt
+    val updateStatementMode = getFinalUpdateStatementMode(diffContext)
 
     // 开始diff
     devRowMap.forEach { (lookupKey, devRow) ->
@@ -79,10 +77,10 @@ internal fun internalManualDiffDataOverride(
                 } else {
                     val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet,lowerLogicPrimaryKeys)
                     if (diffRow != null) {
-                        if (isConvertToInsertForUpdateSt) {
-                            toInsertMap[lookupKey] = devRow
-                        } else {
-                            toUpdateList.add(diffRow)
+                        when (updateStatementMode) {
+                            UpdateStatementMode.INSERT -> toInsertMap[lookupKey] = devRow
+                            UpdateStatementMode.UPDATE_FULL -> toUpdateList.add(devRow)
+                            UpdateStatementMode.UPDATE -> toUpdateList.add(diffRow)
                         }
                     }
                 }
@@ -104,7 +102,12 @@ internal fun internalManualDiffDataOverride(
 
     // 2.update
     toUpdateList.ifNotEmpty {
-        chain.collect(SqlType.BATCH_UPDATE_DIFF, it to lowerLogicPrimaryKeys)
+        val updateSqlType = if (updateStatementMode == UpdateStatementMode.UPDATE_FULL) {
+            SqlType.BATCH_UPDATE_ALL
+        } else {
+            SqlType.BATCH_UPDATE_DIFF
+        }
+        chain.collect(updateSqlType, it to lowerLogicPrimaryKeys)
     }
     // 3.insert
     toInsertMap.values.ifNotEmpty {
@@ -121,6 +124,17 @@ private fun obtainLogicPrimaryKeys(table: Table, finalDiffContext: DiffContext):
     }
     // 无规则情况下默认取真实主键
     return table.primaryKeys.map { it.lowercase() }
+}
+
+/**
+ * 获取最终的更新语句处理策略
+ */
+private fun getFinalUpdateStatementMode(diffContext: DiffContext): UpdateStatementMode{
+    val ruleList = diffContext.tableRuleSupplier.supplyRules(UpdateRule::class)
+    if (ruleList.isNotEmpty()) {
+        return ruleList.first().mode
+    }
+    return diffContext.defaultUpdateStatementMode
 }
 
 

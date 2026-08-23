@@ -11,13 +11,13 @@ export interface TableConfModalProps {
     doClose: () => void
 }
 
-type RuleType = 'keys' | 'ignore' | 'group' | 'gen' | 'pass' | 'ref'
+type RuleType = 'keys' | 'ignore' | 'group' | 'gen' | 'pass' | 'ref' | 'update'
 
 interface RuleItem {
     id: string
     type: RuleType
     columns: string[]
-    mode: 'FULL' | 'DIFF'
+    mode: 'FULL' | 'DIFF' | 'update' | 'insert' | 'update-full'
     expr: string
 }
 
@@ -39,6 +39,7 @@ const RULE_TYPE_OPTIONS: Array<{ value: RuleType; label: string }> = [
     { value: 'gen', label: '生成模式 gen' },
     { value: 'pass', label: '跳过 pass' },
     { value: 'ref', label: '关联 ref' },
+    { value: 'update', label: '更新 update' },
 ]
 
 function genId(): string {
@@ -53,6 +54,7 @@ function normalizeRuleType(key: string): RuleType | null {
     if (lower === 'gen' || lower === 'generate') return 'gen'
     if (lower === 'pass') return 'pass'
     if (lower === 'ref' || lower === 'relation') return 'ref'
+    if (lower === 'update' || lower === 'update-statement') return 'update'
     return null
 }
 
@@ -74,6 +76,10 @@ function parseRules(rules: unknown): RuleItem[] {
             } else if (type === 'gen') {
                 const mode = str.replace(/[<>]/g, '').toUpperCase()
                 item.mode = mode === 'DIFF' ? 'DIFF' : 'FULL'
+            } else if (type === 'update') {
+                const mode = str.replace(/[<>]/g, '').trim().toLowerCase()
+                item.mode =
+                    mode === 'insert' || mode === 'update-full' || mode === 'update' ? mode : 'update'
             } else {
                 item.expr = str
             }
@@ -97,6 +103,8 @@ function serializeRule(item: RuleItem): Record<string, string> {
             return { pass: item.expr }
         case 'ref':
             return { ref: item.expr }
+        case 'update':
+            return { update: item.mode }
     }
 }
 
@@ -208,9 +216,13 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
                         <Select
                             data={RULE_TYPE_OPTIONS}
                             value={rule.type}
-                            onChange={(value) =>
-                                updateRule(rule.id, { type: (value as RuleType) || 'keys' })
-                            }
+                            onChange={(value) => {
+                                const nextType = (value as RuleType) || 'keys'
+                                updateRule(rule.id, {
+                                    type: nextType,
+                                    mode: nextType === 'gen' ? 'FULL' : nextType === 'update' ? 'update' : 'FULL',
+                                })
+                            }}
                             w={150}
                         />
                         {(rule.type === 'keys' || rule.type === 'ignore' || rule.type === 'group') && (
@@ -230,6 +242,21 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
                                 value={rule.mode}
                                 onChange={(value) =>
                                     updateRule(rule.id, { mode: value === 'DIFF' ? 'DIFF' : 'FULL' })
+                                }
+                            />
+                        )}
+                        {rule.type === 'update' && (
+                            <SegmentedControl
+                                data={[
+                                    { value: 'update', label: '更新差异字段' },
+                                    { value: 'update-full', label: '更新全部字段' },
+                                    { value: 'insert', label: '转为 delete+insert' }
+                                ]}
+                                value={rule.mode}
+                                onChange={(value) =>
+                                    updateRule(rule.id, {
+                                        mode: (value as RuleItem['mode']) || 'update',
+                                    })
                                 }
                             />
                         )}

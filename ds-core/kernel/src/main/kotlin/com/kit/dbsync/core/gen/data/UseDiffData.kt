@@ -117,13 +117,6 @@ class UseDiffData(
         return this
     }
 
-    /**
-     * update语句转换为insert语句（配合差异行整行数据重新插入）
-     */
-    fun convertUpdateToInsert(): UseDiffData {
-        context.isConvertToInsertForUpdateSt = true
-        return this
-    }
 
     /**
      * 执行差异对比，并将生成的SQL输出至当前SQL存储

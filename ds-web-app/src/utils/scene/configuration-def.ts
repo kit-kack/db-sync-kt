@@ -21,7 +21,7 @@ export interface DataSource {
 export interface Generate {
     'include-schema'?: boolean
     'sql-output-style'?: 'lowercase' | 'uppercase'
-    'update-statement'?: 'update' | 'insert'
+    'update-statement'?: 'update' | 'insert' | 'update-full'
     'diff-ignore-columns'?: string[]
     'table-data-sync'?: 'diff' | 'full'
     'sql-file-split'?: boolean
