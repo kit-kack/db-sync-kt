@@ -107,9 +107,17 @@ class MySqlDialect : Dialect {
             SqlType.ADD_COLUMN -> MysqlColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_COLUMN -> MysqlColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> MysqlIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_INDEX -> MysqlIndexModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_INDEX -> MysqlIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_FOREIGN_KEY -> MysqlForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_FOREIGN_KEY -> MysqlForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_FOREIGN_KEY -> {
+                val (newForeignKey,oldForeignKey) = params.getChangedItem(sqlType)
+                MysqlForeignKeyAddSqlBuilder(sqlGenerator, newForeignKey)
+                    .apply {
+                        prefixBuilder = MysqlForeignKeyDropSqlBuilder(sqlGenerator, oldForeignKey)
+                    }
+            }
             SqlType.MODIFY_TABLE_COMMENT -> MysqlTableCommentModifySqlBuilder(
                 sqlGenerator,
                 params.getChangedItem(sqlType)

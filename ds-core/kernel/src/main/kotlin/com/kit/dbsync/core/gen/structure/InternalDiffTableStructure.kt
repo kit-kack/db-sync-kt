@@ -60,8 +60,7 @@ internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Cha
             chain.collect(SqlType.ADD_INDEX, it)
         } else if (it != testTableIndex) {
             // 索引类型不一致，需要修改索引类型
-            chain.collect(SqlType.DROP_INDEX, testTableIndex)
-            chain.collect(SqlType.ADD_INDEX, it)
+            chain.collect(SqlType.MODIFY_INDEX, it to testTableIndex)
         }
     }
 
@@ -82,8 +81,7 @@ internal fun internalDiffTableStructure(devTable: Table, testTable: Table?): Cha
             chain.collect(SqlType.ADD_FOREIGN_KEY, it)
         } else if (it != testTableForeignKey) {
             // 外键信息不一致，需要删除后重新添加
-            chain.collect(SqlType.DROP_FOREIGN_KEY, testTableForeignKey)
-            chain.collect(SqlType.ADD_FOREIGN_KEY, it)
+            chain.collect(SqlType.MODIFY_FOREIGN_KEY, it to testTableForeignKey)
         }
     }
 

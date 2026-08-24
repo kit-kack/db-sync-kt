@@ -101,9 +101,23 @@ class OracleDialect : Dialect {
             SqlType.ADD_COLUMN -> OracleColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_COLUMN -> OracleColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> OracleIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_INDEX -> {
+                val (newIndex,oldIndex) = params.getChangedItem(sqlType)
+                OracleIndexCreateSqlBuilder(sqlGenerator, newIndex)
+                    .apply {
+                        prefixBuilder = OracleIndexDropSqlBuilder(sqlGenerator, oldIndex)
+                    }
+            }
             SqlType.DROP_INDEX -> OracleIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_FOREIGN_KEY -> OracleForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_FOREIGN_KEY -> OracleForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_FOREIGN_KEY -> {
+                val (newForeignKey,oldForeignKey) = params.getChangedItem(sqlType)
+                OracleForeignKeyAddSqlBuilder(sqlGenerator, newForeignKey)
+                    .apply {
+                        prefixBuilder = OracleForeignKeyDropSqlBuilder(sqlGenerator, oldForeignKey)
+                    }
+            }
             SqlType.MODIFY_TABLE_COMMENT -> OracleTableCommentModifySqlBuilder(
                 sqlGenerator,
                 params.getChangedItem(sqlType)

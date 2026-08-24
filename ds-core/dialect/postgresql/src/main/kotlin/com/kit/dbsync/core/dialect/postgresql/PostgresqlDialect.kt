@@ -78,9 +78,23 @@ open class PostgresqlDialect : Dialect {
             SqlType.ADD_COLUMN -> PgColumnAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.MODIFY_COLUMN -> PgColumnModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_INDEX -> PgIndexCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_INDEX -> {
+                val (newIndex,oldIndex) = params.getChangedItem(sqlType)
+                PgIndexCreateSqlBuilder(sqlGenerator, newIndex)
+                    .apply {
+                        prefixBuilder = PgIndexDropSqlBuilder(sqlGenerator, oldIndex)
+                    }
+            }
             SqlType.DROP_INDEX -> PgIndexDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.ADD_FOREIGN_KEY -> PgForeignKeyAddSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.DROP_FOREIGN_KEY -> PgForeignKeyDropSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            SqlType.MODIFY_FOREIGN_KEY -> {
+                val (newForeignKey,oldForeignKey) = params.getChangedItem(sqlType)
+                PgForeignKeyAddSqlBuilder(sqlGenerator, newForeignKey)
+                    .apply {
+                        prefixBuilder = PgForeignKeyDropSqlBuilder(sqlGenerator, oldForeignKey)
+                    }
+            }
             SqlType.MODIFY_TABLE_COMMENT -> PgTableCommentModifySqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             SqlType.CREATE_TABLE -> PgTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
             else -> return super.genSql(sqlType, sqlGenerator, params)
