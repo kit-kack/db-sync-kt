@@ -52,13 +52,13 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 查询表数据，进行全表数据覆盖
      */
-    override fun fullDataOverride(tableName: String): Chain {
+    override fun fullDataOverride(tableName: String, diffContext: DiffContext?): Chain {
         triggerInterceptor(tableName){interceptor, context ->
             interceptor.handleDataGen(context, GenerateMode.FULL)
         }?.also {
             return it
         }
-        return internalFullDataOverride(configFlyweight, tableName)
+        return internalFullDataOverride(configFlyweight, tableName, diffContext ?: DiffContext.DEFAULT)
     }
 
     /**
@@ -73,7 +73,7 @@ internal class AdvancedActionImpl internal constructor(
         val devTable = sqlTemplate.viewDevTable(tableName)
         // 0.先获取测试环境表,当不存在进行全表数据覆盖
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
-            return this.fullDataOverride(tableName)
+            return this.fullDataOverride(tableName, diffContext)
         }
         triggerInterceptor(tableName){interceptor, context ->
             interceptor.handleDataGen(context, GenerateMode.DIFF)

@@ -78,14 +78,15 @@ internal fun internalSyncStructureAndData(
                 isFullTableDataSync
             }
             checkInterrupt()
+            val diffContext = DiffContext().apply {
+                this.defaultUpdateStatementMode = globalUpdateStatementMode
+                this.tableRuleSupplier = tableConfAnalyzer.createTableRuleSupplier(tableName)
+            }
             advancedAction.output(
                 if (finalFullTableDataSync) {
-                    advancedAction.fullDataOverride(tableName)
+                    advancedAction.fullDataOverride(tableName, diffContext)
                 } else {
-                    advancedAction.diffDataOverride(tableName, DiffContext().apply {
-                        this.defaultUpdateStatementMode = globalUpdateStatementMode
-                        this.tableRuleSupplier = tableConfAnalyzer.createTableRuleSupplier(tableName)
-                    })
+                    advancedAction.diffDataOverride(tableName, diffContext)
                 }
             )
             checkInterrupt()

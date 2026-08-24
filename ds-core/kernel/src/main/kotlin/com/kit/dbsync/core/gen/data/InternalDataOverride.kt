@@ -16,13 +16,21 @@ import org.springframework.util.Assert
 /**
  * 内部全量覆盖
  */
-internal fun internalFullDataOverride(configFlyweight: ConfigFlyweight, tableName: String): Chain {
+internal fun internalFullDataOverride(
+    configFlyweight: ConfigFlyweight,
+    tableName: String,
+    diffContext: DiffContext
+): Chain {
     val sqlTemplate = configFlyweight.sqlTemplate
     val chain = Chain(tableName)
     // 2-1.先清空表数据
     chain.collect(SqlType.TRUNCATE)
-    // 2-2.插入所有数据
-    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, sqlTemplate.queryTableData(Env.DEV, tableName))
+    // 2-2.过滤跳过行后插入所有数据
+    val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
+    val devData = sqlTemplate.queryTableData(Env.DEV, tableName).filter {
+        !isRowPassed(it, diffContext, passRuleList)
+    }
+    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, devData)
     return chain
 }
 
@@ -75,7 +83,7 @@ internal fun internalManualDiffDataOverride(
                         toInsertMap[lookupKey] = devRow
                     }
                 } else {
-                    val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet,lowerLogicPrimaryKeys)
+                    val diffRow = diffRow(devRow, testRow, table, lowerTableColumnCompareSet, lowerLogicPrimaryKeys)
                     if (diffRow != null) {
                         when (updateStatementMode) {
                             UpdateStatementMode.INSERT -> toInsertMap[lookupKey] = devRow
@@ -129,7 +137,7 @@ private fun obtainLogicPrimaryKeys(table: Table, finalDiffContext: DiffContext):
 /**
  * 获取最终的更新语句处理策略
  */
-private fun getFinalUpdateStatementMode(diffContext: DiffContext): UpdateStatementMode{
+private fun getFinalUpdateStatementMode(diffContext: DiffContext): UpdateStatementMode {
     val ruleList = diffContext.tableRuleSupplier.supplyRules(UpdateRule::class)
     if (ruleList.isNotEmpty()) {
         return ruleList.first().mode
@@ -204,8 +212,8 @@ private fun diffRow(
     val tableRow = TableRow(devTable, devTableRow)
     // 根据 要对比的字段 进行比对
     lowerTableColumnCompareSet.forEach { lowerColumn ->
-        val devValue = devTableRow.getValue(lowerColumn)
-        val testValue = testTableRow.getValue(lowerColumn)
+        val devValue = devTableRow[lowerColumn]
+        val testValue = testTableRow[lowerColumn]
         if (!ValueEqualsHelper.canEquals(devValue, testValue)) {
             tableRow[lowerColumn] = devValue
         }
@@ -217,7 +225,7 @@ private fun diffRow(
 
     // 补充主键数据
     lowerLogicPrimaryKeys.forEach {
-        tableRow[it] = devTableRow.getValue(it)
+        tableRow[it] = devTableRow[it]
     }
     return tableRow
 }

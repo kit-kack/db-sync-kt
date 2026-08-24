@@ -28,8 +28,9 @@ interface AdvancedAction {
 
     /**
      * 查询表数据，进行全表数据覆盖
+     * @param diffContext 对比上下文
      */
-    fun fullDataOverride(tableName: String): Chain
+    fun fullDataOverride(tableName: String, diffContext: DiffContext? = null): Chain
 
     /**
      * 查询表数据，进行差异数据覆盖

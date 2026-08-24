@@ -1,8 +1,8 @@
 package com.kit.dbsync.core.event
 
 import com.fasterxml.jackson.annotation.JsonIgnore
-import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.result.SqlResult
+import org.slf4j.event.Level
 import org.springframework.context.ApplicationEvent
 
 /**
@@ -22,21 +22,20 @@ abstract class DbEvent(eventType: String) : ApplicationEvent("dbsync-$eventType"
 /**
  * 日志事件
  * @param content 日志内容
- * @param env 环境
+ * @param level 日志级别
  */
-class LogEvent(val content: String, val env: Env = Env.DEV) : DbEvent("log") {
+class LogEvent(val content: String, val level: Level = Level.TRACE) : DbEvent("log") {
     override fun log() = content
 }
 
 /**
  * 错误事件
  * @param content 错误内容
- * @param env 环境
+ * @param stackTrace 错误栈信息
  */
 class ErrorEvent(
     val content: String,
     val stackTrace: String? = null,
-    val env: Env = Env.DEV,
     @JsonIgnore val throwable: Throwable
 ) : DbEvent("error") {
     override fun log() = content
@@ -57,10 +56,11 @@ class SqlGenEvent(val tableName: String, val result: SqlResult) : DbEvent("sql-g
 /**
  * 完成事件
  */
-class FinishEvent private constructor(): DbEvent("finish") {
+class FinishEvent private constructor() : DbEvent("finish") {
     override fun log(): String {
         return "完成"
     }
+
     companion object {
         val INSTANCE = FinishEvent()
     }
