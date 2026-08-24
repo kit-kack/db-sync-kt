@@ -42,6 +42,11 @@ class OracleColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: Table
 
         sb.append(';')
 
+
+        if(column.isAutoIncrement){
+            sb.append(" -- auto_increment(you need implement identity or sequence )")
+        }
+
         column.remarks?.let {
             sb.append('\n')
                 .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())

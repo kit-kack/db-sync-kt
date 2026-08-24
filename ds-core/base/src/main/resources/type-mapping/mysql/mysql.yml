@@ -7,18 +7,18 @@
 # <any>:<not_support>
 
 # 整数
-'int'                         : int
-'integer'                     : int
-'int unsigned'                : int unsigned
-'integer unsigned'            : int unsigned
-'tinyint'                     : tinyint
-'tinyint unsigned'            : tinyint unsigned
-'smallint'                    : smallint
-'smallint unsigned'           : smallint unsigned
-'mediumint'                   : mediumint
-'mediumint unsigned'          : mediumint unsigned
-'bigint'                      : bigint
-'bigint unsigned'             : bigint unsigned
+'int'                         : "int ${isAutoIncrement ? 'auto_increment': ''}"
+'integer'                     : "int ${isAutoIncrement ? 'auto_increment': ''}"
+'int unsigned'                : "int unsigned ${isAutoIncrement ? 'auto_increment': ''}"
+'integer unsigned'            : "int unsigned ${isAutoIncrement ? 'auto_increment': ''}"
+'tinyint'                     : "tinyint ${isAutoIncrement ? 'auto_increment': ''}"
+'tinyint unsigned'            : "tinyint unsigned ${isAutoIncrement ? 'auto_increment': ''}"
+'smallint'                    : "smallint ${isAutoIncrement ? 'auto_increment': ''}"
+'smallint unsigned'           : "smallint unsigned ${isAutoIncrement ? 'auto_increment': ''}"
+'mediumint'                   : "mediumint ${isAutoIncrement ? 'auto_increment': ''}"
+'mediumint unsigned'          : "mediumint unsigned ${isAutoIncrement ? 'auto_increment': ''}"
+'bigint'                      : "bigint ${isAutoIncrement ? 'auto_increment': ''}"
+'bigint unsigned'             : "bigint unsigned ${isAutoIncrement ? 'auto_increment': ''}"
 
 # 浮点数
 'float'                       : float

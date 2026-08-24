@@ -7,18 +7,18 @@
 # <any>:<not_support>
 
 # 整数
-'int'                         : int
-'integer'                     : int
-'int unsigned'                : bigint
-'integer unsigned'            : bigint
-'tinyint'                     : smallint
-'tinyint unsigned'            : smallint
-'smallint'                    : smallint
-'smallint unsigned'           : integer
-'mediumint'                   : integer
-'mediumint unsigned'          : bigint
-'bigint'                      : bigint
-'bigint unsigned'             : numeric(20)
+'int'                         : "${isAutoIncrement ? 'serial': 'int'}"
+'integer'                     : "${isAutoIncrement ? 'serial': 'int'}"
+'int unsigned'                : "${isAutoIncrement ? 'bigserial': 'bigint'}"
+'integer unsigned'            : "${isAutoIncrement ? 'bigserial': 'bigint'}"
+'tinyint'                     : "${isAutoIncrement ? 'serial': 'smallint'}"
+'tinyint unsigned'            : "${isAutoIncrement ? 'serial': 'smallint'}"
+'smallint'                    : "${isAutoIncrement ? 'smallserial': 'smallint'}"
+'smallint unsigned'           : "${isAutoIncrement ? 'serial': 'int'}"
+'mediumint'                   : "${isAutoIncrement ? 'serial': 'int'}"
+'mediumint unsigned'          : "${isAutoIncrement ? 'bigserial': 'bigint'}"
+'bigint'                      : "${isAutoIncrement ? 'bigserial': 'bigint'}"
+'bigint unsigned'             : "${isAutoIncrement ? 'bigserial': 'numeric(20)'}"
 
 # 浮点数
 'float'                       : real

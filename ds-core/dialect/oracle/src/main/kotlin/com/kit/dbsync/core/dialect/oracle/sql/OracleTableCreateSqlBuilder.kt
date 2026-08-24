@@ -91,6 +91,12 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
                 .append(OracleTableCommentModifySqlBuilder(sqlGenerator, tableCommentVal).build())
         }
 
+        table.columnList.forEach {
+            if(it.isAutoIncrement){
+               sb.append('\n').append(" -- column [${it.columnName}] is auto_increment (you need implement identity or sequence )")
+            }
+        }
+
         table.columnList.filter { !it.remarks.isNullOrBlank() }.forEach { column ->
             sb.append('\n')
                 .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())

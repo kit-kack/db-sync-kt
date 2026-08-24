@@ -34,7 +34,7 @@ object TypeMappingHelper {
                 return rule
             }
         } else if (rule is EmbedSpElPayload) {
-            return rule.resolve(columnType)
+            return rule.resolve(columnType).trim()
         }
         // not support type
         return TableColumnType.NOT_SUPPORT

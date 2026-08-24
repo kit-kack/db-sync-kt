@@ -19,6 +19,18 @@ enum class StatementType {
 typealias TableRowListWithKeys = Pair<Collection<TableRow>, Collection<String>>
 
 /**
+ * (新索引，旧索引)
+ */
+typealias NewAndOldTableIndexPair = Pair<TableIndex, TableIndex>
+
+
+
+/**
+ * (新外键，旧外键)
+ */
+typealias NewAndOldTableForeignKeyPair = Pair<TableForeignKey, TableForeignKey>
+
+/**
  * sql语句类型
  * @param sqlKey 可配置相应sql生成的key
  * @param remark 后续作为备注生成在文件中的注释信息
@@ -85,6 +97,10 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         @JvmField
         val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
 
+        // 修改索引
+        @JvmField
+        val MODIFY_INDEX = SqlType<LookupKey<NewAndOldTableIndexPair>>("modifyIndexSql", "修改索引", StatementType.DDL)
+
         // 添加外键
         @JvmField
         val ADD_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("addForeignKeySql", "添加外键", StatementType.DDL)
@@ -92,6 +108,10 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         // 删除外键
         @JvmField
         val DROP_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("dropForeignKeySql", "删除外键", StatementType.DDL)
+
+        // 删除外键
+        @JvmField
+        val MODIFY_FOREIGN_KEY = SqlType<LookupKey<NewAndOldTableForeignKeyPair>>("modifyForeignKeySql", "修改外键", StatementType.DDL)
 
 
         // 自定义DDL语句
