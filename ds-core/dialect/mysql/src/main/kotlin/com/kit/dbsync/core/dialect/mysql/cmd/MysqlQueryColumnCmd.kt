@@ -44,12 +44,13 @@ class MysqlQueryColumnCmd(
         return list.map { row ->
             val columnType = TableColumnType(
                 name = MapUtil.getStr(row, "data_type"),
-                precision = MapUtil.getInt(row, "character_maximum_length", null) ?: MapUtil.getInt(
-                    row,
-                    "numeric_precision",
-                    -1
+                precision = MapUtil.getInt(
+                    row, "character_maximum_length", MapUtil.getInt(
+                        row, "numeric_precision",
+                        MapUtil.getInt(row, "datetime_precision", -1)
+                    )
                 ),
-                scale = MapUtil.getInt(row, "numeric_scale", null) ?: MapUtil.getInt(row, "datetime_precision", -1),
+                scale = MapUtil.getInt(row, "numeric_scale", -1),
                 charOctetLength = MapUtil.getInt(row, "character_octet_length", -1),
                 realType = MapUtil.getStr(row, "column_type")
             )
