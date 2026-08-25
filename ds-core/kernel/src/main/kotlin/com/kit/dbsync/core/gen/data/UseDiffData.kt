@@ -142,7 +142,7 @@ class UseDiffData(
             testDataFuture.join(),
             this.context
         )
-        this.advancedAction.output(chain, this.genMap, null)
+        this.advancedAction.output(chain, this.genMap)
     }
 
 

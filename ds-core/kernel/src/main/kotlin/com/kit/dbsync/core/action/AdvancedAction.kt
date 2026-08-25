@@ -8,7 +8,6 @@ import com.kit.dbsync.core.gen.core.CustomGenMap
 import com.kit.dbsync.core.gen.data.UseDiffData
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 import com.kit.dbsync.ext.usetable.RunUseTable
 import java.util.function.Consumer
 
@@ -23,7 +22,7 @@ interface AdvancedAction {
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    fun output(chain: Chain, customGenMap: CustomGenMap? = null, callback: SqlBuilderCallback? = null)
+    fun output(chain: Chain, customGenMap: CustomGenMap? = null)
 
 
     /**

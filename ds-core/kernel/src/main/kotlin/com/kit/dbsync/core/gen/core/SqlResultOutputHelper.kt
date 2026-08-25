@@ -5,7 +5,6 @@ import com.kit.dbsync.core.event.SqlGenEvent
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
-import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 
 typealias CustomGenMap = Map<SqlType<*>, (sqlGenerator: SqlGenerator,Any?) -> String>
 typealias CustomGenMutableMap = MutableMap<SqlType<*>, (sqlGenerator: SqlGenerator,Any?) -> String>
@@ -20,7 +19,6 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
     internal fun deal(
         lowercaseTableName: String,
         dataList: MutableList<Pair<SqlType<*>, Any?>>,
-        callback: SqlBuilderCallback?,
         customGenMap: CustomGenMap
     ) {
         val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
@@ -36,7 +34,7 @@ internal class SqlResultOutputHelper(private val configFlyweight: ConfigFlyweigh
                     configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, sqlResult))
                 }
             } else {
-                sqlGenerator.unsafeGenSql(sqlType, data, callback)
+                sqlGenerator.unsafeGenSql(sqlType, data)
                     .ifValid {
                         sqlResultList.add(it)
                         configFlyweight.triggerEvent(SqlGenEvent(lowercaseTableName, it))

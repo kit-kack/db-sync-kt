@@ -62,8 +62,7 @@ class SqlGenerator(
      */
     fun unsafeGenSql(
         sqlType: SqlType<*>,
-        params: Any?,
-        callback: com.kit.dbsync.core.result.builder.SqlBuilderCallback?
+        params: Any?
     ): Option<SqlResult> {
         val sqlBuilderOption = dialectInstance.genSql(
             sqlType, this,
@@ -78,7 +77,6 @@ class SqlGenerator(
             return sqlBuilderOption
         }
         val sqlBuilder = sqlBuilderOption.get()
-        callback?.accept(sqlBuilder)
         return Some(SqlResult(sqlType, sqlBuilder.allBuild()))
     }
 

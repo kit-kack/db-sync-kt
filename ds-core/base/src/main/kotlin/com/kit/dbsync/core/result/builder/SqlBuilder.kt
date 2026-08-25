@@ -3,14 +3,6 @@ package com.kit.dbsync.core.result.builder
 
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.support.GroupifyItem
-import java.util.function.Consumer
-
-
-/**
- * SqlBuilder修改回调
- */
-typealias SqlBuilderCallback = Consumer<SqlBuilder>
-
 
 /**
  * 基本的SQL语句构建器

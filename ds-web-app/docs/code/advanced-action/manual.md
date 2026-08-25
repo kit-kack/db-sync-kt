@@ -2,7 +2,7 @@
 
 ## chain / output
 
-`chain` 创建一个数据收集容器，`output` 将收集到的数据转换为 SQL 输出。`customGenMap` 可按 `SqlType` 自定义 SQL 生成逻辑，`SqlBuilderCallback` 为 `Consumer<SqlBuilder>`，均可传 `null`。
+`chain` 创建一个数据收集容器，`output` 将收集到的数据转换为 SQL 输出。`customGenMap` 可按 `SqlType` 自定义 SQL 生成逻辑，可传 `null`。
 
 ::: code-group
 ```kotlin [Kotlin]

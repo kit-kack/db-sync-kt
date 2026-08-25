@@ -14,7 +14,6 @@ import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
-import com.kit.dbsync.core.result.builder.SqlBuilderCallback
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForBaseTableOperation
@@ -37,14 +36,13 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 将chain产生的数据转换为sql结果输出
      */
-    override fun output(chain: Chain, customGenMap: CustomGenMap?, callback: SqlBuilderCallback?) {
+    override fun output(chain: Chain, customGenMap: CustomGenMap?) {
         if (chain.tableName.isBlank()) {
             return
         }
         sqlResultOutputHelper.deal(
             chain.tableName.lowercase(),
             chain.toDealDataList,
-            callback,
             customGenMap ?: emptyMap()
         )
     }
