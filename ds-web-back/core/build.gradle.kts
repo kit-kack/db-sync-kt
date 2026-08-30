@@ -9,7 +9,7 @@ plugins {
 
 
 dependencies {
-    api(project(":ds-core:kernel"))
+    api(project(":ds-core:kernel-starter"))
     api(project(":ds-core:ext-script"))
     implementation("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-aop")
@@ -57,5 +57,5 @@ tasks.shadowJar {
 
 configure<WebResourceEmbedExtension> {
     sourceDir = rootProject.file("ds-web-app")
-    // disabled = true
+//     disabled = true
 }

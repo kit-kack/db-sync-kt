@@ -10,16 +10,16 @@ Core library module for database synchronization. Contains the database comparis
 
 | File | Description |
 |------|-------------|
-| `kernel/src/main/kotlin/com/kit/dbsync/core/DbKits.kt` | Main entry point for programmatic API |
+| `kernel-starter/src/main/kotlin/com/kit/dbsync/core/DbKits.kt` | Main entry point for programmatic API |
 | `base/build.gradle.kts` | Base module dependencies (JDBC, Jackson, Hutool) |
-| `kernel/build.gradle.kts` | Kernel module build configuration |
+| `kernel-starter/build.gradle.kts` | Kernel module build configuration |
 
 ## Subdirectories
 
 | Directory | Purpose |
 |-----------|---------|
 | `base/` | Base abstractions: dialect interfaces, models, query utilities, SQL builders (see `base/AGENTS.md`) |
-| `kernel/` | Core engine: sync actions, rule engine, SQL generation, storage (see `kernel/AGENTS.md`) |
+| `kernel-starter/` | Core engine: sync actions, rule engine, SQL generation, storage (see `kernel-starter/AGENTS.md`) |
 | `dialect/mysql/` | MySQL dialect implementation (see `dialect/mysql/AGENTS.md`) |
 | `dialect/postgresql/` | PostgreSQL dialect implementation (see `dialect/postgresql/AGENTS.md`) |
 | `dialect/oracle/` | Oracle dialect implementation (see `dialect/oracle/AGENTS.md`) |

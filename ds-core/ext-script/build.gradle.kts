@@ -1,6 +1,6 @@
 dependencies {
 
-    compileOnly(project(":ds-core:kernel"))
+    compileOnly(project(":ds-core:kernel-starter"))
 
     val kotlinVersion = kit.versions.kotlin.core.get()
 

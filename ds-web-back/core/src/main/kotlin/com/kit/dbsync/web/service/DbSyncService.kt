@@ -3,7 +3,7 @@ package com.kit.dbsync.web.service
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.kit.dbsync.core.RunSqlCommand
-import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.useFileSqlStorage
@@ -289,7 +289,7 @@ class DbSyncService(
         val eventDispatcher = DefaultDbEventDispatcher()
         eventDispatcher.addListener(EventLogOutputHandler())
         eventDispatcher.addListener(this)
-        val configFlyweight = ConfigFlyweight(
+        val configFlyweight = ConfigFlyweightImpl(
             scene.id!!,
             finalMap,
             eventDispatcher,
