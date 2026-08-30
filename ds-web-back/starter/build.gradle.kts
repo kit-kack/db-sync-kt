@@ -9,8 +9,12 @@ plugins {
 
 
 dependencies {
-    api(project(":ds-core:kernel-starter"))
-    api(project(":ds-core:ext-script"))
+    api(project(":ds-core:ds-sync-kernel-starter"))
+    runtimeOnly("cn.com.kingbase:kingbase8:8.6.0")
+    runtimeOnly("com.mysql:mysql-connector-j")
+    runtimeOnly("com.oracle.database.jdbc:ojdbc11")
+    runtimeOnly("org.postgresql:postgresql")
+    api(project(":ds-core:ds-sync-ext-script"))
     implementation("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -22,7 +26,7 @@ dependencies {
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
 
 
-    api(project(":ds-web-back:auth"))
+    api(project(":ds-web-back:ds-sync-auth"))
     // nanoid
     implementation("com.aventrix.jnanoid:jnanoid:2.0.0")
 }

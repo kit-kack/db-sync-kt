@@ -3,6 +3,7 @@ package com.kit.dbsync.core
 
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.config.interceptor.Interceptor
 import com.kit.dbsync.core.event.DefaultDbEventDispatcher
 import com.kit.dbsync.core.event.EventLogOutputHandler
 import com.kit.dbsync.core.utils.parseYamlToMap
@@ -27,20 +28,25 @@ object DbKits {
     @JvmStatic
     fun execute(
         profile: String = "default",
+        interceptorMap: Map<String, Interceptor> = emptyMap(),
         command: RunSqlCommand
     ) {
         val configuration = readSyncYmlContent(profile)
-        execute(profile, configuration, command)
+        execute(configuration,profile,  interceptorMap, command)
     }
 
     @JvmStatic
     fun execute(
-        profile: String = "default",
         configuration: String,
+        profile: String = "default",
+        interceptorMap: Map<String, Interceptor> = emptyMap(),
         command: RunSqlCommand
     ) {
         // 创建配置类
         val configFlyweight = createConfigFlyweight(profile, configuration)
+        interceptorMap.forEach { (name, interceptor) ->
+            configFlyweight.registerInterceptor(name,interceptor)
+        }
         configFlyweight.execute(command)
     }
 }

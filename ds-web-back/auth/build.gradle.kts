@@ -1,5 +1,5 @@
 dependencies {
-    compileOnly(project(":ds-core:kernel-starter"))
+    compileOnly(project(":ds-core:ds-sync-kernel-starter"))
     compileOnly("org.springframework.boot:spring-boot-starter-web")
 
     val saTokenVersion = kit.versions.sa.token.get()

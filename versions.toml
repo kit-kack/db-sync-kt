@@ -1,12 +1,12 @@
 [versions]
-db-sync = "1.0.0"
+db-sync = "1.0.1"
 jdk = "17"
 kotlin-core = "2.4.0"
 kotlin-coroutines = "1.10.2"
 spring-boot = "3.5.12"
 sa-token = "1.45.0"
 kitool="1.0.5"
-
+pf4j="3.15.0"
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

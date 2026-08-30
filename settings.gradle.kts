@@ -14,14 +14,18 @@ fun loadProject(file: File, prefix: String = "") {
     if (isIgnoreFile(file.name)) {
         return
     }
-    val projectName = "$prefix:${file.name}"
+    val projectPath = "$prefix:${file.name}"
     // 判断是否存在build.gradle.kts文件
     if (File(file, "build.gradle.kts").exists()) {
-        println("Loading project $projectName")
-        include(projectName)
+
+        include(projectPath)
+        val p = project(projectPath)
+        p.name = "ds-sync-" + file.name
+        println("Loading project ${p.name} ${p.path}")
+//        project(projectPath).name = "db-sync-${file.name}"
     }
     // 不存在查询子目录
-    file.listFiles()?.forEach { loadProject(it, projectName) }
+    file.listFiles()?.forEach { loadProject(it, projectPath) }
 }
 
 rootDir.listFiles().forEach { file ->

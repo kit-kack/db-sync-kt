@@ -1,4 +1,3 @@
 dependencies {
-    compileOnly(project(":ds-core:base"))
-    implementation("com.oracle.database.jdbc:ojdbc11")
+    compileOnly(project(":ds-core:ds-sync-base"))
 }

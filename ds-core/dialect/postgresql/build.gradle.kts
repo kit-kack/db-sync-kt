@@ -1,4 +1,3 @@
 dependencies {
-    compileOnly(project(":ds-core:base"))
-    implementation("org.postgresql:postgresql")
+    compileOnly(project(":ds-core:ds-sync-base"))
 }

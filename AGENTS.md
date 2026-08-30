@@ -30,7 +30,7 @@ pnpm lint                                     # ESLint
 
 - **模块自动发现**：`settings.gradle.kts` 递归扫描凡 `ds-*/**` 下含 `build.gradle.kts` 的目录自动 `include`。新增模块只需放目录 + build 文件，不要手写 include。
 - **版本目录叫 `kit`**（`versions.toml`），访问器是 `kit.versions.xxx` / `kit.plugins.xxx`，不是默认的 `libs`。
-- `ds-core/kernel/build.gradle.kts` 会动态把 `ds-core/dialect/` 下每个目录加为依赖——新增方言放目录即可自动生效。
+- `ds-core/kernel-starter/build.gradle.kts` 会动态把 `ds-core/dialect/` 下每个目录加为依赖——新增方言放目录即可自动生效。
 - 方言通过 SPI 注册：`ds-core/dialect/{name}/src/main/resources/META-INF/services/com.kit.dbsync.core.dialect.DialectRegistrar`，参考 mysql 方言。
 - `shadowJar` 已配置 `mergeServiceFiles()` 与 Spring 资源 AppendingTransformer（别删，否则 SPI/自动装配失效），并强制排除 `application-local.yml`。
 
@@ -45,19 +45,19 @@ pnpm lint                                     # ESLint
 
 # 核心库使用（程序化入口）
 
-- `DbKits.execute("profile") { ... }` 从**类路径**读 `sync-{profile}.yml`（默认 `sync.yml`）。测试配置放 `ds-core/kernel/src/test/resources/`。
-- YAML 真实格式以 `ds-core/kernel/src/test/resources/sync-local.yml` 为准：`dataSource.base/dev/test` + `generate` + `conf`/`structure`/`data` 列表。**README/CLAUDE.md 里的 `spring.datasource.test + tables.rules` 示例是旧格式，勿照抄。**
+- `DbKits.execute("profile") { ... }` 从**类路径**读 `sync-{profile}.yml`（默认 `sync.yml`）。测试配置放 `ds-core/kernel-starter/src/test/resources/`。
+- YAML 真实格式以 `ds-core/kernel-starter/src/test/resources/sync-local.yml` 为准：`dataSource.base/dev/test` + `generate` + `conf`/`structure`/`data` 列表。**README/CLAUDE.md 里的 `spring.datasource.test + tables.rules` 示例是旧格式，勿照抄。**
 - `useFileSqlStorage` 把 SQL 写到 `{user.dir}/sql/{profile}`，文件名带日期与 `●latest●` 标记，默认只保留最近 3 批旧文件（`retain-old-file-count`）。
 
 # Web 后端本地运行
 
 - `application.yml` 默认 include `core`/`web`/`local` profile，bootRun 不需要再传 `--spring.profiles.active=local`。
-- Web 自身建表脚本：`ds-web-back/core/src/main/resources/db/schema-{mysql,postgres}.sql`。
+- Web 自身建表脚本：`ds-web-back/starter/src/main/resources/db/schema-{mysql,postgres}.sql`。
 
 # 前后端联调
 
 - Vite dev server 把 `/api`、`/db-sync` 等代理到 `VITE_APP_URL`（`ds-web-app/.env.development`，**当前指向 :11454**），而后端 local 端口是 **:11455**——联调前先对齐两边端口。
-- **前后端内嵌**由 `ds-web-back/core/build.gradle.kts` 的 `WebResourceEmbedExtension` 控制，**当前提交为 `disabled = true`**（README 说打包会自动编译前端，仅在 `disabled = false` 时成立）。要出一体化 jar 先把它改回 `false`；前后端分离开发保持 `true`。
+- **前后端内嵌**由 `ds-web-back/starter/build.gradle.kts` 的 `WebResourceEmbedExtension` 控制，**当前提交为 `disabled = true`**（README 说打包会自动编译前端，仅在 `disabled = false` 时成立）。要出一体化 jar 先把它改回 `false`；前后端分离开发保持 `true`。
 
 # 仓库卫生 / 搜索陷阱
 
