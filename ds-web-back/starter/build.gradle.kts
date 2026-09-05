@@ -6,7 +6,7 @@ plugins {
     application
     alias(kit.plugins.kitool.web.resource.embed)
 }
-
+apply(plugin = "io.spring.dependency-management")
 
 dependencies {
     api(project(":ds-core:ds-sync-kernel-starter"))

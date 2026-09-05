@@ -376,20 +376,14 @@ export function DashboardLayout() {
                         <Button
                             variant="light"
                             fullWidth
+                            leftSection={<RiAppsLine size={16} color='var(--button-color)'/>}
                             onClick={(event) => {
                                 event.preventDefault()
                                 navigate('/misc')
                             }}
+
                         >
-                            <NavLink
-                                href="#"
-                                className="rounded-xs pointer-events-none truncate"
-                                label="平台配置"
-                                classNames={{
-                                    root: 'bg-transparent! hover:bg-transparent!',
-                                }}
-                                leftSection={<RiAppsLine size={16} />}
-                            />
+                          平台配置
                         </Button>
                     </AppShell.Section>
                 )}
@@ -398,20 +392,13 @@ export function DashboardLayout() {
                         <Button
                             variant="light"
                             fullWidth
+                            leftSection={<RiPlugFill size={16} color='var(--button-color)'/>}
                             onClick={(event) => {
                                 event.preventDefault()
                                 navigate('/interceptor')
                             }}
                         >
-                            <NavLink
-                                href="#"
-                                className="rounded-xs pointer-events-none truncate"
-                                label="拦截器配置"
-                                classNames={{
-                                    root: 'bg-transparent! hover:bg-transparent!',
-                                }}
-                                leftSection={<RiPlugFill  size={16} />}
-                            />
+                          拦截器配置
                         </Button>
                     </AppShell.Section>
                 )}

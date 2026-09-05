@@ -371,7 +371,7 @@ export function InterceptorPage() {
     const editorTheme = theme === 'dark' ? 'vs-dark' : 'light'
 
     return (
-        <Group align="flex-start" wrap="nowrap" gap="md" p="md">
+        <Group align="flex-start" wrap="nowrap" gap="md" p="md" h="90vh">
             <Card withBorder radius="md" padding="sm" w={300}>
                 <Stack gap={0}>
                     <Group justify="space-between" px="xs" py="xs">

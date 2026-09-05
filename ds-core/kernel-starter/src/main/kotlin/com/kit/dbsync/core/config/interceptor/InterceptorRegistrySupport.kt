@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * 拦截器存储支持
  */
-abstract class InterceptorRegistrySupport {
+abstract class InterceptorRegistrySupport{
     /**
      * 拦截器map
      */
