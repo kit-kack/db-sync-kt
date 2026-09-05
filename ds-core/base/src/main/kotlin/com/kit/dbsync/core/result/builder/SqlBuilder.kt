@@ -19,10 +19,10 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
      * 构建完整SQL（包含前缀、委托和后缀构建器）。
      * 公开以供跨模块的方言实现使用。
      */
-    fun allBuild(): String {
-        val prefixSql = this.prefixBuilder?.allBuild()
-        val sql = if (this.delegatedBuilder != null) this.delegatedBuilder!!.allBuild() else this.build()
-        val suffixSql = this.suffixBuilder?.allBuild()
+    fun output(): String {
+        val prefixSql = this.prefixBuilder?.output()
+        val sql = if (this.delegatedBuilder != null) this.delegatedBuilder!!.output() else this.build()
+        val suffixSql = this.suffixBuilder?.output()
         return listOfNotNull(prefixSql, sql, suffixSql).joinToString("\n")
     }
 
@@ -31,13 +31,13 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
      * 生成当前SQL语句。
      * 公开以供跨模块的方言实现覆盖。
      */
-    abstract fun build(): String
+    protected abstract fun build(): String
 
 
     /**
      * 获取所有列名
      */
-    fun getAllLowCaseColumnNames(): MutableSet<String> {
+    protected fun getAllLowCaseColumnNames(): MutableSet<String> {
         return sqlGenerator.table.lowerColumnNameLookupMap.keys.toMutableSet()
     }
 
@@ -59,11 +59,12 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 对分组元素拼接行字符串转换
      */
-    fun List<GroupifyItem>.joinToLineString(
+    protected fun joinToLineString(
+        groupifyItemList: List<GroupifyItem> ,
         lowerAllKeySet: Set<String>,
         callback: (groupifyItem: GroupifyItem, normal: Boolean, originRemainKey: String?) -> String
     ): String {
-        return this.joinToString("\n") { groupifyItem ->
+        return groupifyItemList.joinToString("\n") { groupifyItem ->
             // 如果没有共同项或者组下只有一个元素，将使用普通的方式
             val normal: Boolean = groupifyItem.commonKeys == null || groupifyItem.tableRowList.size == 1
             if (!normal) {
@@ -79,5 +80,5 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
     /**
      * 转换keyword样式
      */
-    fun style(lowerKeywords: String) = sqlGenerator.style(lowerKeywords)
+    protected fun style(lowerKeywords: String) = sqlGenerator.style(lowerKeywords)
 }

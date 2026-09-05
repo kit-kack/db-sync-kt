@@ -88,7 +88,7 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
         val tableCommentVal = table.tableComment
         if (!tableCommentVal.isNullOrBlank()) {
             sb.append('\n')
-                .append(OracleTableCommentModifySqlBuilder(sqlGenerator, tableCommentVal).build())
+                .append(OracleTableCommentModifySqlBuilder(sqlGenerator, tableCommentVal).output())
         }
 
         table.columnList.forEach {
@@ -99,13 +99,13 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
 
         table.columnList.filter { !it.remarks.isNullOrBlank() }.forEach { column ->
             sb.append('\n')
-                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).output())
         }
 
         // Non-primary indexes
         table.indexList.filter { !it.isType(IndexType.PRIMARY) }.forEach { index ->
             sb.append('\n')
-                .append(OracleIndexCreateSqlBuilder(sqlGenerator, index).build())
+                .append(OracleIndexCreateSqlBuilder(sqlGenerator, index).output())
         }
 
         return sb.toString()

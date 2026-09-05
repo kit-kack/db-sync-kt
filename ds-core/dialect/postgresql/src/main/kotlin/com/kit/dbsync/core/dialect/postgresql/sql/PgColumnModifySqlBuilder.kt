@@ -14,9 +14,9 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
         val sb = StringBuilder()
         if (column.expr != null) {
             // PG不支持直接修改字段为生成列，需要删除重建
-            sb.append(ColumnDropSqlBuilder(sqlGenerator, column).build())
+            sb.append(ColumnDropSqlBuilder(sqlGenerator, column).output())
                 .appendLine()
-                .append(PgColumnAddSqlBuilder(sqlGenerator, column).build())
+                .append(PgColumnAddSqlBuilder(sqlGenerator, column).output())
             return sb.toString()
         }
 
@@ -43,13 +43,13 @@ class PgColumnModifySqlBuilder(sqlGenerator: SqlGenerator, val column: TableColu
 
         // default
         column.defaultEl?.let {
-            sb.append('\n').append(PgColumnDefaultModifySqlBuilder(sqlGenerator, column).build())
+            sb.append('\n').append(PgColumnDefaultModifySqlBuilder(sqlGenerator, column).output())
         }
 
         // comment
         column.remarks?.let {
             sb.append('\n')
-                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).output())
         }
 
         return sb.toString()

@@ -55,7 +55,7 @@ class PgColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableColumn)
         // comment
         column.remarks?.let {
             sb.append('\n')
-                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).output())
         }
 
         return sb.toString()

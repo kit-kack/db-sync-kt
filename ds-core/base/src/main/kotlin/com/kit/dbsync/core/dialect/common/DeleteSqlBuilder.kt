@@ -46,7 +46,7 @@ class DeleteSqlBuilder(
         )
         val andLinkStr = style(" and ")
 
-        return groupifyItemList.joinToLineString(lowerInternalDeleteWhereSet) { groupifyItem, normal, originRemainKey ->
+        return this.joinToLineString(groupifyItemList,lowerInternalDeleteWhereSet) { groupifyItem, normal, originRemainKey ->
             if (normal) {
                 // 没有分组情况下，使用普通的方式
                 groupifyItem.tableRowList.joinToString("\n") {

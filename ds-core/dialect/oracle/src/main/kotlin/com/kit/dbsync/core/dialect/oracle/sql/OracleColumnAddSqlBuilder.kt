@@ -48,7 +48,7 @@ class OracleColumnAddSqlBuilder(sqlGenerator: SqlGenerator, val column: TableCol
 
         column.remarks?.let {
             sb.append('\n')
-                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+                .append(OracleColumnCommentModifySqlBuilder(sqlGenerator, column).output())
         }
 
         return sb.toString()

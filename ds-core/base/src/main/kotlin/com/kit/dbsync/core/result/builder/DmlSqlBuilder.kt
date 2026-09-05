@@ -75,7 +75,7 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
     }
 
 
-    fun mapToPosRowList(
+    protected fun mapToPosRowList(
         tableRowList: Collection<TableRow>,
         pos: Position,
         lowerBaseKeys: Collection<String>,
@@ -147,7 +147,7 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
     /**
      * 获取列值
      */
-    fun getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String {
+    protected fun getColumnValue(row: Map<String, Any?>, lowerColumnName: String): String {
         val columnValue = row[lowerColumnName]
         if (columnValue is OriginSql) {
             return columnValue.originSql
@@ -159,7 +159,7 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
     /**
      * 生成多个column=value,...拼接的字符串
      */
-    fun computeColumnJoin(
+    protected fun computeColumnJoin(
         row: Map<String, Any?>,
         lowerColumnList: Collection<String>,
         joiner: String,

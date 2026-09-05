@@ -88,19 +88,19 @@ class PgTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: Tab
         val tableCommentVal = table.tableComment
         if (!tableCommentVal.isNullOrBlank()) {
             sb.append('\n')
-                .append(PgTableCommentModifySqlBuilder(sqlGenerator, tableCommentVal).build())
+                .append(PgTableCommentModifySqlBuilder(sqlGenerator, tableCommentVal).output())
         }
 
         // COMMENT ON COLUMN
         table.columnList.filter { !it.remarks.isNullOrBlank() }.forEach { column ->
             sb.append('\n')
-                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).build())
+                .append(PgColumnCommentModifySqlBuilder(sqlGenerator, column).output())
         }
 
         // Non-primary indexes
         table.indexList.filter { !it.isType(IndexType.PRIMARY) }.forEach { index ->
             sb.append('\n')
-                .append(PgIndexCreateSqlBuilder(sqlGenerator, index).build())
+                .append(PgIndexCreateSqlBuilder(sqlGenerator, index).output())
         }
 
         return sb.toString()

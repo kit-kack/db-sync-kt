@@ -162,7 +162,7 @@ class UpdateSqlBuilder: DmlSqlBuilder {
         val prefix = "${style("update")} ${sqlGenerator.transformedTableName} ${style("set")} "
         val andLinkStr = style(" and ")
 
-        return whereRowGroupifyItemList.joinToLineString(lowerFinalUpdateWhereColumnSet) { groupifyItem, normal, originRemainKey ->
+        return this.joinToLineString(whereRowGroupifyItemList,lowerFinalUpdateWhereColumnSet) { groupifyItem, normal, originRemainKey ->
             if (normal) {
                 // 没有分组情况下，使用普通的方式
                 groupifyItem.tableRowList.joinToString("\n") {

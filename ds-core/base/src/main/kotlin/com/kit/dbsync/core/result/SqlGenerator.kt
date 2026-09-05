@@ -77,7 +77,7 @@ class SqlGenerator(
             return sqlBuilderOption
         }
         val sqlBuilder = sqlBuilderOption.get()
-        return Some(SqlResult(sqlType, sqlBuilder.allBuild()))
+        return Some(SqlResult(sqlType, sqlBuilder.output()))
     }
 
 }
