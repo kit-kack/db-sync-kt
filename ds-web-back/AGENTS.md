@@ -10,15 +10,15 @@ Spring Boot web application providing REST API for database synchronization oper
 
 | File | Description |
 |------|-------------|
-| `core/build.gradle.kts` | Main web module with shadow JAR configuration and web resource embedding |
-| `core/src/main/kotlin/com/kit/dbsync/web/Application.kt` | Spring Boot entry point |
+| `starter/build.gradle.kts` | Main web module with shadow JAR configuration and web resource embedding |
+| `starter/src/main/kotlin/com/kit/dbsync/web/Application.kt` | Spring Boot entry point |
 | `auth/build.gradle.kts` | Authentication module configuration |
 
 ## Subdirectories
 
 | Directory | Purpose |
 |-----------|---------|
-| `core/` | Main web module: REST controllers, services, models (see `core/AGENTS.md`) |
+| `starter/` | Main web module: REST controllers, services, models (see `starter/AGENTS.md`) |
 | `auth/` | Authentication module with Sa-Token integration (see `auth/AGENTS.md`) |
 | `ext/` | Extension module for additional features (see `ext/AGENTS.md`) |
 | `sql/` | SQL storage directory with generated scripts |

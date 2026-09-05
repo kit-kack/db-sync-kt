@@ -27,7 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew :ds-web-back:core:bootRun --args='--spring.profiles.active=local'
 ```
 
-`application-local.yml` is excluded from the shadow JAR (`ds-web-back/core/build.gradle.kts`), so local secrets never ship — supply it externally at deploy time. Convenience scripts: `run-web-back.sh` (backend), `run-web-app.sh` (frontend).
+`application-local.yml` is excluded from the shadow JAR (`ds-web-back/starter/build.gradle.kts`), so local secrets never ship — supply it externally at deploy time. Convenience scripts: `run-web-back.sh` (backend), `run-web-app.sh` (frontend).
 
 ### Frontend (ds-web-app/)
 
@@ -41,7 +41,7 @@ pnpm lint           # ESLint check
 pnpm docs:dev       # VitePress docs dev
 ```
 
-For split frontend/backend dev, the web-resource-embed plugin must be disabled in `ds-web-back/core/build.gradle.kts` (`configure<WebResourceEmbedExtension> { disabled = true }`) so the backend doesn't try to rebuild/embed the frontend.
+For split frontend/backend dev, the web-resource-embed plugin must be disabled in `ds-web-back/starter/build.gradle.kts` (`configure<WebResourceEmbedExtension> { disabled = true }`) so the backend doesn't try to rebuild/embed the frontend.
 
 ## Architecture
 
@@ -104,7 +104,7 @@ tables:
       primaryKeys: "id,tenant_id"    # Composite PK
 ```
 
-### Web Local Config (`ds-web-back/core/src/main/resources/application-local.yml`)
+### Web Local Config (`ds-web-back/starter/src/main/resources/application-local.yml`)
 
 The web app persists its own config in an embedded H2 database, initialized from `classpath:db/schema-${db-sync.schema}.sql`:
 
@@ -157,11 +157,11 @@ VITE_APP_URL=http://localhost:8080
 4. Register in `META-INF/services/com.kit.dbsync.core.dialect.DialectRegistrar`
 
 ### Adding a New Rule
-1. Implement `Rule` interface in `ds-core/kernel/config/rule/impl/`
+1. Implement `Rule` interface in `ds-core/kernel-starter/config/rule/impl/`
 2. Add rule parsing in `RuleResolver`
 3. Update rule execution order in `ConfigFlyweight`
 
 ### Frontend Development
 - Uses React Router 7 framework mode with `route.tsx` files
 - Monaco Editor for SQL editing (configured in `initMonacoEditor.ts`)
-- Web resource embedding: Frontend built and copied to `ds-web-back/core/src/main/resources/static/` during Gradle build
+- Web resource embedding: Frontend built and copied to `ds-web-back/starter/src/main/resources/static/` during Gradle build

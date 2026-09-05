@@ -1,0 +1,53 @@
+// Created by kitkack on 2025/7/5.
+package com.kit.dbsync.core.config
+
+import com.kit.dbsync.core.config.property.ConfigMap
+import com.kit.dbsync.core.event.DbEvent
+import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.SqlOutputStyle
+import com.kit.dbsync.core.utils.AttrHolder
+import com.kit.dbsync.core.utils.EnvHolder
+import org.springframework.expression.ExpressionParser
+import java.util.concurrent.Executor
+
+
+/**
+ * 配置共享类
+ * @param profile 配置文件场景
+ * @param config 数据配置
+ */
+interface ConfigFlyweight{
+
+    val profile: String
+    val config: ConfigMap
+    val expressionParser: ExpressionParser
+    val executor: Executor
+
+    val attrs: AttrHolder<ConfigFlyweight>
+
+    // =========================== helper ================================
+    val datasourceHolder: EnvHolder<DatasourceHolder>
+    val sqlTemplate: SqlTemplate
+
+
+    // =========================== direct property access ================================
+    val genConfig: ConfigMap
+    val metaConfig: ConfigMap
+    val globalLowerIgnoreDiffColumns: Set<String>
+    val sqlOutputStyle: SqlOutputStyle
+
+
+    // =========================== event ================================
+    /**
+     * 触发事件
+     */
+    fun triggerEvent(event: DbEvent)
+
+
+    // =========================== sqlGenerator ================================
+    /**
+     * 这里使用测试环境的生成语法
+     */
+    fun createSqlGenerator(lowercaseTableName: String): SqlGenerator
+}
+

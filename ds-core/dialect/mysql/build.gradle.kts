@@ -1,4 +1,4 @@
 dependencies {
-    compileOnly(project(":ds-core:base"))
-    implementation("com.mysql:mysql-connector-j")
+    compileOnly(project(":ds-core:ds-sync-base"))
+
 }
