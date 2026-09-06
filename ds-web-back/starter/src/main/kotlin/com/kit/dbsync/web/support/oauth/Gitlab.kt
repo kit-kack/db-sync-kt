@@ -18,7 +18,7 @@ internal class Gitlab(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
                 .queryParam("redirect_uri", oAuthParam.callbackUrl)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "read_user")
-                .build().toUriString()
+                .build(true).toUriString()
         } catch (_: Exception) {
             ""
         }

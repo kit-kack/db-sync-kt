@@ -57,6 +57,7 @@ interface ParamItem {
 interface InterceptorFormState {
     name: string
     rawName?: string
+    description: string
     sort: number
     code: InterceptorCode
     params: ParamItem[]
@@ -209,6 +210,7 @@ export function InterceptorPage() {
     const [deleting, setDeleting] = useState(false)
     const [form, setForm] = useState<InterceptorFormState>({
         name: '',
+        description: '',
         sort: 0,
         code: { ...EMPTY_CODE },
         params: [],
@@ -226,6 +228,7 @@ export function InterceptorPage() {
         if (creating) {
             setForm({
                 name: '',
+                description: '',
                 sort: (orderedList.length || 0),
                 code: { ...EMPTY_CODE },
                 params: [],
@@ -236,6 +239,7 @@ export function InterceptorPage() {
             setForm({
                 name: selectedInterceptor.name,
                 rawName: selectedInterceptor.name,
+                description: selectedInterceptor.description || '',
                 sort: selectedInterceptor.sort ?? 0,
                 code: { ...EMPTY_CODE, ...(selectedInterceptor.code || {}) },
                 params: toParamList(selectedInterceptor.params),
@@ -295,6 +299,7 @@ export function InterceptorPage() {
             await interceptorApis.save({
                 name,
                 rawName: form.rawName,
+                description: form.description.trim() || undefined,
                 sort: form.sort,
                 code: form.code,
                 params,
@@ -305,6 +310,7 @@ export function InterceptorPage() {
             })
             const savedConfig: InterceptorConfig = {
                 name,
+                description: form.description.trim() || undefined,
                 sort: form.sort,
                 code: form.code,
                 params,
@@ -442,7 +448,10 @@ export function InterceptorPage() {
                                                                                     item.name
                                                                             }
                                                                             label={item.name}
-                                                                            description={`脚本 ${codeCount}/4`}
+                                                                            description={
+                                                                                item.description?.trim()
+                                                                                    || `脚本 ${codeCount}/4`
+                                                                            }
                                                                             onClick={() => {
                                                                                 setCreating(false)
                                                                                 setSelectedName(
@@ -522,6 +531,16 @@ export function InterceptorPage() {
                                 </Button>
                             </Group>
                         </Group>
+
+                        <TextInput
+                            size="sm"
+                            placeholder="描述（可选），场景配置选择该拦截器时会回显"
+                            value={form.description}
+                            onChange={(event) => {
+                                const value = event.currentTarget.value
+                                setForm((prev) => ({ ...prev, description: value }))
+                            }}
+                        />
 
                         <Collapse in={paramsOpened}>
                             <Card withBorder padding="md" radius="md" mt="xs">

@@ -13,6 +13,7 @@ export interface InterceptorConfig {
     sort: number
     code: InterceptorCode
     params: Record<string, string>
+    description?: string
 }
 
 export const interceptorApis = {
@@ -42,4 +43,5 @@ export const interceptorApis = {
 export interface InterceptorOption {
     name: string
     params?: Record<string, string>
+    description?: string
 }

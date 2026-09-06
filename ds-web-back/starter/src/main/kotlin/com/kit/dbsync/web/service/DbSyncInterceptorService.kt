@@ -107,6 +107,7 @@ class DbSyncInterceptorService(
     data class InterceptorOption(
         val name: String,
         val params: Map<String, String>?,
+        val description: String?,
     )
 
     /**
@@ -114,7 +115,7 @@ class DbSyncInterceptorService(
      */
     @Transactional(readOnly = true)
     fun listOptions(): List<InterceptorOption> {
-        return list().map { InterceptorOption(it.name ?: "", it.params) }
+        return list().map { InterceptorOption(it.name ?: "", it.params, it.description) }
     }
     companion object {
         /**

@@ -18,7 +18,7 @@ internal class Gitee(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
                 .queryParam("redirect_uri", oAuthParam.callbackUrl)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "user_info")
-                .build().toUriString()
+                .build(true).toUriString()
         } catch (_: Exception) {
             ""
         }

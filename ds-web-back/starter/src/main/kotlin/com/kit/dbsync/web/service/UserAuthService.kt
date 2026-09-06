@@ -76,7 +76,8 @@ class UserAuthService(
      */
     @Transactional
     fun oauthLogin(request: HttpServletRequest): AuthResult {
-        val oAuthPlatform = oauthPlatformService.getOAuthPlatform()
+        val host = request.getHeader("host")
+        val oAuthPlatform = oauthPlatformService.getOAuthPlatform(host)
         checkNotNull(oAuthPlatform.isValid()) {
             "不支持OAuth登录"
         }

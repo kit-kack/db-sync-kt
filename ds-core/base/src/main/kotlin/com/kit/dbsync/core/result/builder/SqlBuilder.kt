@@ -21,7 +21,7 @@ abstract class SqlBuilder(val sqlGenerator: SqlGenerator) {
      */
     fun output(): String {
         val prefixSql = this.prefixBuilder?.output()
-        val sql = if (this.delegatedBuilder != null) this.delegatedBuilder!!.output() else this.build()
+        val sql = this.delegatedBuilder?.output() ?: this.build()
         val suffixSql = this.suffixBuilder?.output()
         return listOfNotNull(prefixSql, sql, suffixSql).joinToString("\n")
     }

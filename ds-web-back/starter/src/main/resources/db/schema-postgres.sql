@@ -157,5 +157,9 @@ create table if not exists "db_sync_interceptor"(
     sort int,
     "code" text,
     "params" text,
+    "description" varchar(500),
     primary key(name)
-)
+);
+
+-- 兼容已存在的库：补充拦截器描述字段
+alter table "db_sync_interceptor" add column if not exists description varchar(500);

@@ -35,6 +35,11 @@ class DbSyncInterceptor {
     var sort: Int? = null
 
     /**
+     * 描述，场景配置选择该拦截器时回显提示
+     */
+    var description: String? = null
+
+    /**
      * 拦截脚本配置
      * 格式参考 ScriptInterceptor:
      * {

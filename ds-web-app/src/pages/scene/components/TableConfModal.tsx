@@ -1,8 +1,22 @@
 import {interceptorApis} from '@/api/interceptor'
-import {ActionIcon, Button, Group, SegmentedControl, Select, Stack, Tabs, TagsInput, TextInput} from '@mantine/core'
+import {
+    ActionIcon,
+    Badge,
+    Box,
+    Button,
+    Group,
+    Menu,
+    Paper,
+    ScrollArea,
+    SegmentedControl,
+    Stack,
+    TagsInput,
+    Text,
+    TextInput,
+} from '@mantine/core'
 import {useRequest} from 'ahooks'
 import {useState} from 'react'
-import {RiAddLine, RiDeleteBinLine,} from '@remixicon/react'
+import {RiAddLine, RiDeleteBinLine, RiPlugLine, RiRulerLine,} from '@remixicon/react'
 
 export interface TableConfModalProps {
     tableName: string
@@ -32,6 +46,9 @@ interface InterceptorItem {
     attrs: AttrItem[]
 }
 
+/** 规则与拦截器混排的卡片条目 */
+type ConfItem = ({ kind: 'rule' } & RuleItem) | ({ kind: 'interceptor' } & InterceptorItem)
+
 const RULE_TYPE_OPTIONS: Array<{ value: RuleType; label: string }> = [
     { value: 'keys', label: '主键 keys' },
     { value: 'ignore', label: '忽略 ignore' },
@@ -41,6 +58,13 @@ const RULE_TYPE_OPTIONS: Array<{ value: RuleType; label: string }> = [
     { value: 'ref', label: '关联 ref' },
     { value: 'update', label: '更新 update' },
 ]
+
+function ruleTypeLabel(type: RuleType): string {
+    return RULE_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type
+}
+
+/** 规则卡片类型徽章列与拦截器参数名列的统一宽度，保证两侧编辑区宽度一致 */
+const PARAM_COL_W = 180
 
 function genId(): string {
     return Math.random().toString(36).slice(2, 10)
@@ -79,7 +103,9 @@ function parseRules(rules: unknown): RuleItem[] {
             } else if (type === 'update') {
                 const mode = str.replace(/[<>]/g, '').trim().toLowerCase()
                 item.mode =
-                    mode === 'insert' || mode === 'update-full' || mode === 'update' ? mode : 'update'
+                    mode === 'insert' || mode === 'update-full' || mode === 'update'
+                        ? mode
+                        : 'update'
             } else {
                 item.expr = str
             }
@@ -140,42 +166,88 @@ function serializeInterceptor(item: InterceptorItem): unknown {
     return { [item.name]: attrs }
 }
 
+/** 将 attrs 对齐拦截器配置声明的统一参数：按参数名保留已有值，缺失参数补空值 */
+function rebindAttrs(attrs: AttrItem[], params?: Record<string, string>): AttrItem[] {
+    const keys = Object.keys(params || {})
+    const valueByKey = new Map(attrs.map((item) => [item.key, item.value]))
+    return keys.map((key) => ({ key, value: valueByKey.get(key) ?? '' }))
+}
+
+interface ParamEntry {
+    key: string
+    desc: string
+    legacy: boolean
+    value: string
+}
+
 export function TableConfModal({ tableName, initialConf, onSave, doClose }: TableConfModalProps) {
     const conf = (initialConf || {}) as Record<string, unknown>
-    const [rules, setRules] = useState<RuleItem[]>(() => parseRules(conf.rules))
-    const [interceptors, setInterceptors] = useState<InterceptorItem[]>(() =>
-        parseInterceptors(conf.interceptor),
-    )
+    const [items, setItems] = useState<ConfItem[]>(() => [
+        ...parseRules(conf.rules).map((rule) => ({ ...rule, kind: 'rule' as const })),
+        ...parseInterceptors(conf.interceptor).map((interceptor) => ({
+            ...interceptor,
+            kind: 'interceptor' as const,
+        })),
+    ])
 
     const { data: interceptorConfigList } = useRequest(async () => {
         return await interceptorApis.getOptions()
     })
 
-    const interceptorNameOptions = Array.from(
-        new Map(
-            (interceptorConfigList || [])
-                .map((item) => ({ value: item.name, label: item.name }))
-                .concat(
-                    interceptors
-                        .filter(
-                            (item) =>
-                                item.name &&
-                                !interceptorConfigList?.some((c) => c.name === item.name),
-                        )
-                        .map((item) => ({ value: item.name, label: item.name })),
-                )
-                .map((option) => [option.value, option]),
-        ).values(),
-    )
+    const interceptorConfigOf = (name: string) =>
+        interceptorConfigList?.find((item) => item.name === name)
 
     const updateRule = (id: string, patch: Partial<RuleItem>) => {
-        setRules((prev) => prev.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)))
+        setItems((prev) =>
+            prev.map((item) =>
+                item.kind === 'rule' && item.id === id ? { ...item, ...patch } : item,
+            ),
+        )
     }
 
     const updateInterceptor = (id: string, patch: Partial<InterceptorItem>) => {
-        setInterceptors((prev) =>
-            prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        setItems((prev) =>
+            prev.map((item) =>
+                item.kind === 'interceptor' && item.id === id ? { ...item, ...patch } : item,
+            ),
         )
+    }
+
+    const removeItem = (id: string) => {
+        setItems((prev) => prev.filter((item) => item.id !== id))
+    }
+
+    const addRule = (type: RuleType) => {
+        setItems((prev) => [
+            ...prev,
+            {
+                id: genId(),
+                kind: 'rule',
+                type,
+                columns: [],
+                mode: type === 'update' ? 'update' : 'FULL',
+                expr: '',
+            },
+        ])
+    }
+
+    const addInterceptor = (name: string) => {
+        const config = interceptorConfigOf(name)
+        setItems((prev) => [
+            ...prev,
+            {
+                id: genId(),
+                kind: 'interceptor',
+                name,
+                attrs: rebindAttrs([], config?.params),
+            },
+        ])
+    }
+
+    const updateParamValue = (item: InterceptorItem, key: string, value: string) => {
+        updateInterceptor(item.id, {
+            attrs: item.attrs.map((attr) => (attr.key === key ? { ...attr, value } : attr)),
+        })
     }
 
     const handleSave = () => {
@@ -186,12 +258,18 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
             }
         }
 
-        const serializedRules = rules
-            .map(serializeRule)
-            .filter((rule) => Object.values(rule).some((value) => value.trim() !== ''))
-        const serializedInterceptors = interceptors
-            .filter((item) => item.name.trim() !== '')
-            .map(serializeInterceptor)
+        const serializedRules: Record<string, string>[] = []
+        const serializedInterceptors: unknown[] = []
+        for (const item of items) {
+            if (item.kind === 'rule') {
+                const rule = serializeRule(item)
+                if (Object.values(rule).some((value) => value.trim() !== '')) {
+                    serializedRules.push(rule)
+                }
+            } else if (item.name.trim() !== '') {
+                serializedInterceptors.push(serializeInterceptor(item))
+            }
+        }
 
         const result: Record<string, unknown> = { ...otherConf }
         if (serializedRules.length > 0) result.rules = serializedRules
@@ -201,213 +279,323 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
         doClose()
     }
 
-    return (
-        <Stack gap="md">
-            <Tabs defaultValue="rules">
-                <Tabs.List>
-                    <Tabs.Tab value="rules">规则 rules</Tabs.Tab>
-                    <Tabs.Tab value="interceptor">拦截器 interceptor</Tabs.Tab>
-                </Tabs.List>
+    /* ── 拦截器卡片：直接复用统一参数卡片，标题为拦截器名称 ─────── */
+    const renderInterceptorCard = (item: InterceptorItem) => {
+        const config = interceptorConfigOf(item.name)
+        const configParams = config?.params || {}
+        const paramEntries: ParamEntry[] = []
+        for (const [key, desc] of Object.entries(configParams)) {
+            const attr = item.attrs.find((a) => a.key === key)
+            paramEntries.push({ key, desc: desc || '', legacy: false, value: attr?.value ?? '' })
+        }
+        for (const attr of item.attrs) {
+            if (!(attr.key in configParams)) {
+                paramEntries.push({
+                    key: attr.key,
+                    desc: '未在当前拦截器配置中声明',
+                    legacy: true,
+                    value: attr.value,
+                })
+            }
+        }
+        return (
+            <Paper
+                key={item.id}
+                shadow="xs"
+                withBorder
+                p="xs"
+                style={{ backgroundColor: 'var(--mantine-color-gray-light)' }}
+            >
+                <Stack gap="xs">
+                    <Group justify="space-between" align="center" wrap="nowrap">
+                        <Group gap={6} align="center" wrap="nowrap" style={{ minWidth: 0 }}>
+                            <RiPlugLine size={15} color="var(--mantine-color-text)" />
+                            <Text size="sm" fw={600} lineClamp={1}>
+                                {item.name}
+                            </Text>
+                            {config?.description ? (
+                                <Text size="xs" c="dimmed" lineClamp={1}>
+                                    {config.description}
+                                </Text>
+                            ) : null}
+                        </Group>
+                        <ActionIcon
+                            color="red"
+                            variant="subtle"
+                            aria-label="移除该拦截器"
+                            style={{ flexShrink: 0 }}
+                            onClick={() => removeItem(item.id)}
+                        >
+                            <RiDeleteBinLine size={16} color="var(--ai-color)" />
+                        </ActionIcon>
+                    </Group>
 
-                <Tabs.Panel value="rules" pt="sm">
-            <Stack gap="xs">
-                {rules.map((rule) => (
-                    <Group key={rule.id} gap="xs" align="center" wrap="nowrap">
-                        <Select
-                            data={RULE_TYPE_OPTIONS}
-                            value={rule.type}
-                            onChange={(value) => {
-                                const nextType = (value as RuleType) || 'keys'
-                                updateRule(rule.id, {
-                                    type: nextType,
-                                    mode: nextType === 'gen' ? 'FULL' : nextType === 'update' ? 'update' : 'FULL',
-                                })
-                            }}
-                            w={150}
-                        />
-                        {(rule.type === 'keys' || rule.type === 'ignore' || rule.type === 'group') && (
+                    {/* 参数仅来自拦截器配置声明的统一参数，卡片内只填值 */}
+                    {!config ? (
+                        <Text size="xs" c="dimmed">
+                            未找到该拦截器配置，请在「拦截器配置」页面确认其名称
+                        </Text>
+                    ) : paramEntries.length === 0 ? null : (
+                        <Stack gap={6}>
+                            {paramEntries.map((entry) => (
+                                <Group key={entry.key} gap="xs" align="flex-start" wrap="nowrap">
+                                    <Stack gap={2} w={PARAM_COL_W} style={{ flexShrink: 0 }}>
+                                        <Group gap={6} wrap="nowrap">
+                                            <Text size="sm">{entry.key}</Text>
+                                            {entry.legacy && (
+                                                <Badge size="xs" color="orange" variant="light">
+                                                    旧参数
+                                                </Badge>
+                                            )}
+                                        </Group>
+                                        {entry.desc && (
+                                            <Text size="xs" c="dimmed" lineClamp={2}>
+                                                {entry.desc}
+                                            </Text>
+                                        )}
+                                    </Stack>
+                                    <TextInput
+                                        className="flex-1"
+                                        placeholder="参数值"
+                                        value={entry.value}
+                                        onChange={(event) =>
+                                            updateParamValue(
+                                                item,
+                                                entry.key,
+                                                event.currentTarget.value,
+                                            )
+                                        }
+                                    />
+                                    {entry.legacy && (
+                                        <ActionIcon
+                                            color="red"
+                                            variant="subtle"
+                                            aria-label="删除该旧参数"
+                                            mt={2}
+                                            onClick={() =>
+                                                updateInterceptor(item.id, {
+                                                    attrs: item.attrs.filter(
+                                                        (attr) => attr.key !== entry.key,
+                                                    ),
+                                                })
+                                            }
+                                        >
+                                            <RiDeleteBinLine size={14} color="var(--ai-color)" />
+                                        </ActionIcon>
+                                    )}
+                                </Group>
+                            ))}
+                        </Stack>
+                    )}
+                </Stack>
+            </Paper>
+        )
+    }
+
+    /* ── 规则卡片：单行（类型徽章 + 编辑控件 + 删除） ───────────── */
+    const renderRuleCard = (item: RuleItem) => {
+        return (
+            <Paper
+                key={item.id}
+                shadow="xs"
+                withBorder
+                p="xs"
+                style={{ backgroundColor: 'var(--mantine-color-gray-light)' }}
+            >
+                <Group gap="xs" align="center" wrap="nowrap">
+                    <Box w={PARAM_COL_W} style={{ flexShrink: 0 }}>
+                        <Group gap={6} align="center" wrap="nowrap" style={{ minWidth: 0 }}>
+                            <RiRulerLine size={15} color="var(--mantine-color-text)" />
+                            <Text size="sm" fw={600} lineClamp={1}>
+                                {ruleTypeLabel(item.type)}
+                            </Text>
+                        </Group>
+                        {/*<Badge
+                            variant="light"
+                            radius="sm"
+                            size="sm"
+                            leftSection={
+                                <RiRulerLine size={15} color="var(--mantine-color-dimmed)" />
+                            }
+                        >
+                            {ruleTypeLabel(item.type)}
+                        </Badge>*/}
+                    </Box>
+                    <Group gap="xs" wrap="nowrap" className="flex-1">
+                        {(item.type === 'keys' ||
+                            item.type === 'ignore' ||
+                            item.type === 'group') && (
                             <TagsInput
-                                value={rule.columns}
-                                onChange={(value) => updateRule(rule.id, { columns: value })}
-                                placeholder="输入列名后回车，支持 <ALL>"
                                 className="flex-1"
+                                value={item.columns}
+                                onChange={(value) => updateRule(item.id, { columns: value })}
+                                placeholder="输入列名后回车，支持 <ALL>"
                             />
                         )}
-                        {rule.type === 'gen' && (
+                        {item.type === 'gen' && (
                             <SegmentedControl
+                                className="flex-1"
+                                fullWidth
                                 data={[
                                     { value: 'FULL', label: '全量' },
                                     { value: 'DIFF', label: '增量' },
                                 ]}
-                                value={rule.mode}
+                                value={item.mode}
                                 onChange={(value) =>
-                                    updateRule(rule.id, { mode: value === 'DIFF' ? 'DIFF' : 'FULL' })
+                                    updateRule(item.id, {
+                                        mode: value === 'DIFF' ? 'DIFF' : 'FULL',
+                                    })
                                 }
                             />
                         )}
-                        {rule.type === 'update' && (
+                        {item.type === 'update' && (
                             <SegmentedControl
+                                className="flex-1"
+                                fullWidth
                                 data={[
                                     { value: 'update', label: '更新差异字段' },
                                     { value: 'update-full', label: '更新全部字段' },
-                                    { value: 'insert', label: '转为 delete+insert' }
+                                    { value: 'insert', label: '转为 delete+insert' },
                                 ]}
-                                value={rule.mode}
+                                value={item.mode}
                                 onChange={(value) =>
-                                    updateRule(rule.id, {
+                                    updateRule(item.id, {
                                         mode: (value as RuleItem['mode']) || 'update',
                                     })
                                 }
                             />
                         )}
-                        {(rule.type === 'pass' || rule.type === 'ref') && (
+                        {(item.type === 'pass' || item.type === 'ref') && (
                             <TextInput
-                                value={rule.expr}
+                                className="flex-1"
+                                value={item.expr}
                                 onChange={(event) =>
-                                    updateRule(rule.id, { expr: event.currentTarget.value })
+                                    updateRule(item.id, { expr: event.currentTarget.value })
                                 }
                                 placeholder={
-                                    rule.type === 'pass'
+                                    item.type === 'pass'
                                         ? 'SpEL 表达式，例如 status=1'
                                         : '关联表达式，例如 $.parent_id -> $.id'
                                 }
-                                className="flex-1"
                             />
                         )}
                         <ActionIcon
                             color="red"
                             variant="subtle"
-                            onClick={() =>
-                                setRules((prev) => prev.filter((item) => item.id !== rule.id))
-                            }
+                            aria-label="删除该规则"
+                            style={{ flexShrink: 0 }}
+                            onClick={() => removeItem(item.id)}
                         >
-                            <RiDeleteBinLine size={14} color="var(--ai-color)" />
+                            <RiDeleteBinLine size={16} color="var(--ai-color)" />
                         </ActionIcon>
                     </Group>
-                ))}
-                <Button
-                    variant="light"
-                    size="xs"
-                    leftSection={<RiAddLine size={14} color="var(--button-color)" />}
-                    onClick={() =>
-                        setRules((prev) => [
-                            ...prev,
-                            { id: genId(), type: 'keys', columns: [], mode: 'FULL', expr: '' },
-                        ])
-                    }
+                </Group>
+            </Paper>
+        )
+    }
+
+    const usedRuleTypes = new Set(
+        items.filter((item) => item.kind === 'rule').map((item) => item.type),
+    )
+    const usedInterceptorNames = new Set(
+        items.filter((item) => item.kind === 'interceptor').map((item) => item.name),
+    )
+    const availableRuleOptions = RULE_TYPE_OPTIONS.filter(
+        (option) => !usedRuleTypes.has(option.value),
+    )
+    const availableInterceptorConfigs = (interceptorConfigList || []).filter(
+        (config) => !usedInterceptorNames.has(config.name),
+    )
+
+    return (
+        <Stack gap="sm">
+            {/* 单个新增按钮：下拉选择规则类型或拦截器配置 */}
+            <Group justify="flex-end" wrap="nowrap">
+                <Menu
+                    shadow="md"
+                    width={240}
+                    position="bottom-end"
+                    styles={{
+                        dropdown: {
+                            maxHeight: 320,
+                            overflowY: 'auto',
+                            overscrollBehavior: 'contain',
+                        },
+                    }}
                 >
-                    新增规则
-                </Button>
-            </Stack>
-
-                </Tabs.Panel>
-
-                <Tabs.Panel value="interceptor" pt="sm">
-            <Stack gap="xs">
-                {interceptors.map((item) => (
-                    <Stack key={item.id} gap="xs">
-                        <Group gap="xs" align="center" wrap="nowrap">
-                            <Select
-                                data={interceptorNameOptions}
-                                value={item.name || null}
-                                onChange={(value) => {
-                                    const option = interceptorConfigList?.find(
-                                        (c) => c.name === value,
-                                    )
-                                    const paramKeys = Object.keys(option?.params || {})
-                                    updateInterceptor(item.id, {
-                                        name: value || '',
-                                        attrs:
-                                            value && paramKeys.length > 0 && item.attrs.length === 0
-                                                ? paramKeys.map((key) => ({ key, value: '' }))
-                                                : item.attrs,
-                                    })
-                                }}
-                                placeholder="选择拦截器"
-                                searchable
-                                className="flex-1"
-                            />
-                            <ActionIcon
-                                color="red"
-                                variant="subtle"
-                                onClick={() =>
-                                    setInterceptors((prev) =>
-                                        prev.filter((interceptor) => interceptor.id !== item.id),
-                                    )
-                                }
-                            >
-                                <RiDeleteBinLine size={14} color="var(--ai-color)" />
-                            </ActionIcon>
-                        </Group>
-                        {item.attrs.map((attr, attrIndex) => (
-                            <Group key={attrIndex} gap="xs" align="center" wrap="nowrap">
-                                <TextInput
-                                    placeholder="参数名"
-                                    value={attr.key}
-                                    onChange={(event) =>
-                                        updateInterceptor(item.id, {
-                                            attrs: item.attrs.map((a, i) =>
-                                                i === attrIndex
-                                                    ? { ...a, key: event.currentTarget.value }
-                                                    : a,
-                                            ),
-                                        })
-                                    }
-                                />
-                                <TextInput
-                                    placeholder="参数值"
-                                    value={attr.value}
-                                    className="flex-1"
-                                    onChange={(event) =>
-                                        updateInterceptor(item.id, {
-                                            attrs: item.attrs.map((a, i) =>
-                                                i === attrIndex
-                                                    ? { ...a, value: event.currentTarget.value }
-                                                    : a,
-                                            ),
-                                        })
-                                    }
-                                />
-                                <ActionIcon
-                                    color="red"
-                                    variant="subtle"
-                                    onClick={() =>
-                                        updateInterceptor(item.id, {
-                                            attrs: item.attrs.filter((_, i) => i !== attrIndex),
-                                        })
+                    <Menu.Target>
+                        <Button
+                            size="xs"
+                            variant="light"
+                            leftSection={<RiAddLine size={14} color="var(--button-color)" />}
+                        >
+                            新增
+                        </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                        <Menu.Label>规则类型</Menu.Label>
+                        {availableRuleOptions.length === 0 ? (
+                            <Menu.Item disabled>规则类型已全部添加</Menu.Item>
+                        ) : (
+                            availableRuleOptions.map((option) => (
+                                <Menu.Item
+                                    key={option.value}
+                                    onClick={() => addRule(option.value)}
+                                    leftSection={
+                                        <RiRulerLine size={15} color="var(--mantine-color-text)" />
                                     }
                                 >
-                                    <RiDeleteBinLine size={14} color="var(--ai-color)" />
-                                </ActionIcon>
-                            </Group>
-                        ))}
-                        <Button
-                            variant="subtle"
-                            size="xs"
-                            leftSection={<RiAddLine size={14} color="var(--button-color)" />}
-                            onClick={() =>
-                                updateInterceptor(item.id, {
-                                    attrs: [...item.attrs, { key: '', value: '' }],
-                                })
-                            }
-                        >
-                            新增参数
-                        </Button>
-                    </Stack>
-                ))}
-                <Button
-                    variant="light"
-                    size="xs"
-                    leftSection={<RiAddLine size={14} color="var(--button-color)" />}
-                    onClick={() =>
-                        setInterceptors((prev) => [...prev, { id: genId(), name: '', attrs: [] }])
-                    }
+                                    {option.label}
+                                </Menu.Item>
+                            ))
+                        )}
+                        <Menu.Divider />
+                        <Menu.Label>拦截器配置</Menu.Label>
+                        {!interceptorConfigList ? (
+                            <Menu.Item disabled>加载中…</Menu.Item>
+                        ) : interceptorConfigList.length === 0 ? (
+                            <Menu.Item disabled>暂无拦截器配置</Menu.Item>
+                        ) : availableInterceptorConfigs.length === 0 ? (
+                            <Menu.Item disabled>拦截器配置已全部添加</Menu.Item>
+                        ) : (
+                            availableInterceptorConfigs.map((config) => (
+                                <Menu.Item
+                                    key={config.name}
+                                    onClick={() => addInterceptor(config.name)}
+                                    leftSection={
+                                        <RiPlugLine size={15} color="var(--mantine-color-text)" />
+                                    }
+                                >
+                                    {config.name}
+                                </Menu.Item>
+                            ))
+                        )}
+                    </Menu.Dropdown>
+                </Menu>
+            </Group>
+
+            {/* 规则与拦截器混排的卡片列表 */}
+            {items.length === 0 ? (
+                <Text size="xs" c="dimmed" ta="center" py="md">
+                    未配置规则或拦截器
+                </Text>
+            ) : (
+                <ScrollArea.Autosize
+                    mah="min(60vh, 440px)"
+                    type="auto"
+                    offsetScrollbars
+                    scrollbarSize={6}
+                    overscrollBehavior="contain"
                 >
-                    新增拦截器
-                </Button>
-            </Stack>
-                </Tabs.Panel>
-            </Tabs>
+                    <Stack gap="xs" pr="xs">
+                        {items.map((item) =>
+                            item.kind === 'rule'
+                                ? renderRuleCard(item)
+                                : renderInterceptorCard(item),
+                        )}
+                    </Stack>
+                </ScrollArea.Autosize>
+            )}
 
             <Group justify="flex-end" gap="sm">
                 <Button variant="default" onClick={doClose}>

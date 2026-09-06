@@ -41,7 +41,7 @@ class OAuthPlatformService(
                     if(oauthCallbackUrlList.isNotEmpty()){
 
                         val callbackUrl = if (appUrl.isNotBlank() && appUrl != DEFAULT_APP_URL) {
-                            oauthCallbackUrlList.firstOrNull { it.startsWith(appUrl) } ?: oauthCallbackUrlList.first()
+                            oauthCallbackUrlList.firstOrNull { it.contains(appUrl) } ?: oauthCallbackUrlList.first()
                         } else oauthCallbackUrlList.first()
 
                         return OAuthParam(

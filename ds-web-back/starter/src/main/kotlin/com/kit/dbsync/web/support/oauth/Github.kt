@@ -18,7 +18,7 @@ internal class Github(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
                 .queryParam("redirect_uri", oAuthParam.callbackUrl)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "read:user")
-                .build().toUriString()
+                .build(true).toUriString()
         } catch (_: Exception) {
             ""
         }
