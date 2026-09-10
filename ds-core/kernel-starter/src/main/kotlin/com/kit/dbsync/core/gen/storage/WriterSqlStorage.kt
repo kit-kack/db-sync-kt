@@ -2,15 +2,16 @@
 package com.kit.dbsync.core.gen.storage
 
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.MetaProperty
 import com.kit.dbsync.core.result.SqlResult
+import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.core.utils.DEFAULT_FORMATTER
 import com.kit.dbsync.core.utils.EmbedSpElPayload
 import java.io.Writer
 import java.time.LocalDateTime
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListMap
+import kotlin.io.path.Path
 
 typealias InitialCommentBlockFn = () -> String
 
@@ -26,7 +27,7 @@ abstract class WriterSqlStorage(
     protected val configFlyweight: ConfigFlyweight,
     protected val initialCommentBlock: InitialCommentBlockFn?
 ) : SqlStorage() {
-    protected val writerPool = ConcurrentHashMap<String, Writer>()
+    protected val writerPool = ConcurrentSkipListMap<String, Writer>()
 
     /**
      * 是否拆分语句类型
@@ -35,35 +36,48 @@ abstract class WriterSqlStorage(
 
 
     /**
-     * 计算最终的场景
+     * 创建输出流
      */
-    protected fun computedFinalScene(scene: String? = null, statementType: StatementType? = null): String {
-        val st = if (statementType != null && isSplitStatementType) {
-            statementType.name.lowercase()
-        } else {
-            "common"
-        }
-        return if (scene != null) {
-            "$scene-$st"
-        } else {
-            st
+    abstract fun createWriter(path: String): Writer
+
+    @Volatile
+    protected var merged = false
+    protected fun merged() {
+        if (merged) return
+        synchronized(this) {
+            if (merged) return
+            merged = true
+            this.doMerged()
         }
     }
 
+    /**
+     * 做合并操作
+     */
+    protected abstract fun doMerged()
 
     /**
-     * 创建输出流
+     * 获取最终内容
      */
-    abstract fun createWriter(scene: String): Writer
+    override fun getMergedContent(statementType: StatementType): String? {
+        this.merged()
+        return doGetMergedContent(statementType)
+    }
 
+    /**
+     * 获取最终内容
+     */
+    protected abstract fun doGetMergedContent(statementType: StatementType): String?
 
     /**
      * 获取输出流，不存在则创建并写入开头内容
      */
-    private fun computedWriter(scene: String): Writer {
-        return writerPool.computeIfAbsent(scene) { key ->
+    protected open fun doGetWriter(namespace: String, sqlType: SqlType<*>): Writer{
+        super.checkNotClosed()
+        val path = Path(namespace,sqlType.sqlKey).toString()
+        return writerPool.computeIfAbsent(path){
+            key ->
             val writer = createWriter(key)
-            this.doWriteFirstCommentInfo(writer)
             writer
         }
     }
@@ -74,67 +88,27 @@ abstract class WriterSqlStorage(
      */
     override fun close() {
         this.writerPool.values.forEach {
+            // 添加尾行，用于后续拼接
+            it.appendLine()
             it.close()
         }
-    }
-
-
-    /**
-     * 写入sql结果
-     */
-    override fun writeSqlResult(
-        tableName: String,
-        sqlList: List<SqlResult>,
-        scene: String?
-    ) {
-        if (sqlList.isEmpty()) {
-            return
-        }
-        if (!isSplitStatementType) {
-            this.doWriteSqlResultDirectly(tableName, scene, null, sqlList)
-            return
-        }
-
-        val map = sqlList.groupBy {
-            it.sqlType.statementType
-        }
-
-        map.forEach { (statementType, sqlList) ->
-            this.doWriteSqlResultDirectly(tableName, scene, statementType, sqlList)
-        }
+        this.merged()
+        this.writerPool.clear()
     }
 
     /**
      * 写入原始文本
      */
-    override fun writeRaw(content: String, scene: String?, statementType: StatementType?) {
-        val writer = computedWriter(this.computedFinalScene(scene, statementType))
+    override fun writeRawSql(sqlResult: SqlResult, namespace: String?) {
+        val writer = doGetWriter(namespace ?: "@db-sync-public@",sqlResult.sqlType)
         // 保证并发写入安全
         synchronized(writer) {
-            writer.append(content)
+            writer.append(sqlResult.sql)
         }
     }
 
 
-    /**
-     * 直接写入sql结果的方法
-     */
-    private fun doWriteSqlResultDirectly(
-        tableName: String,
-        scene: String?,
-        statementType: StatementType?,
-        sqlList: List<SqlResult>
-    ) {
-        val writer = computedWriter(this.computedFinalScene(scene, statementType))
-        // 保证并发写入安全
-        synchronized(writer) {
-            this.doWriteTableCommentInfo(writer, tableName)
-            sqlList.forEach {
-                writer.appendLine(it.sql)
-            }
-        }
 
-    }
 
     private fun obtainContext(): FileStartContentContext {
         return FileStartContentContext(
@@ -146,37 +120,37 @@ abstract class WriterSqlStorage(
 
     val fileStartContentExpr: EmbedSpElPayload? by lazy {
         MetaProperty.FILE_START_CONTENT.readValue(configFlyweight.metaConfig)?.let {
-            EmbedSpElPayload(it,configFlyweight.expressionParser)
+            EmbedSpElPayload(it, configFlyweight.expressionParser)
         }
     }
 
     /**
      * 默认的写入文件开始信息
      */
-    internal open fun doWriteFirstCommentInfo(writer: Writer) {
-        if(initialCommentBlock == null){
+    protected fun doWriteFirstCommentInfo(writer: Writer) {
+        if (initialCommentBlock == null) {
             // 读取meta配置
-            if(fileStartContentExpr != null){
+            if (fileStartContentExpr != null) {
                 writer.appendLine(fileStartContentExpr!!.resolve(obtainContext()))
-            }else{
+            } else {
                 writer.appendLine("-- Generated at ${LocalDateTime.now().format(DEFAULT_FORMATTER)}")
             }
-        }else{
+        } else {
             writer.appendLine(initialCommentBlock())
         }
     }
 
 
-    /**
-     * 默认的写入表备注信息
-     */
-    internal open fun doWriteTableCommentInfo(writer: Writer, tableName: String) {
-        writer.append("-- ").append(tableName)
-        val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
-        if (tableRef != null && !tableRef.tableComment.isNullOrBlank()) {
-            writer.append(": ").append(tableRef.tableComment)
-        }
-        writer.appendLine()
-    }
+//    /**
+//     * 默认的写入表备注信息
+//     */
+//    protected fun doWriteTableCommentInfo(writer: Writer, tableName: String) {
+//        writer.append("-- ").append(tableName)
+//        val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
+//        if (tableRef != null && !tableRef.tableComment.isNullOrBlank()) {
+//            writer.append(": ").append(tableRef.tableComment)
+//        }
+//        writer.appendLine()
+//    }
 
 }

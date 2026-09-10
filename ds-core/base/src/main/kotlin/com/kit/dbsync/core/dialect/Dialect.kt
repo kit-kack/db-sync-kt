@@ -2,7 +2,11 @@
 package com.kit.dbsync.core.dialect
 
 
-import com.kit.dbsync.core.dialect.common.*
+import com.alibaba.druid.DbType
+import com.kit.dbsync.core.dialect.common.ColumnDropSqlBuilder
+import com.kit.dbsync.core.dialect.common.DeleteSqlBuilder
+import com.kit.dbsync.core.dialect.common.InsertSqlBuilder
+import com.kit.dbsync.core.dialect.common.TruncateSqlBuilder
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -12,16 +16,22 @@ import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
-import com.kit.dbsync.core.utils.Empty
 import com.kit.dbsync.core.utils.None
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
+import java.util.*
 
 interface Dialect {
     /**
      * SQL关键字转义符号
      */
     val keywordQuote: Pair<Char, Char>
+
+    /**
+     * Druid数据库类型
+     */
+    val dbType: DbType
+
 
     /**
      * 保存到本地文件内容时处理转义字符
@@ -82,75 +92,80 @@ internal fun defaultGenSql(
     }
     if (sqlType.statementType == StatementType.DML) {
         val sqlBuilder = when (sqlType) {
-            SqlType.BATCH_INSERT -> {
-                val (tableRowList,keys) = params.getChangedItem(sqlType)
-                if (tableRowList.isEmpty()) {
-                    return Empty
-                }
+            SqlType.INSERT_WITH_DELETE -> {
+                val (tableRow,keys) = params.getChangedItem(sqlType)
                 InsertSqlBuilder(
                     sqlGenerator,
-                    tableRowList
+                    Collections.singleton(tableRow)
                 ).apply {
                     prefixBuilder = DeleteSqlBuilder(sqlGenerator, keys, tableRowList)
                 }
             }
-            SqlType.BATCH_INSERT_WITHOUT_DELETE -> {
-                val tableRowList = params.getChangedItem(sqlType)
+            SqlType.INSERT -> {
+                val tableRow = params.getChangedItem(sqlType)
                 InsertSqlBuilder(
                     sqlGenerator,
-                    tableRowList
+                    Collections.singleton(tableRow)
                 )
             }
-
-            SqlType.BATCH_DELETE -> {
-                val (tableRowList,keys) = params.getChangedItem(sqlType)
-                if (tableRowList.isEmpty()) {
-                    return Empty
-                }
-                DeleteSqlBuilder(
-                    sqlGenerator,
-                    keys,
-                    tableRowList
-                )
-            }
-
-            SqlType.BATCH_DELETE_GROUP -> {
-                val (tableRowList,keys) = params.getChangedItem(sqlType)
-                if (tableRowList.isEmpty()) {
-                    return Empty
-                }
-                DeleteSqlBuilder(
-                    sqlGenerator,
-                    keys,
-                    tableRowList
-                )
-            }
-
-            SqlType.BATCH_UPDATE_ALL ->{
-                val (tableRowList,keys) = params.getChangedItem(sqlType)
-                if (tableRowList.isEmpty()) {
-                    return Empty
-                }
-                UpdateSqlBuilder(
-                    sqlGenerator,
-                    tableRowList,
-                    isOnlyUpdateDiffColumn = false,
-                    lowerLogicPrimaryKeys = keys
-                )
-            }
-
-            SqlType.BATCH_UPDATE_DIFF ->{
-                val (tableRowList,keys) = params.getChangedItem(sqlType)
-                if (tableRowList.isEmpty()) {
-                    return Empty
-                }
-                UpdateSqlBuilder(
-                    sqlGenerator,
-                    tableRowList,
-                    isOnlyUpdateDiffColumn = true,
-                    lowerLogicPrimaryKeys = keys
-                )
-            }
+//
+//            SqlType.BATCH_INSERT_WITHOUT_DELETE -> {
+//                val tableRowList = params.getChangedItem(sqlType)
+//                InsertSqlBuilder(
+//                    sqlGenerator,
+//                    tableRowList
+//                )
+//            }
+//
+//            SqlType.BATCH_DELETE -> {
+//                val (tableRowList,keys) = params.getChangedItem(sqlType)
+//                if (tableRowList.isEmpty()) {
+//                    return Empty
+//                }
+//                DeleteSqlBuilder(
+//                    sqlGenerator,
+//                    keys,
+//                    tableRowList
+//                )
+//            }
+//
+//            SqlType.BATCH_DELETE_GROUP -> {
+//                val (tableRowList,keys) = params.getChangedItem(sqlType)
+//                if (tableRowList.isEmpty()) {
+//                    return Empty
+//                }
+//                DeleteSqlBuilder(
+//                    sqlGenerator,
+//                    keys,
+//                    tableRowList
+//                )
+//            }
+//
+//            SqlType.BATCH_UPDATE_ALL ->{
+//                val (tableRowList,keys) = params.getChangedItem(sqlType)
+//                if (tableRowList.isEmpty()) {
+//                    return Empty
+//                }
+//                UpdateSqlBuilder(
+//                    sqlGenerator,
+//                    tableRowList,
+//                    isOnlyUpdateDiffColumn = false,
+//                    lowerLogicPrimaryKeys = keys
+//                )
+//            }
+//
+//            SqlType.BATCH_UPDATE_DIFF ->{
+//                val (tableRowList,keys) = params.getChangedItem(sqlType)
+//                if (tableRowList.isEmpty()) {
+//                    return Empty
+//                }
+//                UpdateSqlBuilder(
+//                    sqlGenerator,
+//                    tableRowList,
+//                    isOnlyUpdateDiffColumn = true,
+//                    lowerLogicPrimaryKeys = keys
+//                )
+//            }
 
             else -> return None
         }

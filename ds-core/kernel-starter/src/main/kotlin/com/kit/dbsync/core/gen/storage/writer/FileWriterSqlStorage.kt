@@ -8,27 +8,43 @@ import com.kit.dbsync.core.event.FileEvent
 import com.kit.dbsync.core.event.FileEventType
 import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
+import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
 import java.io.File
 import java.io.Writer
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.ConcurrentHashMap
+import java.util.*
 import kotlin.io.path.Path
 import kotlin.io.path.exists
+
 
 object FileWriterSqlStorageConstant {
     const val LATEST_SUFFIX = "●latest●"
 }
 
+/**
+ * 临时文件的扩展名
+ */
+private const val SQL_FILE_SUFFIX = ".sql"
+private const val TEMP_SQL_DIR_NAME = "db_sync@temp_sql_dir@"
+
+/**
+ * 换行字节，用于 NIO 通道写入，保证语句之间以换行分隔
+ */
+private val NEW_LINE_BYTES: ByteArray = "\n".toByteArray(StandardCharsets.UTF_8)
+
 class FileLimit(
-     val fileCountInOneDayLimit: Int?,
-     val dayCountLimit: Int?,
-     val totalFileCountLimit: Int?
-){
+    val fileCountInOneDayLimit: Int?,
+    val dayCountLimit: Int?,
+    val totalFileCountLimit: Int?
+) {
     companion object {
         /**
          * 解析语法如下: 12 23 -
@@ -51,7 +67,6 @@ class FileWriterSqlStorage(
     initialCommentBlockFn: InitialCommentBlockFn?,
 ) :
     WriterSqlStorage(configFlyweight, initialCommentBlockFn) {
-    val sceneFilenameMapping = ConcurrentHashMap<String, String>()
     val fileLimit = FileLimit.resolveFromText(MetaProperty.FILE_LIMIT.readValue(configFlyweight.metaConfig) ?: "")
 
     /**
@@ -59,6 +74,19 @@ class FileWriterSqlStorage(
      */
     private val sqlDir by lazy {
         Path(System.getProperty("user.dir"), "sql", targetDirname ?: configFlyweight.profile)
+    }
+
+    /**
+     * 存放计算sql文件的临时目录
+     */
+    private val tempSqlDir by lazy {
+        Path(
+            System.getProperty("user.dir"),
+            "temp-sql",
+            targetDirname ?: configFlyweight.profile,
+            UUID.randomUUID().toString(),
+            TEMP_SQL_DIR_NAME
+        )
     }
 
     /**
@@ -76,12 +104,12 @@ class FileWriterSqlStorage(
         val dir = sqlDir.toFile()
         val list = dir.listFiles() ?: return
         // 获取所有阶段的文件并进行分组
-        val (latestFileList, maxNumOfTody,toDeleteFiles) = resolveLatestFileItem(list,this.fileLimit)
+        val (latestFileList, maxNumOfTody, toDeleteFiles) = resolveLatestFileItem(list, this.fileLimit)
         // 删除文件
         toDeleteFiles.forEach {
             Files.deleteIfExists(it)
         }
-        if(latestFileList.isEmpty()){
+        if (latestFileList.isEmpty()) {
             return
         }
         val replaceSuffix = '(' + (maxNumOfTody + 1).toString().padStart(3, '0') + ')'
@@ -109,44 +137,116 @@ class FileWriterSqlStorage(
         configFlyweight.triggerEvent(FileEvent(FileEventType.END))
     }
 
-    /**
-     * 创建文件输出流
-     */
-    override fun createWriter(scene: String): Writer {
-        // 先看目录是否存在
-        if (!sqlDir.exists()) {
-            Files.createDirectories(sqlDir)
-        }
-        val now = LocalDateTime.now()
-        val filename =
-            "${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}-${FileWriterSqlStorageConstant.LATEST_SUFFIX}-${scene}.sql"
-        this.sceneFilenameMapping[filename] = scene
-        val writer = Files.newOutputStream(Path(sqlDir.toString(), filename)).bufferedWriter()
-        // 发布创建开始事件
-        configFlyweight.triggerEvent(FileEvent(FileEventType.GENERATE_START, filename))
-        return writer
-    }
+
+
 
     /**
      * 获取最终内容
+     *
+     * 触发[merged]合并后，根据（语句类型，命名空间）计算最终场景，
+     * 从文件目录中读取对应最终文件的内容。
      */
-    override fun getFinalContent(
-        scene: String?,
-        statementType: StatementType?
-    ): String? {
-        val finalScene = computedFinalScene(scene, statementType)
-        val filename = sceneFilenameMapping[finalScene] ?: return null
+    override fun doGetMergedContent(statementType: StatementType): String? {
         // 读取文件内容
-        return Files.readString(Path(sqlDir.toString(), filename))
+        return Files.readString(Path(sqlDir.toString(), getLatestFilename(statementType)))
+    }
+
+    /**
+     * 创建文件输出流
+     */
+    override fun createWriter(path: String): Writer {
+
+        // 先看目录是否存在
+        if (!tempSqlDir.exists()) {
+            Files.createDirectories(tempSqlDir)
+        }
+        return Files.newOutputStream(Path(tempSqlDir.toString(), path)).bufferedWriter(StandardCharsets.UTF_8)
+    }
+
+
+    private fun getLatestFilename(statementType: StatementType): String {
+        val dateAspect = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        return "$dateAspect-${FileWriterSqlStorageConstant.LATEST_SUFFIX}-${statementType.name.lowercase()}.sql"
+    }
+
+
+    /**
+     * 做合并操作
+     *
+     * 将 tempSql/<namespace>/<sqlType>.sql 合并至 sqlDir 下的最终文件：
+     * - 拆分语句类型时（sql-file-split=true），DDL 合并为 latest-ddl.sql，DML 合并为 latest-dml.sql；
+     * - 未拆分时，所有语句合并为 latest-common.sql。
+     *
+     * 最终文件命名格式为 `{yyyy-MM-dd}-●latest●-{scene}.sql`，
+     * 与[resolveLatestFileItem]/[init]的文件名解析规则保持一致。
+     */
+    override fun doMerged() {
+        // 没有临时文件则无需合并
+        if (!tempSqlDir.exists()) return
+        // 确保目标目录存在
+        if (!sqlDir.exists()) {
+            Files.createDirectories(sqlDir)
+        }
+        // 临时文件路径格式：tempSqlDir/<namespace>/<sqlType>.sql
+        // 按最终场景分组（忽略命名空间，全部内容按语句类型合并到一起）
+        val statementTypeToFiles = mutableMapOf<StatementType, TreeMap<String,MutableList<Path>>>()
+        Files.walk(tempSqlDir).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .forEach { file ->
+                    val namespace = file.parent?.fileName?.toString()?.let {
+                        if(it == TEMP_SQL_DIR_NAME) "" else it
+                    } ?: ""
+                    val sqlKey = file.fileName.toString()
+                    val sqlType = SqlType.lookupIfNotExists(sqlKey) ?: return@forEach
+                    statementTypeToFiles.getOrPut(sqlType.statementType) {
+                        TreeMap()
+                    }.getOrPut(namespace){
+                        mutableListOf()
+                    }.add(file)
+                }
+        }
+        statementTypeToFiles.forEach { (statementType, namespaceWithSqlFiles) ->
+            if(namespaceWithSqlFiles.isEmpty()){
+                return@forEach
+            }
+            // 同场景内先按表聚合：同一张表的多个sqlType合并在一起，每张表只输出一次表名注释
+            val filename = getLatestFilename(statementType)
+            val target = Path(sqlDir.toString(), filename)
+            FileChannel.open(
+                target,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING
+            ).use { channel ->
+                // 注释部分通过 NIO 通道包装的 Writer 写入（UTF-8）
+                Channels.newWriter(channel, StandardCharsets.UTF_8).use { writer ->
+                    doWriteFirstCommentInfo(writer)
+                    writer.flush()
+                    for ((_, sqlFiles) in namespaceWithSqlFiles) {
+                        for (path in sqlFiles) {
+                            // 使用 NIO 通道直接传输临时文件字节（transferTo），
+                            // 不走传统 IO / Java String 中转
+                            FileChannel.open(path, StandardOpenOption.READ).use { sqlChannel ->
+                                sqlChannel.transferTo(0, sqlChannel.size(), channel)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 发布文件生成事件
+        configFlyweight.triggerEvent(FileEvent(FileEventType.GENERATE_START, null))
     }
 
 
 }
+
+
 class LatestFileItem(
     val scene: String,
     val filename: String,
 )
-
 
 
 data class ResolveFileResult(
@@ -220,13 +320,13 @@ private fun resolveLatestFileItem(fileList: Array<File>, fileLimit: FileLimit): 
     val nowDate = LocalDate.now()
     val pattern = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     // 最大天数限制
-    if(fileLimit.dayCountLimit != null){
+    if (fileLimit.dayCountLimit != null) {
         val end = nowDate.plusDays(0 - fileLimit.dayCountLimit.toLong()).format(pattern)
         // 过滤文件数量
         val iterator = fileAspectList.iterator()
         while (iterator.hasNext()) {
             val it = iterator.next()
-            if(it.dayAspect < end){
+            if (it.dayAspect < end) {
                 iterator.remove()
                 toDeleteFiles.add(it.file.toPath())
             }
@@ -234,23 +334,23 @@ private fun resolveLatestFileItem(fileList: Array<File>, fileLimit: FileLimit): 
     }
     val now = nowDate.format(pattern)
     // 总的记录限制
-    if(fileLimit.totalFileCountLimit != null){
+    if (fileLimit.totalFileCountLimit != null) {
         var count = 0
         val iterator = fileAspectList.iterator()
         while (iterator.hasNext()) {
             val it = iterator.next()
             // 今日最新不计数
-            if(it.dayAspect == now && it.otherAspect == FileWriterSqlStorageConstant.LATEST_SUFFIX){
+            if (it.dayAspect == now && it.otherAspect == FileWriterSqlStorageConstant.LATEST_SUFFIX) {
                 continue
             }
-            if(count >= fileLimit.totalFileCountLimit){
+            if (count >= fileLimit.totalFileCountLimit) {
                 // 删除记录
                 iterator.remove()
                 toDeleteFiles.add(it.file.toPath())
                 continue
             }
 
-            count ++
+            count++
         }
     }
 
@@ -262,28 +362,28 @@ private fun resolveLatestFileItem(fileList: Array<File>, fileLimit: FileLimit): 
     // 今日数量限制
     for (fileAspect in fileAspectList) {
         // 非今日跳过
-        if(fileAspect.dayAspect != now){
+        if (fileAspect.dayAspect != now) {
             continue
         }
-        if(FileWriterSqlStorageConstant.LATEST_SUFFIX == fileAspect.otherAspect){
-            list.add(LatestFileItem( fileAspect.scene, fileAspect.filename))
+        if (FileWriterSqlStorageConstant.LATEST_SUFFIX == fileAspect.otherAspect) {
+            list.add(LatestFileItem(fileAspect.scene, fileAspect.filename))
             // 今日最新不计数
             continue
         }
         fileAspect.otherAspect?.let {
             if (it.startsWith('(') && it.endsWith(')')) {
                 val num = it.substring(1, it.length - 1).toIntOrNull()
-                if(num != null && num > maxNumOfToday) {
+                if (num != null && num > maxNumOfToday) {
                     maxNumOfToday = num
                 }
             }
         }
-        if(todayCount >= todayLimitCount){
+        if (todayCount >= todayLimitCount) {
             toDeleteFiles.add(fileAspect.file.toPath())
             continue
         }
 
-        todayCount ++
+        todayCount++
     }
     return ResolveFileResult(
         list,

@@ -7,7 +7,6 @@ import com.kit.dbsync.core.action.AdvancedActionImpl
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
 import com.kit.dbsync.core.gen.storage.writer.FileWriterSqlStorage
 import com.kit.dbsync.core.gen.storage.writer.MemoryWriterSqlStorage
 import java.util.function.Consumer
@@ -158,9 +157,9 @@ private fun internalUseSqlStorage(
     sqlStorage.doInitOnce()
 
     // block
-    val sqlResultOutputHelper = SqlResultOutputHelper(configFlyweight)
-    val advancedAction = AdvancedActionImpl(configFlyweight, sqlResultOutputHelper)
+    val advancedAction = AdvancedActionImpl(configFlyweight)
     block.accept(advancedAction)
+    advancedAction.close()
 
     if (!manualClose) {
         // close once

@@ -17,6 +17,7 @@ enum class StatementType {
  * 数据和 keys（用于删除、更新等判断，一般为主键）
  */
 typealias TableRowListWithKeys = Pair<Collection<TableRow>, Collection<String>>
+typealias TableRowWithKeys = Pair<TableRow, Collection<String>>
 
 /**
  * (新索引，旧索引)
@@ -36,34 +37,37 @@ typealias NewAndOldTableForeignKeyPair = Pair<TableForeignKey, TableForeignKey>
  * @param remark 后续作为备注生成在文件中的注释信息
  */
 @Suppress("unused")
-class SqlType<P>(val sqlKey: String, val remark: String, val statementType: StatementType) {
+class SqlType<StreamParam> private constructor(val sqlKey: String, val remark: String, val statementType: StatementType) {
 
 
     companion object {
         @JvmField
-        val BATCH_INSERT = SqlType<LookupKey<TableRowListWithKeys>>("batchInsert", "批量插入表数据", StatementType.DML)
+        val INSERT_WITH_DELETE = SqlType<LookupKey<TableRowWithKeys>>("insert_with_delete", "插入表数据", StatementType.DML)
 
         @JvmField
-        val BATCH_INSERT_WITHOUT_DELETE =
-            SqlType<LookupKey<Collection<TableRow>>>("batchInsertWithoutDelete", "批量插入表数据", StatementType.DML)
+        val INSERT = SqlType<LookupKey<TableRow>>("insert", "插入表数据", StatementType.DML)
+
+
+//        @JvmField
+//        val INSERT_LIST = SqlType<LookupKey<Iterator<TableRow>>>("insert", "插入表数据", StatementType.DML)
 
         // 更新表数据
         @JvmField
-        val BATCH_UPDATE_ALL =
-            SqlType<LookupKey<TableRowListWithKeys>>("batchUpdateAll", "批量更新表数据(全量)", StatementType.DML)
+        val UPDATE_ALL =
+            SqlType<LookupKey<TableRowWithKeys>>("updateAll", "批量更新表数据(全量)", StatementType.DML)
 
         @JvmField
-        val BATCH_UPDATE_DIFF =
-            SqlType<LookupKey<TableRowListWithKeys>>("batchUpdateDiff", "批量更新表数据(差异)", StatementType.DML)
+        val UPDATE_DIFF =
+            SqlType<LookupKey<TableRowWithKeys>>("updateDiff", "批量更新表数据(差异)", StatementType.DML)
 
         // 删除表数据
         @JvmField
-        val BATCH_DELETE = SqlType<LookupKey<TableRowListWithKeys>>("batchDelete", "批量删除表数据", StatementType.DML)
+        val DELETE = SqlType<LookupKey<TableRowWithKeys>>("delete", "批量删除表数据", StatementType.DML)
 
         // 删除表数据（分组）
         @JvmField
-        val BATCH_DELETE_GROUP =
-            SqlType<LookupKey<TableRowListWithKeys>>("batchDeleteGroup", "批量删除表数据（分组）", StatementType.DML)
+        val DELETE_GROUP =
+            SqlType<LookupKey<TableRowListWithKeys>>("deleteGroup", "批量删除表数据（分组）", StatementType.DML)
 
         // 清空表数据
         @JvmField
@@ -117,14 +121,48 @@ class SqlType<P>(val sqlKey: String, val remark: String, val statementType: Stat
         // 自定义DDL语句
         @JvmField
         val CUSTOM_DDL =
-            SqlType<LookupKey<TableForeignKey>>("customDdl", "自定义DDL语句", StatementType.DDL)
+            SqlType<LookupKey<String>>("customDdl", "自定义DDL语句", StatementType.DDL)
 
 
         // 自定义DML语句
         @JvmField
         val CUSTOM_DML =
-            SqlType<LookupKey<TableForeignKey>>("customDml", "自定义DML语句", StatementType.DML)
+            SqlType<LookupKey<String>>("customDml", "自定义DML语句", StatementType.DML)
+
+
+
+        /**
+         * sqlKey -> 语句类型的映射
+         *
+         * 取自 [SqlType] 伴生对象中的全部常量，用于合并临时文件时判断
+         * 每个 sqlKey 应归类到 DDL 还是 DML。
+         */
+         private val QUICK_LOOKUP_STATEMENT_TYPE_MAP: Map<String, SqlType<*>> by lazy {
+            Companion::class.java.declaredFields
+                .asSequence()
+                .filter { SqlType::class.java.isAssignableFrom(it.type) }
+                .mapNotNull { field ->
+                    field.isAccessible = true
+                    (field.get(Companion) as? SqlType<*>)?.let { it.sqlKey to it }
+                }
+                .toMap()
+        }
+
+        fun lookup(sqlType: String): SqlType<*> {
+            return checkNotNull(QUICK_LOOKUP_STATEMENT_TYPE_MAP[sqlType]){
+                "不支持的SQL类型：$sqlType"
+            }
+        }
+
+        fun lookupIfNotExists(sqlType: String): SqlType<*>? {
+            return QUICK_LOOKUP_STATEMENT_TYPE_MAP[sqlType]
+        }
     }
+}
+
+@Suppress("UNCHECKED_CAST")
+fun <T> SqlType<LookupKey<T>>.paramCast(params: Any?): T{
+    return params as T
 }
 
 /**

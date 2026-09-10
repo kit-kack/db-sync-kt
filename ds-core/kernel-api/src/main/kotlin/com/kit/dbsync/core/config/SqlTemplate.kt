@@ -131,23 +131,24 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
     }
+
+    /**
+     * ```
+     * 支持将[[xxx]]替换为schema.xxx
+     * ```
+     */
+    fun resolveSchema(env: Env, sql: String): String {
+        Assert.hasText(sql, "sql can not be empty")
+        val schema = this.datasourceHolder.executeWith(env) {
+            this.schema
+        }
+        val result = sql.replace(
+            TABLE_FILL_SCHEMA_REGEX,
+            if (schema.isNullOrBlank()) "$1" else "$schema.$1"
+        )
+        return result
+    }
 }
 
 private val TABLE_FILL_SCHEMA_REGEX = Regex("\\[\\[(.*?)]]")
 
-/**
- * ```
- * 支持将[[xxx]]替换为schema.xxx
- * ```
- */
-internal fun SqlTemplate.resolveSchema(env: Env, sql: String): String {
-    Assert.hasText(sql, "sql can not be empty")
-    val schema = this.datasourceHolder.executeWith(env) {
-        this.schema
-    }
-    val result = sql.replace(
-        TABLE_FILL_SCHEMA_REGEX,
-        if (schema.isNullOrBlank()) "$1" else "$schema.$1"
-    )
-    return result
-}

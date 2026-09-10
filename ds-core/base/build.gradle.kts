@@ -12,4 +12,6 @@ dependencies {
     api(kit.kitool.console)
     api("cn.hutool:hutool-core:5.8.41")
     api(kit.kotlin.logging)
+    api("com.alibaba:druid:1.2.28")
+
 }

@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.dialect.mysql
 
 import cn.hutool.core.date.DateTime
+import com.alibaba.druid.DbType
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.mysql.cmd.MySqlQueryTableCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
@@ -37,6 +38,11 @@ class MySqlDialect : Dialect {
      * SQL关键字转义符号
      */
     override val keywordQuote = '`' to '`'
+
+    /**
+     * Druid数据库类型
+     */
+    override val dbType = DbType.mysql
 
     /**
      * 处理转义字符

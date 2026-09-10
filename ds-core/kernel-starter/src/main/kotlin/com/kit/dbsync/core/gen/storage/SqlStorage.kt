@@ -37,6 +37,12 @@ abstract class SqlStorage {
         }
     }
 
+    protected fun checkNotClosed(){
+        if(isCloseTriggered){
+            error("SqlStorage is already closed")
+        }
+    }
+
 
     /**
      * 初始化方法
@@ -48,23 +54,14 @@ abstract class SqlStorage {
      * 结束方法
      */
     abstract fun close()
-
-    /**
-     * 写入sql结果
-     */
-    abstract fun writeSqlResult(tableName: String, sqlList: List<SqlResult>, scene: String? = null)
-
-
     /**
      * 写入原始文本
      */
-    abstract fun writeRaw(content: String, scene: String? = null, statementType: StatementType? = null)
-
+    open fun writeRawSql(sqlResult: SqlResult, namespace: String? = null) {}
 
     /**
      * 获取最终内容
      */
-    abstract fun getFinalContent(scene: String? = null, statementType: StatementType? = null): String?
-
+    abstract fun getMergedContent(statementType: StatementType): String?
 
 }

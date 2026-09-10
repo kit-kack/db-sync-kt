@@ -30,7 +30,7 @@ internal fun internalFullDataOverride(
     val devData = sqlTemplate.queryTableData(Env.DEV, tableName).filter {
         !isRowPassed(it, diffContext, passRuleList)
     }
-    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, devData)
+//    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, devData)
     return chain
 }
 
@@ -103,24 +103,24 @@ internal fun internalManualDiffDataOverride(
     // 处理分组数据
     handleGroupDataOverride(diffContext, toInsertMap, toDeleteList, toUpdateList, table, devRowMap, chain)
 
-    // 1.delete
-    toDeleteList.ifNotEmpty {
-        chain.collect(SqlType.BATCH_DELETE, it to lowerLogicPrimaryKeys)
-    }
-
-    // 2.update
-    toUpdateList.ifNotEmpty {
-        val updateSqlType = if (updateStatementMode == UpdateStatementMode.UPDATE_FULL) {
-            SqlType.BATCH_UPDATE_ALL
-        } else {
-            SqlType.BATCH_UPDATE_DIFF
-        }
-        chain.collect(updateSqlType, it to lowerLogicPrimaryKeys)
-    }
-    // 3.insert
-    toInsertMap.values.ifNotEmpty {
-        chain.collect(SqlType.BATCH_INSERT, it to lowerLogicPrimaryKeys)
-    }
+//    // 1.delete
+//    toDeleteList.ifNotEmpty {
+//        chain.collect(SqlType.BATCH_DELETE, it to lowerLogicPrimaryKeys)
+//    }
+//
+//    // 2.update
+//    toUpdateList.ifNotEmpty {
+//        val updateSqlType = if (updateStatementMode == UpdateStatementMode.UPDATE_FULL) {
+//            SqlType.BATCH_UPDATE_ALL
+//        } else {
+//            SqlType.BATCH_UPDATE_DIFF
+//        }
+//        chain.collect(updateSqlType, it to lowerLogicPrimaryKeys)
+//    }
+//    // 3.insert
+//    toInsertMap.values.ifNotEmpty {
+//        chain.collect(SqlType.BATCH_INSERT, it to lowerLogicPrimaryKeys)
+//    }
     return chain
 }
 

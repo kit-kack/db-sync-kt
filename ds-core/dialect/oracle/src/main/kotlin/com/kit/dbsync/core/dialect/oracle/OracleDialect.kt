@@ -1,6 +1,7 @@
 package com.kit.dbsync.core.dialect.oracle
 
 import cn.hutool.core.date.DateTime
+import com.alibaba.druid.DbType
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryColumnCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryForeignKeyCmd
@@ -34,6 +35,11 @@ class OracleDialect : Dialect {
      * SQL关键字转义符号
      */
     override val keywordQuote = '"' to '"'
+
+    /**
+     * Druid数据库类型
+     */
+    override val dbType = DbType.oracle
 
     /**
      * 保存到本地文件内容时处理转义字符

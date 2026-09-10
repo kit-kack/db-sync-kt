@@ -6,58 +6,80 @@ import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.interceptor.Interceptor
 import com.kit.dbsync.core.config.interceptor.InterceptorContext
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
+import com.kit.dbsync.core.config.rule.impl.GroupRule
+import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
 import com.kit.dbsync.core.gen.core.Chain
-import com.kit.dbsync.core.gen.core.CustomGenMap
-import com.kit.dbsync.core.gen.core.SqlResultOutputHelper
 import com.kit.dbsync.core.gen.data.UseDiffData
-import com.kit.dbsync.core.gen.data.internalFullDataOverride
 import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
+import com.kit.dbsync.core.gen.data.v2.internalFullDataOverride_v2
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForBaseTableOperation
+import java.io.Closeable
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
 internal class AdvancedActionImpl internal constructor(
-    instance: ConfigFlyweightImpl,
-    private val sqlResultOutputHelper: SqlResultOutputHelper
-) : AdvancedAction {
+    instance: ConfigFlyweightImpl
+) : AdvancedAction, Closeable {
     override val configFlyweight = instance
 
     /**
      * 创建表
      */
+    @Deprecated("使用[channel]", ReplaceWith("Chain(tableName)", "com.kit.dbsync.core.gen.core.Chain"))
     override fun chain(tableName: String): Chain {
         return Chain(tableName)
     }
 
+    private val channelMap = ConcurrentHashMap<String, SqlChannel>()
+
+
     /**
-     * 将chain产生的数据转换为sql结果输出
+     * 收集sql生成数据
      */
-    override fun output(chain: Chain, customGenMap: CustomGenMap?) {
-        if (chain.tableName.isBlank()) {
-            return
+    override fun channel(tableName: String): SqlChannel {
+        return channelMap.computeIfAbsent(tableName.lowercase()){
+            DefaultSqlChannel(it,configFlyweight)
         }
-        sqlResultOutputHelper.deal(
-            chain.tableName.lowercase(),
-            chain.toDealDataList,
-            customGenMap ?: emptyMap()
-        )
     }
+
+    override fun close() {
+        for (channel in channelMap.values) {
+            if(channel is Closeable){
+                channel.close()
+            }
+        }
+    }
+
+    //    /**
+//     * 将chain产生的数据转换为sql结果输出
+//     */
+//    override fun output(chain: Chain, customGenMap: CustomGenMap?) {
+//        if (chain.tableName.isBlank()) {
+//            return
+//        }
+//        sqlResultOutputHelper.deal(
+//            chain.tableName.lowercase(),
+//            chain.toDealDataList,
+//            customGenMap ?: emptyMap()
+//        )
+//    }
 
     /**
      * 查询表数据，进行全表数据覆盖
      */
-    override fun fullDataOverride(tableName: String, diffContext: DiffContext?): Chain {
+    override fun fullDataOverride(tableName: String, diffContext: DiffContext?) {
         triggerInterceptor(tableName){interceptor, context ->
             interceptor.handleDataGen(context, GenerateMode.FULL)
         }?.also {
-            return it
+            return
         }
-        return internalFullDataOverride(configFlyweight, tableName, diffContext ?: DiffContext.DEFAULT)
+        return internalFullDataOverride_v2(configFlyweight, tableName, diffContext ?: DiffContext.DEFAULT,this.channel(tableName))
     }
 
     /**
@@ -67,7 +89,7 @@ internal class AdvancedActionImpl internal constructor(
     override fun diffDataOverride(
         tableName: String,
         diffContext: DiffContext?
-    ): Chain {
+    ) {
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(tableName)
         // 0.先获取测试环境表,当不存在进行全表数据覆盖
@@ -77,7 +99,7 @@ internal class AdvancedActionImpl internal constructor(
         triggerInterceptor(tableName){interceptor, context ->
             interceptor.handleDataGen(context, GenerateMode.DIFF)
         }?.also {
-            return it
+            return
         }
 
 
@@ -135,7 +157,7 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 查询表结构，差异生成ddl语句
      */
-    override fun diffTableStructure(tableName: String): Chain {
+    override fun diffTableStructure(tableName: String){
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
@@ -143,10 +165,10 @@ internal class AdvancedActionImpl internal constructor(
         triggerInterceptor(tableName){interceptor, context ->
             interceptor.handleDataGen(context, GenerateMode.DIFF)
         }?.also {
-            return it
+            return
         }
         val testTable = sqlTemplate.viewTable(Env.TEST, tableName)
-        return this.manualDiffTableStructure(devTable, testTable)
+        this.manualDiffTableStructure(devTable, testTable)
     }
 
     /**
@@ -155,8 +177,8 @@ internal class AdvancedActionImpl internal constructor(
     override fun manualDiffTableStructure(
         devTable: Table,
         testTable: Table?
-    ): Chain {
-        return internalDiffTableStructure(devTable, testTable)
+    ){
+        internalDiffTableStructure(this.channel(devTable.tableName),devTable, testTable)
     }
 
     /**
@@ -221,4 +243,22 @@ private fun convertDataRowFieldToLower(data: Collection<TableRow>): Collection<T
         }
         tableRow
     }
+}
+
+
+/**
+ * 获取所有分组规则
+ */
+private fun resolveGroupRule(
+    tableRuleSupplier: TableRuleSupplier
+): Set<String> {
+    // 查询所有规则
+    val groupRuleList = tableRuleSupplier.supplyRules(GroupRule::class)
+    if (groupRuleList.isEmpty()) {
+        return emptySet()
+    }
+    check(groupRuleList.size == 1) {
+        "一张表同时只能有一个GroupRule或RelationRule,且二者不能同时存在"
+    }
+    return groupRuleList.first().lowercaseColumns.toSet()
 }

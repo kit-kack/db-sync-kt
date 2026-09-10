@@ -1,12 +1,22 @@
 // Created by kitkack on 2025/11/23.
 package com.kit.dbsync.core.gen.storage
 
-import com.kit.dbsync.core.result.SqlResult
+
 import com.kit.dbsync.core.result.StatementType
+import java.util.*
 
 class DelegateSqlStorage(
     private val sqlStorageList: List<SqlStorage>
 ) : SqlStorage() {
+
+    /**
+     * 初始化方法
+     */
+    override fun init() {
+        sqlStorageList.forEach {
+            it.doInitOnce()
+        }
+    }
     /**
      * 结束方法
      */
@@ -16,48 +26,17 @@ class DelegateSqlStorage(
         }
     }
 
-    /**
-     * 写入sql结果
-     */
-    override fun writeSqlResult(
-        tableName: String,
-        sqlList: List<SqlResult>,
-        scene: String?
-    ) {
-        sqlStorageList.forEach {
-            it.writeSqlResult(tableName, sqlList, scene)
-        }
-    }
-
-    /**
-     * 写入原始文本
-     */
-    override fun writeRaw(
-        content: String,
-        scene: String?,
-        statementType: StatementType?
-    ) {
-        sqlStorageList.forEach {
-            it.writeRaw(content, scene, statementType)
-        }
-    }
 
     /**
      * 获取最终内容
      */
-    override fun getFinalContent(
-        scene: String?,
-        statementType: StatementType?
-    ): String? {
-        return sqlStorageList.firstOrNull()?.getFinalContent(scene, statementType)
-    }
-
-    /**
-     * 初始化方法
-     */
-    override fun init() {
+    override fun getMergedContent(statementType: StatementType): String {
+        val mergedContentJoiner  = StringJoiner("\n")
         sqlStorageList.forEach {
-            it.doInitOnce()
+            it.getMergedContent(statementType)?.apply {
+                mergedContentJoiner.add(this)
+            }
         }
+        return mergedContentJoiner.toString()
     }
 }
