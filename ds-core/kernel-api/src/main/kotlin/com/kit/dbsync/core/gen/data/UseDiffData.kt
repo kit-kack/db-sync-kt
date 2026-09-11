@@ -2,10 +2,10 @@
 package com.kit.dbsync.core.gen.data
 
 import com.kit.dbsync.core.action.AdvancedAction
+import com.kit.dbsync.core.action.CustomGenMutableMap
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
-import com.kit.dbsync.core.gen.core.CustomGenMutableMap
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType

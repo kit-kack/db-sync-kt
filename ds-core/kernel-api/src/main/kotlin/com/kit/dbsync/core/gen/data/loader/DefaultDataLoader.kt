@@ -12,7 +12,7 @@ import com.alibaba.druid.sql.ast.statement.SQLSelect
 import com.alibaba.druid.sql.ast.statement.SQLSelectOrderByItem
 import com.alibaba.druid.sql.ast.statement.SQLSelectQueryBlock
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement
-import com.kit.dbsync.core.config.ConfigFlyweightImpl
+import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
 import com.kit.dbsync.core.model.Row
@@ -46,12 +46,21 @@ import javax.sql.DataSource
  * @param params 语句中的参数值，与语句中`?`占位符按顺序一一对应
  */
 class DefaultDataLoader(
-    private val configFlyweight: ConfigFlyweightImpl,
+    private val configFlyweight: ConfigFlyweight,
     private val env: Env,
     private val table: Table,
     sql: String,
     private val params: List<Any> = emptyList()
-) : DataLoader, Closeable {
+) : DataLoader() {
+
+    companion object {
+        fun ofTableAllData(env: Env,table: Table,configFlyweight: ConfigFlyweight): DefaultDataLoader{
+            return DefaultDataLoader(
+                configFlyweight, env,table,
+                configFlyweight.sqlTemplate.getQueryTableDataSQL(env, tableName = table.tableName)
+            )
+        }
+    }
 
     /**
      * 数据库类型，用于语句解析与游标读取参数
@@ -118,7 +127,7 @@ class DefaultDataLoader(
      * 追加的字段排序优先级最高，语句原有的排序字段作为次级排序保留；
      * 小数据量场景下排序在内存中完成（见[CollectionDataLoader.withOrder]）
      */
-    override fun withOrder(columns: List<String>): DataLoader {
+    override fun doWithOrder(columns: Collection<String>): DataLoader {
         val memoryLoader = resolveMemoryLoader()
         if (memoryLoader != null) {
             return memoryLoader.withOrder(columns)
@@ -133,22 +142,22 @@ class DefaultDataLoader(
     /**
      * 按指定列对行数据进行等值过滤，返回新的加载器
      *
-     * 常用于取出某一行数据所在分组的全部数据：过滤条件为[column]中每一列与[row]中对应值相等，
+     * 常用于取出某一行数据所在分组的全部数据：过滤条件为[columns]中每一列与[row]中对应值相等，
      * 行中值为null（或行中不存在该列）时使用`is null`；
      * 过滤值以参数绑定方式传入，避免拼接字面量带来的转义与类型问题；
-     * 小数据量场景下过滤在内存中完成（见[CollectionDataLoader.withFilter]）
+     * 小数据量场景下过滤在内存中完成（见[CollectionDataLoader.doWithFilter]）
      */
-    override fun withFilter(column: Set<String>, row: Row): DataLoader {
+    override fun doWithFilter(columns: Collection<String>, row: Row): DataLoader {
         val memoryLoader = resolveMemoryLoader()
         if (memoryLoader != null) {
-            return memoryLoader.withFilter(column, row)
+            return memoryLoader.withFilter(columns, row)
         }
-        if (column.isEmpty()) {
+        if (columns.isEmpty()) {
             return this
         }
         val transformColumn = configFlyweight.datasourceHolder.executeWith(env) { transformIfIsKeyword }
         val filterParams = mutableListOf<Any>()
-        val condition = column.joinToString(FILTER_CONDITION_SEPARATOR) { columnName ->
+        val condition = columns.joinToString(FILTER_CONDITION_SEPARATOR) { columnName ->
             val lowerColumnName = columnName.lowercase()
             // 使用表中的原始列名(如pg的混合大小写列)，为sql关键字时自动转义
             val originColumnName = table.lowerColumnNameLookupMap[lowerColumnName] ?: columnName
@@ -219,7 +228,7 @@ class DefaultDataLoader(
     /**
      * 释放尚未读取完毕的游标
      */
-    override fun close() {
+    override fun doClose() {
         openedStreamList.forEach { stream ->
             closeQuietly { stream.close() }
         }

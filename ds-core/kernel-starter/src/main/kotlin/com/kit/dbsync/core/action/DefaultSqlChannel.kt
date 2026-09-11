@@ -2,13 +2,13 @@
 package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
-import com.kit.dbsync.core.gen.core.CustomGenMap
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.utils.LookupKey
 import java.io.Closeable
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicReference
+
 
 internal class DefaultSqlChannel(
     private val lowercaseTableName: String,

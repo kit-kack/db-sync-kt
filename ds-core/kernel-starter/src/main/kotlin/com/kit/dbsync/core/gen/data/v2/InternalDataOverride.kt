@@ -5,9 +5,11 @@ import com.kit.dbsync.core.action.DefaultSqlChannel
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.action.SqlChannel
 import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.*
 import com.kit.dbsync.core.gen.data.loader.DataLoader
+import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlType
@@ -19,20 +21,30 @@ import com.kit.dbsync.core.utils.ifNotEmpty
  * 内部全量覆盖
  */
 internal fun internalFullDataOverride_v2(
-    configFlyweight: ConfigFlyweight,
-    tableName: String,
+    configFlyweight: ConfigFlyweightImpl,
+    table: Table,
     diffContext: DiffContext,
     channel: SqlChannel
 ) {
-    val sqlTemplate = configFlyweight.sqlTemplate
+    // 读取全表数据
+    val dataLoader = DefaultDataLoader.ofTableAllData(Env.DEV,table, configFlyweight)
+
     // 2-1.先清空表数据
     channel.collect(SqlType.TRUNCATE)
-    // 2-2.过滤跳过行后插入所有数据
-    val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
-    val devData = sqlTemplate.queryTableData(Env.DEV, tableName).filter {
-        !isRowPassed(it, diffContext, passRuleList)
+
+    // 触发内部加载
+    val count = dataLoader.count()
+    if(count > 0L){
+        // 2-2.过滤跳过行后插入所有数据
+        val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
+
+        dataLoader.fetch().forEach {
+            if(!isRowPassed(it, diffContext, passRuleList)){
+                channel.collect(SqlType.INSERT,it)
+            }
+        }
     }
-//    chain.collect(SqlType.BATCH_INSERT_WITHOUT_DELETE, devData)
+    dataLoader.close()
 }
 
 
@@ -44,27 +56,35 @@ internal fun internalManualDiffDataOverride_v2(
     table: Table,
     devDataLoader: DataLoader,
     testDataLoader: DataLoader,
-    lowerLogicPrimaryKeys: Collection<String>,
     diffContext: DiffContext,
-    sqlChannel: DefaultSqlChannel
+    sqlChannel: SqlChannel
 ) {
     val devCount = devDataLoader.count()
     val testCount = testDataLoader.count()
 
     // 生成sql工具
-    val callback = GroupSqlChannelCallback(resolveGroupRule(diffContext),(devCount + testCount)/2){ columns, row ->
-        devDataLoader.withFilter(columns, row).fetch()
+    val callback = GroupSqlChannelCallback(
+        resolveGroupRule(diffContext),
+        (devCount + testCount)/2,
+        devDataLoader)
+    if(sqlChannel is DefaultSqlChannel) {
+        sqlChannel.callbackList.add(callback)
     }
-    sqlChannel.callbackList.add(callback)
 
 
     val passRuleList = diffContext.tableRuleSupplier.supplyRules(PassRule::class)
     val lowerTableColumnCompareSet = getTableLowerCompareColumnList(configFlyweight, diffContext, table)
     val updateStatementMode = getFinalUpdateStatementMode(diffContext)
 
+    // 需要根据主键排序
+    val lowerLogicPrimaryKeys = obtainLogicPrimaryKeys(table,diffContext)
+    val devSortedDataLoader = devDataLoader.withOrder(lowerLogicPrimaryKeys)
+    val testSortedDataLoader = testDataLoader.withOrder(lowerLogicPrimaryKeys)
+
+
     // 开始diff
-    val devSortedDataIterator = devDataLoader.fetch()
-    val testSortedDataIterator = testDataLoader.fetch()
+    val devSortedDataIterator = devSortedDataLoader.fetch()
+    val testSortedDataIterator = testSortedDataLoader.fetch()
     var nowDevRow = devSortedDataIterator.nextRowOrNull()
     var nowTestRow  =  testSortedDataIterator.nextRowOrNull()
     while (true){
@@ -130,7 +150,9 @@ internal fun internalManualDiffDataOverride_v2(
         }
     }
 
-    sqlChannel.callbackList.remove(callback)
+    if(sqlChannel is DefaultSqlChannel) {
+        sqlChannel.callbackList.remove(callback)
+    }
     callback.close()
 }
 

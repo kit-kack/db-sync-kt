@@ -18,7 +18,7 @@ import com.kit.dbsync.core.utils.ValueEqualsHelper
  *
  * @param rowList 行数据集合
  */
-class CollectionDataLoader(private val rowList: Collection<TableRow>) : DataLoader {
+class CollectionDataLoader(private val rowList: Collection<TableRow>) : DataLoader() {
 
 
     /**
@@ -26,7 +26,7 @@ class CollectionDataLoader(private val rowList: Collection<TableRow>) : DataLoad
      *
      * 多次调用时后追加的排序字段优先级更高（依赖排序的稳定性）
      */
-    override fun withOrder(columns: List<String>): DataLoader {
+    override fun doWithOrder(columns: Collection<String>): DataLoader {
         val orderColumns = columns.map { it.trim() }.filter { it.isNotEmpty() }
         if (orderColumns.isEmpty()) {
             return this
@@ -47,16 +47,16 @@ class CollectionDataLoader(private val rowList: Collection<TableRow>) : DataLoad
     /**
      * 按指定列对数据做等值过滤，返回新的加载器
      *
-     * 过滤条件与[DefaultDataLoader.withFilter]一致：每一列的取值都需要与[row]中对应值相等，
+     * 过滤条件与[DefaultDataLoader.doWithFilter]一致：每一列的取值都需要与[row]中对应值相等，
      * 行中值为null（或该行不存在这一列）时按null进行匹配
      */
-    override fun withFilter(column: Set<String>, row: Row): DataLoader {
-        if (column.isEmpty()) {
+    override fun doWithFilter(columns: Collection<String>, row: Row): DataLoader {
+        if (columns.isEmpty()) {
             return this
         }
         return CollectionDataLoader(
             rowList.filter { tableRow ->
-                column.all { columnName ->
+                columns.all { columnName ->
                     ValueEqualsHelper.canEquals(tableRow.columnValue(columnName), row.columnValue(columnName))
                 }
             }

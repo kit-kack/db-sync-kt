@@ -109,7 +109,15 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
      * 查询表数据
      */
     fun queryTableData(env: Env, tableName: String): List<TableRow> {
-        return this.querySqlWithTable(env, tableName, "select * from [[$tableName]]")
+        return this.querySqlWithTable(env, tableName, this.getQueryTableDataSQL(env, tableName))
+    }
+
+
+    /**
+     * 获取查询表数据SQL
+     */
+    fun getQueryTableDataSQL(env: Env,tableName: String): String{
+        return resolveSchema(env,"select * from [[$tableName]]")
     }
 
 

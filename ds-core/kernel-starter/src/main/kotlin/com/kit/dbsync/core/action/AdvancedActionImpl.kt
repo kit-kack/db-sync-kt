@@ -3,23 +3,20 @@ package com.kit.dbsync.core.action
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.Env
-import com.kit.dbsync.core.config.interceptor.Interceptor
 import com.kit.dbsync.core.config.interceptor.InterceptorContext
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
-import com.kit.dbsync.core.config.rule.impl.GroupRule
-import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
-import com.kit.dbsync.core.gen.core.Chain
 import com.kit.dbsync.core.gen.data.UseDiffData
-import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
+import com.kit.dbsync.core.gen.data.loader.DataLoader
+import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
+import com.kit.dbsync.core.gen.data.loader.EmptyDataLoader
 import com.kit.dbsync.core.gen.data.v2.internalFullDataOverride_v2
+import com.kit.dbsync.core.gen.data.v2.internalManualDiffDataOverride_v2
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
-import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForBaseTableOperation
 import java.io.Closeable
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
@@ -28,13 +25,7 @@ internal class AdvancedActionImpl internal constructor(
 ) : AdvancedAction, Closeable {
     override val configFlyweight = instance
 
-    /**
-     * 创建表
-     */
-    @Deprecated("使用[channel]", ReplaceWith("Chain(tableName)", "com.kit.dbsync.core.gen.core.Chain"))
-    override fun chain(tableName: String): Chain {
-        return Chain(tableName)
-    }
+    private val sqlTemplate = this.configFlyweight.sqlTemplate
 
     private val channelMap = ConcurrentHashMap<String, SqlChannel>()
 
@@ -74,12 +65,11 @@ internal class AdvancedActionImpl internal constructor(
      * 查询表数据，进行全表数据覆盖
      */
     override fun fullDataOverride(tableName: String, diffContext: DiffContext?) {
-        triggerInterceptor(tableName){interceptor, context ->
-            interceptor.handleDataGen(context, GenerateMode.FULL)
-        }?.also {
+        val devTable = sqlTemplate.viewDevTable(tableName)
+        if(triggerInterceptorAndDone(tableName,true, GenerateMode.FULL)){
             return
         }
-        return internalFullDataOverride_v2(configFlyweight, tableName, diffContext ?: DiffContext.DEFAULT,this.channel(tableName))
+        internalFullDataOverride_v2(configFlyweight, devTable, diffContext ?: DiffContext.DEFAULT,this.channel(tableName))
     }
 
     /**
@@ -90,32 +80,31 @@ internal class AdvancedActionImpl internal constructor(
         tableName: String,
         diffContext: DiffContext?
     ) {
-        val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(tableName)
         // 0.先获取测试环境表,当不存在进行全表数据覆盖
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
             return this.fullDataOverride(tableName, diffContext)
         }
-        triggerInterceptor(tableName){interceptor, context ->
-            interceptor.handleDataGen(context, GenerateMode.DIFF)
-        }?.also {
+        if(triggerInterceptorAndDone(tableName,true, GenerateMode.DIFF)){
             return
         }
 
 
-        val devDataFuture = CompletableFuture.supplyAsync({ sqlTemplate.queryTableData(Env.DEV, tableName) },configFlyweight.executor)
-        val testDataFuture = CompletableFuture.supplyAsync({ sqlTemplate.queryTableData(Env.TEST, tableName) },configFlyweight.executor)
-        CompletableFuture.allOf(devDataFuture, testDataFuture).join()
-        val devData = devDataFuture.join()
-        val testData = testDataFuture.join()
-        // 上面已经是小写字段名的数据,无需再转换
-        return internalManualDiffDataOverride(
+        val devDataLoader = DefaultDataLoader.ofTableAllData(Env.DEV,devTable,configFlyweight)
+        val testDataLoader = DefaultDataLoader.ofTableAllData(Env.TEST,devTable,configFlyweight)
+
+
+        internalManualDiffDataOverride_v2(
             this.configFlyweight,
             devTable,
-            devData,
-            testData,
-            diffContext ?: DiffContext.DEFAULT
+            devDataLoader,
+            testDataLoader,
+            diffContext ?: DiffContext.DEFAULT,
+            this.channel(tableName)
         )
+
+        devDataLoader.close()
+        testDataLoader.close()
     }
 
     /**
@@ -124,10 +113,10 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: Collection<TableRow>,
+        devDataLoader: DataLoader,
         diffContext: DiffContext?
-    ): Chain {
-        return this.manualDiffDataOverride(table, convertDataRowFieldToLower(devData), emptyList(), diffContext)
+    ) {
+        return this.manualDiffDataOverride(table, devDataLoader, EmptyDataLoader, diffContext)
     }
 
     /**
@@ -136,14 +125,17 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun manualDiffDataOverride(
         table: Table,
-        devData: Collection<TableRow>,
-        testData: Collection<TableRow>,
+        devDataLoader: DataLoader,
+        testDataLoader: DataLoader,
         diffContext: DiffContext?
-    ): Chain {
-        return internalManualDiffDataOverride(
-            this.configFlyweight, table,
-            convertDataRowFieldToLower(devData),
-            convertDataRowFieldToLower(testData), diffContext ?: DiffContext.DEFAULT
+    ) {
+        internalManualDiffDataOverride_v2(
+            this.configFlyweight,
+            table,
+            devDataLoader,
+            testDataLoader,
+            diffContext ?: DiffContext.DEFAULT,
+            this.channel(table.tableName)
         )
     }
 
@@ -162,9 +154,7 @@ internal class AdvancedActionImpl internal constructor(
         val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
-        triggerInterceptor(tableName){interceptor, context ->
-            interceptor.handleDataGen(context, GenerateMode.DIFF)
-        }?.also {
+        if(triggerInterceptorAndDone(tableName,false, GenerateMode.DIFF)){
             return
         }
         val testTable = sqlTemplate.viewTable(Env.TEST, tableName)
@@ -218,47 +208,20 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 触发拦截器操作
      */
-    private inline fun triggerInterceptor(tableName: String,block: (interceptor: Interceptor,context: InterceptorContext) -> Boolean): Chain?{
+    private fun triggerInterceptorAndDone(tableName: String,isDataOperation: Boolean,mode: GenerateMode): Boolean{
         val usedInterceptorList = this.configFlyweight.getValidUsedInterceptorList(tableName)
         usedInterceptorList.forEach {
             val context = InterceptorContext(tableName,it.attrs,this)
-            val doneFlag = block(it.interceptor, context)
+            val doneFlag = if(isDataOperation){
+                it.interceptor.handleDataGen(context, mode)
+            }else{
+                it.interceptor.handleStructureGen(context, mode)
+            }
             if(doneFlag){
-                return Chain.EMPTY_CHAIN
+                return true
             }
         }
-        return null
+        return false
     }
 
-}
-
-/**
- * 将行数据的字段名转小写返回
- */
-private fun convertDataRowFieldToLower(data: Collection<TableRow>): Collection<TableRow> {
-    return data.map {
-        val tableRow = TableRow(it.tableRef)
-        it.forEach { (key, value) ->
-            tableRow[key.lowercase()] = value
-        }
-        tableRow
-    }
-}
-
-
-/**
- * 获取所有分组规则
- */
-private fun resolveGroupRule(
-    tableRuleSupplier: TableRuleSupplier
-): Set<String> {
-    // 查询所有规则
-    val groupRuleList = tableRuleSupplier.supplyRules(GroupRule::class)
-    if (groupRuleList.isEmpty()) {
-        return emptySet()
-    }
-    check(groupRuleList.size == 1) {
-        "一张表同时只能有一个GroupRule或RelationRule,且二者不能同时存在"
-    }
-    return groupRuleList.first().lowercaseColumns.toSet()
 }

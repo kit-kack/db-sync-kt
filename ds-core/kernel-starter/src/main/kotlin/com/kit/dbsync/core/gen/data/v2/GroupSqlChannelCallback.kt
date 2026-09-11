@@ -3,6 +3,7 @@ package com.kit.dbsync.core.gen.data.v2
 
 import com.kit.dbsync.core.action.SqlChannel
 import com.kit.dbsync.core.action.SqlChannelCallback
+import com.kit.dbsync.core.gen.data.loader.DataLoader
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlType
@@ -13,7 +14,7 @@ import java.io.Closeable
 
 class GroupSqlChannelCallback(private val groupColumns: Set<String>,
                               dataCount: Long,
-                              private val doFetchGroupDataFunc: (column: Set<String>,row: Row) -> Iterator<TableRow>
+                              private val devDataLoader: DataLoader
 ): SqlChannelCallback, Closeable {
     private val supportGroupRule = groupColumns.isNotEmpty()
 
@@ -49,13 +50,15 @@ class GroupSqlChannelCallback(private val groupColumns: Set<String>,
 
 
 
+    private val db = if(dataCount > 10000)  DBMaker.tempFileDB().fileChannelEnable().make() else DBMaker.memoryDB().make()
+    private val map = db.hashSet("xxxx", Serializer.STRING).create()
+
 
     override fun close(){
         this.db.close()
     }
 
-    private val db = if(dataCount > 10000)  DBMaker.tempFileDB().fileChannelEnable().make() else DBMaker.memoryDB().make()
-    private val map = db.hashSet("xxxx", Serializer.STRING).create()
+
 
     private fun handleGroup(sqlChannel: SqlChannel,row: TableRow){
         val groupDataKey = this.generateGroupDataKey(row)
@@ -66,9 +69,11 @@ class GroupSqlChannelCallback(private val groupColumns: Set<String>,
         // 生成删除分组数据
         sqlChannel.collect(SqlType.DELETE, row to groupColumns)
         // 生成组内insert语句
-        doFetchGroupDataFunc(groupColumns,row)
-            .forEach {
-                sqlChannel.collect(SqlType.INSERT, it)
+        devDataLoader.withFilter(groupColumns,row)
+            .use { groupDataLoader ->
+                groupDataLoader.fetch().forEach {
+                    sqlChannel.collect(SqlType.INSERT, it)
+                }
             }
 
     }
