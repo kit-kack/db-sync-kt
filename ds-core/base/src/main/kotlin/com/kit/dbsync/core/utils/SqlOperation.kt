@@ -7,41 +7,45 @@ import com.kit.dbsync.core.result.SqlGenerator
 import java.util.concurrent.atomic.AtomicInteger
 
 enum class OperationType {
-    START,
-    PARAM,
-    MIXED
+    START, PARAM, MIXED
 }
  enum class OutputType{
-    QUERY,GENERATE
+    JDBC_QUERY,SPRING_NAME_QUERY,GENERATE
 }
-class SqlContext {
+class SqlContext internal constructor(){
     val sql = StringBuilder()
-    val params = mutableMapOf<String, Any?>()
+    val paramsMap = mutableMapOf<String, Any>()
+    var paramsList = emptyList<Any>()
 }
 
-class Operation(
+class Operation  internal constructor(
+    internal val parent: SqlOperation,
     internal val operationType: OperationType,
-    internal val pair: Pair<String, Any?>? = null,
+    internal val pair: Pair<String, Any>? = null,
     internal val context: SqlContext? = null,
 ) {
 
-    companion object {
-        internal val START = Operation(OperationType.START)
-    }
 
     operator fun plus(other: String): Operation {
         return when (operationType) {
             OperationType.START -> {
                 val context = SqlContext()
                 context.sql.append(other)
-                Operation(OperationType.MIXED, context = context)
+                Operation(parent,OperationType.MIXED, context = context)
             }
 
             OperationType.PARAM -> {
                 val context = SqlContext()
-                context.sql.append(":${pair!!.first}${other}")
-                context.params[pair.first] = pair.second
-                Operation(OperationType.MIXED, context = context)
+                if(parent.outputType == OutputType.JDBC_QUERY){
+                    // 这里为 JDBC_QUERY
+                    context.sql.append("?${other}")
+                    context.paramsList = mutableListOf( pair!!.second)
+                }else{
+                    // 这里为 SPRING_NAME_QUERY
+                    context.sql.append(":${pair!!.first}${other}")
+                    context.paramsMap[pair.first] = pair.second
+                }
+                Operation(parent,OperationType.MIXED, context = context)
             }
 
             OperationType.MIXED -> {
@@ -52,6 +56,10 @@ class Operation(
     }
 
     operator fun plus(other: Operation): Operation {
+        check(this.parent === other.parent){
+            "Operation必须在同一个SqlOperation中被创建组合使用"
+        }
+
         return when (other.operationType) {
             OperationType.START -> {
                 this
@@ -62,15 +70,34 @@ class Operation(
                     OperationType.START -> this
                     OperationType.PARAM -> {
                         val context = SqlContext()
-                        context.sql.append(":${pair!!.first}:${other.pair!!.first}")
-                        context.params[pair.first] = pair.second
-                        context.params[other.pair.first] = other.pair.second
-                        Operation(OperationType.MIXED, context = context)
+
+                        if(parent.outputType == OutputType.JDBC_QUERY){
+                            // 这里为 JDBC_QUERY
+                            context.sql.append("??")
+                            context.paramsList = listOf(pair!!.second,other.pair!!.second)
+                        }else{
+                            // 这里为 SPRING_NAME_QUERY
+                            context.sql.append(":${pair!!.first}:${other.pair!!.first}")
+                            context.paramsMap[pair.first] = pair.second
+                            context.paramsMap[other.pair.first] = other.pair.second
+                        }
+
+                        Operation(parent,OperationType.MIXED, context = context)
                     }
 
                     OperationType.MIXED -> {
-                        context!!.sql.append(":${other.pair!!.first}")
-                        context.params[other.pair.first] = other.pair.second
+                        if(parent.outputType == OutputType.JDBC_QUERY){
+                            // 这里为 JDBC_QUERY
+                            context!!.sql.append("?")
+                            val list = context.paramsList.toMutableList()
+                            list.add(other.pair!!.second)
+                            context.paramsList = list
+                        }else{
+                            // 这里为 SPRING_NAME_QUERY
+                            context!!.sql.append(":${other.pair!!.first}")
+                            context.paramsMap[other.pair.first] = other.pair.second
+                        }
+
                         this
                     }
                 }
@@ -80,18 +107,41 @@ class Operation(
                 when (operationType) {
                     OperationType.START -> this
                     OperationType.PARAM -> {
+
                         val context = SqlContext()
                         val otherContext = other.context!!
-                        context.sql.append(":${pair!!.first}").append(otherContext.sql)
-                        context.params[pair.first] = pair.second
-                        context.params.putAll(otherContext.params)
-                        Operation(OperationType.MIXED, context = context)
+                        if(parent.outputType == OutputType.JDBC_QUERY){
+                            // 这里为 JDBC_QUERY
+                            context.sql.append("?").append(otherContext.sql)
+
+                            val list = mutableListOf<Any>()
+                            list.add(pair!!.second)
+                            list.add(otherContext.paramsList)
+                            context.paramsList = list
+                        }else{
+                            // 这里为 SPRING_NAME_QUERY
+                            context.sql.append(":${pair!!.first}").append(otherContext.sql)
+                            context.paramsMap[pair.first] = pair.second
+                            context.paramsMap.putAll(otherContext.paramsMap)
+                        }
+
+                        Operation(parent,OperationType.MIXED, context = context)
                     }
 
                     OperationType.MIXED -> {
                         val otherContext = other.context!!
+
                         context!!.sql.append(otherContext.sql)
-                        context.params.putAll(otherContext.params)
+                        if(parent.outputType == OutputType.JDBC_QUERY){
+                            // 这里为 JDBC_QUERY
+                            val list = context.paramsList.toMutableList()
+                            list.addAll(otherContext.paramsList)
+                            context.paramsList = list
+                        }else{
+                            // 这里为 SPRING_NAME_QUERY
+                            context.paramsMap.putAll(otherContext.paramsMap)
+                        }
+
                         this
                     }
                 }
@@ -101,45 +151,41 @@ class Operation(
 }
 
 class SqlOperation (
-    private val outputType: OutputType = OutputType.QUERY,
+    internal val outputType: OutputType = OutputType.SPRING_NAME_QUERY,
     private val sqlGenerator: SqlGenerator) {
     private val count = AtomicInteger(0)
 
     fun start(): Operation {
-        return Operation.START
+        return Operation(this, OperationType.START)
     }
 
     fun none(): Operation {
-        return Operation.START
+        return Operation(this, OperationType.START)
     }
 
     fun table(): Operation {
         val context = SqlContext()
-        context.sql.append(if(outputType == OutputType.QUERY) "[[${sqlGenerator.table.tableName}]]" else sqlGenerator.transformedTableName)
-        return Operation(OperationType.MIXED, context = context)
+        context.sql.append(sqlGenerator.transformedTableName)
+        return Operation(this,OperationType.MIXED, context = context)
     }
 
     fun table(tableName: String): Operation {
         val context = SqlContext()
-        context.sql.append(if(outputType == OutputType.QUERY) "[[$tableName]]" else sqlGenerator.getTransformedTableName(tableName))
-        return Operation(OperationType.MIXED, context = context)
+        context.sql.append(sqlGenerator.getTransformedTableName(tableName))
+        return Operation(this,OperationType.MIXED, context = context)
     }
 
-    fun param(value: Any?): Operation {
+    fun param(value: Any): Operation {
         return param("param" + count.incrementAndGet(),value)
     }
 
-    fun param(name: String, value: Any?,tableColumnType: TableColumnType = TableColumnType.TEXT_TYPE): Operation {
+    fun param(name: String, value: Any,tableColumnType: TableColumnType = TableColumnType.TEXT_TYPE): Operation {
         if(outputType == OutputType.GENERATE){
             val context = SqlContext()
-            if(value == null){
-                context.sql.append(sqlGenerator.style("null"))
-            }else{
-                context.sql.append(sqlGenerator.translateEscapeCharsWhenStorage(value,tableColumnType))
-            }
-            return Operation(OperationType.MIXED, context = context)
+            context.sql.append(sqlGenerator.translateEscapeCharsWhenStorage(value,tableColumnType))
+            return Operation(this,OperationType.MIXED, context = context)
         }
-        return Operation(OperationType.PARAM, name to value)
+        return Operation(this,OperationType.PARAM, name to value)
     }
 
 
@@ -148,6 +194,9 @@ class SqlOperation (
 typealias SqlLambda = SqlOperation.() -> Operation
 typealias SqlLambdaWithEnv = SqlOperation.(env: Env) -> Operation
 
-fun resolveContextFromOperation(operation: Operation): SqlContext? {
+fun resolveContextFromOperation(parent: SqlOperation,operation: Operation): SqlContext? {
+    check(operation.parent === parent){
+        "Operation只能被提供的SqlOperation对象来创建"
+    }
     return operation.context
 }

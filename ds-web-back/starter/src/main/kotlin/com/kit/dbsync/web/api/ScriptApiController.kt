@@ -4,6 +4,7 @@ package com.kit.dbsync.web.api
 
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.gen.storage.useMemorySqlStorage
+import com.kit.dbsync.core.result.StatementType
 import com.kit.dbsync.ext.script.executeKotlinScript
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserVisit
@@ -70,7 +71,7 @@ class ScriptApiController(
                         lookup = context.lookup
                     )
                 )
-            }.getFinalContent()
+            }.getMergedContent(statementType = StatementType.DDL)
         }
         return result
     }

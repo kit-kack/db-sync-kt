@@ -4,8 +4,7 @@ package com.kit.dbsync.core.gen.storage.writer
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.property.MetaProperty
-import com.kit.dbsync.core.event.FileEvent
-import com.kit.dbsync.core.event.FileEventType
+import com.kit.dbsync.core.event.FileRefreshEvent
 import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
 import com.kit.dbsync.core.result.SqlType
@@ -29,16 +28,8 @@ object FileWriterSqlStorageConstant {
     const val LATEST_SUFFIX = "●latest●"
 }
 
-/**
- * 临时文件的扩展名
- */
-private const val SQL_FILE_SUFFIX = ".sql"
 private const val TEMP_SQL_DIR_NAME = "db_sync@temp_sql_dir@"
 
-/**
- * 换行字节，用于 NIO 通道写入，保证语句之间以换行分隔
- */
-private val NEW_LINE_BYTES: ByteArray = "\n".toByteArray(StandardCharsets.UTF_8)
 
 class FileLimit(
     val fileCountInOneDayLimit: Int?,
@@ -125,18 +116,8 @@ class FileWriterSqlStorage(
             )
         }
         // 完成之后，发布文件夹刷新事件
-        configFlyweight.triggerEvent(FileEvent(FileEventType.REFRESH))
+        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
-
-    /**
-     * 结束方法
-     */
-    override fun close() {
-        super.close()
-        // 发布文件生成结束事件
-        configFlyweight.triggerEvent(FileEvent(FileEventType.END))
-    }
-
 
 
 
@@ -159,6 +140,11 @@ class FileWriterSqlStorage(
         // 先看目录是否存在
         if (!tempSqlDir.exists()) {
             Files.createDirectories(tempSqlDir)
+        }
+        val filePath = Path(tempSqlDir.toString(), path)
+        val parent = filePath.parent!!
+        if(!Files.exists(parent)){
+            Files.createDirectory(parent)
         }
         return Files.newOutputStream(Path(tempSqlDir.toString(), path)).bufferedWriter(StandardCharsets.UTF_8)
     }
@@ -235,8 +221,10 @@ class FileWriterSqlStorage(
                 }
             }
         }
+        // 删除临时目录
+        tempSqlDir.toFile().deleteRecursively()
         // 发布文件生成事件
-        configFlyweight.triggerEvent(FileEvent(FileEventType.GENERATE_START, null))
+        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
 
 

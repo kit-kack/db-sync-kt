@@ -14,6 +14,8 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Consumer
+import kotlin.experimental.and
+import kotlin.experimental.or
 
 /**
  * 同步配置文件中的表结构和数据
@@ -43,62 +45,60 @@ internal fun internalSyncStructureAndData(
     multiSync(
         tableConfAnalyzer = tableConfAnalyzer,
         executor = configFlyweight.executor,
-        // 表结构处理
-        structure = { tableName ->
+        syncFunc = { tableName, data, structure ->
             checkInterrupt()
-            configFlyweight.triggerEvent(
-                SyncEvent.ofStructureStart(
-                    tableName,
-                    residueStructureCount.get(),
-                    totalStructureCount
+            if(structure){
+                configFlyweight.triggerEvent(
+                    SyncEvent.ofStructureStart(
+                        tableName,
+                        residueStructureCount.get(),
+                        totalStructureCount
+                    )
                 )
-            )
-            checkInterrupt()
-            advancedAction.output(advancedAction.diffTableStructure(tableName))
-            checkInterrupt()
-            configFlyweight.triggerEvent(
-                SyncEvent.ofStructureEnd(
-                    tableName,
-                    residueStructureCount.incrementAndGet(),
-                    totalStructureCount
+                checkInterrupt()
+                advancedAction.diffTableStructure(tableName)
+                checkInterrupt()
+                configFlyweight.triggerEvent(
+                    SyncEvent.ofStructureEnd(
+                        tableName,
+                        residueStructureCount.incrementAndGet(),
+                        totalStructureCount
+                    )
                 )
-            )
-            checkInterrupt()
-        },
-        // 表数据处理
-        data = { tableName ->
-            checkInterrupt()
-            configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName, residueDataCount.get(), totalDataCount))
-            // 获取GenerateRule
-            checkInterrupt()
-            val generateRules = tableConfAnalyzer.supplyRules(tableName, GenerateRule::class)
-            checkInterrupt()
-            val finalFullTableDataSync = if (generateRules.isNotEmpty()) {
-                generateRules.first().mode == GenerateMode.FULL
-            } else {
-                isFullTableDataSync
+                checkInterrupt()
             }
-            checkInterrupt()
-            val diffContext = DiffContext().apply {
-                this.defaultUpdateStatementMode = globalUpdateStatementMode
-                this.tableRuleSupplier = tableConfAnalyzer.createTableRuleSupplier(tableName)
-            }
-            advancedAction.output(
+
+            if(data){
+                configFlyweight.triggerEvent(SyncEvent.ofDataStart(tableName, residueDataCount.get(), totalDataCount))
+                checkInterrupt()
+                // 获取GenerateRule
+                val generateRules = tableConfAnalyzer.supplyRules(tableName, GenerateRule::class)
+                val finalFullTableDataSync = if (generateRules.isNotEmpty()) {
+                    generateRules.first().mode == GenerateMode.FULL
+                } else {
+                    isFullTableDataSync
+                }
+                checkInterrupt()
+                val diffContext = DiffContext().apply {
+                    this.defaultUpdateStatementMode = globalUpdateStatementMode
+                    this.tableRuleSupplier = tableConfAnalyzer.createTableRuleSupplier(tableName)
+                }
                 if (finalFullTableDataSync) {
                     advancedAction.fullDataOverride(tableName, diffContext)
                 } else {
                     advancedAction.diffDataOverride(tableName, diffContext)
                 }
-            )
-            checkInterrupt()
-            configFlyweight.triggerEvent(
-                SyncEvent.ofDataEnd(
-                    tableName,
-                    residueDataCount.incrementAndGet(),
-                    totalDataCount
+                checkInterrupt()
+                configFlyweight.triggerEvent(
+                    SyncEvent.ofDataEnd(
+                        tableName,
+                        residueDataCount.incrementAndGet(),
+                        totalDataCount
+                    )
                 )
-            )
-            checkInterrupt()
+                checkInterrupt()
+            }
+
         }
     )
 }
@@ -107,15 +107,22 @@ internal fun internalSyncStructureAndData(
 private fun multiSync(
     tableConfAnalyzer: TableConfAnalyzer,
     executor: Executor,
-    structure: (tableName: String) -> Unit,
-    data: (tableName: String) -> Unit
+    syncFunc: (tableName: String,data: Boolean, structure: Boolean) -> Unit
 ) {
-    val structFutures = tableConfAnalyzer.structureTableList.map { item ->
-        CompletableFuture.runAsync({ structure(item) }, executor)
+    val tableScopeMap = mutableMapOf<String, Short>()
+    tableConfAnalyzer.dataTableList.forEach {
+        tableScopeMap[it] = 0x1
     }
-    val dataFutures = tableConfAnalyzer.dataTableList.map { item ->
-        CompletableFuture.runAsync({ data(item) }, executor)
+    tableConfAnalyzer.structureTableList.forEach {
+        tableScopeMap[it] = ( tableScopeMap[it] ?: 0) or 0x10
     }
 
-    CompletableFuture.allOf(*(structFutures + dataFutures).toTypedArray()).join()
+    val futures = tableScopeMap.entries.map {
+        val data = it.value and 0x1 > 0
+        val structure = it.value and 0x10 > 0
+        val tableName = it.key
+        CompletableFuture.runAsync({ syncFunc(tableName,data,structure) },executor)
+    }
+
+    CompletableFuture.allOf(*futures.toTypedArray()).join()
 }

@@ -88,14 +88,7 @@ function convertToLogMessage(event: DbEvent): string {
         case 'sql-gen':
             return `-- ${event.tableName} : ${event.result.sqlType.remark}\n${event.result.sql}`
         case 'file':
-            switch (event.type) {
-                case 'REFRESH':
-                    return `已刷新文件LATEST标识`
-                case 'GENERATE_START':
-                    return `开始生成文件 ${event.filename}`
-                default:
-                    return `写入文件完成`
-            }
+            return `已刷新文件LATEST标识`
         case 'sync':
             return `比较表${event.isDataOrElseStructure ? '数据' : '结构'}[${
                 event.residueCount

@@ -44,7 +44,7 @@ internal class DefaultSqlChannel(
                 return
             }
         }
-        val customGen = customGenMap.get()[sqlType]
+        val customGen = customGenMap.get()?.get(sqlType)
         if (customGen != null) {
             val sql = customGen.invoke(sqlGenerator,params)
             if (sql.isNotBlank()) {

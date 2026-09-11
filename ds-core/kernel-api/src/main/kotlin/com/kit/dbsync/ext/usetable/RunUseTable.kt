@@ -9,6 +9,8 @@ import com.kit.dbsync.core.config.rule.Rule
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GroupRule
 import com.kit.dbsync.core.config.rule.supplier.TableRuleSupplier
+import com.kit.dbsync.core.gen.data.loader.CollectionDataLoader
+import com.kit.dbsync.core.gen.data.loader.EmptyDataLoader
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import kotlin.reflect.KClass
@@ -147,7 +149,11 @@ private fun AdvancedAction.recursiveGenerateForMockTableList(
             val diffContext = DiffContext().apply {
                 this.tableRuleSupplier = UseTableRuleSupplier(tableName, groupData.keys)
             }
-            this.output(this.manualDiffDataOverride(table, newDataScope, finalOldDataScope, diffContext))
+            this.manualDiffDataOverride(
+                table,
+                CollectionDataLoader(newDataScope),
+                CollectionDataLoader(finalOldDataScope),
+                diffContext)
         }
 
     }
@@ -203,7 +209,11 @@ private fun AdvancedAction.recursiveGenerateForQueryTableList(
             val diffContext = DiffContext().apply {
                 this.tableRuleSupplier = UseTableRuleSupplier(tableName, groupData.keys)
             }
-            this.output(this.manualDiffDataOverride(table, newDataScope, emptyList(), diffContext))
+            this.manualDiffDataOverride(
+                table,
+                CollectionDataLoader(newDataScope),
+                EmptyDataLoader,
+                diffContext)
 
         }
     }

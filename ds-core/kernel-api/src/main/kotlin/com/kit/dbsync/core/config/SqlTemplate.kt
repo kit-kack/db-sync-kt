@@ -38,7 +38,7 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
             .executeWith(env) {
                 this.namedParameterJdbcTemplate.query(
                     transformedSql,
-                    context.params,
+                    context.paramsMap,
                     LowercaseColumnMapRowMapper.INSTANCE
                 )
             }

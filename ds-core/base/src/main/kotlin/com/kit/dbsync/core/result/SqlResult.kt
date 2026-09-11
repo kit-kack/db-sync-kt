@@ -4,6 +4,8 @@ package com.kit.dbsync.core.result
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.utils.LookupKey
 import org.intellij.lang.annotations.Language
+import kotlin.reflect.full.companionObject
+import kotlin.reflect.full.declaredMemberProperties
 
 
 /**
@@ -138,14 +140,15 @@ class SqlType<StreamParam> private constructor(val sqlKey: String, val remark: S
          * 每个 sqlKey 应归类到 DDL 还是 DML。
          */
          private val QUICK_LOOKUP_STATEMENT_TYPE_MAP: Map<String, SqlType<*>> by lazy {
-            Companion::class.java.declaredFields
-                .asSequence()
-                .filter { SqlType::class.java.isAssignableFrom(it.type) }
-                .mapNotNull { field ->
-                    field.isAccessible = true
-                    (field.get(Companion) as? SqlType<*>)?.let { it.sqlKey to it }
-                }
-                .toMap()
+            SqlType::class.companionObject!!.declaredMemberProperties
+                .mapNotNull {
+                    if(it.returnType.classifier == SqlType::class) {
+                        val v = it.call(this)
+                        if(v is SqlType<*>){
+                            v.sqlKey to v
+                        }else null
+                    } else null
+                }.toMap()
         }
 
         fun lookup(sqlType: String): SqlType<*> {

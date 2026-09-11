@@ -47,19 +47,6 @@ internal class AdvancedActionImpl internal constructor(
         }
     }
 
-    //    /**
-//     * 将chain产生的数据转换为sql结果输出
-//     */
-//    override fun output(chain: Chain, customGenMap: CustomGenMap?) {
-//        if (chain.tableName.isBlank()) {
-//            return
-//        }
-//        sqlResultOutputHelper.deal(
-//            chain.tableName.lowercase(),
-//            chain.toDealDataList,
-//            customGenMap ?: emptyMap()
-//        )
-//    }
 
     /**
      * 查询表数据，进行全表数据覆盖

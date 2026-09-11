@@ -6,11 +6,13 @@ import com.kit.dbsync.core.action.CustomGenMutableMap
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.SqlTemplate
+import com.kit.dbsync.core.gen.data.loader.DataLoader
+import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
+import com.kit.dbsync.core.gen.data.loader.EmptyDataLoader
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.utils.*
-import java.util.concurrent.CompletableFuture
 
 
 /**
@@ -132,25 +134,33 @@ class UseDiffData(
 
         // 并行加载dev/test两个环境数据
         val sqlGenerator = configFlyweight.createSqlGenerator(lowerTableName)
-        val devDataFuture = CompletableFuture.supplyAsync({ queryData(sqlTemplate, Env.DEV,sqlGenerator, queryBuilder) },configFlyweight.executor)
-        val testDataFuture = CompletableFuture.supplyAsync({ queryData(sqlTemplate, Env.TEST,sqlGenerator, queryBuilder) },configFlyweight.executor)
-        CompletableFuture.allOf(devDataFuture, testDataFuture).join()
-        val chain = advancedAction.manualDiffDataOverride(
+        val devDataLoader = this.createDataLoader(sqlTemplate, Env.DEV,sqlGenerator,queryBuilder)
+        val testDataLoader = this.createDataLoader(sqlTemplate, Env.TEST,sqlGenerator,queryBuilder)
+        advancedAction.manualDiffDataOverride(
             devTable,
-            devDataFuture.join(),
-            testDataFuture.join(),
+            devDataLoader,
+            testDataLoader,
             this.context
         )
-        this.advancedAction.output(chain, this.genMap)
+        devDataLoader.close()
+        testDataLoader.close()
     }
 
 
     /**
      * 使用[queryBuilder]查询指定环境数据，未得到有效查询上下文时返回空数据
      */
-    private fun queryData(sqlTemplate: SqlTemplate, env: Env,sqlGenerator: SqlGenerator, queryBuilder: SqlLambdaWithEnv): List<TableRow> {
-        val operation = queryBuilder(SqlOperation(OutputType.QUERY,sqlGenerator), env)
-        val sqlContext = resolveContextFromOperation(operation) ?: return emptyList()
-        return sqlTemplate.querySqlWithTable(env, lowerTableName, sqlContext)
+    private fun createDataLoader(sqlTemplate: SqlTemplate, env: Env,sqlGenerator: SqlGenerator, queryBuilder: SqlLambdaWithEnv): DataLoader {
+        val parent = SqlOperation(OutputType.JDBC_QUERY,sqlGenerator)
+        val operation = queryBuilder(parent, env)
+        val sqlContext = resolveContextFromOperation(parent,operation) ?: return EmptyDataLoader
+
+        return DefaultDataLoader(
+            sqlTemplate.configFlyweight,
+            env,
+            sqlGenerator.table,
+            sqlContext.sql.toString(),
+            sqlContext.paramsList
+        )
     }
 }
