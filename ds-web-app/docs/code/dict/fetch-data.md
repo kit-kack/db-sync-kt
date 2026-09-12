@@ -28,4 +28,4 @@ WHERE d.itemcode is not null or d.cnname is not null
 ```
 
 - SQL 结果会被工具缓存，用于前端字典下拉选择和码值反查。
-- 支持[[[tableName]]语法](../sql-template#tablename-语法)
+- 表名支持 `[[tableName]]` 写法，工具会按当前环境的 schema 自动替换为 `schema.tableName`（未配置 schema 时保持原表名），详见 [`[[tableName]]` 语法](../sql-template#tablename-语法)。

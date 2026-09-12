@@ -132,7 +132,6 @@ class UseDiffData(
         val sqlTemplate = configFlyweight.sqlTemplate
         val devTable = sqlTemplate.viewDevTable(lowerTableName)
 
-        // 并行加载dev/test两个环境数据
         val sqlGenerator = configFlyweight.createSqlGenerator(lowerTableName)
         val devDataLoader = this.createDataLoader(sqlTemplate, Env.DEV,sqlGenerator,queryBuilder)
         val testDataLoader = this.createDataLoader(sqlTemplate, Env.TEST,sqlGenerator,queryBuilder)

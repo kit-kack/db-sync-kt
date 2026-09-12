@@ -25,7 +25,6 @@ export interface Generate {
     'diff-ignore-columns'?: string[]
     'table-data-sync'?: 'diff' | 'full'
     'sql-file-split'?: boolean
-    'retain-old-file-count'?: number
     'support-batch-insert'?: boolean
     'batch-insert-size'?: number
     'structure-auto-check'?: boolean

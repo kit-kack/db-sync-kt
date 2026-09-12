@@ -1,4 +1,4 @@
-import {defineConfig} from 'vitepress'
+import { defineConfig } from 'vitepress'
 
 export default defineConfig({
     outDir: '../dist/docs',
@@ -32,6 +32,7 @@ export default defineConfig({
                                 },
                             ],
                         },
+                        { text: 'DataLoader', link: '/code/advanced-action/data-loader' },
                     ],
                 },
                 {

@@ -2,11 +2,15 @@
 
 `AdvancedAction` 是 `useFileSqlStorage` / `useMemorySqlStorage` Lambda 内的 `this`（Java 中为 `Consumer<AdvancedAction>` 的参数），提供数据与结构的同步生成方法。
 
+::: warning 生成结果直接写入当前存储
+所有 `*Override` / `diffTableStructure` 方法都**没有返回值**，生成的 SQL 会直接写入当前 `SqlStorage`（即 `useXxxSqlStorage` 指定的目标）。旧版本里的 `chain(...)` 收集器与 `output(chain)` 已经移除，请不要再按那种写法调用。
+:::
+
 ## 数据同步
 
 ### syncStructureAndData
 
-根据 YAML 配置中的 `data` 和 `structure` 节点，自动执行全部同步逻辑，是最常用的入口方法。可传入 `interrupt` 回调在同步前插入自定义终止逻辑。
+根据 YAML 配置中的表级配置（`dynamic` 或 `data` / `structure`）自动执行全部同步逻辑，是最常用的入口方法。可传入 `interrupt` 回调在同步前插入自定义终止逻辑（回调会拿到 `ConfigFlyweight`）。
 
 ::: code-group
 ```kotlin [Kotlin]
@@ -22,7 +26,7 @@ it.useFileSqlStorage {
 }
 ```
 ```java [Java]
-UseStorageExtensionKt.useFileSqlStorage(it, action -> {
+UseStorageExtensionKt.useFileSqlStorage(it, null, null, false, action -> {
     action.syncStructureAndData(null);
 });
 ```
@@ -30,16 +34,14 @@ UseStorageExtensionKt.useFileSqlStorage(it, action -> {
 
 ### fullDataOverride
 
-查询指定表在开发库的全部数据，生成全量覆盖 SQL（TRUNCATE + INSERT）。
+查询指定表在开发库的全部数据，生成全量覆盖 SQL（清空 + INSERT），与 `generate.table-data-sync: full` 的效果一致。
 
 ::: code-group
 ```kotlin [Kotlin]
-val chain = fullDataOverride("sys_dict")
-output(chain)
+fullDataOverride("sys_dict")
 ```
 ```java [Java]
-var chain = action.fullDataOverride("sys_dict");
-action.output(chain, null);
+action.fullDataOverride("sys_dict", null);
 ```
 :::
 
@@ -49,43 +51,63 @@ action.output(chain, null);
 
 ::: code-group
 ```kotlin [Kotlin]
-val chain = diffDataOverride("sys_dict")
-output(chain)
+diffDataOverride("sys_dict")
 ```
 ```java [Java]
-var chain = action.diffDataOverride("sys_dict", null);
-action.output(chain, null);
+action.diffDataOverride("sys_dict", null);
 ```
 :::
 
 ### manualDiffDataOverride
 
-手动提供数据进行差异比对，适用于需要自定义数据来源的场景。
+手动提供数据进行差异比对，适用于需要自定义数据来源的场景。数据用 [DataLoader](./data-loader) 承载：数据库表用 `DefaultDataLoader`，内存数据用 `CollectionDataLoader`，无数据用 `EmptyDataLoader`。
 
 ::: code-group
 ```kotlin [Kotlin]
 // 仅提供 dev 数据，test 视为空
-val chain1 = manualDiffDataOverride(table, devDataList)
-output(chain1)
+manualDiffDataOverride(table, CollectionDataLoader(devRowList))
 
 // 同时提供 dev 和 test 数据
-val chain2 = manualDiffDataOverride(table, devDataList, testDataList)
-output(chain2)
+manualDiffDataOverride(
+    table,
+    CollectionDataLoader(devRowList),
+    CollectionDataLoader(testRowList)
+)
 ```
 ```java [Java]
 // 仅提供 dev 数据，test 视为空
-var chain1 = action.manualDiffDataOverride(table, devDataList, null);
-action.output(chain1, null);
+action.manualDiffDataOverride(table, new CollectionDataLoader(devRowList), null);
 
 // 同时提供 dev 和 test 数据
-var chain2 = action.manualDiffDataOverride(table, devDataList, testDataList, null);
-action.output(chain2, null);
+action.manualDiffDataOverride(
+    table,
+    new CollectionDataLoader(devRowList),
+    new CollectionDataLoader(testRowList),
+    null
+);
 ```
+:::
+
+::: tip 自建加载器时注意
+差异比较是按逻辑主键归并两侧数据的，因此用 `CollectionDataLoader` 承载手工数据时，数据自身的顺序很重要。仓库内部（`useTable`、`UseDiffData`）都会先对数据做排序或按分组过滤，手工传入时建议自行保证顺序或先调用 `withOrder(主键列)`。
 :::
 
 ### useDiffData
 
 编程式 API：基于自定义查询对单表数据进行差异覆盖。按 `query` 设定的查询语句分别查询 dev/test 两个环境的数据，依据逻辑主键逐行对比差异，生成 delete/update/insert 增量 SQL 并写入当前 SQL 存储。
+
+链式方法：
+
+| 方法 | 说明 |
+|------|------|
+| `query { ... }` | **必填**，设置 dev/test 两个环境共用的查询语句；`[[表名]]` 会按各自环境的 schema 替换 |
+| `keys(vararg columns)` | 指定逻辑主键列 |
+| `ignore(vararg columns)` | 指定对比时忽略的列（仅影响比较，不影响生成内容） |
+| `pass { it -> ... }` | 行级跳过过滤器，返回 `true` 的行不参与对比 |
+| `groupKeys(vararg columns)` | 指定分组列，组内任一行变动则整组全量覆盖 |
+| `compare { dev, test -> ... }` | 自定义行比较器，返回 `true` 表示两行视为一致 |
+| `gen(sqlType) { generator, data -> ... }` | 覆盖指定 `SqlType` 的生成逻辑，返回空白字符串则不输出该语句 |
+| `done()` | 执行对比并输出 SQL；未调用 `query` 会报错 |
 
 显式设置与表规则（通过 `rule` 注册或 YAML 中配置的规则）的优先级：
 
@@ -116,20 +138,22 @@ action.useDiffData("comm_text_resource")
 ```
 :::
 
+::: warning 查询需包含参与对比的全部列
+`query` 的结果要包含所有参与对比的列（推荐 `select *`）。未查询到的列请通过 `ignore` 排除，否则比较时因缺少列值会报错。
+:::
+
 ## 结构同步
 
 ### diffTableStructure
 
-比对开发库与测试库的表结构差异，生成 DDL 脚本（CREATE / ALTER / ...）。
+比对开发库与测试库的表结构差异，生成 DDL 脚本（CREATE / ALTER / ...）。开发库必须存在该表，否则直接报错；测试库不存在时相当于手工传入 `testTable = null`，即生成完整建表语句。
 
 ::: code-group
 ```kotlin [Kotlin]
-val chain = diffTableStructure("sys_user")
-output(chain)
+diffTableStructure("sys_user")
 ```
 ```java [Java]
-var chain = action.diffTableStructure("sys_user");
-action.output(chain, null);
+action.diffTableStructure("sys_user");
 ```
 :::
 
@@ -139,11 +163,30 @@ action.output(chain, null);
 
 ::: code-group
 ```kotlin [Kotlin]
-val chain = manualDiffTableStructure(devTable, null)
-output(chain)
+manualDiffTableStructure(devTable, null)
 ```
 ```java [Java]
-var chain = action.manualDiffTableStructure(devTable, null);
-action.output(chain, null);
+action.manualDiffTableStructure(devTable, null);
+```
+:::
+
+## SqlChannel
+
+`channel(tableName)` 返回该表的 SQL 收集通道 `SqlChannel`，用于按 `SqlType` 主动收集并生成单条语句：
+
+| 方法 | 说明 |
+|------|------|
+| `collect(sqlType)` | 无参数语句的收集（如 `SqlType.TRUNCATE`） |
+| `collect(sqlType, params)` | 带参数语句的收集 |
+
+同一个表名重复调用 `channel(...)` 会返回同一个通道实例；生成的 SQL 同样直接写入当前存储。
+
+::: code-group
+```kotlin [Kotlin]
+// 收集该表的清空语句并输出
+channel("sys_user").collect(SqlType.TRUNCATE)
+```
+```java [Java]
+action.channel("sys_user").collect(SqlType.TRUNCATE);
 ```
 :::

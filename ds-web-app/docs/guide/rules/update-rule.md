@@ -1,6 +1,6 @@
 # UpdateRule
 
-**别名**：`update`
+**别名**：`update`、`update-statement`
 
 覆盖全局 `generate.update-statement` 配置，单独设置某张表的更新语句生成方式。
 
@@ -20,3 +20,5 @@ rules:
 | `update-full` | 生成更新全部字段的 UPDATE 语句 |
 
 > 未配置 `UpdateRule` 时，继承 `generate.update-statement` 的全局配置。
+>
+> 与全局配置一样，取值只识别 `update` / `insert` / `update-full`（大小写不敏感，也接受外层尖括号写法如 `<update-full>`）；传入其它值会直接报错。

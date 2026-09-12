@@ -1,55 +1,73 @@
 <!-- Parent: ../../AGENTS.md -->
-<!-- Generated: 2026-04-06 | Updated: 2026-04-06 -->
+<!-- Generated: 2026-04-06 | Updated: 2026-09-19 -->
 
 # dialect/oracle
 
 ## Purpose
-Oracle dialect implementation providing Oracle-specific SQL generation including sequence-based auto-increment, Oracle data types, and Oracle DDL syntax.
+Oracle dialect implementation providing Oracle-specific SQL generation: double-quoted identifiers, Oracle data types, `COMMENT ON` metadata, and Oracle literal escaping (`hextoraw`, `to_date`, `to_timestamp`, `chr`).
+Gradle project path: `:ds-core:dialect:ds-sync-oracle` (leaf project name comes from the directory, see the module-name rule in the root `AGENTS.md`).
+Auto-increment is **not** generated: whenever a column is marked auto-increment the builders append an SQL comment telling the reader to implement identity or a sequence manually.
 
 ## Key Files
 
 | File | Description |
 |------|-------------|
-| `OracleDialect.kt` | Oracle dialect implementation |
+| `OracleDialect.kt` | Oracle dialect implementation (`class OracleDialect : Dialect`) |
 | `OracleDialectRegistrar.kt` | SPI registrar for Oracle dialect |
-| `oracle/OracleTableCreateSqlBuilder.kt` | CREATE TABLE SQL builder |
-| `oracle/OracleColumnAddSqlBuilder.kt` | ALTER TABLE ADD builder |
-| `oracle/OracleColumnModifySqlBuilder.kt` | ALTER TABLE MODIFY builder |
-| `oracle/OracleIndexCreateSqlBuilder.kt` | CREATE INDEX builder |
-| `oracle/OracleIndexDropSqlBuilder.kt` | DROP INDEX builder |
-| `oracle/OracleTableCommentModifySqlBuilder.kt` | COMMENT ON TABLE builder |
-| `oracle/OracleColumnCommentModifySqlBuilder.kt` | COMMENT ON COLUMN builder |
+| `cmd/OracleQueryTableCmd.kt` | Query tables and their comments |
+| `cmd/OracleQueryColumnCmd.kt` | Query table columns |
+| `cmd/OracleQueryIndexCmd.kt` | Query indexes |
+| `cmd/OracleQueryForeignKeyCmd.kt` | Query foreign keys |
+| `sql/OracleTableCreateSqlBuilder.kt` | CREATE TABLE SQL builder |
+| `sql/OracleColumnAddSqlBuilder.kt` | ALTER TABLE ADD builder |
+| `sql/OracleColumnModifySqlBuilder.kt` | ALTER TABLE MODIFY builder |
+| `sql/OracleColumnCommentModifySqlBuilder.kt` | COMMENT ON COLUMN builder |
+| `sql/OracleTableCommentModifySqlBuilder.kt` | COMMENT ON TABLE builder |
+| `sql/OracleIndexCreateSqlBuilder.kt` | CREATE INDEX builder |
+| `sql/OracleIndexDropSqlBuilder.kt` | DROP INDEX builder |
+| `sql/OracleForeignKeyAddSqlBuilder.kt` | ADD CONSTRAINT FOREIGN KEY builder |
+| `sql/OracleForeignKeyDropSqlBuilder.kt` | DROP CONSTRAINT FOREIGN KEY builder |
+| `utils/OracleUtils.kt` | Shared helpers: default-value bracketing and SQL content type resolution |
 
 ## Subdirectories
 
 | Directory | Purpose |
 |-----------|---------|
-| `src/main/kotlin/com/kit/dbsync/core/dialect/oracle/` | Oracle-specific SQL builders |
-| `src/main/resources/META-INF/services/` | SPI registration |
+| `src/main/kotlin/com/kit/dbsync/core/dialect/oracle/` | Dialect entry point: `OracleDialect`, `OracleDialectRegistrar` |
+| `src/main/kotlin/com/kit/dbsync/core/dialect/oracle/cmd/` | Metadata query commands (`OracleQueryTableCmd`, `OracleQueryColumnCmd`, `OracleQueryIndexCmd`, `OracleQueryForeignKeyCmd`) |
+| `src/main/kotlin/com/kit/dbsync/core/dialect/oracle/sql/` | SQL builders (`Oracle*SqlBuilder`) |
+| `src/main/kotlin/com/kit/dbsync/core/dialect/oracle/utils/` | Helpers: `OracleUtils` |
+| `src/main/resources/META-INF/services/` | SPI registration (`com.kit.dbsync.core.dialect.DialectRegistrar`) |
 
 ## For AI Agents
 
 ### Working In This Directory
 - Oracle uses double quotes for case-sensitive identifiers
-- Sequences required for auto-increment (no SERIAL type)
-- Limited ALTER TABLE capabilities (no DROP COLUMN in older versions)
+- Auto-increment is not emitted; builders only append a `-- auto_increment(you need implement identity or sequence )` comment
 - COMMENT ON syntax for metadata
+- String literals with newlines/tabs are rewritten with `chr(9|10|13)` concatenation; dates use `to_date` / `to_timestamp`
+- `SqlType.MODIFY_INDEX` and `SqlType.MODIFY_FOREIGN_KEY` are emitted as a drop (`prefixBuilder`) followed by a create
+- Registered via SPI: `src/main/resources/META-INF/services/com.kit.dbsync.core.dialect.DialectRegistrar` contains `com.kit.dbsync.core.dialect.oracle.OracleDialectRegistrar`
+- Type-mapping YAML lives in `ds-core/base/src/main/resources/type-mapping/`, not in this module
 
 ### Testing Requirements
-- Requires Oracle database or Docker image for testing
-- Consider licensing constraints for CI/CD
+- This module has no `src/test` source set; `ds-core/**` ships no unit-test suite
+- Verify compilation with `./gradlew :ds-core:dialect:ds-sync-oracle:compileKotlin`
+- Database-backed testing requires an Oracle instance or Docker image; consider licensing constraints for CI/CD
 
 ### Common Patterns
-- Sequence + trigger pattern for auto-increment
-- NUMBER(p,s) for numeric types
-- VARCHAR2 vs VARCHAR preference
+- `NUMBER(p,s)` for numeric types
+- `VARCHAR2` vs `VARCHAR` preference
+- `COMMENT ON` syntax for table/column comments
+- `prefixBuilder` on a builder to prepend a conflicting DROP before the generated statement
+- `OracleUtils.addBracketIfNeed(...)` when emitting default values
 
 ## Dependencies
 
 ### Internal
-- `ds-core:base` - Base dialect interfaces
+- `:ds-core:ds-sync-base` (compileOnly) - Base dialect interfaces, models and SQL generation support
 
 ### External
-- None specific (Oracle JDBC from parent)
+- None declared directly; Oracle JDBC driver and `com.alibaba.druid.DbType` are provided by the consuming application / `ds-sync-base`
 
 <!-- MANUAL: -->

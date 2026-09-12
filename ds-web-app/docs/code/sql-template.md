@@ -110,3 +110,19 @@ it.querySql(Env.DEV, "select * from [[sys_user]]");
 |----|------|
 | `Env.DEV` | 开发环境（源库） |
 | `Env.TEST` | 测试环境（目标库） |
+
+## 方言支持
+
+`dataSource.*.dialect` 可配置的方言由 `ds-core/dialect/` 下的 SPI 实现决定：
+
+| 方言取值 | 说明 |
+|----------|------|
+| `mysql` | MySQL |
+| `postgresql` | PostgreSQL |
+| `oracle` | Oracle |
+| `kingbase` | Kingbase8（人大金仓），复用 PostgreSQL 实现，仅数据库类型不同 |
+
+## 相关 API
+
+- [AdvancedAction](./advanced-action/sync) — 数据与结构的同步生成方法
+- [DataLoader](./advanced-action/data-loader) — 差异比对时的行数据来源抽象

@@ -1,6 +1,6 @@
 # 快速开始
 
-同步配置文件为 YAML 格式。核心顶级节点：`dataSource`、`generate`、`meta`、`conf`、`data`、`structure`。
+同步配置文件为 YAML 格式，核心顶级节点如下：
 
 ```yaml
 dataSource: # 数据源配置（base 公共配置 + dev/test 各自覆盖）
@@ -37,6 +37,21 @@ dataSource:
     password: test_pass
 ```
 
+### 字段说明
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `driverClassName` | 是 | JDBC 驱动类名 |
+| `jdbcUrl` | 是 | JDBC 连接串 |
+| `username` | 是 | 数据库用户名 |
+| `password` | 是 | 数据库密码 |
+| `dialect` | 是 | 数据库方言，可选 `mysql`、`postgresql`、`oracle`、`kingbase` |
+| `schema` | 否 | schema 名称，生成 SQL 时按 `include-schema` 决定是否带前缀 |
+
+::: warning 必填项校验
+`driverClassName`、`jdbcUrl`、`username`、`password`、`dialect` 五项缺失会直接报错 `dataSource配置文件中缺少xxx`。公共项写在 `base` 中即可，`dev`/`test` 会继承。
+:::
+
 
 ## generate
 
@@ -49,8 +64,8 @@ generate:
   update-statement: update       # 更新语句处理方式：update / insert / update-full
   table-data-sync: diff          # 数据同步模式：diff（差异覆盖）/ full（全量覆盖）
   sql-file-split: true           # 是否将 data 和 structure 的 SQL 拆分为独立文件
-  support-batch-insert: false    # 是否支持批量INSERT
-  batch-insert-size: 10          # 在上一条属性支持的情况下的批量INSERT数量
+  support-batch-insert: false    # 是否支持批量 INSERT
+  batch-insert-size: 10          # 批量 INSERT 的每批条数（仅在上一项开启时生效）
   structure-auto-check: false    # 是否自动检测所有未禁用表的结构（启用后 structure 节点不生效）
   diff-ignore-columns:           # 全局差异忽略列，对比时忽略这些字段的变化
     - update_time
@@ -64,23 +79,27 @@ generate:
 | 字段 | 默认值 | 说明 |
 |------|--------|------|
 | `include-schema` | `false` | 生成的 SQL 中是否带 schema 前缀 |
-| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase` |
-| `update-statement` | `update` | `update`：更新差异字段；`insert`：转换为 DELETE + INSERT；`update-full`：更新全部字段，可被 [UpdateRule](./rules/update-rule) 覆盖 |
-| `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖 |
-| `sql-file-split` | `true` | 拆分后 data.sql 和 structure.sql 分开输出 |
-| `support-batch-insert` | `false` | 是否支持批量INSERT |
-| `batch-insert-size` | `10` | 在上一条属性支持的情况下的批量INSERT数量 |
-| `structure-auto-check` | `false` | 是否自动检测所有未禁用表的结构；启用后 `structure` 节点配置将不生效 |
-| `diff-ignore-columns` | - | 全局忽略列，比对时跳过这些字段，可被 [IgnoreRule](./rules/ignore-rule) 继承 |
+| `sql-output-style` | `lowercase` | SQL 关键字风格，`lowercase` 或 `uppercase`（也接受 `upper` 作为大写别名，其余取值一律按小写处理） |
+| `update-statement` | `update` | `update`：更新差异字段；`insert`：转换为 DELETE + INSERT；`update-full`：更新全部字段。可被 [UpdateRule](./rules/update-rule) 覆盖 |
+| `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖。仅精确匹配 `full` 时走全量 |
+| `sql-file-split` | `true` | 拆分后输出 `●latest●-ddl.sql` 与 `●latest●-dml.sql`，否则合并为 `●latest●-common.sql` |
+| `support-batch-insert` | `false` | 是否生成批量 INSERT 语句 |
+| `batch-insert-size` | `10` | 批量 INSERT 的每批条数，默认 10 |
+| `structure-auto-check` | `false` | 是否自动检测当前 schema 下所有未禁用表的结构；启用后 `structure` 配置不再生效 |
+| `diff-ignore-columns` | - | 全局忽略列（比较时统一转小写），可被 [IgnoreRule](./rules/ignore-rule) 继承 |
+
+::: warning 已废弃的配置项
+`retain-old-file-count`、`async-enabled`、`console-theme` 在旧示例或旧版本中出现过，**当前代码已不再读取这些键**，写了也不会生效（旧 SQL 文件保留数量改由 `meta.file-limit` 控制）。
+:::
 
 
 ## meta
 
 ::: tip 提示
-在WEB服务中，用户配置该属性不会生效，仅限管理员可在右下角模块配置中配置使用
+在 WEB 服务中，用户配置该属性不会生效，仅限管理员可在右下角模块配置中配置使用
 :::
 
-配置生成文件的元数据信息，例如文件数量限制、文件开头内容等。
+配置生成文件的元数据信息，例如文件数量限制、文件开头内容。
 
 ```yaml
 meta:
@@ -95,47 +114,73 @@ meta:
 
 | 字段 | 默认值 | 说明 |
 |------|--------|------|
-| `file-limit` | - | 生成文件数量限制，格式为 `每天数量 最大保留天数 总数量限制`，`-` 表示不限制。示例中 `30 7 -` 表示每天最多生成 30 个文件，最多保留 7 天，总数量不限制 |
-| `file-start-content` | - | 生成 SQL 文件时写入文件开头的内容，支持 SpEL表达式，例如`${username}`、`${now}` |
+| `file-limit` | - | 生成文件数量限制，格式为 `每天数量 最大保留天数 总数量限制`，`-` 表示不限制。示例中 `30 7 -` 表示每天最多生成 30 个文件，最多保留 7 天，总数量不限制；超限文件在下次运行初始化时被删除 |
+| `file-start-content` | - | 生成 SQL 文件时写入文件开头的内容，支持 SpEL 表达式，例如 `${username}`、`${now}` |
 
 
-## conf
+## 表级配置
 
-为指定表配置规则，字段名请使用小写格式。规则详见 [规则文档](./rules/primary-keys-rule)。
-
-```yaml
-conf:
-  - table_name:
-      rules:
-        - keys: id,name
-        - ignore: update_time,create_time
-      interceptor:
-        - "@kit/version-check": # 拦截器配置
-            param1: value1
-            param2: value2
-```
-
-
-## data
-
-声明需要进行**数据同步**的表，直接列举表名（建议统一使用小写格式）。
+`conf` / `data` / `structure` 三个列表共同描述「哪些表参与同步、各自用什么规则」。三者都支持两种元素形态：**纯表名字符串**，或 **`表名: {配置}` 映射**。
 
 ```yaml
+# 只声明表名：该表参与数据同步
 data:
   - simple_table
-```
 
-
-## structure
-
-声明需要进行**表结构同步**的表，工具将自动生成 DDL 脚本（CREATE / ALTER）。
-
-```yaml
+# 声明表名 + 该表的结构同步配置
 structure:
   - table_a
-  - table_b
+  - table_b:
+      rules:
+        - ignore: update_time
+
+# 只承载规则与拦截器，不参与同步
+conf:
+  - sys_dict:
+      rules:
+        - keys: dict_code,dict_type
+      interceptor:
+        - "@kit/version-check":
+            param1: value1
 ```
 
+| 节点 | 作用 | 是否需要另配规则容器 |
+|------|------|----------------------|
+| `data` | 声明参与**数据同步**的表 | 表名后可直接跟 `rules` / `interceptor` |
+| `structure` | 声明参与**表结构同步**的表，生成 CREATE / ALTER DDL | 同上 |
+| `conf` | **仅**承载 `rules` 与 `interceptor`，不会让表参与同步 | 需要同步的表要另外写进 `data` / `structure` |
+
+::: tip `conf` 的作用
+`conf` 只用来配置规则和拦截器。想让某张表同步，必须把它写进 `data` 或 `structure`；两者都需要时两处都写（规则写在任意一处即可）。
+:::
+
+### 表配置项
+
+表名后面可跟的配置：
+
+| 字段 | 默认值 | 说明 |
+|------|--------|------|
+| `rules` | - | 表规则列表，详见[规则文档](./rules/primary-keys-rule) |
+| `interceptor` | - | 拦截器列表，可写单个名字符串，也可写 `名称: 参数` 映射 |
+| `disabled` | `false` | 置为 `true` 则该表被整体禁用，即使在 `data` / `structure` 中出现也会跳过 |
+
+
+## 规则写法
+
+`rules` 列表中每条规则有两种等价写法：
+
+```yaml
+rules:
+  # 1) 映射写法
+  - keys: id,name
+  - ignore: update_time,create_time
+
+  # 2) 表达式写法，格式为 规则名(参数) 或 @规则名(参数)
+  - keys(id,name)
+  - "@ignore(update_time,create_time)"
+```
+
+规则名可用别名，例如 `keys` / `primaryKeys`、`group` / `groupBy`、`ref` / `relation`、`gen` / `generate`、`update` / `update-statement`。完整清单见[规则文档](./rules/primary-keys-rule)。
 
 
 ## 完整示例
@@ -168,6 +213,9 @@ generate:
     - update_time
     - create_time
 
+meta:
+  file-limit: "30 7 -"
+
 conf:
   - sys_dict:
       rules:
@@ -175,12 +223,15 @@ conf:
   - sys_menu:
       rules:
         - ref: $.parent_id -> $.id
+  - old_table:
+      disabled: true
 
 data:
   - sys_dict
   - sys_menu
 
 structure:
+  - sys_dict
+  - sys_menu
   - sys_user
-  - sys_role
 ```
