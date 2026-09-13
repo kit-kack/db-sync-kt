@@ -62,6 +62,6 @@ abstract class SqlStorage {
     /**
      * 获取最终内容
      */
-    abstract fun getMergedContent(statementType: StatementType): String?
+    abstract fun getMergedContent(statementType: StatementType = StatementType.ALL): String?
 
 }

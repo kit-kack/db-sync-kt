@@ -3,7 +3,7 @@ package com.kit.dbsync.core.gen.data.loader
 
 import com.kit.dbsync.core.model.Row
 import com.kit.dbsync.core.model.TableRow
-import java.io.Closeable
+import com.kit.dbsync.core.utils.NonRepeatCloseSupport
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -37,7 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * @see CollectionDataLoader
  * @see EmptyDataLoader
  */
-abstract class DataLoader : Closeable {
+abstract class DataLoader : NonRepeatCloseSupport() {
 
     /**
      * 由当前加载器派生出的子加载器（[withOrder] / [withFilter] 的产物）
@@ -58,7 +58,9 @@ abstract class DataLoader : Closeable {
      */
     fun withOrder(columns: Collection<String>): DataLoader{
         return doWithOrder(columns).also {
-            subDataLoaderList.add(it)
+            if(it !== this){
+                subDataLoaderList.add(it)
+            }
         }
     }
 
@@ -82,7 +84,9 @@ abstract class DataLoader : Closeable {
      */
     fun withFilter(columns: Collection<String>, row: Row): DataLoader{
         return doWithFilter(columns,row).also {
-            subDataLoaderList.add(it)
+            if(it !== this){
+                subDataLoaderList.add(it)
+            }
         }
     }
 
@@ -115,9 +119,6 @@ abstract class DataLoader : Closeable {
     abstract fun fetch(): Iterator<TableRow>
 
 
-    @Volatile
-    private var closed = false
-
     /**
      * 释放当前加载器及其全部派生加载器所占用的资源
      *
@@ -131,26 +132,19 @@ abstract class DataLoader : Closeable {
         subDataLoaderList.forEach {
             it.close()
         }
-
         // 再进行自身close
-        if(closed){
-            return
-        }
-        synchronized(this){
-            if(closed){
-                return
-            }
-            closed = true
-            this.doClose()
-        }
+        super.close()
     }
+
+
+
 
     /**
      * 关闭加载器自身的资源，由子类按需覆盖（如释放游标、连接）
      *
      * 由[close]在保证“只执行一次”的前提下调用，实现中无需再做幂等处理。
      */
-    protected open fun doClose() {}
+    override fun doClose() {}
 }
 
 

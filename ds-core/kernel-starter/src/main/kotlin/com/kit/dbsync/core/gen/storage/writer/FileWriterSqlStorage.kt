@@ -1,6 +1,8 @@
 // Created by kitkack on 2025/11/21.
 package com.kit.dbsync.core.gen.storage.writer
 
+
+import cn.hutool.core.util.IdUtil
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.property.MetaProperty
@@ -28,7 +30,6 @@ object FileWriterSqlStorageConstant {
     const val LATEST_SUFFIX = "●latest●"
 }
 
-private const val TEMP_SQL_DIR_NAME = "db_sync@temp_sql_dir@"
 
 
 class FileLimit(
@@ -54,17 +55,19 @@ class FileLimit(
 
 class FileWriterSqlStorage(
     configFlyweight: ConfigFlyweight,
-    private val targetDirname: String? = null,
+    targetDirname: String? = null,
     initialCommentBlockFn: InitialCommentBlockFn?,
 ) :
     WriterSqlStorage(configFlyweight, initialCommentBlockFn) {
     val fileLimit = FileLimit.resolveFromText(MetaProperty.FILE_LIMIT.readValue(configFlyweight.metaConfig) ?: "")
 
+    val finalDirname = targetDirname ?: configFlyweight.profile
+
     /**
      * 存放sql文件的目录
      */
     private val sqlDir by lazy {
-        Path(System.getProperty("user.dir"), "sql", targetDirname ?: configFlyweight.profile)
+        Path(System.getProperty("user.dir"), "sql",finalDirname)
     }
 
     /**
@@ -73,10 +76,8 @@ class FileWriterSqlStorage(
     private val tempSqlDir by lazy {
         Path(
             System.getProperty("user.dir"),
-            "temp-sql",
-            targetDirname ?: configFlyweight.profile,
-            UUID.randomUUID().toString(),
-            TEMP_SQL_DIR_NAME
+            "sql",
+            finalDirname + "_temp_" + IdUtil.getSnowflakeNextId()
         )
     }
 
@@ -176,12 +177,13 @@ class FileWriterSqlStorage(
         // 临时文件路径格式：tempSqlDir/<namespace>/<sqlType>.sql
         // 按最终场景分组（忽略命名空间，全部内容按语句类型合并到一起）
         val statementTypeToFiles = mutableMapOf<StatementType, TreeMap<String,MutableList<Path>>>()
+        val tempSqlDirname = tempSqlDir.fileName.toString()
         Files.walk(tempSqlDir).use { stream ->
             stream
                 .filter { Files.isRegularFile(it) }
                 .forEach { file ->
                     val namespace = file.parent?.fileName?.toString()?.let {
-                        if(it == TEMP_SQL_DIR_NAME) "" else it
+                        if(it == tempSqlDirname) "" else it
                     } ?: ""
                     val sqlKey = file.fileName.toString()
                     val sqlType = SqlType.lookupIfNotExists(sqlKey) ?: return@forEach
@@ -222,7 +224,7 @@ class FileWriterSqlStorage(
             }
         }
         // 删除临时目录
-        tempSqlDir.toFile().deleteRecursively()
+//        tempSqlDir.toFile().deleteRecursively()
         // 发布文件生成事件
         configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }

@@ -133,16 +133,19 @@ class UseDiffData(
         val devTable = sqlTemplate.viewDevTable(lowerTableName)
 
         val sqlGenerator = configFlyweight.createSqlGenerator(lowerTableName)
-        val devDataLoader = this.createDataLoader(sqlTemplate, Env.DEV,sqlGenerator,queryBuilder)
-        val testDataLoader = this.createDataLoader(sqlTemplate, Env.TEST,sqlGenerator,queryBuilder)
-        advancedAction.manualDiffDataOverride(
-            devTable,
-            devDataLoader,
-            testDataLoader,
-            this.context
-        )
-        devDataLoader.close()
-        testDataLoader.close()
+        this.context.genMap = this.genMap
+
+        useAll(
+            this.createDataLoader(sqlTemplate, Env.DEV,sqlGenerator,queryBuilder),
+            this.createDataLoader(sqlTemplate, Env.TEST,sqlGenerator,queryBuilder)
+        ){ devDataLoader,testDataLoader ->
+            advancedAction.manualDiffDataOverride(
+                devTable,
+                devDataLoader,
+                testDataLoader,
+                this.context
+            )
+        }
     }
 
 
@@ -150,7 +153,16 @@ class UseDiffData(
      * 使用[queryBuilder]查询指定环境数据，未得到有效查询上下文时返回空数据
      */
     private fun createDataLoader(sqlTemplate: SqlTemplate, env: Env,sqlGenerator: SqlGenerator, queryBuilder: SqlLambdaWithEnv): DataLoader {
-        val parent = SqlOperation(OutputType.JDBC_QUERY,sqlGenerator)
+        val holder = sqlTemplate.configFlyweight.datasourceHolder[env]
+        val schema = holder.schema
+        val transformIfIsKeyword = holder.transformIfIsKeyword
+        val parent = SqlOperation(sqlGenerator,OutputType.JDBC_QUERY){tableName ->
+            if (schema.isNullOrBlank()) transformIfIsKeyword(tableName) else "${
+                transformIfIsKeyword(schema)
+            }.${
+                transformIfIsKeyword(tableName)
+            }"
+        }
         val operation = queryBuilder(parent, env)
         val sqlContext = resolveContextFromOperation(parent,operation) ?: return EmptyDataLoader
 

@@ -88,8 +88,6 @@ abstract class WriterSqlStorage(
      */
     override fun close() {
         this.writerPool.values.forEach {
-            // 添加尾行，用于后续拼接
-            it.appendLine()
             it.close()
         }
         this.merged()
@@ -103,7 +101,7 @@ abstract class WriterSqlStorage(
         val writer = doGetWriter(namespace ?: "@db-sync-public@",sqlResult.sqlType)
         // 保证并发写入安全
         synchronized(writer) {
-            writer.append(sqlResult.sql)
+            writer.append(sqlResult.sql).appendLine()
         }
     }
 

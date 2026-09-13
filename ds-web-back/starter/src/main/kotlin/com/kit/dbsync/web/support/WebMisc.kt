@@ -2,7 +2,7 @@
 package com.kit.dbsync.web.support
 
 
-import com.aventrix.jnanoid.jnanoid.NanoIdUtils
+import cn.hutool.core.util.IdUtil
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
@@ -19,7 +19,7 @@ object WebMisc {
      * 生成nanoid
      */
     fun nanoid(): String {
-        return NanoIdUtils.randomNanoId()
+        return IdUtil.nanoId()
     }
 
     /**

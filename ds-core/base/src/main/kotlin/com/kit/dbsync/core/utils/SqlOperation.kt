@@ -151,8 +151,10 @@ class Operation  internal constructor(
 }
 
 class SqlOperation (
+    private val sqlGenerator: SqlGenerator,
     internal val outputType: OutputType = OutputType.SPRING_NAME_QUERY,
-    private val sqlGenerator: SqlGenerator) {
+    private val getFullScopeTableNameFn: ((String) -> String)? = null
+    ) {
     private val count = AtomicInteger(0)
 
     fun start(): Operation {
@@ -165,13 +167,25 @@ class SqlOperation (
 
     fun table(): Operation {
         val context = SqlContext()
-        context.sql.append(sqlGenerator.transformedTableName)
+        context.sql.append(
+            if(outputType == OutputType.GENERATE){
+                sqlGenerator.transformedTableName
+            }else{
+                getFullScopeTableNameFn?.invoke(sqlGenerator.table.tableName) ?: sqlGenerator.table.tableName
+            }
+        )
         return Operation(this,OperationType.MIXED, context = context)
     }
 
     fun table(tableName: String): Operation {
         val context = SqlContext()
-        context.sql.append(sqlGenerator.getTransformedTableName(tableName))
+        context.sql.append(
+            if(outputType == OutputType.GENERATE){
+                sqlGenerator.getTransformedTableName(tableName)
+            }else{
+                getFullScopeTableNameFn?.invoke(tableName) ?: tableName
+            }
+        )
         return Operation(this,OperationType.MIXED, context = context)
     }
 

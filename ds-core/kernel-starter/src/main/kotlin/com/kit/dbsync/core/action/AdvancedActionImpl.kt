@@ -14,10 +14,10 @@ import com.kit.dbsync.core.gen.data.v2.internalManualDiffDataOverride_v2
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
+import com.kit.dbsync.core.utils.useAll
 import com.kit.dbsync.ext.usetable.RunUseTable
 import com.kit.dbsync.ext.usetable.recursiveGenerateForBaseTableOperation
 import java.io.Closeable
-import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
 internal class AdvancedActionImpl internal constructor(
@@ -27,20 +27,34 @@ internal class AdvancedActionImpl internal constructor(
 
     private val sqlTemplate = this.configFlyweight.sqlTemplate
 
-    private val channelMap = ConcurrentHashMap<String, SqlChannel>()
-
+    private val channelList = mutableListOf<SqlChannel>()
 
     /**
      * 收集sql生成数据
+     * @param genMap 拦截底层SqlType输出转换sql
+     * @param record 是否被AdvancedAction记录，后续统一关闭SqlChannel
      */
-    override fun channel(tableName: String): SqlChannel {
-        return channelMap.computeIfAbsent(tableName.lowercase()){
-            DefaultSqlChannel(it,configFlyweight)
+    override fun channel(
+        tableName: String,
+        outputGroupSupport: Boolean,
+        genMap: CustomGenMap?,
+        record: Boolean
+    ): DefaultSqlChannel {
+        return DefaultSqlChannel(
+            tableName.lowercase(),
+            configFlyweight,
+            genMap,
+            outputGroupSupport
+            ).apply {
+            if(record){
+                channelList.add(this)
+            }
         }
     }
 
+
     override fun close() {
-        for (channel in channelMap.values) {
+        for (channel in channelList) {
             if(channel is Closeable){
                 channel.close()
             }
@@ -56,7 +70,10 @@ internal class AdvancedActionImpl internal constructor(
         if(triggerInterceptorAndDone(tableName,true, GenerateMode.FULL)){
             return
         }
-        internalFullDataOverride_v2(configFlyweight, devTable, diffContext ?: DiffContext.DEFAULT,this.channel(tableName))
+        this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
+            .use {
+                internalFullDataOverride_v2(configFlyweight, devTable, diffContext ?: DiffContext.DEFAULT,it)
+            }
     }
 
     /**
@@ -76,22 +93,27 @@ internal class AdvancedActionImpl internal constructor(
             return
         }
 
+        useAll(
+            DefaultDataLoader.ofTableAllData(Env.DEV,devTable,configFlyweight),
+            DefaultDataLoader.ofTableAllData(Env.TEST,devTable,configFlyweight),
 
-        val devDataLoader = DefaultDataLoader.ofTableAllData(Env.DEV,devTable,configFlyweight)
-        val testDataLoader = DefaultDataLoader.ofTableAllData(Env.TEST,devTable,configFlyweight)
+        ){ devDataLoader,testDataLoader ->
+            val count = (devDataLoader.count() + testDataLoader.count()) / 2
 
-
-        internalManualDiffDataOverride_v2(
-            this.configFlyweight,
-            devTable,
-            devDataLoader,
-            testDataLoader,
-            diffContext ?: DiffContext.DEFAULT,
-            this.channel(tableName)
-        )
-
-        devDataLoader.close()
-        testDataLoader.close()
+            this.channel(tableName,
+                outputGroupSupport = count <= 10000,
+                genMap = diffContext?.genMap, record = false
+            ).use { channel ->
+                internalManualDiffDataOverride_v2(
+                    this.configFlyweight,
+                    devTable,
+                    devDataLoader,
+                    testDataLoader,
+                    diffContext ?: DiffContext.DEFAULT,
+                    channel
+                )
+            }
+        }
     }
 
     /**
@@ -116,14 +138,20 @@ internal class AdvancedActionImpl internal constructor(
         testDataLoader: DataLoader,
         diffContext: DiffContext?
     ) {
-        internalManualDiffDataOverride_v2(
-            this.configFlyweight,
-            table,
-            devDataLoader,
-            testDataLoader,
-            diffContext ?: DiffContext.DEFAULT,
-            this.channel(table.tableName)
-        )
+        val count = (devDataLoader.count() + testDataLoader.count()) / 2
+        this.channel(table.tableName,
+            outputGroupSupport = count > 10000,
+            genMap = diffContext?.genMap, record = false)
+            .use {
+                internalManualDiffDataOverride_v2(
+                    this.configFlyweight,
+                    table,
+                    devDataLoader,
+                    testDataLoader,
+                    diffContext ?: DiffContext.DEFAULT,
+                    it
+                )
+            }
     }
 
     /**
@@ -155,7 +183,11 @@ internal class AdvancedActionImpl internal constructor(
         devTable: Table,
         testTable: Table?
     ){
-        internalDiffTableStructure(this.channel(devTable.tableName),devTable, testTable)
+        this.channel(devTable.tableName, outputGroupSupport = false, record = false)
+            .use {
+                internalDiffTableStructure(it,devTable, testTable)
+            }
+
     }
 
     /**

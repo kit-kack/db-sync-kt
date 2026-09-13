@@ -2,23 +2,29 @@
 package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
+import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
+import com.kit.dbsync.core.result.paramCast
 import com.kit.dbsync.core.utils.LookupKey
+import com.kit.dbsync.core.utils.NonRepeatCloseSupport
 import java.io.Closeable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
-import java.util.concurrent.atomic.AtomicReference
 
 
 internal class DefaultSqlChannel(
-    private val lowercaseTableName: String,
-    private val configFlyweight: ConfigFlyweightImpl
-): SqlChannel, Closeable {
-    val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
+    lowercaseTableName: String,
+    configFlyweight: ConfigFlyweightImpl,
+    customGenMap: CustomGenMap?,
+    outputGroupSupport: Boolean
+): SqlChannel, NonRepeatCloseSupport() {
 
-    val customGenMap = AtomicReference<CustomGenMap>()
 
     val callbackList = CopyOnWriteArraySet<SqlChannelCallback>()
+
+    private val directSqlChannel = DirectSqlChannel(
+        lowercaseTableName, configFlyweight,customGenMap,outputGroupSupport)
 
     /**
      * 有参数的收集数据
@@ -27,53 +33,162 @@ internal class DefaultSqlChannel(
         sqlType: SqlType<LookupKey<P>>,
         params: P
     ) {
-        doCollect(sqlType, params)
+
+        CallbackChainSqlChannel(callbackList.toList(),directSqlChannel,0)
+            .doCollect(sqlType, params)
     }
 
     /**
      * 无参数的sql生成
      */
     override fun collect(sqlType: SqlType<Unit>) {
-        doCollect(sqlType, null)
-    }
-
-
-    private fun doCollect(sqlType: SqlType<*>, params: Any?){
-        callbackList.forEach {
-            if(!it.doCollect(this,sqlType, null)){
-                return
-            }
-        }
-        val customGen = customGenMap.get()?.get(sqlType)
-        if (customGen != null) {
-            val sql = customGen.invoke(sqlGenerator,params)
-            if (sql.isNotBlank()) {
-                this.writeSqlResult(SqlResult(sqlType, sql))
-            }
-        } else {
-            sqlGenerator.unsafeGenSql(sqlType, params)
-                .ifValid {
-                    this.writeSqlResult(it)
-                }
-        }
+        CallbackChainSqlChannel(callbackList.toList(),directSqlChannel,0)
+            .doCollect(sqlType,null)
     }
 
 
     /**
-     * 写入SQL结果
+     * 核心关闭操作
      */
-    private fun writeSqlResult(result: SqlResult) {
-        configFlyweight.sqlStorageDeque.forEach {
-            it.writeRawSql(result,lowercaseTableName)
-        }
-    }
-
-    override fun close() {
+    override fun doClose() {
         callbackList.forEach {
             if(it is Closeable){
                 it.close()
             }
         }
         callbackList.clear()
+        directSqlChannel.close()
+    }
+
+    private class CallbackChainSqlChannel(
+        private val callbackList: List<SqlChannelCallback>,
+        private val directSqlChannel: DirectSqlChannel,
+        private val nowCallbackIndex: Int
+    ): SqlChannelCallbackChain{
+
+        override fun doCollect(sqlType: SqlType<*>, params: Any?) {
+            if(nowCallbackIndex >= callbackList.size){
+                // 后续没有callback了，直接调用directSqlChannel
+                directSqlChannel.doCollect(sqlType, params)
+                return
+            }
+            val callback = callbackList[nowCallbackIndex]
+            val nextChain = CallbackChainSqlChannel(callbackList, directSqlChannel, nowCallbackIndex + 1)
+            callback.doCollect(nextChain,sqlType, params)
+        }
+
+    }
+
+
+    private class DirectSqlChannel(
+        private val lowercaseTableName: String,
+        private val configFlyweight: ConfigFlyweightImpl,
+        private val customGenMap: CustomGenMap?,
+        private val outputGroupSupport: Boolean
+    ): SqlChannel, SqlChannelCallbackChain, NonRepeatCloseSupport(){
+        private val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
+        private val groupCollectMap = ConcurrentHashMap<SqlType<*>, ConcurrentHashMap<Collection<String>,MutableList<TableRow>>>()
+
+        /**
+         * 有参数的收集数据
+         */
+        override fun <P> collect(
+            sqlType: SqlType<LookupKey<P>>,
+            params: P
+        ) {
+            doCollect(sqlType, params)
+        }
+
+        /**
+         * 无参数的sql生成
+         */
+        override fun collect(sqlType: SqlType<Unit>) {
+            doCollect(sqlType, null)
+        }
+
+
+
+        override fun doCollect(sqlType: SqlType<*>, params: Any?){
+            val customGen = customGenMap?.get(sqlType)
+            if (customGen != null) {
+                val sql = customGen.invoke(sqlGenerator,params)
+                if (sql.isNotBlank()) {
+                    this.writeSqlResult(SqlResult(sqlType, sql))
+                }
+            } else {
+                doFinalCollect(sqlType, params)
+            }
+        }
+
+
+        private fun doFinalCollect(sqlType: SqlType<*>, params: Any?){
+            if(outputGroupSupport){
+                when(sqlType){
+                    SqlType.DELETE -> {
+                        val (tableRow,keys) = sqlType.paramCast(params)
+                        doFill(SqlType.InternalSqlTypes.DELETE_GROUP, keys, row = tableRow)
+                        return
+                    }
+                    SqlType.UPDATE_DIFF -> {
+                        val (tableRow,keys) = sqlType.paramCast(params)
+                        doFill(SqlType.InternalSqlTypes.UPDATE_DIFF_GROUP, keys, row = tableRow)
+                        return
+                    }
+                    SqlType.UPDATE_ALL -> {
+                        val (tableRow,keys) = sqlType.paramCast(params)
+                        doFill(SqlType.InternalSqlTypes.UPDATE_ALL_GROUP, keys, row = tableRow)
+                        return
+                    }
+                    SqlType.InternalSqlTypes.DELETE_GROUP,
+                    SqlType.InternalSqlTypes.UPDATE_DIFF_GROUP,
+                    SqlType.InternalSqlTypes.UPDATE_ALL_GROUP -> {
+                        val (tableRowList,keys) = sqlType.paramCast(params)
+                        doFill(sqlType, keys, rowList = tableRowList)
+                        return
+                    }
+                }
+            }
+            // direct gen
+            sqlGenerator.unsafeGenSql(sqlType, params)
+                .ifValid {
+                    this.writeSqlResult(it)
+                }
+        }
+
+        private fun doFill(sqlType: SqlType<*>, keys: Collection<String>, row: TableRow? = null,rowList: Collection<TableRow>? = null){
+            val sqlMap = groupCollectMap.getOrPut(sqlType) {
+                ConcurrentHashMap()
+            }
+            val list = sqlMap.getOrPut(keys){ mutableListOf()}
+            row?.let {
+                list.add(it)
+            }
+            rowList?.let {
+                list.addAll(it)
+            }
+        }
+
+        override fun doClose() {
+            for ((sqlType, map) in groupCollectMap) {
+                for ((keys, list) in map) {
+                    sqlGenerator.unsafeGenSql(sqlType,list to keys)
+                        .ifValid {
+                            this.writeSqlResult(it)
+                        }
+                }
+
+            }
+            groupCollectMap.clear()
+        }
+
+        /**
+         * 写入SQL结果
+         */
+        private fun writeSqlResult(result: SqlResult) {
+            configFlyweight.sqlStorageDeque.forEach {
+                it.writeRawSql(result,lowercaseTableName)
+            }
+        }
+
     }
 }

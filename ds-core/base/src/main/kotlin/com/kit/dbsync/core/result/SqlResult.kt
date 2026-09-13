@@ -13,7 +13,8 @@ import kotlin.reflect.full.declaredMemberProperties
  */
 enum class StatementType {
     DML,
-    DDL
+    DDL,
+    ALL
 }
 /**
  * 数据和 keys（用于删除、更新等判断，一般为主键）
@@ -43,93 +44,108 @@ class SqlType<StreamParam> private constructor(val sqlKey: String, val remark: S
 
 
     companion object {
+
+
+        // 清空表数据
         @JvmField
-        val INSERT_WITH_DELETE = SqlType<LookupKey<TableRowWithKeys>>("insert_with_delete", "插入表数据", StatementType.DML)
+        val TRUNCATE = SqlType<Unit>("000_truncate", "清空表数据", StatementType.DML)
 
+        // 删除表数据
         @JvmField
-        val INSERT = SqlType<LookupKey<TableRow>>("insert", "插入表数据", StatementType.DML)
+        val DELETE = SqlType<LookupKey<TableRowWithKeys>>("010_delete", "批量删除表数据", StatementType.DML)
 
-
-//        @JvmField
-//        val INSERT_LIST = SqlType<LookupKey<Iterator<TableRow>>>("insert", "插入表数据", StatementType.DML)
 
         // 更新表数据
         @JvmField
         val UPDATE_ALL =
-            SqlType<LookupKey<TableRowWithKeys>>("updateAll", "批量更新表数据(全量)", StatementType.DML)
+            SqlType<LookupKey<TableRowWithKeys>>("020_update_all", "批量更新表数据(全量)", StatementType.DML)
 
         @JvmField
         val UPDATE_DIFF =
-            SqlType<LookupKey<TableRowWithKeys>>("updateDiff", "批量更新表数据(差异)", StatementType.DML)
+            SqlType<LookupKey<TableRowWithKeys>>("022_update_diff", "批量更新表数据(差异)", StatementType.DML)
 
-        // 删除表数据
+
+
         @JvmField
-        val DELETE = SqlType<LookupKey<TableRowWithKeys>>("delete", "批量删除表数据", StatementType.DML)
-
-        // 删除表数据（分组）
-        @JvmField
-        val DELETE_GROUP =
-            SqlType<LookupKey<TableRowListWithKeys>>("deleteGroup", "批量删除表数据（分组）", StatementType.DML)
-
-        // 清空表数据
-        @JvmField
-        val TRUNCATE = SqlType<Unit>("truncateSql", "清空表数据", StatementType.DML)
-
-        // 修改表名
-        @JvmField
-        val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("modifyTableCommentSql", "修改表注释", StatementType.DDL)
-
-        // 创建表
-        @JvmField
-        val CREATE_TABLE = SqlType<LookupKey<Table>>("createTableSql", "创建表", StatementType.DDL)
-
-        // 添加列
-        @JvmField
-        val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("addColumnSql", "增加列", StatementType.DDL)
-
-        // 修改列
-        @JvmField
-        val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("modifyColumnSql", "修改列", StatementType.DDL)
-
-        // 删除列
-        @JvmField
-        val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("dropColumnSql", "删除列", StatementType.DDL)
-
-        // 删除索引
-        @JvmField
-        val DROP_INDEX = SqlType<LookupKey<TableIndex>>("dropIndexSql", "删除索引", StatementType.DDL)
-
-        // 创建索引
-        @JvmField
-        val ADD_INDEX = SqlType<LookupKey<TableIndex>>("createIndexSql", "创建索引", StatementType.DDL)
-
-        // 修改索引
-        @JvmField
-        val MODIFY_INDEX = SqlType<LookupKey<NewAndOldTableIndexPair>>("modifyIndexSql", "修改索引", StatementType.DDL)
-
-        // 添加外键
-        @JvmField
-        val ADD_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("addForeignKeySql", "添加外键", StatementType.DDL)
-
-        // 删除外键
-        @JvmField
-        val DROP_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("dropForeignKeySql", "删除外键", StatementType.DDL)
-
-        // 删除外键
-        @JvmField
-        val MODIFY_FOREIGN_KEY = SqlType<LookupKey<NewAndOldTableForeignKeyPair>>("modifyForeignKeySql", "修改外键", StatementType.DDL)
-
-
-        // 自定义DDL语句
-        @JvmField
-        val CUSTOM_DDL =
-            SqlType<LookupKey<String>>("customDdl", "自定义DDL语句", StatementType.DDL)
+        val INSERT = SqlType<LookupKey<TableRow>>("030_insert", "插入表数据", StatementType.DML)
 
 
         // 自定义DML语句
         @JvmField
         val CUSTOM_DML =
-            SqlType<LookupKey<String>>("customDml", "自定义DML语句", StatementType.DML)
+            SqlType<LookupKey<String>>("099_custom_dml", "自定义DML语句", StatementType.DML)
+
+
+
+
+        // 创建表
+        @JvmField
+        val CREATE_TABLE = SqlType<LookupKey<Table>>("500_create_table", "创建表", StatementType.DDL)
+
+
+        // 修改表名
+        @JvmField
+        val MODIFY_TABLE_COMMENT = SqlType<LookupKey<String>>("502_modify_table_comment", "修改表注释", StatementType.DDL)
+
+
+
+        // 删除外键
+        @JvmField
+        val DROP_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("510_drop_foregin_key", "删除外键", StatementType.DDL)
+
+
+        // 删除外键
+        @JvmField
+        val MODIFY_FOREIGN_KEY = SqlType<LookupKey<NewAndOldTableForeignKeyPair>>("512_modify_foregin_key", "修改外键", StatementType.DDL)
+
+
+
+
+        // 添加外键
+        @JvmField
+        val ADD_FOREIGN_KEY = SqlType<LookupKey<TableForeignKey>>("514_add_foregin_key", "添加外键", StatementType.DDL)
+
+
+
+
+
+        // 删除索引
+        @JvmField
+        val DROP_INDEX = SqlType<LookupKey<TableIndex>>("520_drop_index", "删除索引", StatementType.DDL)
+
+
+        // 修改索引
+        @JvmField
+        val MODIFY_INDEX = SqlType<LookupKey<NewAndOldTableIndexPair>>("522_modify_index", "修改索引", StatementType.DDL)
+
+
+        // 创建索引
+        @JvmField
+        val ADD_INDEX = SqlType<LookupKey<TableIndex>>("524_add_index", "创建索引", StatementType.DDL)
+
+
+
+        // 删除列
+        @JvmField
+        val DROP_COLUMN = SqlType<LookupKey<TableColumn>>("530_drop_column", "删除列", StatementType.DDL)
+
+        // 修改列
+        @JvmField
+        val MODIFY_COLUMN = SqlType<LookupKey<TableColumn>>("532_modify_column", "修改列", StatementType.DDL)
+
+
+        // 添加列
+        @JvmField
+        val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("534_add_column", "增加列", StatementType.DDL)
+
+
+
+
+        // 自定义DDL语句
+        @JvmField
+        val CUSTOM_DDL =
+            SqlType<LookupKey<String>>("999_custom_ddl", "自定义DDL语句", StatementType.DDL)
+
 
 
 
@@ -161,7 +177,32 @@ class SqlType<StreamParam> private constructor(val sqlKey: String, val remark: S
             return QUICK_LOOKUP_STATEMENT_TYPE_MAP[sqlType]
         }
     }
+
+    object InternalSqlTypes{
+        // 删除表数据
+        @JvmField
+        val DELETE_GROUP =
+            SqlType<LookupKey<TableRowListWithKeys>>(DELETE.sqlKey, "批量删除表数据（分组）", StatementType.DML)
+
+        // 更新表数据
+        @JvmField
+        val UPDATE_ALL_GROUP =
+            SqlType<LookupKey<TableRowListWithKeys>>(UPDATE_ALL.sqlKey, "批量更新表数据(全量)", StatementType.DML)
+
+        @JvmField
+        val UPDATE_DIFF_GROUP =
+            SqlType<LookupKey<TableRowListWithKeys>>(UPDATE_DIFF.sqlKey, "批量更新表数据(差异)", StatementType.DML)
+
+
+        // 批量插入表数据
+        @JvmField
+        val INSERT_GROUP = SqlType<LookupKey<Collection<TableRow>>>(INSERT.sqlKey, "插入表数据", StatementType.DML)
+
+
+    }
 }
+
+
 
 @Suppress("UNCHECKED_CAST")
 fun <T> SqlType<LookupKey<T>>.paramCast(params: Any?): T{

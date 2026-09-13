@@ -64,7 +64,7 @@ internal fun internalManualDiffDataOverride_v2(
 
     // 生成sql工具
     val callback = GroupSqlChannelCallback(
-        resolveGroupRule(diffContext),
+        diffContext,
         (devCount + testCount)/2,
         devDataLoader)
     if(sqlChannel is DefaultSqlChannel) {
@@ -90,14 +90,14 @@ internal fun internalManualDiffDataOverride_v2(
     while (true){
         if(nowDevRow != null){
             // 先对dev数据进行过滤
-            if(!isRowPassed(nowDevRow, diffContext, passRuleList)){
+            if(isRowPassed(nowDevRow, diffContext, passRuleList)){
                 nowDevRow =  devSortedDataIterator.nextRowOrNull()
                 continue
             }
         }
         if(nowTestRow != null){
             // 先对test数据进行过滤
-            if(!isRowPassed(nowTestRow, diffContext, passRuleList)){
+            if(isRowPassed(nowTestRow, diffContext, passRuleList)){
                 nowTestRow =  testSortedDataIterator.nextRowOrNull()
                 continue
             }
@@ -113,27 +113,27 @@ internal fun internalManualDiffDataOverride_v2(
         }else{
             if(nowTestRow == null){
                 // 后续的开发数据，在测试库中都不存在，需要直接插入
-                sqlChannel.collect(SqlType.INSERT_WITH_DELETE, nowDevRow to lowerLogicPrimaryKeys)
+                doCollectDeleteAndInsert(sqlChannel,nowDevRow,lowerLogicPrimaryKeys)
                 nowDevRow = devSortedDataIterator.nextRowOrNull()
             }else{
                 // 需要对两条数据进行对比
                 val cmp = cmpTableRowPrimaryKey(nowDevRow,nowTestRow,lowerLogicPrimaryKeys)
                 if(cmp < 0){
                     // nowDevRow 在测试库中不存在，需要插入
-                    sqlChannel.collect(SqlType.INSERT_WITH_DELETE, nowDevRow to lowerLogicPrimaryKeys)
+                    doCollectDeleteAndInsert(sqlChannel,nowDevRow,lowerLogicPrimaryKeys)
                     nowDevRow = devSortedDataIterator.nextRowOrNull()
                 }else if(cmp == 0){
                     // 主键相等，需要比较数据是否相等
                     if (diffContext.compareFunction != null) {
                         val result = diffContext.compareFunction!!.invoke(nowDevRow, nowTestRow)
                         if (result) {
-                            sqlChannel.collect(SqlType.INSERT_WITH_DELETE, nowDevRow to lowerLogicPrimaryKeys)
+                            doCollectDeleteAndInsert(sqlChannel,nowDevRow,lowerLogicPrimaryKeys)
                         }
                     } else {
                         val diffRow = diffRow(nowDevRow, nowTestRow, table, lowerTableColumnCompareSet, lowerLogicPrimaryKeys)
                         if (diffRow != null) {
                             when (updateStatementMode) {
-                                UpdateStatementMode.INSERT -> sqlChannel.collect(SqlType.INSERT_WITH_DELETE, nowDevRow to lowerLogicPrimaryKeys)
+                                UpdateStatementMode.INSERT ->  doCollectDeleteAndInsert(sqlChannel,nowDevRow,lowerLogicPrimaryKeys)
                                 UpdateStatementMode.UPDATE_FULL -> sqlChannel.collect(SqlType.UPDATE_ALL, nowDevRow to lowerLogicPrimaryKeys)
                                 UpdateStatementMode.UPDATE -> sqlChannel.collect(SqlType.UPDATE_DIFF, diffRow to lowerLogicPrimaryKeys)
                             }
@@ -154,6 +154,11 @@ internal fun internalManualDiffDataOverride_v2(
         sqlChannel.callbackList.remove(callback)
     }
     callback.close()
+}
+
+private fun doCollectDeleteAndInsert(sqlChannel: SqlChannel,row: TableRow,lowerLogicPrimaryKeys: Collection<String>){
+    sqlChannel.collect(SqlType.DELETE, row to lowerLogicPrimaryKeys)
+    sqlChannel.collect(SqlType.INSERT, row)
 }
 
 private fun obtainLogicPrimaryKeys(table: Table, finalDiffContext: DiffContext): Collection<String> {
@@ -282,19 +287,3 @@ private fun diffRow(
 
 
 
-/**
- * 获取所有分组规则
- */
-private fun resolveGroupRule(
-    diffContext: DiffContext
-): Set<String> {
-    // 查询所有规则
-    val groupRuleList = diffContext.tableRuleSupplier.supplyRules(GroupRule::class)
-    if (groupRuleList.isEmpty()) {
-        return emptySet()
-    }
-    check(groupRuleList.size == 1) {
-        "一张表同时只能有一个GroupRule或RelationRule,且二者不能同时存在"
-    }
-    return groupRuleList.first().lowercaseColumns.toSet()
-}

@@ -130,7 +130,7 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
         if (contextMap != null && contextMap.containsKey(pos)) {
             val value = when (val context = contextMap[pos]) {
                 is SqlLambdaWithRow -> {
-                    val operation = SqlOperation(OutputType.GENERATE,sqlGenerator)
+                    val operation = SqlOperation(sqlGenerator,OutputType.GENERATE)
                     val sql = resolveContextFromOperation(operation,context.supply(operation,tableRow))?.sql ?: return None
                     OriginSql(sql.toString())
                 }

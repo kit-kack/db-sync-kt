@@ -4,6 +4,7 @@ package com.kit.dbsync.core.utils
 import com.kit.dbsync.core.result.SqlOutputStyle
 import org.springframework.util.StringUtils
 import org.yaml.snakeyaml.Yaml
+import java.io.Closeable
 import java.time.format.DateTimeFormatter
 
 /**
@@ -50,6 +51,25 @@ inline fun requireNotBlank(str: String?): String {
         throw IllegalStateException("${str}不能为空")
     }
     return str!!
+}
+inline fun <A : Closeable, B : Closeable, R> useAll(
+    a: A, b: B,
+    block: (A, B) -> R
+): R = a.use { aa ->
+    b.use { bb ->
+        block(aa, bb)
+    }
+}
+
+inline fun <A : Closeable, B : Closeable,C: Closeable, R> useAll(
+    a: A, b: B, c: C,
+    block: (A, B, C) -> R
+): R = a.use { aa ->
+    b.use { bb ->
+        c.use { cc ->
+            block(aa,bb,cc)
+        }
+    }
 }
 
 

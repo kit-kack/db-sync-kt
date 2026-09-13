@@ -27,6 +27,11 @@ class DiffContext {
      */
     var compareFunction: ((devRow: TableRow, testRow: TableRow) -> Boolean)? = null
 
+    /**
+     * genMap
+     */
+    var genMap: CustomGenMap? = null
+
 
     companion object {
         val DEFAULT = DiffContext()

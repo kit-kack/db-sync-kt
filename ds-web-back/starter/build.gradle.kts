@@ -27,8 +27,6 @@ dependencies {
 
 
     api(project(":ds-web-back:ds-sync-auth"))
-    // nanoid
-    implementation("com.aventrix.jnanoid:jnanoid:2.0.0")
 }
 
 application {

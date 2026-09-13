@@ -4,6 +4,7 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.model.LiteTable
 import com.kit.dbsync.web.auth.AdminVisit
+import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ConfJson
 import com.kit.dbsync.web.service.DbSyncService
@@ -39,7 +40,8 @@ data class DbSyncTestConnectionRequest(
 @RequestMapping("/api/dbsync")
 class DbSyncApiController(
     private val dbSyncService: DbSyncService,
-    private val sceneService: SceneService
+    private val sceneService: SceneService,
+    private val securityService: SecurityService
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(DbSyncApiController::class.java)
@@ -50,8 +52,12 @@ class DbSyncApiController(
      * 执行 数据库同步 操作
      */
     @PostMapping
-    @UserVisit
+//    @UserVisit
     fun runDbSync(@RequestBody @Validated request: DbSyncSceneRequest): SseEmitter {
+        // 使用注解存在sse鉴权问题，这里手动鉴权
+        check(securityService.isLogin()){
+            "无权限操作"
+        }
         check(!request.tableConf.isNullOrEmpty() || !request.configuration.isNullOrEmpty()) {
             "tableConf or configuration must be not null"
         }

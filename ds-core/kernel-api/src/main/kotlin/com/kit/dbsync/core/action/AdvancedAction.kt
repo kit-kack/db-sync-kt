@@ -16,8 +16,13 @@ interface AdvancedAction {
 
     /**
      * 收集sql生成数据
+     * @param genMap 拦截底层SqlType输出转换sql
+     * @param record 是否被AdvancedAction记录，后续统一关闭SqlChannel
      */
-    fun channel(tableName: String): SqlChannel
+    fun channel(tableName: String,
+                outputGroupSupport: Boolean = false,
+                genMap: CustomGenMap? = null,
+                record: Boolean = true): SqlChannel
 
 
 

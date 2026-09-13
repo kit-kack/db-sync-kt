@@ -157,9 +157,10 @@ private fun internalUseSqlStorage(
     sqlStorage.doInitOnce()
 
     // block
-    val advancedAction = AdvancedActionImpl(configFlyweight)
-    block.accept(advancedAction)
-    advancedAction.close()
+    AdvancedActionImpl(configFlyweight)
+        .use {
+            block.accept(it)
+        }
 
     if (!manualClose) {
         // close once

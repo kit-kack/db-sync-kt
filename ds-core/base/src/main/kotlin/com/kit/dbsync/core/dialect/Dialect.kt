@@ -3,19 +3,18 @@ package com.kit.dbsync.core.dialect
 
 
 import com.alibaba.druid.DbType
-import com.kit.dbsync.core.dialect.common.ColumnDropSqlBuilder
-import com.kit.dbsync.core.dialect.common.DeleteSqlBuilder
-import com.kit.dbsync.core.dialect.common.InsertSqlBuilder
-import com.kit.dbsync.core.dialect.common.TruncateSqlBuilder
+import com.kit.dbsync.core.dialect.common.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
+import com.kit.dbsync.core.result.builder.RawSqlBuilder
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
+import com.kit.dbsync.core.utils.Empty
 import com.kit.dbsync.core.utils.None
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
@@ -92,21 +91,93 @@ internal fun defaultGenSql(
     }
     if (sqlType.statementType == StatementType.DML) {
         val sqlBuilder = when (sqlType) {
-            SqlType.INSERT_WITH_DELETE -> {
+            SqlType.DELETE -> {
                 val (tableRow,keys) = params.getChangedItem(sqlType)
-                InsertSqlBuilder(
+                DeleteSqlBuilder(
                     sqlGenerator,
+                    keys,
                     Collections.singleton(tableRow)
-                ).apply {
-                    prefixBuilder = DeleteSqlBuilder(sqlGenerator, keys, tableRowList)
-                }
+                )
             }
+
+            SqlType.InternalSqlTypes.DELETE_GROUP -> {
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if(tableRowList.isEmpty()){
+                    return Empty
+                }
+                DeleteSqlBuilder(
+                    sqlGenerator,
+                    keys,
+                    tableRowList
+                )
+            }
+
+            SqlType.UPDATE_ALL ->{
+                val (tableRow,keys) = params.getChangedItem(sqlType)
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    Collections.singleton(tableRow),
+                    isOnlyUpdateDiffColumn = false,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
+
+            SqlType.UPDATE_DIFF ->{
+                val (tableRow,keys) = params.getChangedItem(sqlType)
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    Collections.singleton(tableRow),
+                    isOnlyUpdateDiffColumn = true,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
+
+            SqlType.InternalSqlTypes.UPDATE_ALL_GROUP ->{
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if(tableRowList.isEmpty()){
+                    return Empty
+                }
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    tableRowList,
+                    isOnlyUpdateDiffColumn = false,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
+
+            SqlType.InternalSqlTypes.UPDATE_DIFF_GROUP ->{
+                val (tableRowList,keys) = params.getChangedItem(sqlType)
+                if(tableRowList.isEmpty()){
+                    return Empty
+                }
+                UpdateSqlBuilder(
+                    sqlGenerator,
+                    tableRowList,
+                    isOnlyUpdateDiffColumn = true,
+                    lowerLogicPrimaryKeys = keys
+                )
+            }
+
+
             SqlType.INSERT -> {
                 val tableRow = params.getChangedItem(sqlType)
                 InsertSqlBuilder(
                     sqlGenerator,
-                    Collections.singleton(tableRow)
+                    Collections.singleton(tableRow),false
                 )
+            }
+
+            SqlType.InternalSqlTypes.INSERT_GROUP -> {
+                val tableRowList = params.getChangedItem(sqlType)
+                InsertSqlBuilder(
+                    sqlGenerator,
+                    tableRowList
+                )
+            }
+
+            SqlType.CUSTOM_DML,SqlType.CUSTOM_DDL -> {
+                val sql = params.getChangedItem(sqlType)
+                RawSqlBuilder(sql, sqlGenerator)
             }
 //
 //            SqlType.BATCH_INSERT_WITHOUT_DELETE -> {

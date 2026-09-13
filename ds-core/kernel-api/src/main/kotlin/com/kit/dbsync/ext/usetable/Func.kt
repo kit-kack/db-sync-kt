@@ -2,6 +2,7 @@
 package com.kit.dbsync.ext.usetable
 
 import cn.hutool.core.lang.generator.SnowflakeGenerator
+import cn.hutool.core.util.IdUtil
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -29,6 +30,13 @@ open class FuncContext {
      */
     fun snowflake(): String {
         return SNOWFLAKE_GENERATOR.next().toString()
+    }
+
+    /**
+     * 生成nanoid
+     */
+    fun nanoid(): String {
+        return IdUtil.nanoId()
     }
 
     /**
