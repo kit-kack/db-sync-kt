@@ -12,10 +12,11 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
 /**
  * mysql修改索引SQL
  */
-class MysqlIndexModifySqlBuilder(sqlGenerator: SqlGenerator,private val pair: NewAndOldTableIndexPair) : SqlBuilder(sqlGenerator) {
+class MysqlIndexModifySqlBuilder(sqlGenerator: SqlGenerator, private val pair: NewAndOldTableIndexPair) :
+    SqlBuilder(sqlGenerator) {
 
     override fun build(): String {
-        val (newIndex,oldIndex) = pair
+        val (newIndex, oldIndex) = pair
         // 校验索引支持范围
         newIndex.checkSupport(
             listOf(
@@ -49,7 +50,7 @@ class MysqlIndexModifySqlBuilder(sqlGenerator: SqlGenerator,private val pair: Ne
         }
 
         // 普通索引
-        sb.append(MysqlIndexDropSqlBuilder(sqlGenerator,oldIndex)).appendLine()
+        sb.append(MysqlIndexDropSqlBuilder(sqlGenerator, oldIndex).output()).appendLine()
         sb.append(style("create"))
         if (newIndex.type.isKeyword) {
             sb.append(' ').append(style(newIndex.type.keyword.lowercase()))
