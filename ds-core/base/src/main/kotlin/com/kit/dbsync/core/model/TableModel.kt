@@ -28,7 +28,8 @@ class TableColumnType(
     /**
      * 实际类型
      */
-    var realType: String? = null
+    var realType: String? = null,
+    val isAutoIncrement: Boolean = false,
 
 ) {
     /**

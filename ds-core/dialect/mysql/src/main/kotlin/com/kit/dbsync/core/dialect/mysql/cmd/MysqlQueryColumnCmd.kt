@@ -42,6 +42,11 @@ class MysqlQueryColumnCmd(
     override fun execute(): List<TableColumn> {
         val list = sqlQuery.query(MYSQL_QUERY_COLUMN_SQL, tableNameSpace.toMap())
         return list.map { row ->
+            // 处理 extra 字段（如 auto_increment）
+            val extra = MapUtil.getStr(row, "extra")
+            val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
+
+
             val columnType = TableColumnType(
                 name = MapUtil.getStr(row, "data_type"),
                 precision = MapUtil.getInt(
@@ -52,12 +57,10 @@ class MysqlQueryColumnCmd(
                 ),
                 scale = MapUtil.getInt(row, "numeric_scale", -1),
                 charOctetLength = MapUtil.getInt(row, "character_octet_length", -1),
-                realType = MapUtil.getStr(row, "column_type")
+                realType = MapUtil.getStr(row, "column_type"),
+                isAutoIncrement = isAutoIncrement
             )
 
-            // 处理 extra 字段（如 auto_increment）
-            val extra = MapUtil.getStr(row, "extra")
-            val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
 
             // 解析生成列类型
             val generatedColumnType = when {

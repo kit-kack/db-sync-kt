@@ -54,13 +54,6 @@ class PgQueryColumnCmd(
                 if (it.isEmpty()) null else PgExplicitTypeRemover.removeExplicitType(it)
             }?.takeIf { it.isNotEmpty() && it != "null" }
             val dataType = getFinalDataType(MapUtil.getStr(row, "data_type"), defVal)
-            val columnType = TableColumnType(
-                name = dataType,
-                precision = MapUtil.getInt(row, "character_maximum_length", -1)
-                    .takeIf { it != -1 } ?: MapUtil.getInt(row, "precision", -1),
-                scale = MapUtil.getInt(row, "scale", -1),
-                charOctetLength = -1
-            )
 
             // 检查是否为 serial 类型
             val isSerial = dataType.contains("serial", ignoreCase = true)
@@ -70,6 +63,17 @@ class PgQueryColumnCmd(
             } else {
                 defVal
             }
+
+            val columnType = TableColumnType(
+                name = dataType,
+                precision = MapUtil.getInt(row, "character_maximum_length", -1)
+                    .takeIf { it != -1 } ?: MapUtil.getInt(row, "precision", -1),
+                scale = MapUtil.getInt(row, "scale", -1),
+                charOctetLength = -1,
+                isAutoIncrement = isSerial
+            )
+
+
 
             // 解析生成列类型 (PostgreSQL 12+ 支持 STORED 生成列, 's' 表示 STORED)
             val generatedType = when (MapUtil.getStr(row, "generated_type")) {
