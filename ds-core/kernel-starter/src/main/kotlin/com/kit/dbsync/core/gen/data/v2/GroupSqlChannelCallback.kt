@@ -27,7 +27,12 @@ class GroupSqlChannelCallback(
     private val result = resolveGroupRule(diffContext)
     private val isTreeTable = result.first
     private val groupElementMap = result.second
-    private val supportGroupRule = groupElementMap.isEmpty()
+
+    /**
+     * 是否需要按分组处理：只有配置了 GroupRule / RelationRule（groupElementMap 非空）才开启。
+     * 若此处取反，无分组规则的表也会进入 handleGroup，分组列为空时会生成无条件 delete 语句。
+     */
+    private val hasGroupRule = groupElementMap.isNotEmpty()
 
 
 
@@ -37,7 +42,7 @@ class GroupSqlChannelCallback(
         sqlType: SqlType<*>,
         params: Any?
     ) {
-        if(supportGroupRule){
+        if(hasGroupRule){
             when(sqlType){
                 SqlType.INSERT -> {
                     if(!handleGroup(chain,sqlType.paramCast(params))){
