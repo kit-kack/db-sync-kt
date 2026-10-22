@@ -58,6 +58,11 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
          * 是否自动检测所有未禁用表的结构（包括data列表中未在structure中声明的表）
          */
         val STRUCTURE_AUTO_CHECK = GenerateProperty("structure-auto-check", Boolean::class)
+
+        /**
+         * 结构对比时字段名是否忽略大小写，默认 true
+         */
+        val COLUMN_NAME_IGNORE_CASE = GenerateProperty("column-name-ignore-case", Boolean::class)
     }
 
 

@@ -28,6 +28,7 @@ export interface Generate {
     'support-batch-insert'?: boolean
     'batch-insert-size'?: number
     'structure-auto-check'?: boolean
+    'column-name-ignore-case'?: boolean
 }
 
 export interface DynamicTableItem {

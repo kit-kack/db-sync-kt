@@ -56,6 +56,8 @@ class ConfigFlyweightImpl(
     override val metaConfig = CoreProperty.META.readValue(config) ?: mapOf<String, Any?>()
 
     override val globalLowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
+    override val columnNameIgnoreCase =
+        GenerateProperty.COLUMN_NAME_IGNORE_CASE.readBoolValue(genConfig, defaultValue = true)
     override val sqlOutputStyle by lazy {
         val style = GenerateProperty.SQL_OUTPUT_STYLE.readValue(this.genConfig)
         when (style) {

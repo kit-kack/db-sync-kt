@@ -1,4 +1,4 @@
-import type {DynamicTableItem, Generate} from '@/utils/scene/configuration-def'
+import type { DynamicTableItem, Generate } from '@/utils/scene/configuration-def'
 import {
     ActionIcon,
     Button,
@@ -16,16 +16,23 @@ import {
     TextInput,
     ThemeIcon,
 } from '@mantine/core'
-import {RiCheckLine, RiCloseLine, RiEyeLine, RiEyeOffLine, RiSendToBack, RiSwap2Fill,} from '@remixicon/react'
-import {useAtom, useAtomValue} from 'jotai'
-import {forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react'
-import {$nowRuntimeConf} from '@/store/scene'
-import {$theme} from '@/store/ui'
-import {showModal} from '@/utils/showModal'
-import {useFetchTableList} from '../hooks/useFetchTableList'
-import {TableConfModal} from '../components/TableConfModal'
-import {GroupSelectionMode, useGroupSelection} from '../hooks/useGroupSelection'
-import {GroupedTableList} from '../components/GroupedTableList'
+import {
+    RiCheckLine,
+    RiCloseLine,
+    RiEyeLine,
+    RiEyeOffLine,
+    RiSendToBack,
+    RiSwap2Fill,
+} from '@remixicon/react'
+import { useAtom, useAtomValue } from 'jotai'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { $nowRuntimeConf } from '@/store/scene'
+import { $theme } from '@/store/ui'
+import { showModal } from '@/utils/showModal'
+import { useFetchTableList } from '../hooks/useFetchTableList'
+import { TableConfModal } from '../components/TableConfModal'
+import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
+import { GroupedTableList } from '../components/GroupedTableList'
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -653,6 +660,29 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                             flexShrink: collapsed ? 0 : undefined,
                                         }}
                                     >
+                                        <Checkbox
+                                            label="字段名忽略大小写"
+                                            checked={
+                                                getGenerateConf('column-name-ignore-case') !== false
+                                            }
+                                            onChange={(e) => {
+                                                saveGenerateConf(
+                                                    'column-name-ignore-case',
+                                                    e.target.checked,
+                                                )
+                                            }}
+                                        />
+                                    </div>
+                                    <div
+                                        style={{
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
+                                        }}
+                                    >
                                         <Group gap="xs" wrap="nowrap">
                                             <Checkbox
                                                 label="批量INSERT"
@@ -731,7 +761,6 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                     { value: 'update', label: '更新差异字段' },
                                     { value: 'update-full', label: '更新全部字段' },
                                     { value: 'insert', label: '转换为delete+insert语句' },
-
                                 ]}
                                 value={getGenerateConf('update-statement') || 'update'}
                                 onChange={(value) => {

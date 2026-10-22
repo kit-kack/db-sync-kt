@@ -36,8 +36,8 @@ abstract class AbstractProperty<T : Any>(val key: String, val clazz: KClass<T>) 
         }
     }
 
-    fun readBoolValue(config: Map<*, *>): Boolean {
-        val value = config[key] ?: return false
+    fun readBoolValue(config: Map<*, *>, defaultValue: Boolean = false): Boolean {
+        val value = config[key] ?: return defaultValue
         return value.asTrue()
     }
 

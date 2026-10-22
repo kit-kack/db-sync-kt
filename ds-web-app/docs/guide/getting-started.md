@@ -67,6 +67,7 @@ generate:
   support-batch-insert: false    # 是否支持批量 INSERT
   batch-insert-size: 10          # 批量 INSERT 的每批条数（仅在上一项开启时生效）
   structure-auto-check: false    # 是否自动检测所有未禁用表的结构（启用后 structure 节点不生效）
+  column-name-ignore-case: true  # 结构对比时字段名是否忽略大小写
   diff-ignore-columns:           # 全局差异忽略列，对比时忽略这些字段的变化
     - update_time
     - update_by
@@ -86,6 +87,7 @@ generate:
 | `support-batch-insert` | `false` | 是否生成批量 INSERT 语句 |
 | `batch-insert-size` | `10` | 批量 INSERT 的每批条数，默认 10 |
 | `structure-auto-check` | `false` | 是否自动检测当前 schema 下所有未禁用表的结构；启用后 `structure` 配置不再生效 |
+| `column-name-ignore-case` | `true` | 结构对比时字段名是否忽略大小写。开启（默认）时 `USER_NAME` 与 `user_name` 视为同一字段；关闭后按原样逐字比对，只有大小写差异也会生成加列/删列 |
 | `diff-ignore-columns` | - | 全局忽略列（比较时统一转小写），可被 [IgnoreRule](./rules/ignore-rule) 继承 |
 
 ::: warning 已废弃的配置项
@@ -209,6 +211,7 @@ generate:
   sql-file-split: true
   support-batch-insert: false
   structure-auto-check: false
+  column-name-ignore-case: true
   diff-ignore-columns:
     - update_time
     - create_time

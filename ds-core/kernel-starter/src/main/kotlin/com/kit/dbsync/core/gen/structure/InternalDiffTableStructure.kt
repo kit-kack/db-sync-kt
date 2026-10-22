@@ -11,8 +11,14 @@ import com.kit.dbsync.core.result.SqlType
 
 /**
  * 对比表结构差异生成ddl语句
+ * @param ignoreColumnNameCase 字段名是否忽略大小写（为 true 时字段名统一按小写作为比对键）
  */
-internal fun internalDiffTableStructure(sqlChannel: SqlChannel,devTable: Table, testTable: Table?){
+internal fun internalDiffTableStructure(
+    sqlChannel: SqlChannel,
+    devTable: Table,
+    testTable: Table?,
+    ignoreColumnNameCase: Boolean
+){
     // 0.表不存在进行创建
     if (testTable == null) {
         sqlChannel.collect(SqlType.CREATE_TABLE, devTable)
@@ -25,11 +31,12 @@ internal fun internalDiffTableStructure(sqlChannel: SqlChannel,devTable: Table, 
     }
 
     // 2.对比表字段
-    // 获取测试环境所有的字段
-    val testColumnMap = convertColumnListToMap(testTable.columnList)
+    // 获取测试环境所有的字段（ignoreColumnNameCase 为 true 时字段名统一按小写作为比对键，忽略大小写差异）
+    val testColumnMap = convertColumnListToMap(testTable.columnList, ignoreColumnNameCase)
     // 遍历开发环境的所有字段
     devTable.columnList.forEach {
-        val testTableColumn = testColumnMap.remove(it.columnName)
+        val compareColumnName = if (ignoreColumnNameCase) it.columnName.lowercase() else it.columnName
+        val testTableColumn = testColumnMap.remove(compareColumnName)
 
         if (testTableColumn == null) {
             // 测试环境没有该字段，需要新增字段
@@ -91,11 +98,15 @@ internal fun internalDiffTableStructure(sqlChannel: SqlChannel,devTable: Table, 
 }
 
 /**
- * 将字段列表转换为map
+ * 将字段列表转换为map。
+ * key 统一转小写，保证不同环境下字段名只有大小写差异时仍视为同一个字段。
  */
-private fun convertColumnListToMap(columnList: List<TableColumn>): MutableMap<String, TableColumn> {
+private fun convertColumnListToMap(
+    columnList: List<TableColumn>,
+    ignoreCase: Boolean
+): MutableMap<String, TableColumn> {
     return columnList.associateByTo(mutableMapOf()) {
-        it.columnName
+        if (ignoreCase) it.columnName.lowercase() else it.columnName
     }
 }
 

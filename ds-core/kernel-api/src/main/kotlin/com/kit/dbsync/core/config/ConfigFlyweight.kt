@@ -36,6 +36,11 @@ interface ConfigFlyweight{
     val globalLowerIgnoreDiffColumns: Set<String>
     val sqlOutputStyle: SqlOutputStyle
 
+    /**
+     * 结构对比时字段名是否忽略大小写
+     */
+    val columnNameIgnoreCase: Boolean
+
 
     // =========================== event ================================
     /**
