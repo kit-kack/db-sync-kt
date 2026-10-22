@@ -60,7 +60,7 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
         val STRUCTURE_AUTO_CHECK = GenerateProperty("structure-auto-check", Boolean::class)
 
         /**
-         * 结构对比时字段名是否忽略大小写，默认 true
+         * 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效），默认 true
          */
         val COLUMN_NAME_IGNORE_CASE = GenerateProperty("column-name-ignore-case", Boolean::class)
     }

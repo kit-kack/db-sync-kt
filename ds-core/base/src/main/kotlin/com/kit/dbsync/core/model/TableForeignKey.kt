@@ -32,18 +32,23 @@ class TableForeignKey(
         val COMMON_REMARKS = Lookup<TableForeignKey, String>("外键备注")
     }
 
+    /**
+     * 外键差异判断
+     * @param ignoreColumnCase 是否忽略外键字段、引用字段的大小写差异
+     */
+    fun isDiff(other: TableForeignKey, ignoreColumnCase: Boolean = false): Boolean {
+        return this.fkName != other.fkName
+                || !columnNameListEquals(this.columnNameList, other.columnNameList, ignoreColumnCase)
+                || this.referencedTableName != other.referencedTableName
+                || !columnNameListEquals(this.referencedColumnNameList, other.referencedColumnNameList, ignoreColumnCase)
+                || this.deleteRule != other.deleteRule
+                || this.updateRule != other.updateRule
+                || this.attrs != other.attrs
+    }
+
     override fun equals(other: Any?): Boolean {
         return when (other) {
-            is TableForeignKey -> {
-                this.fkName == other.fkName
-                        && this.columnNameList == other.columnNameList
-                        && this.referencedTableName == other.referencedTableName
-                        && this.referencedColumnNameList == other.referencedColumnNameList
-                        && this.deleteRule == other.deleteRule
-                        && this.updateRule == other.updateRule
-                        && this.attrs == other.attrs
-            }
-
+            is TableForeignKey -> !isDiff(other)
             else -> false
         }
     }
@@ -62,4 +67,21 @@ class TableForeignKey(
     override fun toString(): String {
         return "TableForeignKey($fkName: $columnNameList -> $referencedTableName($referencedColumnNameList))"
     }
+}
+
+/**
+ * 比较外键字段列表；[ignoreCase] 为 true 时忽略字段名大小写
+ */
+private fun columnNameListEquals(
+    left: List<String>,
+    right: List<String>,
+    ignoreCase: Boolean
+): Boolean {
+    if (left == right) {
+        return true
+    }
+    if (!ignoreCase || left.size != right.size) {
+        return false
+    }
+    return left.indices.all { index -> left[index].equals(right[index], ignoreCase = true) }
 }

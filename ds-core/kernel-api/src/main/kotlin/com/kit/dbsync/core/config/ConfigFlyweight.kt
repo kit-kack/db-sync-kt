@@ -37,7 +37,7 @@ interface ConfigFlyweight{
     val sqlOutputStyle: SqlOutputStyle
 
     /**
-     * 结构对比时字段名是否忽略大小写
+     * 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效）
      */
     val columnNameIgnoreCase: Boolean
 

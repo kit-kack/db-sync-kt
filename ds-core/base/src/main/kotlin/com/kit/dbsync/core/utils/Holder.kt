@@ -24,6 +24,20 @@ open class Lookup<BASE, N: Any>(val key: String = UUID.randomUUID().toString())
 class AttrHolder<BASE> {
     val attrs = ConcurrentHashMap<String, Any>()
 
+    /**
+     * 值语义比较：不同实例只要属性内容相同即视为相等。
+     * [TableIndex] / [TableForeignKey] 的 equals 依赖该语义，否则同一索引在两边环境读取后恒不相等。
+     */
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is AttrHolder<*>) return false
+        return this.attrs == other.attrs
+    }
+
+    override fun hashCode(): Int {
+        return this.attrs.hashCode()
+    }
+
     @Suppress("UNCHECKED_CAST")
     operator fun <N: Any> get(key: Lookup<BASE, N>): N? {
         return attrs[key.key] as? N

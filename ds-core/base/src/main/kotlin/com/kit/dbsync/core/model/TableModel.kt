@@ -31,7 +31,7 @@ class TableColumnType(
     var realType: String? = null,
     val isAutoIncrement: Boolean = false,
 
-) {
+    ) {
     /**
      * human-readable column type
      */
@@ -128,19 +128,23 @@ class TableIndex(
             this.indexName
         }
 
+    /**
+     * 索引差异判断
+     * @param ignoreColumnCase 是否忽略索引字段的大小写差异
+     */
+    fun isDiff(other: TableIndex, ignoreColumnCase: Boolean = false): Boolean {
+        return this.internalCompareIndexName != other.internalCompareIndexName
+                || this.type.keyword != other.type.keyword
+                || !columnOrElListEquals(this.columnOrElList, other.columnOrElList, ignoreColumnCase)
+                || this.attrs != other.attrs
+    }
+
     override fun equals(other: Any?): Boolean {
         return when (other) {
-            is TableIndex -> {
-                this.internalCompareIndexName == other.internalCompareIndexName
-                        && this.type.keyword == other.type.keyword
-                        && this.columnOrElList == other.columnOrElList
-                        && this.attrs == other.attrs
-            }
-
+            is TableIndex -> !isDiff(other)
             else -> false
         }
     }
-
 
     override fun hashCode(): Int {
         var result = this.internalCompareIndexName.hashCode()
@@ -264,5 +268,24 @@ class Table(
 
     fun getOriginColumnName(lowerColumnName: String): String {
         return this.lowerColumnNameLookupMap[lowerColumnName]!!
+    }
+}
+
+/**
+ * 比较索引字段列表；[ignoreCase] 为 true 时忽略字段名大小写（前缀、排序、表达式内容等其余部分仍按原样比较）
+ */
+private fun columnOrElListEquals(
+    left: List<QuoteStr>,
+    right: List<QuoteStr>,
+    ignoreCase: Boolean
+): Boolean {
+    if (left == right) {
+        return true
+    }
+    if (!ignoreCase || left.size != right.size) {
+        return false
+    }
+    return left.indices.all { index ->
+        left[index].buildStrWithoutQuote().equals(right[index].buildStrWithoutQuote(), ignoreCase = true)
     }
 }

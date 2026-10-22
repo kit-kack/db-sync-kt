@@ -18,7 +18,7 @@ internal fun internalDiffTableStructure(
     devTable: Table,
     testTable: Table?,
     ignoreColumnNameCase: Boolean
-){
+) {
     // 0.表不存在进行创建
     if (testTable == null) {
         sqlChannel.collect(SqlType.CREATE_TABLE, devTable)
@@ -64,7 +64,7 @@ internal fun internalDiffTableStructure(
         if (testTableIndex == null) {
             // 测试环境没有该索引，需要新增索引
             sqlChannel.collect(SqlType.ADD_INDEX, it)
-        } else if (it != testTableIndex) {
+        } else if (it.isDiff(testTableIndex, ignoreColumnNameCase)) {
             // 索引类型不一致，需要修改索引类型
             sqlChannel.collect(SqlType.MODIFY_INDEX, it to testTableIndex)
         }
@@ -85,7 +85,7 @@ internal fun internalDiffTableStructure(
         if (testTableForeignKey == null) {
             // 测试环境没有该外键，需要新增外键
             sqlChannel.collect(SqlType.ADD_FOREIGN_KEY, it)
-        } else if (it != testTableForeignKey) {
+        } else if (it.isDiff(testTableForeignKey, ignoreColumnNameCase)) {
             // 外键信息不一致，需要删除后重新添加
             sqlChannel.collect(SqlType.MODIFY_FOREIGN_KEY, it to testTableForeignKey)
         }
