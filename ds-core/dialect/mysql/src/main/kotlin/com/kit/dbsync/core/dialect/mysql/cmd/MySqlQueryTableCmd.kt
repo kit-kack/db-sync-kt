@@ -16,6 +16,7 @@ private const val MYSQL_QUERY_TABLE_SQL = """
            TABLE_COMMENT
     FROM information_schema.tables
     where TABLE_SCHEMA = database() AND TABLE_NAME in (:${TABLE_LIST_PARAM})
+      AND TABLE_TYPE = 'BASE TABLE'
     ORDER BY TABLE_NAME
 """
 
@@ -27,6 +28,7 @@ private const val MYSQL_QUERY_ALL_TABLE_SQL = """
            TABLE_COMMENT
     FROM information_schema.tables
     where TABLE_SCHEMA = database()
+      AND TABLE_TYPE = 'BASE TABLE'
     ORDER BY TABLE_NAME
 """
 
