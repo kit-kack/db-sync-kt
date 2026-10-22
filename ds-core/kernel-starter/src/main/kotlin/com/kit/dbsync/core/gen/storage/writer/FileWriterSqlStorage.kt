@@ -31,7 +31,6 @@ object FileWriterSqlStorageConstant {
 }
 
 
-
 class FileLimit(
     val fileCountInOneDayLimit: Int?,
     val dayCountLimit: Int?,
@@ -67,7 +66,7 @@ class FileWriterSqlStorage(
      * 存放sql文件的目录
      */
     private val sqlDir by lazy {
-        Path(System.getProperty("user.dir"), "sql",finalDirname)
+        Path(System.getProperty("user.dir"), "sql", finalDirname)
     }
 
     /**
@@ -121,7 +120,6 @@ class FileWriterSqlStorage(
     }
 
 
-
     /**
      * 获取最终内容
      *
@@ -144,7 +142,7 @@ class FileWriterSqlStorage(
         }
         val filePath = Path(tempSqlDir.toString(), path)
         val parent = filePath.parent!!
-        if(!Files.exists(parent)){
+        if (!Files.exists(parent)) {
             Files.createDirectory(parent)
         }
         return Files.newOutputStream(Path(tempSqlDir.toString(), path)).bufferedWriter(StandardCharsets.UTF_8)
@@ -176,26 +174,26 @@ class FileWriterSqlStorage(
         }
         // 临时文件路径格式：tempSqlDir/<namespace>/<sqlType>.sql
         // 按最终场景分组（忽略命名空间，全部内容按语句类型合并到一起）
-        val statementTypeToFiles = mutableMapOf<StatementType, TreeMap<String,MutableList<Path>>>()
+        val statementTypeToFiles = mutableMapOf<StatementType, TreeMap<String, MutableList<Path>>>()
         val tempSqlDirname = tempSqlDir.fileName.toString()
         Files.walk(tempSqlDir).use { stream ->
             stream
                 .filter { Files.isRegularFile(it) }
                 .forEach { file ->
                     val namespace = file.parent?.fileName?.toString()?.let {
-                        if(it == tempSqlDirname) "" else it
+                        if (it == tempSqlDirname) "" else it
                     } ?: ""
                     val sqlKey = file.fileName.toString()
                     val sqlType = SqlType.lookupIfNotExists(sqlKey) ?: return@forEach
                     statementTypeToFiles.getOrPut(sqlType.statementType) {
                         TreeMap()
-                    }.getOrPut(namespace){
+                    }.getOrPut(namespace) {
                         mutableListOf()
                     }.add(file)
                 }
         }
         statementTypeToFiles.forEach { (statementType, namespaceWithSqlFiles) ->
-            if(namespaceWithSqlFiles.isEmpty()){
+            if (namespaceWithSqlFiles.isEmpty()) {
                 return@forEach
             }
             // 同场景内先按表聚合：同一张表的多个sqlType合并在一起，每张表只输出一次表名注释
@@ -211,7 +209,9 @@ class FileWriterSqlStorage(
                 Channels.newWriter(channel, StandardCharsets.UTF_8).use { writer ->
                     doWriteFirstCommentInfo(writer)
                     writer.flush()
-                    for ((_, sqlFiles) in namespaceWithSqlFiles) {
+                    for ((tableName, sqlFiles) in namespaceWithSqlFiles) {
+                        this.doWriteTableCommentInfo(writer, tableName)
+                        writer.flush()
                         for (path in sqlFiles) {
                             // 使用 NIO 通道直接传输临时文件字节（transferTo），
                             // 不走传统 IO / Java String 中转

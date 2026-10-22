@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.gen.storage
 
 import com.kit.dbsync.core.config.ConfigFlyweight
+import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.MetaProperty
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
@@ -72,11 +73,10 @@ abstract class WriterSqlStorage(
     /**
      * 获取输出流，不存在则创建并写入开头内容
      */
-    protected open fun doGetWriter(namespace: String, sqlType: SqlType<*>): Writer{
+    protected open fun doGetWriter(namespace: String, sqlType: SqlType<*>): Writer {
         super.checkNotClosed()
-        val path = Path(namespace,sqlType.sqlKey).toString()
-        return writerPool.computeIfAbsent(path){
-            key ->
+        val path = Path(namespace, sqlType.sqlKey).toString()
+        return writerPool.computeIfAbsent(path) { key ->
             val writer = createWriter(key)
             writer
         }
@@ -98,14 +98,12 @@ abstract class WriterSqlStorage(
      * 写入原始文本
      */
     override fun writeRawSql(sqlResult: SqlResult, namespace: String?) {
-        val writer = doGetWriter(namespace ?: "@db-sync-public@",sqlResult.sqlType)
+        val writer = doGetWriter(namespace ?: "@db-sync-public@", sqlResult.sqlType)
         // 保证并发写入安全
         synchronized(writer) {
             writer.append(sqlResult.sql).appendLine()
         }
     }
-
-
 
 
     private fun obtainContext(): FileStartContentContext {
@@ -139,16 +137,16 @@ abstract class WriterSqlStorage(
     }
 
 
-//    /**
-//     * 默认的写入表备注信息
-//     */
-//    protected fun doWriteTableCommentInfo(writer: Writer, tableName: String) {
-//        writer.append("-- ").append(tableName)
-//        val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
-//        if (tableRef != null && !tableRef.tableComment.isNullOrBlank()) {
-//            writer.append(": ").append(tableRef.tableComment)
-//        }
-//        writer.appendLine()
-//    }
+    /**
+     * 默认的写入表备注信息
+     */
+    protected fun doWriteTableCommentInfo(writer: Writer, tableName: String) {
+        writer.append("-- ").append(tableName)
+        val tableRef = configFlyweight.sqlTemplate.viewTable(Env.DEV, tableName)
+        if (tableRef != null && !tableRef.tableComment.isNullOrBlank()) {
+            writer.append(": ").append(tableRef.tableComment)
+        }
+        writer.appendLine()
+    }
 
 }
