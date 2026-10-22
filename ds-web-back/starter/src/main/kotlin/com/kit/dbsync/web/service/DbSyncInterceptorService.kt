@@ -34,7 +34,7 @@ class DbSyncInterceptorService(
      * 保存拦截器配置，存在则更新，不存在则新增；支持通过 rawName 重命名
      */
     @Transactional
-    @CacheEvict(cacheNames = [INTERCEPTOR_CACHE_NAME])
+    @CacheEvict(cacheNames = [INTERCEPTOR_CACHE_NAME], allEntries = true)
     fun save(config: DbSyncInterceptor) {
         val name = config.name?.trim() ?: ""
         require(name.isNotBlank()) { "拦截器名称不能为空" }
@@ -66,7 +66,7 @@ class DbSyncInterceptorService(
      * 删除拦截器配置
      */
     @Transactional
-    @CacheEvict(cacheNames = [INTERCEPTOR_CACHE_NAME])
+    @CacheEvict(cacheNames = [INTERCEPTOR_CACHE_NAME], allEntries = true)
     fun delete(name: String) {
         require(name.isNotBlank()) { "拦截器名称不能为空" }
         check(dbSyncInterceptorMapper.deleteByCondition(DbSyncInterceptor::name eq name) > 0) {
@@ -78,6 +78,7 @@ class DbSyncInterceptorService(
      * 按给定名称顺序更新排序值
      */
     @Transactional
+    @CacheEvict(cacheNames = [INTERCEPTOR_CACHE_NAME], allEntries = true)
     fun updateSort(names: List<String>) {
         names.forEachIndexed { index, name ->
             val config = dbSyncInterceptorMapper.selectOneByCondition(DbSyncInterceptor::name eq name)
@@ -89,7 +90,7 @@ class DbSyncInterceptorService(
 
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = [INTERCEPTOR_CACHE_NAME])
-    fun getAllScriptInterceptors(): List<Pair<String, ScriptInterceptor>>{
+    fun getAllScriptInterceptors(): List<Pair<String, ScriptInterceptor>> {
         return list().mapNotNull { config ->
             val interceptorName = config.name ?: return@mapNotNull null
             val code = config.code ?: emptyMap()
@@ -98,7 +99,6 @@ class DbSyncInterceptorService(
             }
         }
     }
-
 
 
     /**
@@ -117,12 +117,17 @@ class DbSyncInterceptorService(
     fun listOptions(): List<InterceptorOption> {
         return list().map { InterceptorOption(it.name ?: "", it.params, it.description) }
     }
+
     companion object {
         /**
          * 根据语句类型与生成模式解析 code 字段的 key
          */
         fun interceptorCodeKey(statementType: StatementType, mode: GenerateMode): String {
-            return "${statementType.name.lowercase()}-${mode.name.lowercase()}"
+            return when (statementType) {
+                StatementType.DML -> "data"
+                StatementType.DDL -> "structure"
+                else -> error("not support $statementType")
+            } + "-${mode.name.lowercase()}"
         }
 
         internal const val INTERCEPTOR_CACHE_NAME = "dbsync_interceptor_cache"

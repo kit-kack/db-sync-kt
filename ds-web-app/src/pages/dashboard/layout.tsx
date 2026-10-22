@@ -1,7 +1,7 @@
-import type {SceneVisitor} from '@/api/scene'
-import {sceneApis} from '@/api/scene'
-import type {SceneInstance} from '@/store/scene'
-import {$loadedSceneId, $nowScene} from '@/store/scene'
+import type { SceneVisitor } from '@/api/scene'
+import { sceneApis } from '@/api/scene'
+import type { SceneInstance } from '@/store/scene'
+import { $loadedSceneId, $nowScene } from '@/store/scene'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import {
     ActionIcon,
@@ -17,13 +17,14 @@ import {
     ThemeIcon,
     Tooltip,
 } from '@mantine/core'
-import {modals} from '@mantine/modals'
-import {notifications} from '@mantine/notifications'
+import { modals } from '@mantine/modals'
+import { notifications } from '@mantine/notifications'
 import {
     RiAddLine,
     RiAppsLine,
     RiArrowDownSLine,
     RiDeleteBinLine,
+    RiDownloadLine,
     RiEditLine,
     RiGlobalLine,
     RiGroupLine,
@@ -31,23 +32,25 @@ import {
     RiMore2Line,
     RiPlugFill,
     RiSparkling2Fill,
+    RiUploadLine,
 } from '@remixicon/react'
-import {useRequest} from 'ahooks'
-import {useAtomValue} from 'jotai'
-import {useMemo, useState} from 'react'
-import {Outlet, redirect, useLoaderData} from 'react-router'
-import {inviteApis} from '@/api/invite'
-import {useGetSceneIdAndModule} from '@/hooks/useGetSceneIdAndModule'
-import {useModuleNavigation} from '@/hooks/useModuleNavigation'
-import {store} from '@/store'
-import {$newInvitedSceneList, removeNewInviteScene, saveNewInviteScene} from '@/store/invite'
-import {$isAdminMode, $isSuperAdminMode} from '@/store/user'
-import {getInviteFromSession} from '@/utils/invite'
-import {getFullSceneName} from '@/utils/scene/scene-name'
-import {loadScene} from '@/utils/scene/scene-operate'
-import {ALL_GROUPS} from '../modules/all-groups'
-import {UserButton} from './UserButton'
-import {UserAvatar} from '@/components/UserAvatar'
+import { useRequest } from 'ahooks'
+import { useAtomValue } from 'jotai'
+import { useMemo, useRef, useState } from 'react'
+import { Outlet, redirect, useLoaderData } from 'react-router'
+import { inviteApis } from '@/api/invite'
+import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
+import { useModuleNavigation } from '@/hooks/useModuleNavigation'
+import { store } from '@/store'
+import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
+import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
+import { getInviteFromSession } from '@/utils/invite'
+import { downloadTextFile, toSafeFilename } from '@/utils/download'
+import { getFullSceneName } from '@/utils/scene/scene-name'
+import { loadScene } from '@/utils/scene/scene-operate'
+import { ALL_GROUPS } from '../modules/all-groups'
+import { UserButton } from './UserButton'
+import { UserAvatar } from '@/components/UserAvatar'
 
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
@@ -116,6 +119,7 @@ function NavLinkWithMenu({
     onClick,
     onEdit,
     onDelete,
+    onExport,
 }: Readonly<{
     scene: SceneInstance
     isActive: boolean
@@ -124,6 +128,7 @@ function NavLinkWithMenu({
     onClick: () => void
     onEdit: () => void
     onDelete: () => void
+    onExport: () => void
 }>) {
     const [isHovered, setIsHovered] = useState(false)
     const handleEdit = (e: React.MouseEvent) => {
@@ -136,6 +141,12 @@ function NavLinkWithMenu({
         e.preventDefault()
         e.stopPropagation()
         onDelete()
+    }
+
+    const handleExport = (e: React.MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onExport()
     }
 
     const handleMenuClick = (e: React.MouseEvent) => {
@@ -214,6 +225,17 @@ function NavLinkWithMenu({
                                 variant="subtle"
                                 fullWidth
                                 justify="flex-start"
+                                leftSection={
+                                    <RiDownloadLine size={14} color="var(--button-color)" />
+                                }
+                                onClick={handleExport}
+                            >
+                                导出
+                            </Button>
+                            <Button
+                                variant="subtle"
+                                fullWidth
+                                justify="flex-start"
                                 color="red"
                                 leftSection={
                                     <RiDeleteBinLine size={14} color="var(--button-color)" />
@@ -241,6 +263,8 @@ export function DashboardLayout() {
     const { sceneId, domain } = useGetSceneIdAndModule()
 
     const [visitors, setVisitors] = useState<SceneVisitor[]>([])
+    const [importing, setImporting] = useState(false)
+    const importFileRef = useRef<HTMLInputElement>(null)
 
     useRequest(
         async () => {
@@ -317,6 +341,47 @@ export function DashboardLayout() {
         })
     }
 
+    // 处理导出场景
+    const handleExportScene = async (scene: SceneInstance) => {
+        try {
+            const yaml = await sceneApis.exportScene(scene.id)
+            // 导出文件后缀 .dbml，内容仍是 YAML
+            downloadTextFile(toSafeFilename(scene.name || 'scene', 'dbml'), yaml)
+            notifications.show({
+                title: '导出成功',
+                message: `场景「${scene.name}」配置已导出`,
+            })
+        } catch (error) {
+            console.error('导出场景失败:', error)
+        }
+    }
+
+    // 处理导入场景
+    const handleImportScene = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.currentTarget.files?.[0]
+        // 置空以便重复选择同一个文件
+        event.currentTarget.value = ''
+        if (!file) {
+            return
+        }
+        setImporting(true)
+        try {
+            const yaml = await file.text()
+            const importedScene = await sceneApis.importScene(yaml)
+            notifications.show({
+                title: '导入成功',
+                message: `场景「${importedScene.name}」已导入`,
+            })
+            navigate(`/config/${importedScene.id}`, {
+                unstable_defaultShouldRevalidate: true,
+            })
+        } catch (error) {
+            console.error('导入场景失败:', error)
+        } finally {
+            setImporting(false)
+        }
+    }
+
     // 场景树形列表
     const SceneTree = sceneGroupList.map((group) => {
         if (group.type === 'unknown') {
@@ -330,6 +395,7 @@ export function DashboardLayout() {
                     onClick={() => handleSceneClick(scene)}
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
+                    onExport={() => handleExportScene(scene)}
                 />
             ))
         }
@@ -355,6 +421,7 @@ export function DashboardLayout() {
                         onClick={() => handleSceneClick(scene)}
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}
+                        onExport={() => handleExportScene(scene)}
                     />
                 ))}
             </NavLink>
@@ -376,14 +443,13 @@ export function DashboardLayout() {
                         <Button
                             variant="light"
                             fullWidth
-                            leftSection={<RiAppsLine size={16} color='var(--button-color)'/>}
+                            leftSection={<RiAppsLine size={16} color="var(--button-color)" />}
                             onClick={(event) => {
                                 event.preventDefault()
                                 navigate('/misc')
                             }}
-
                         >
-                          平台配置
+                            平台配置
                         </Button>
                     </AppShell.Section>
                 )}
@@ -392,13 +458,13 @@ export function DashboardLayout() {
                         <Button
                             variant="light"
                             fullWidth
-                            leftSection={<RiPlugFill size={16} color='var(--button-color)'/>}
+                            leftSection={<RiPlugFill size={16} color="var(--button-color)" />}
                             onClick={(event) => {
                                 event.preventDefault()
                                 navigate('/interceptor')
                             }}
                         >
-                          拦截器配置
+                            拦截器配置
                         </Button>
                     </AppShell.Section>
                 )}
@@ -407,15 +473,34 @@ export function DashboardLayout() {
                         场景
                     </Text>
                     {isAdminMode && (
-                        <Tooltip label="创建场景" withArrow position="right">
-                            <ActionIcon
-                                variant="subtle"
-                                size={18}
-                                onClick={() => navigate('/config/new')}
-                            >
-                                <RiAddLine color="var(--ai-color)" />
-                            </ActionIcon>
-                        </Tooltip>
+                        <Group gap={4}>
+                            <Tooltip label="创建场景" withArrow position="right">
+                                <ActionIcon
+                                    variant="subtle"
+                                    size={18}
+                                    onClick={() => navigate('/config/new')}
+                                >
+                                    <RiAddLine color="var(--ai-color)" />
+                                </ActionIcon>
+                            </Tooltip>
+                            <Tooltip label="导入场景" withArrow position="right">
+                                <ActionIcon
+                                    variant="subtle"
+                                    size={18}
+                                    loading={importing}
+                                    onClick={() => importFileRef.current?.click()}
+                                >
+                                    <RiUploadLine color="var(--ai-color)" />
+                                </ActionIcon>
+                            </Tooltip>
+                            <input
+                                ref={importFileRef}
+                                type="file"
+                                accept=".dbml"
+                                hidden
+                                onChange={handleImportScene}
+                            />
+                        </Group>
                     )}
                 </Group>
                 <AppShell.Section

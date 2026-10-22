@@ -2,6 +2,7 @@ package com.kit.dbsync.web.api
 
 import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.core.config.Env
+import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.ext.script.ScriptManager
 import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.auth.GeneralView
@@ -10,6 +11,7 @@ import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.model.ModuleTemplate
 import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.service.SceneService
+import com.kit.dbsync.web.service.SceneTransferService
 import com.kit.dbsync.web.service.SceneVisitService
 import com.kit.dbsync.web.service.UserService
 import com.kit.dbsync.web.support.WebMisc
@@ -24,6 +26,7 @@ class SceneApiController(
     private val securityService: SecurityService,
     private val userService: UserService,
     private val sceneVisitService: SceneVisitService,
+    private val sceneTransferService: SceneTransferService,
 ) {
 
 
@@ -77,6 +80,35 @@ class SceneApiController(
             sceneId = sceneId,
         )
         ScriptManager.deleteScriptCachePrefix(uniqueId)
+    }
+
+    /**
+     * 导出场景配置
+     */
+    @AdminVisit
+    @GetMapping("/{sceneId}/export")
+    fun exportScene(@PathVariable sceneId: String): String {
+        return sceneTransferService.exportScene(sceneId)
+    }
+
+    /**
+     * 导入场景配置的请求体
+     */
+    class SceneImportRequest {
+        var yaml: String? = null
+    }
+
+    /**
+     * 导入场景配置
+     */
+    @AdminVisit
+    @PostMapping("/import")
+    fun importScene(@RequestBody request: SceneImportRequest): Scene {
+        return sceneTransferService.importScene(
+            requireNotBlank(request.yaml) {
+                "导入内容为空"
+            }
+        )
     }
 
     @JsonView(GeneralView::class)

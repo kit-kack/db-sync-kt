@@ -60,6 +60,21 @@ export const sceneApis = {
         return res.data
     },
 
+    /** 导出场景配置（仅管理员） */
+    async exportScene(sceneId: string): Promise<string> {
+        const res = await $axios.get<string>(`/api/scene/${sceneId}/export`, {
+            responseType: 'text',
+            transformResponse: [(data) => data],
+        })
+        return res.data
+    },
+
+    /** 导入场景配置（仅管理员） */
+    async importScene(yaml: string): Promise<SceneInstance> {
+        const res = await $axios.post<SceneInstance>('/api/scene/import', { yaml })
+        return res.data
+    },
+
     async getScenePwd(sceneId: string, env: 'TEST' | 'DEV'): Promise<string> {
         const res = await $axios.get(`/api/scene/pwd/${sceneId}/${env}`)
         return res.data
