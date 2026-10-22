@@ -61,3 +61,6 @@ configure<WebResourceEmbedExtension> {
     sourceDir = rootProject.file("ds-web-app")
 //     disabled = true
 }
+tasks.shadowJar {
+    isZip64 = true
+}
