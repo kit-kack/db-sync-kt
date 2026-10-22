@@ -224,7 +224,7 @@ class FileWriterSqlStorage(
             }
         }
         // 删除临时目录
-//        tempSqlDir.toFile().deleteRecursively()
+        tempSqlDir.toFile().deleteRecursively()
         // 发布文件生成事件
         configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
