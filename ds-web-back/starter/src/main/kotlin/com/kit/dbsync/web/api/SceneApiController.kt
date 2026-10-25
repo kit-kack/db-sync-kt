@@ -52,9 +52,11 @@ class SceneApiController(
 
     /**
      * 保存场景
+     *
+     * 新建场景仅管理员可用；已有场景按该场景的编辑保存权限校验（管理员与超级管理员对全部场景放行）。
      */
     @PostMapping
-    @AdminVisit
+    @UserVisit
     fun saveScene(@RequestBody scene: Scene): Scene {
         val finalScene = sceneService.saveScene(scene)
 
@@ -187,7 +189,7 @@ class SceneApiController(
     /**
      * 修改场景配置
      */
-    @AdminVisit
+    @UserVisit
     @PostMapping("/{sceneId}/conf/{item}")
     fun saveConf(
         @PathVariable sceneId: String,

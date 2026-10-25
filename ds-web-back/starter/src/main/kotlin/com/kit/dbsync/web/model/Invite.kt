@@ -32,6 +32,11 @@ class Invite : AbstractAttrs<Invite>() {
     var inviteRole: String? = null
 
     /**
+     * 是否允许编辑保存该场景的配置（false 时仅可查看）
+     */
+    var canEdit: Boolean? = null
+
+    /**
      * 创建时间
      */
     @Suppress("unused")

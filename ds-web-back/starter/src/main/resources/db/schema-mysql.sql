@@ -126,6 +126,7 @@ create table if not exists  `db_sync_invite` (
      scene_id varchar(32),
      invite_code varchar(32),
      invite_role varchar(32),
+     can_edit boolean default false,
      create_time datetime,
      primary key(username,scene_id)
 );
@@ -134,6 +135,7 @@ create table if not exists  `db_sync_invite_code` (
       invite_code varchar(32),
       scene_id varchar(32),
       invite_role varchar(32),
+      can_edit boolean default false,
       expire_time datetime,
       remain_count int,
       primary key(invite_code)
@@ -158,3 +160,7 @@ create table if not exists `db_sync_interceptor`(
 
 -- 兼容已存在的库：补充拦截器描述字段
 alter table `db_sync_interceptor` add column if not exists `description` varchar(500);
+
+-- 兼容已存在的库：补充场景编辑保存权限字段（授权码携带、与会话授权落地）
+alter table `db_sync_invite` add column if not exists `can_edit` boolean default false;
+alter table `db_sync_invite_code` add column if not exists `can_edit` boolean default false;

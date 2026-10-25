@@ -28,6 +28,11 @@ class InviteCode {
     var inviteRole: String? = null
 
     /**
+     * 使用该授权码加入时是否允许编辑保存场景配置（false 时仅可查看）
+     */
+    var canEdit: Boolean? = null
+
+    /**
      * 过期时间
      */
     var expireTime: LocalDateTime? = null

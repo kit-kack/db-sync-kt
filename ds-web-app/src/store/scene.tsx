@@ -3,6 +3,7 @@ import type {ModuleRootTemplate} from '@/pages/modules/type'
 import type {DatasourceItem, SceneConfiguration} from '@/utils/scene/configuration-def'
 import YAML from 'yaml'
 import {parseJdbcUrl} from '@/utils/scene/parseJdbcUrl'
+import {$isAdminMode} from '@/store/user'
 
 export interface SceneGroup {
     name: string
@@ -21,6 +22,10 @@ export interface SceneInstance {
     logoId?: string
     sort?: number
     now?: number
+    /**
+     * 当前用户对该场景是否拥有编辑保存权限（后端按角色 + 授权记录计算）
+     */
+    canEdit?: boolean
     // runtime property
     // runningSessionKey: RunningSessionKey
     // status: DbSyncStatus | null
@@ -48,6 +53,18 @@ export const enum SceneMode {
 
 export const $nowScene = atom<SceneInstance>({} as SceneInstance)
 export const $sceneId = atom((get) => get($nowScene).id)
+
+/**
+ * 当前用户是否拥有当前场景的编辑保存权限
+ *
+ * 管理员与超级管理员对全部场景拥有编辑保存权限；其他用户在分享邀请时被授予 canEdit 才会放开。
+ */
+export const $canEditScene = atom((get) => {
+    if (get($isAdminMode)) {
+        return true
+    }
+    return Boolean(get($nowScene).canEdit)
+})
 
 export const $loadedSceneId = atom<string>('')
 export const $sceneMode = atom<SceneMode>(SceneMode.VISUAL)

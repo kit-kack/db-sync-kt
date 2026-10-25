@@ -1,6 +1,7 @@
 import { sceneApis } from '@/api/scene'
 import { store } from '@/store'
 import {
+    $canEditScene,
     $devDatabase,
     $loadedSceneId,
     $nowConfiguration,
@@ -19,6 +20,7 @@ import type { LoaderFunctionArgs } from 'react-router'
 import type { SceneConfiguration } from './configuration-def'
 import { parseJdbcUrl } from './parseJdbcUrl'
 import { getStoredUiSetting } from '@/store/ui'
+import { notifications } from '@mantine/notifications'
 
 /**
  * 加载场景
@@ -81,6 +83,15 @@ export function resetRuntimeConf() {
  * 保存配置
  */
 export function saveRuntimeConf() {
+    // 每个场景单独控制编辑保存权限，只读用户不允许保存
+    if (!store.get($canEditScene)) {
+        notifications.show({
+            title: '保存失败',
+            message: '无编辑保存权限，请联系管理员开通该场景的编辑权限',
+            color: 'red',
+        })
+        return
+    }
     if (store.get($sceneMode) === SceneMode.VISUAL) {
         const configuration = store.get($nowRuntimeConf)
         sceneApis.saveConf(store.get($sceneId), 'main', configuration).then(() => {

@@ -7,6 +7,7 @@ import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.model.*
 import com.kit.dbsync.web.support.Constants
 import com.kit.dbsync.web.support.WebMisc
+import com.mybatisflex.kotlin.extensions.condition.and
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.mapper.query
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
@@ -32,10 +33,51 @@ class SceneService(
      */
     @Transactional(readOnly = true)
     fun listAllForCurrentUser(): List<Scene> {
-        return if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
+        val isAdmin = securityService.hasRoleForCurrentUser(UserRole.ADMIN)
+        val sceneList = if (isAdmin) {
             sceneMapper.listAll()
         } else {
             sceneMapper.listAllWithPolicy(securityService.getNowUsername())
+        }
+        val editableSceneIdSet = if (isAdmin) emptySet() else this.loadEditableSceneIdSet()
+        sceneList.forEach { scene ->
+            val sceneId = scene.id
+            scene.canEdit = isAdmin || (sceneId != null && sceneId in editableSceneIdSet)
+        }
+        return sceneList
+    }
+
+    /**
+     * 当前用户可编辑保存（can_edit 为 true）的场景 id 集合
+     */
+    private fun loadEditableSceneIdSet(): Set<String> {
+        val username = securityService.getNowUsername()
+        return inviteMapper.selectListByCondition(
+            (Invite::username eq username) and (Invite::canEdit eq true)
+        ).mapNotNull { it.sceneId }.toSet()
+    }
+
+    /**
+     * 当前用户是否拥有该场景的编辑保存权限
+     *
+     * 管理员与超级管理员对全部场景拥有编辑保存权限；其他用户由授权记录上的 can_edit 决定。
+     */
+    fun canEditScene(sceneId: String): Boolean {
+        if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
+            return true
+        }
+        val invite = inviteMapper.selectOneByCondition(
+            (Invite::sceneId eq sceneId) and (Invite::username eq securityService.getNowUsername())
+        ) ?: return false
+        return invite.canEdit == true
+    }
+
+    /**
+     * 校验是否能编辑保存场景
+     */
+    fun checkSceneEdit(sceneId: String) {
+        check(this.canEditScene(sceneId)) {
+            "无编辑保存权限，请联系管理员开通"
         }
     }
 
@@ -60,6 +102,7 @@ class SceneService(
         val scene = checkNotNull(sceneMapper.selectOneById(sceneId)) {
             "未找到有效场景"
         }
+        scene.canEdit = this.canEditScene(sceneId)
         if (full) {
             scene.moduleList = moduleService.listAllOfScene(sceneId)
         }
@@ -117,10 +160,20 @@ class SceneService(
 
     /**
      * 保存场景以及模块
+     *
+     * 新建场景仍只允许管理员操作；已有场景的保存需要该场景的编辑保存权限。
      */
     @Transactional
     fun saveScene(scene: Scene): Scene {
-        val finalScene = if (scene.id == null) {
+        val isNewScene = scene.id == null
+        if (isNewScene) {
+            check(securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
+                "无权限创建场景"
+            }
+        } else {
+            this.checkSceneEdit(scene.id!!)
+        }
+        val finalScene = if (isNewScene) {
             this.initScene(scene)
         } else {
             val detail = detail(scene.id!!, false)
@@ -130,7 +183,11 @@ class SceneService(
             }
             scene
         }
-        moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
+        // 代码模式保存只提交配置，此时不会携带 moduleList，不能因此清空场景已有模块
+        if (scene.moduleList.isNotEmpty()) {
+            moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
+        }
+        finalScene.canEdit = true
         return finalScene
     }
 
@@ -172,6 +229,7 @@ class SceneService(
     @Transactional
     fun saveConf(sceneId: String, item: String, json: ConfJson) {
         this.checkSceneOperate(sceneId)
+        this.checkSceneEdit(sceneId)
 
         sceneConfService.saveConf(sceneId, item, json)
     }

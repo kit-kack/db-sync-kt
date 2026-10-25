@@ -20,6 +20,7 @@ import {
     SegmentedControl,
     SimpleGrid,
     Stack,
+    Switch,
     Table,
     Text,
     TextInput,
@@ -94,7 +95,11 @@ export function SceneConfigPage() {
     const [inviteForm, setInviteForm] = useState({
         day: 7,
         count: 10,
+        // 生成的授权码默认只读，需要显式勾选才授予编辑保存权限
+        canEdit: false,
     })
+    // 正在切换编辑权限的用户，用于禁用对应开关
+    const [permissionUpdatingUser, setPermissionUpdatingUser] = useState<string | null>(null)
     const { navigate, navigateToScene } = useModuleNavigation()
 
     // 从 initData 中提取分组选项
@@ -173,10 +178,41 @@ export function SceneConfigPage() {
             sceneId: editingScene.id,
             day: inviteForm.day,
             count: inviteForm.count,
+            canEdit: inviteForm.canEdit,
         })
 
         closeInviteModal()
         loadInviteData()
+    }
+
+    // 切换已授权用户的编辑保存权限
+    const handleToggleUserEditPermission = async (username: string, canEdit: boolean) => {
+        if (!editingScene.id) return
+        setPermissionUpdatingUser(username)
+        try {
+            await inviteApis.updateInviteEditPermission({
+                sceneId: editingScene.id,
+                username,
+                canEdit,
+            })
+            await loadInviteData()
+            notifications.show({
+                title: '权限已更新',
+                message: canEdit
+                    ? `已允许 ${username} 编辑保存该场景`
+                    : `已禁止 ${username} 编辑保存该场景`,
+            })
+        } catch (error) {
+            notifications.show({
+                title: '权限更新失败',
+                message: error instanceof Error ? error.message : '请求异常',
+                color: 'red',
+            })
+            // 失败时重新拉取，避免开关状态与服务端不一致
+            await loadInviteData()
+        } finally {
+            setPermissionUpdatingUser(null)
+        }
     }
 
     // 删除授权码
@@ -317,7 +353,10 @@ export function SceneConfigPage() {
                         </Input.Wrapper>
                     </Box>
 
-                    <Input.Wrapper label="访问权限" description="选择场景的访问权限">
+                    <Input.Wrapper
+                        label="访问权限"
+                        description="选择场景的访问权限；受邀用户的编辑保存权限在下方授权管理中单独控制"
+                    >
                         <SegmentedControl
                             data={PRESET_POLICY_LIST}
                             value={editingScene.policy}
@@ -354,6 +393,7 @@ export function SceneConfigPage() {
                                                     <Table.Th>授权码</Table.Th>
                                                     <Table.Th>过期时间</Table.Th>
                                                     <Table.Th>剩余次数</Table.Th>
+                                                    <Table.Th>编辑保存</Table.Th>
                                                     <Table.Th>操作</Table.Th>
                                                 </Table.Tr>
                                             </Table.Thead>
@@ -398,6 +438,15 @@ export function SceneConfigPage() {
                                                             </Text>
                                                         </Table.Td>
                                                         <Table.Td>
+                                                            <Badge
+                                                                size="sm"
+                                                                variant="light"
+                                                                color={code.canEdit ? 'green' : 'gray'}
+                                                            >
+                                                                {code.canEdit ? '可保存' : '不可保存'}
+                                                            </Badge>
+                                                        </Table.Td>
+                                                        <Table.Td>
                                                             <ActionIcon
                                                                 color="red"
                                                                 variant="subtle"
@@ -427,8 +476,11 @@ export function SceneConfigPage() {
 
                                 {/* 用户列表 */}
                                 <Card withBorder>
-                                    <Text fw={500} mb="md">
+                                    <Text fw={500} mb={4}>
                                         已授权用户
+                                    </Text>
+                                    <Text size="xs" c="dimmed" mb="md">
+                                        开关控制该用户能否保存本场景的配置；关闭后仍可编辑和查看，但无法保存。管理员与超级管理员始终可保存。
                                     </Text>
 
                                     {inviteData.userList.length > 0 ? (
@@ -438,6 +490,7 @@ export function SceneConfigPage() {
                                                     <Table.Th>用户</Table.Th>
                                                     <Table.Th>授权码</Table.Th>
                                                     <Table.Th>加入时间</Table.Th>
+                                                    <Table.Th>编辑保存</Table.Th>
                                                     <Table.Th>操作</Table.Th>
                                                 </Table.Tr>
                                             </Table.Thead>
@@ -474,6 +527,31 @@ export function SceneConfigPage() {
                                                                         user.createTime,
                                                                     ).toLocaleString()}
                                                                 </Text>
+                                                            </Table.Td>
+                                                            <Table.Td>
+                                                                <Group gap="xs" wrap="nowrap">
+                                                                    <Switch
+                                                                        size="sm"
+                                                                        checked={user.canEdit === true}
+                                                                        disabled={
+                                                                            permissionUpdatingUser ===
+                                                                            user.username
+                                                                        }
+                                                                        onChange={(event) =>
+                                                                            handleToggleUserEditPermission(
+                                                                                user.username,
+                                                                                event.currentTarget
+                                                                                    .checked,
+                                                                            )
+                                                                        }
+                                                                        aria-label={`切换 ${user.username} 的编辑保存权限`}
+                                                                    />
+                                                                    <Text size="xs" c="dimmed">
+                                                                        {user.canEdit
+                                                                            ? '可保存'
+                                                                            : '不可保存'}
+                                                                    </Text>
+                                                                </Group>
                                                             </Table.Td>
                                                             <Table.Td>
                                                                 <ActionIcon
@@ -535,6 +613,18 @@ export function SceneConfigPage() {
                                 }
                                 min={0}
                                 max={1000}
+                            />
+
+                            <Switch
+                                label="允许编辑保存"
+                                description="开启后，使用该授权码加入的用户可以保存本场景的配置；关闭后仍可编辑和查看，但无法保存。"
+                                checked={inviteForm.canEdit}
+                                onChange={(event) =>
+                                    setInviteForm({
+                                        ...inviteForm,
+                                        canEdit: event.currentTarget.checked,
+                                    })
+                                }
                             />
 
                             <Group justify="flex-end" mt="md">

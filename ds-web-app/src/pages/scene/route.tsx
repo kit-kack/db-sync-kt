@@ -32,7 +32,7 @@ import {
 import {useMount, useTitle} from "ahooks";
 import {useAtomValue, useSetAtom} from "jotai";
 import {useRef, useState} from "react";
-import {$configurationChanged, $nowScene, SceneMode} from "@/store/scene";
+import {$canEditScene, $configurationChanged, $nowScene, SceneMode} from "@/store/scene";
 import {$statisticsUi} from "@/store/ui";
 import {readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf} from "@/utils/scene/scene-operate";
 import {ModuleCodeButton} from "../modules/_base/ModuleCodeButton";
@@ -56,6 +56,7 @@ function StatisticsBlock() {
 
 export function ScenePage() {
     const scene = useAtomValue($nowScene);
+    const canEdit = useAtomValue($canEditScene);
     const setStatisticsUi = useSetAtom($statisticsUi);
     const configurationChanged = useAtomValue($configurationChanged);
     const isLargeScreen = useMediaQuery(`(width >= 1600px)`);
@@ -108,19 +109,21 @@ export function ScenePage() {
                                         >
                                             还原
                                         </Button>
-                                        <Button
-                                            size="xs"
-                                            variant="light"
-                                            leftSection={(
-                                                <RiSave2Line
-                                                    size={16}
-                                                    color="var(--button-color)"
-                                                />
-                                            )}
-                                            onClick={() => saveRuntimeConf()}
-                                        >
-                                            保存
-                                        </Button>
+                                        {canEdit && (
+                                            <Button
+                                                size="xs"
+                                                variant="light"
+                                                leftSection={(
+                                                    <RiSave2Line
+                                                        size={16}
+                                                        color="var(--button-color)"
+                                                    />
+                                                )}
+                                                onClick={() => saveRuntimeConf()}
+                                            >
+                                                保存
+                                            </Button>
+                                        )}
                                     </>
                                 )}
                                 {!isLargeScreen && (
@@ -138,15 +141,20 @@ export function ScenePage() {
                                                 />
                                             </ActionIcon>
                                         </Tooltip>
-                                        <Tooltip label="保存">
-                                            <ActionIcon
-                                                size="xs"
-                                                variant="transparent"
-                                                onClick={() => saveRuntimeConf()}
-                                            >
-                                                <RiSave2Line size={16} color="var(--ai-color)" />
-                                            </ActionIcon>
-                                        </Tooltip>
+                                        {canEdit && (
+                                            <Tooltip label="保存">
+                                                <ActionIcon
+                                                    size="xs"
+                                                    variant="transparent"
+                                                    onClick={() => saveRuntimeConf()}
+                                                >
+                                                    <RiSave2Line
+                                                        size={16}
+                                                        color="var(--ai-color)"
+                                                    />
+                                                </ActionIcon>
+                                            </Tooltip>
+                                        )}
                                     </>
                                 )}
                                 <Divider orientation="vertical" />

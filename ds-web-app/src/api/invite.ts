@@ -10,10 +10,27 @@ export const inviteApis = {
     },
     /**
      * 生成授权码
+     *
+     * canEdit 为 true 时，使用该授权码加入的用户可以保存场景配置；默认可以编辑但无法保存。
      */
-    async generateInviteCode(params: { sceneId: string; day: number; count?: number }) {
+    async generateInviteCode(params: {
+        sceneId: string
+        day: number
+        count?: number
+        canEdit?: boolean
+    }) {
         const res = await $axios.post<InviteCode[]>('/api/invite/generate', params)
         return res.data
+    },
+    /**
+     * 切换已授权用户的编辑保存权限
+     */
+    async updateInviteEditPermission(params: {
+        sceneId: string
+        username: string
+        canEdit: boolean
+    }) {
+        await $axios.post(`/api/invite/edit-permission`, params)
     },
     /**
      * 删除授权码
@@ -56,6 +73,11 @@ interface InviteCode {
      * 剩余次数
      */
     remainCount: number | null
+
+    /**
+     * 使用该授权码加入的用户是否可编辑保存场景配置
+     */
+    canEdit: boolean | null
 }
 
 interface InviteUser {
@@ -71,6 +93,10 @@ interface InviteUser {
      * 用户名
      */
     username: string
+    /**
+     * 是否允许该用户编辑保存场景配置
+     */
+    canEdit: boolean | null
     /**
      * 详细用户信息
      */

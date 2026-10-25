@@ -37,7 +37,11 @@ class InviteApiController(
         @field:NotBlank val sceneId: String,
         val inviteRole: String?,
         val day: Long?,
-        val count: Int?
+        val count: Int?,
+        /**
+         * 是否允许使用该授权码加入的用户编辑保存场景配置，缺省为 false（仅可查看）
+         */
+        val canEdit: Boolean? = null
     )
 
 
@@ -47,7 +51,13 @@ class InviteApiController(
     @PostMapping("/generate")
     @AdminVisit
     fun generateInviteCode(@RequestBody @Validated request: GenerateInviteCodeRequest): InviteCode {
-        return inviteService.generateInviteCode(request.sceneId, request.inviteRole, request.day, request.count)
+        return inviteService.generateInviteCode(
+            request.sceneId,
+            request.inviteRole,
+            request.day,
+            request.count,
+            request.canEdit
+        )
     }
 
 
@@ -82,5 +92,20 @@ class InviteApiController(
     @AdminVisit
     fun deleteInviteCodes(@RequestBody @Validated request: DeleteInviteUserRequest) {
         inviteService.deleteInviteCodes(request.sceneId, request.userList)
+    }
+
+    data class UpdateInviteEditPermissionRequest(
+        @field:NotBlank val sceneId: String,
+        @field:NotBlank val username: String,
+        val canEdit: Boolean = false
+    )
+
+    /**
+     * 切换已授权用户的编辑保存权限
+     */
+    @PostMapping("/edit-permission")
+    @AdminVisit
+    fun updateInviteEditPermission(@RequestBody @Validated request: UpdateInviteEditPermissionRequest) {
+        inviteService.updateInviteEditPermission(request.sceneId, request.username, request.canEdit)
     }
 }

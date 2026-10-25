@@ -44,6 +44,8 @@ class InviteService(
                 this.sceneId = inviteCodeEntity.sceneId
                 this.username = currentUsername
                 this.inviteRole = inviteCodeEntity.inviteRole
+                // 编辑保存权限由授权码携带，落地到授权记录上，后续管理员可在已授权用户中单独切换
+                this.canEdit = inviteCodeEntity.canEdit ?: false
                 this.createTime = LocalDateTime.now()
             }
             check(inviteMapper.insert(newInvite) > 0) {
@@ -61,9 +63,11 @@ class InviteService(
 
     /**
      * 生成授权码
+     *
+     * @param canEdit 是否允许使用该授权码加入的用户编辑保存场景配置（不传视为仅可查看）
      */
     @Transactional
-    fun generateInviteCode(sceneId: String, inviteRole: String?, days: Long?, count: Int?): InviteCode {
+    fun generateInviteCode(sceneId: String, inviteRole: String?, days: Long?, count: Int?, canEdit: Boolean?): InviteCode {
         checkNotNull(sceneMapper.selectOneById(sceneId)) {
             "场景不存在"
         }
@@ -77,6 +81,7 @@ class InviteService(
             this.inviteCode = inviteCode
             this.sceneId = sceneId
             this.inviteRole = inviteRole
+            this.canEdit = canEdit ?: false
             this.expireTime = if (days != null) LocalDateTime.now().plusDays(days) else null
             this.remainCount = count
         }
@@ -138,5 +143,25 @@ class InviteService(
                         and (Invite::username `in` userList)
             ) > 0
         ) { "删除失败" }
+    }
+
+    /**
+     * 切换已授权用户的编辑保存权限
+     *
+     * 关闭后该用户仍可查看场景，但无法保存场景配置。
+     */
+    @Transactional
+    fun updateInviteEditPermission(sceneId: String, username: String, canEdit: Boolean) {
+        checkNotNull(sceneMapper.selectOneById(sceneId)) { "场景不存在" }
+        val invite = checkNotNull(
+            inviteMapper.selectOneByCondition(
+                (Invite::sceneId eq sceneId) and (Invite::username eq username)
+            )
+        ) { "未找到该用户在当前场景的授权记录" }
+        if (invite.canEdit == canEdit) {
+            return
+        }
+        invite.canEdit = canEdit
+        inviteMapper.update(invite)
     }
 }

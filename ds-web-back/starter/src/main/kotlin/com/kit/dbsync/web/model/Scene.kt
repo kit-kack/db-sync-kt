@@ -70,6 +70,15 @@ open class Scene {
     @JsonView(GeneralView::class)
     var moduleList: List<Module> = emptyList()
 
+    /**
+     * 当前登录用户是否拥有该场景的编辑保存权限（运行时计算，不落库）
+     *
+     * 管理员与超级管理员恒为 true；其他用户取决于授权记录上的 can_edit。
+     */
+    @Column(ignore = true)
+    @JsonView(GeneralView::class)
+    var canEdit: Boolean = false
+
     @JsonIgnore
     var testPwd: String? = null
 
