@@ -11,6 +11,12 @@ import org.springframework.web.util.UriComponentsBuilder
 @Suppress("DuplicatedCode", "unused")
 @Search(["gitee"])
 internal class Gitee(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
+    /**
+     * 授权跳转地址（会出现在浏览器地址栏）
+     *
+     * 这里只带 client_id，不能带 client_secret——它会进浏览器历史、Referer、代理与平台访问日志。
+     * 换 token 时才用 secret，见 [requestUserInfo]。
+     */
     override val redirectUrl = try {
             UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/oauth/authorize")
@@ -39,22 +45,25 @@ internal class Gitee(oAuthParam: OAuthParam) : OAuthPlatform(oAuthParam) {
             .queryParam("client_secret", oAuthParam.clientSecret)
             .queryParam("redirect_uri", oAuthParam.callbackUrl)
             .build().toUriString()
-        val response = restTemplate.postForObject<Map<String, Any>>(requestUrl)
+        val tokenResponse: Map<String, Any?>? = restTemplate.postForObject<Map<String, Any?>>(requestUrl)
 
-        val accessToken = response["access_token"] ?: error("授权码无效")
+        val accessToken = tokenResponse?.stringOrNull("access_token") ?: error("授权码无效")
 
-        val userInfo = restTemplate.getForObject<Map<String, Any>>(
+        val userInfoResponse: Map<String, Any?>? = restTemplate.getForObject<Map<String, Any?>>(
             UriComponentsBuilder.fromUriString(oAuthParam.url)
                 .path("/api/v5/user")
                 .queryParam("access_token", accessToken)
                 .toUriString()
         )
+        val userInfo = userInfoResponse ?: error("未获取到 Gitee 用户信息")
+
+        val username = userInfo.stringOrNull("login") ?: error("Gitee 用户信息缺少 login")
         return OAuthUser(
-            id = userInfo["id"].toString(),
-            username = userInfo["login"].toString(),
-            realname = userInfo["name"].toString(),
-            accessToken = accessToken.toString(),
-            avatarUrl = userInfo["avatar_url"].toString()
+            id = userInfo.stringOrNull("id") ?: error("Gitee 用户信息缺少 id"),
+            username = username,
+            realname = userInfo.stringOrNull("name") ?: username,
+            accessToken = accessToken,
+            avatarUrl = userInfo.stringOrNull("avatar_url") ?: ""
         )
     }
 

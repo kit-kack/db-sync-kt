@@ -13,7 +13,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { type ActionFunctionArgs, Form, replace, useLoaderData, useNavigate } from 'react-router'
 import { APP_URL, setToken } from '@/utils/init-axios'
-import { useEventListener } from 'ahooks'
+import { useEventListener, useUnmount } from 'ahooks'
+import { useRef } from 'react'
 import { $user } from '@/store/user'
 import { getOAuthPlatformConfig } from '@/utils/oauth'
 
@@ -44,19 +45,53 @@ export async function loginAction({ request }: ActionFunctionArgs) {
 export function LoginPage() {
     const { loginPlatform } = useLoaderData<typeof loginLoader>()
     const navigate = useNavigate()
+    const oauthWatcherRef = useRef<number | null>(null)
+    const oauthSucceededRef = useRef(false)
+
+    const stopOAuthWatcher = () => {
+        if (oauthWatcherRef.current !== null) {
+            window.clearInterval(oauthWatcherRef.current)
+            oauthWatcherRef.current = null
+        }
+    }
+
+    useUnmount(stopOAuthWatcher)
 
     const handleOAuthLogin = () => {
-        window.open(
-            `${APP_URL}/api/oauth?appUrl=${APP_URL}`,
-            '_oauth',
-            'popup=true,width=800,height=600',
-        )
+        stopOAuthWatcher()
+        oauthSucceededRef.current = false
+        const targetUrl = `${APP_URL}/api/oauth?appUrl=${encodeURIComponent(APP_URL)}`
+        const win = window.open(targetUrl, '_oauth', 'popup=true,width=800,height=600')
+        if (!win) {
+            notifications.show({
+                color: 'red',
+                title: '无法打开登录窗口',
+                message: '浏览器拦截了弹出窗口，请允许本站点弹出窗口后重试',
+            })
+            return
+        }
+        // 登录失败时弹窗会停在错误页或被直接关掉，opener 收不到任何消息，这里兜底提示
+        oauthWatcherRef.current = window.setInterval(() => {
+            if (!win.closed) {
+                return
+            }
+            stopOAuthWatcher()
+            if (!oauthSucceededRef.current) {
+                notifications.show({
+                    color: 'red',
+                    title: 'OAuth 登录未完成',
+                    message: '登录窗口已关闭但没有拿到登录结果，请确认浏览器能访问 OAuth 服务地址后重试',
+                })
+            }
+        }, 1000)
     }
 
     useEventListener('message', (event) => {
         const data = event.data || {}
         if (data.type === 'dbsync-oauth-success' && data.token) {
             console.log('OAuth 登录成功', data)
+            oauthSucceededRef.current = true
+            stopOAuthWatcher()
             setToken(data.token)
             store.set($user, data.user)
             notifications.show({

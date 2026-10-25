@@ -11,6 +11,7 @@ import com.mybatisflex.kotlin.extensions.chain.QueryChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -27,6 +28,8 @@ class UserAuthService(
     @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String,
     @param:Value($$"${db-sync.superadmin.password}") private val superadminPassword: String
 ) {
+    private val logger = LoggerFactory.getLogger(UserAuthService::class.java)
+
     data class AuthResult(
         val accessToken: String,
         val user: User
@@ -76,10 +79,10 @@ class UserAuthService(
      */
     @Transactional
     fun oauthLogin(request: HttpServletRequest): AuthResult {
-        val host = request.getHeader("host")
-        val oAuthPlatform = oauthPlatformService.getOAuthPlatform(host)
-        checkNotNull(oAuthPlatform.isValid()) {
-            "不支持OAuth登录"
+        val appUrlKey = resolveRequestAppUrlKey(request)
+        val oAuthPlatform = oauthPlatformService.getOAuthPlatform(appUrlKey)
+        check(oAuthPlatform.isValid()) {
+            "OAuth 登录不可用：当前回调地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请先在「OAuth 认证」配置里补充该回调地址"
         }
         val codeKey = oAuthPlatform.codeKey
         check(codeKey.isNotBlank()) {
@@ -128,12 +131,24 @@ class UserAuthService(
 
     /**
      * 上传用户头像
+     *
+     * OAuth 平台没返回头像（或返回字面量 "null"）时保留原头像；
+     * 头像下载失败也不能让整个登录失败。
      */
-    private fun uploadUserAvatar(restTemplate: RestTemplate, avatarUrl: String, avatarId: String? = null): String? {
-        if (avatarUrl.isBlank()) {
+    private fun uploadUserAvatar(restTemplate: RestTemplate, avatarUrl: String?, avatarId: String? = null): String? {
+        val url = avatarUrl?.trim()
+        if (url.isNullOrBlank() || url == "null") {
             return avatarId
         }
-        val res = restTemplate.getForObject<ByteArray>(avatarUrl)
+        val res: ByteArray? = try {
+            restTemplate.getForObject<ByteArray>(url)
+        } catch (e: Exception) {
+            logger.warn("下载 OAuth 用户头像失败，已跳过该头像：$url", e)
+            return avatarId
+        }
+        if (res == null || res.isEmpty()) {
+            return avatarId
+        }
         val id = WebMisc.globalId()
         val resource = Resource().apply {
             this.id = id

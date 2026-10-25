@@ -114,3 +114,14 @@ data class OAuthUser(
     val accessToken: String,
     val avatarUrl: String,
 )
+
+/**
+ * 取 OAuth 平台返回的字符串字段。
+ *
+ * Map 里缺失的字段直接 `get(...).toString()` 会得到字面量 "null"，之前头像就是这样被当成
+ * 地址 "null" 去下载，导致没有头像的账号 OAuth 登录直接失败。null / 空白 / "null" 统一视为缺失。
+ */
+internal fun Map<String, Any?>.stringOrNull(key: String): String? {
+    val value = this[key]?.toString()?.trim()
+    return value?.takeIf { it.isNotEmpty() && it != "null" }
+}

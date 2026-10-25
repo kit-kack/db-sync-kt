@@ -7,6 +7,7 @@ import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.DEFAULT_APP_URL
 import com.kit.dbsync.web.service.OAuthPlatformService
 import com.kit.dbsync.web.service.UserAuthService
+import com.kit.dbsync.web.service.normalizeAppUrlKey
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -55,7 +56,7 @@ class AuthApiController(
     @GetMapping("/oauth-platform")
     @ResponseBody
     fun getOAuthPlatform(appUrl: String?): String? {
-        return oauthPlatformService.getOAuthPlatform(appUrl ?: DEFAULT_APP_URL).doSafeGet {
+        return oauthPlatformService.getOAuthPlatform(normalizeAppUrlKey(appUrl ?: DEFAULT_APP_URL)).doSafeGet {
             oAuthParam.platform
         }
     }
@@ -66,9 +67,14 @@ class AuthApiController(
      */
     @RequestMapping("/oauth")
     fun oauth(appUrl: String?): String {
-        val redirectUrl = oauthPlatformService.getOAuthPlatform(appUrl ?: DEFAULT_APP_URL).doSafeGet { redirectUrl }
+        val appUrlKey = normalizeAppUrlKey(appUrl ?: DEFAULT_APP_URL)
+        val redirectUrl = oauthPlatformService.getOAuthPlatform(appUrlKey).doSafeGet { redirectUrl }
         check(!redirectUrl.isNullOrBlank()) {
-            "不支持OAuth登录"
+            if (appUrlKey == DEFAULT_APP_URL) {
+                "OAuth 登录不可用：未配置 OAuth 认证"
+            } else {
+                "OAuth 登录不可用：当前访问地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请先在「OAuth 认证」配置里补充该回调地址"
+            }
         }
         return "redirect:$redirectUrl"
     }
