@@ -33,6 +33,7 @@ export default defineConfig({
                             ],
                         },
                         { text: 'DataLoader', link: '/code/advanced-action/data-loader' },
+                        { text: '拦截器', link: '/code/interceptor' },
                     ],
                 },
                 {

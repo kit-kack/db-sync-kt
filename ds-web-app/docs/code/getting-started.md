@@ -4,7 +4,7 @@
 
 ## 加载配置
 
-`DbKits.execute` 默认读取类路径下的 `sync.yml`；传入 `profile` 时读取 `sync-{profile}.yml`。也可以直接传入 YAML 字符串作为配置，或传入 `interceptorMap` 注册拦截器。
+`DbKits.execute` 默认读取类路径下的 `sync.yml`；传入 `profile` 时读取 `sync-{profile}.yml`。也可以直接传入 YAML 字符串作为配置，或传入 `interceptorMap` 注册拦截器（编程式注册的 `Interceptor` 接口不做介绍，Web 端请使用[拦截器](./interceptor)脚本方式）。
 
 | 重载 | 说明 |
 |------|------|

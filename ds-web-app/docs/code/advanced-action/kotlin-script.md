@@ -1,5 +1,7 @@
 # Kotlin 脚本
 
+拦截器脚本同样基于本页的脚本引擎运行，参见[拦截器](../interceptor)。
+
 ## executeKotlinScript
 
 在运行时动态执行 Kotlin 脚本字符串，脚本内可通过 `context.advancedAction` 调用所有 `AdvancedAction` 方法。`uniqueId` 用于查找编译缓存，可传 `null`（以脚本内容为缓存标识）。

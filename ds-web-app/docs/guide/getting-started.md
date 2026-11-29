@@ -163,7 +163,7 @@ conf:
 | 字段 | 默认值 | 说明 |
 |------|--------|------|
 | `rules` | - | 表规则列表，详见[规则文档](./rules/primary-keys-rule) |
-| `interceptor` | - | 拦截器列表，可写单个名字符串，也可写 `名称: 参数` 映射 |
+| `interceptor` | - | 拦截器列表，可写单个名字符串，也可写 `名称: 参数` 映射，详见[拦截器实现](/code/interceptor) |
 | `disabled` | `false` | 置为 `true` 则该表被整体禁用，即使在 `data` / `structure` 中出现也会跳过 |
 
 
