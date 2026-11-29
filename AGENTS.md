@@ -77,6 +77,42 @@ pnpm docs:dev                                 # VitePress 文档本地预览（d
 - Vite dev server 把 `/api`、`/db-sync` 代理到 `VITE_APP_URL`（`ds-web-app/.env.development`，**当前指向 :11454**），而后端 local 端口是 **:11455**——联调前先对齐两边端口。
 - **前后端内嵌**由 `ds-web-back/starter/build.gradle.kts` 末尾的 `configure<WebResourceEmbedExtension> { sourceDir = rootProject.file("ds-web-app") }` 控制，**当前提交里 `disabled` 那行被注释掉了**（README 说打包会自动编译前端，仅在插件默认值为不内嵌时不成立）。要前后端分离开发就把 `disabled = true` 取消注释。
 
+# 页面验证（Playwriter）
+
+前端（`ds-web-app`）没有测试脚本，**凡改动页面、路由、API 客户端后，必须用 Playwriter 在真实浏览器里验证**，不要只凭 `tsc` / `pnpm lint` 通过就宣称页面正常。也不要用 curl/webfetch 抓 SPA——拿到的是空 HTML 壳。
+
+## 工具与前置
+
+- 用 **`playwriter` CLI**（命令 `playwriter`，各人安装位置不同，不要在文档或脚本里写死路径；命令不存在时用 `npx playwriter@latest` 或 `bunx playwriter@latest`）。它通过浏览器扩展接管**用户现有的 Chrome**，复用登录态，不新开无头浏览器；不要改用 `playwright` 测试运行器或自己 `launch()` 新浏览器。
+- **每个会话第一次使用前先完整执行 `playwriter skill`** 读文档（不要 `| head`），下面的规则都来自那里。
+- 先把服务跑起来：后端 `./gradlew :ds-web-back:ds-sync-starter:bootRun`（:11455），前端 `cd ds-web-app && pnpm dev`（Vite 默认 :5173，以 `pnpm dev` 实际输出为准），并确认 `.env.development` 端口已对齐（见"前后端联调"）。
+- 登录：Web 端走 Sa-Token，超管账号见 `application-local.yml` 的 `db-sync.superadmin`。用户 Chrome 里若已登录，直接用 `context.pages()` 复用该标签页，不要重新登录。
+
+## 基本流程
+
+```bash
+playwriter skill                                   # 每会话一次，完整读
+playwriter session new                             # 拿到 sessionId，后续 -s <id>
+playwriter -s <id> -e 'state.page = await context.newPage(); await state.page.goto("http://localhost:5173/", { waitUntil: "domcontentloaded" }); console.log(state.page.url()); await snapshot({ page: state.page }).then(console.log)'
+playwriter -s <id> -e 'await state.page.getByRole("button", { name: "保存" }).click(); console.log(await getLatestLogs({ page: state.page, sinceLastCall: true }))'
+playwriter -s <id> -f ./scripts/verify-scene.js    # 多步骤脚本用 -f，与 -e 互斥
+```
+
+页面路由见 `ds-web-app/src/routes.tsx`：`/`、`/dashboard`、`/s/:sceneId`（场景编辑主页）、`/misc`、`/interceptor`、`/login`。
+
+## 规则（违反即验证无效或污染用户浏览器）
+
+- **observe → act → observe**：每一步只做一个动作，然后打印 `state.page.url()` + `snapshot({ page })` + `getLatestLogs({ page, sinceLastCall: true })` 确认效果；不要盲点一串。
+- **先用 `snapshot()` 看结构，再决定点哪**；snapshot 输出的 locator 直接用，不要自己猜 CSS 选择器。只有排查样式/布局问题时才截图。
+- **`-e` 一律单引号**（防止 bash 吞 `$`/反引号），JS 内部字符串用双引号或反引号；多行或含混合引号用 `-f file.js`。
+- **没有默认 `page`**：先 `state.page = await context.newPage()` 并在同一次调用里 `goto`；所有 helper 都要显式传 `{ page: state.page }`。
+- `goto` 用 `waitUntil: 'domcontentloaded'` + `waitForPageLoad({ page, timeout: 5000 })`，不要 `waitForEvent('load')`；等待用 `waitForSelector`，不要 `waitForTimeout` 硬等。
+- **扩展模式下键盘输入前必须先 `click()` 目标元素**，否则文字可能打进 Chrome 地址栏。Monaco 编辑器同理：先 click 定位，再 `keyboard.type`。
+- 点击超时不要换选择器硬试或 `force: true` / `dispatchEvent`——先 `snapshot({ search: /dialog|modal/i })` 找遮挡层。
+- **禁止** `browser.close()` / `context.close()` / `bringToFront()` / `Network.clearBrowserCookies`；只关自己开的 `page`。自己加的 `request` / `response` 监听用完按事件名移除，不要 `removeAllListeners()`。
+- 截图路径用**绝对路径**，且只能写会话 cwd（仓库根）或临时目录；需要回看时先 `resizeImageForAgent` 再读。
+- 报告结论时区分"控制台无报错且 snapshot 看到预期元素"（已验证）和"仅接口返回 200"（未验证页面）。
+
 # 仓库卫生 / 搜索陷阱
 
 - `.claude/worktrees/` 下有两个完整的残留 worktree（bold-williams、kind-shtern），全局搜索会出现重复命中——**不要在里面改代码**。
