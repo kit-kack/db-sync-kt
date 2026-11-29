@@ -37,6 +37,7 @@ import { Outlet, redirect, useLoaderData, useRevalidator } from 'react-router'
 import { inviteApis } from '@/api/invite'
 import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
 import { useModuleNavigation } from '@/hooks/useModuleNavigation'
+import { useSceneConfigModal } from '@/hooks/useSceneConfigModal'
 import { store } from '@/store'
 import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
@@ -218,6 +219,7 @@ function NavLinkWithMenu({
 export function DashboardLayout() {
     const { sceneGroupList } = useLoaderData<typeof dashboardClientLoader>()
     const { navigate, navigateToScene } = useModuleNavigation()
+    const openSceneConfigModal = useSceneConfigModal()
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)
     const newInvitedSceneList = useAtomValue($newInvitedSceneList)
@@ -273,7 +275,7 @@ export function DashboardLayout() {
 
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
-        navigate(`/config/${scene.id}`)
+        openSceneConfigModal(scene.id)
     }
 
     // 处理删除场景
@@ -336,9 +338,8 @@ export function DashboardLayout() {
                 title: '导入成功',
                 message: `场景「${importedScene.name}」已导入`,
             })
-            navigate(`/config/${importedScene.id}`, {
-                unstable_defaultShouldRevalidate: true,
-            })
+            revalidator.revalidate()
+            openSceneConfigModal(importedScene.id)
         } catch (error) {
             console.error('导入场景失败:', error)
         } finally {
@@ -466,7 +467,7 @@ export function DashboardLayout() {
                                 <ActionIcon
                                     variant="subtle"
                                     size={18}
-                                    onClick={() => navigate('/config/new')}
+                                    onClick={() => openSceneConfigModal('new')}
                                 >
                                     <RiAddLine color="var(--ai-color)" />
                                 </ActionIcon>

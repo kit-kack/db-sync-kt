@@ -2,7 +2,6 @@ import {createHashRouter, replace} from 'react-router'
 import {loginAction, loginLoader, LoginPage} from './pages/login/route'
 import {RootLayout} from './pages/root'
 import {dashboardClientLoader, DashboardLayout} from './pages/dashboard/layout'
-import {sceneConfigClientLoader, SceneConfigPage} from './pages/config/route'
 import {getTokenSync} from './utils/init-axios'
 import {miscClientLoader, MiscPage} from './pages/misc/route'
 import {InterceptorPage} from './pages/interceptor/route'
@@ -41,11 +40,6 @@ export const router = createHashRouter([
                     //     loader: sceneClientLoader,
                     //     Component: ScenePage,
                     // },
-                    {
-                        path: '/config/:sceneId',
-                        Component: SceneConfigPage,
-                        loader: sceneConfigClientLoader,
-                    },
                     {
                         path: '/misc',
                         Component: MiscPage,
