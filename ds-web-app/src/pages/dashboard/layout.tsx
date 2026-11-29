@@ -580,7 +580,7 @@ export function DashboardLayout() {
                                                 key={`${visitor.username}@${visitor.ip}${index}`}
                                             >
                                                 <UserAvatar
-                                                    avatarId={visitor.avatarId}
+                                                    avatarUrl={visitor.avatarUrl}
                                                     radius="xl"
                                                     size="sm"
                                                     className={
@@ -604,7 +604,7 @@ export function DashboardLayout() {
                                     {visitors.slice(0, 5).map((visitor, index) => (
                                         <UserAvatar
                                             key={`${visitor.username}@${visitor.ip}${index}`}
-                                            avatarId={visitor.avatarId}
+                                            avatarUrl={visitor.avatarUrl}
                                             radius="xl"
                                             size="xs"
                                             className={

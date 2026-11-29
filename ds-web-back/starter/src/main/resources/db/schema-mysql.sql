@@ -118,7 +118,7 @@ create table if not exists `db_sync_user`(
      oauth_user_id varchar(255),
      oauth_platform varchar(255),
      oauth_token varchar(255),
-     avatar_id char(32)
+     avatar_url varchar(1024)
 );
 
 create table if not exists  `db_sync_invite` (
@@ -164,3 +164,6 @@ alter table `db_sync_interceptor` add column if not exists `description` varchar
 -- 兼容已存在的库：补充场景编辑保存权限字段（授权码携带、与会话授权落地）
 alter table `db_sync_invite` add column if not exists `can_edit` boolean default false;
 alter table `db_sync_invite_code` add column if not exists `can_edit` boolean default false;
+
+-- 兼容已存在的库：用户头像改为只存地址
+alter table `db_sync_user` add column if not exists `avatar_url` varchar(1024);

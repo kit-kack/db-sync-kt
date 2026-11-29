@@ -26,7 +26,7 @@ open class User : AbstractAttrs<User>() {
     @JsonIgnore
     var oauthToken: String? = null
     var oauthPlatform: String? = null
-    var avatarId: String? = null
+    var avatarUrl: String? = null
 }
 
 

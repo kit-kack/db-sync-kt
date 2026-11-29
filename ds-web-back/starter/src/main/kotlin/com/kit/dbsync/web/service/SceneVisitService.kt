@@ -17,7 +17,7 @@ class SceneVisitService(
     data class VisitorInfo(
         val username: String,
         val realname: String?,
-        val avatarId: String?,
+        val avatarUrl: String?,
         val ip: String,
         val lastActiveAt: Long,
     )
@@ -46,7 +46,7 @@ class SceneVisitService(
         visitors[key] = VisitorInfo(
             username = user.username!!,
             realname = user.realname,
-            avatarId = user.avatarId,
+            avatarUrl = user.avatarUrl,
             ip = ip,
             lastActiveAt = now,
         )

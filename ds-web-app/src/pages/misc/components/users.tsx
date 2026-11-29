@@ -334,7 +334,7 @@ export function UserPage() {
             <Table.Tr key={user.username}>
                 <Table.Td>
                     <Group gap="sm">
-                        <UserAvatar avatarId={user.avatarId} size="sm" radius="xl" />
+                        <UserAvatar avatarUrl={user.avatarUrl} size="sm" radius="xl" />
                         <div>
                             <Text fw={500} size="sm">
                                 {user.realname || user.username}

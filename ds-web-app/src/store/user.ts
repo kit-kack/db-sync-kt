@@ -7,7 +7,7 @@ export interface User {
     realname?: string
     role?: string
     oauthPlatform?: string
-    avatarId?: string
+    avatarUrl?: string
 }
 
 export const $user = atomWithStorage<User | null>('user', null)

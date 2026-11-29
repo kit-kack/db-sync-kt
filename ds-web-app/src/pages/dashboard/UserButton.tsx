@@ -229,7 +229,7 @@ export function UserButton() {
             }
         >
             <Group>
-                <UserAvatar avatarId={user.avatarId} radius="xl" />
+                <UserAvatar avatarUrl={user.avatarUrl} radius="xl" />
                 <div className="flex-1 justify-start!">
                     <Group gap={2}>
                         <Text size="sm" fw={500} inline>

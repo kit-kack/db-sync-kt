@@ -136,7 +136,7 @@ class SceneApiController(
     data class VisitorVo(
         val username: String,
         val realname: String?,
-        val avatarId: String?,
+        val avatarUrl: String?,
         val ip: String,
         val current: Boolean
     )
@@ -156,7 +156,7 @@ class SceneApiController(
             VisitorVo(
                 username = it.username,
                 realname = it.realname,
-                avatarId = it.avatarId,
+                avatarUrl = it.avatarUrl,
                 ip = it.ip,
                 current = it.username == username && it.ip == ip
             )

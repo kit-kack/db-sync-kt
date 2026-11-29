@@ -2,8 +2,6 @@ package com.kit.dbsync.web.service
 
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserRole
-import com.kit.dbsync.web.model.Resource
-import com.kit.dbsync.web.model.ResourceMapper
 import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.model.UserMapper
 import com.kit.dbsync.web.support.WebMisc
@@ -11,24 +9,20 @@ import com.mybatisflex.kotlin.extensions.chain.QueryChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
 import jakarta.servlet.http.HttpServletRequest
-import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.util.Assert
 import org.springframework.web.client.RestTemplate
-import org.springframework.web.client.getForObject
 
 @Service
 class UserAuthService(
     private val securityService: SecurityService,
     private val userMapper: UserMapper,
-    private val resourceMapper: ResourceMapper,
     private val oauthPlatformService: OAuthPlatformService,
     @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String,
     @param:Value($$"${db-sync.superadmin.password}") private val superadminPassword: String
 ) {
-    private val logger = LoggerFactory.getLogger(UserAuthService::class.java)
 
     data class AuthResult(
         val accessToken: String,
@@ -108,6 +102,8 @@ class UserAuthService(
                     .or(User::username eq oauthUser.username)
             }.one() ?: User()
         val isNew = user.username.isNullOrBlank()
+        // 只保存头像地址：已有头像地址的用户不再被平台地址覆盖
+        val hasAvatar = !user.avatarUrl.isNullOrBlank()
         user.apply {
             if (isNew) {
 
@@ -119,7 +115,9 @@ class UserAuthService(
             this.oauthUserId = oauthUser.id
             this.oauthToken = oauthUser.accessToken
             this.oauthPlatform = oAuthPlatform.oAuthParam.platform
-            this.avatarId = uploadUserAvatar(restTemplate, oauthUser.avatarUrl, user.avatarId)
+            if (!hasAvatar) {
+                this.avatarUrl = oauthUser.avatarUrl.trim().takeIf { it.isNotEmpty() && it != "null" }
+            }
         }
 
         check((if (isNew) userMapper.insert(user) else userMapper.update(user)) > 0) {
@@ -128,39 +126,6 @@ class UserAuthService(
         return AuthResult(securityService.login(user.username!!), user)
     }
 
-
-    /**
-     * 上传用户头像
-     *
-     * OAuth 平台没返回头像（或返回字面量 "null"）时保留原头像；
-     * 头像下载失败也不能让整个登录失败。
-     */
-    private fun uploadUserAvatar(restTemplate: RestTemplate, avatarUrl: String?, avatarId: String? = null): String? {
-        val url = avatarUrl?.trim()
-        if (url.isNullOrBlank() || url == "null") {
-            return avatarId
-        }
-        val res: ByteArray? = try {
-            restTemplate.getForObject<ByteArray>(url)
-        } catch (e: Exception) {
-            logger.warn("下载 OAuth 用户头像失败，已跳过该头像：$url", e)
-            return avatarId
-        }
-        if (res == null || res.isEmpty()) {
-            return avatarId
-        }
-        val id = WebMisc.globalId()
-        val resource = Resource().apply {
-            this.id = id
-            this.res = res
-            this.remark = "avatar"
-        }
-        if (avatarId != null) {
-            resourceMapper.deleteById(avatarId)
-        }
-        check(resourceMapper.insert(resource) > 0)
-        return id
-    }
 
     /**
      * 修改用户密码

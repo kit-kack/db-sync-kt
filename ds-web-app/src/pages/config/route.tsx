@@ -503,7 +503,7 @@ export function SceneConfigPage() {
                                                                 <Group gap="sm">
                                                                     <UserAvatar
                                                                         size="sm"
-                                                                        avatarId={detail?.avatarId}
+                                                                        avatarUrl={detail?.avatarUrl}
                                                                     />
                                                                     <div>
                                                                         <Text size="sm" fw={500}>

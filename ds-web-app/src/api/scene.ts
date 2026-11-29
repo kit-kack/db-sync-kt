@@ -6,7 +6,7 @@ import { $axios } from '@/utils/init-axios'
 export interface SceneVisitor {
     username: string
     realname?: string
-    avatarId?: string
+    avatarUrl?: string
     ip: string
     current: boolean
 }
