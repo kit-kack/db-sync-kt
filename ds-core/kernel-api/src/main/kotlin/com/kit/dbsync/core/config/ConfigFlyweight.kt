@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.config
 
 import com.kit.dbsync.core.config.property.ConfigMap
+import com.kit.dbsync.core.config.property.StructureDiffItem
 import com.kit.dbsync.core.event.DbEvent
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlOutputStyle
@@ -40,6 +41,11 @@ interface ConfigFlyweight{
      * 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效）
      */
     val columnNameIgnoreCase: Boolean
+
+    /**
+     * 结构对比项（generate.structure-diff-items），未配置时为全部
+     */
+    val structureDiffItems: Set<StructureDiffItem>
 
 
     // =========================== event ================================

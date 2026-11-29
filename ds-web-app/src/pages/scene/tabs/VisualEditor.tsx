@@ -6,6 +6,7 @@ import {
     Center,
     Checkbox,
     Group,
+    MultiSelect,
     NumberInput,
     ScrollArea,
     SegmentedControl,
@@ -33,6 +34,28 @@ import { useFetchTableList } from '../hooks/useFetchTableList'
 import { TableConfModal } from '../components/TableConfModal'
 import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
 import { GroupedTableList } from '../components/GroupedTableList'
+
+// 对应后端 generate.structure-diff-items，多个项用英文逗号拼接
+const STRUCTURE_DIFF_ITEM_OPTIONS = [
+    { value: 'basic', label: '基本表结构' },
+    { value: 'index', label: '索引' },
+    { value: 'foreignIndex', label: '外键' },
+    { value: 'function', label: '函数（预留）' },
+    { value: 'procedure', label: '存储过程（预留）' },
+    { value: 'trigger', label: '触发器（预留）' },
+    { value: 'view', label: '视图（预留）' },
+    { value: 'sequence', label: '序列（预留）' },
+]
+const ALL_STRUCTURE_DIFF_ITEMS = STRUCTURE_DIFF_ITEM_OPTIONS.map((item) => item.value)
+
+// 未配置或留空时后端默认对比全部项
+function parseStructureDiffItems(value?: string): string[] {
+    const items = (value ?? '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    return items.length === 0 ? ALL_STRUCTURE_DIFF_ITEMS : items
+}
 
 const PRESET_SYNC_WAY_LIST = [
     {
@@ -765,6 +788,29 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                 value={getGenerateConf('update-statement') || 'update'}
                                 onChange={(value) => {
                                     saveGenerateConf('update-statement', value)
+                                }}
+                            />
+                        </Group>
+
+                        <Group
+                            grow
+                            style={{
+                                opacity: collapsed ? 0 : 1,
+                                maxHeight: collapsed ? 0 : undefined,
+                                overflow: 'hidden',
+                                transition: 'opacity 0.3s ease, max-height 0.35s ease',
+                            }}
+                        >
+                            <MultiSelect
+                                label="结构对比项"
+                                data={STRUCTURE_DIFF_ITEM_OPTIONS}
+                                value={parseStructureDiffItems(
+                                    getGenerateConf('structure-diff-items'),
+                                )}
+                                onChange={(value) => {
+                                    // 后端把空值视为全部对比，这里至少保留一项，避免界面与实际行为不一致
+                                    if (value.length === 0) return
+                                    saveGenerateConf('structure-diff-items', value.join(','))
                                 }}
                             />
                         </Group>

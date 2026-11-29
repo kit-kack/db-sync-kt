@@ -6,6 +6,7 @@ import com.kit.dbsync.core.config.interceptor.InterceptorRegistrySupport
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.GenerateProperty
+import com.kit.dbsync.core.config.property.StructureDiffItem
 import com.kit.dbsync.core.config.utils.configureDatasource
 import com.kit.dbsync.core.config.utils.readDiffIgnoreColumns
 import com.kit.dbsync.core.event.*
@@ -58,6 +59,7 @@ class ConfigFlyweightImpl(
     override val globalLowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
     override val columnNameIgnoreCase =
         GenerateProperty.COLUMN_NAME_IGNORE_CASE.readBoolValue(genConfig, defaultValue = true)
+    override val structureDiffItems = StructureDiffItem.resolve(genConfig)
     override val sqlOutputStyle by lazy {
         val style = GenerateProperty.SQL_OUTPUT_STYLE.readValue(this.genConfig)
         when (style) {

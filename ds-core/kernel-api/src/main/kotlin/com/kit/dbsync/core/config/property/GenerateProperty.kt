@@ -63,6 +63,15 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
          * 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效），默认 true
          */
         val COLUMN_NAME_IGNORE_CASE = GenerateProperty("column-name-ignore-case", Boolean::class)
+
+        /**
+         * 结构对比项，多个用英文逗号拼接:
+         * 'basic' | 'index' | 'foreignIndex' | 'function' | 'procedure' | 'trigger' | 'view' | 'sequence'
+         * basic：基本表结构（建表、表注释、字段）；index：索引；foreignIndex：外键；
+         * function：函数、procedure：存储过程、trigger：触发器、view：视图、sequence：序列（后五项为预留，暂未实现对比）
+         * 未配置时默认全部对比，见 [StructureDiffItem]
+         */
+        val STRUCTURE_DIFF_ITEMS = GenerateProperty("structure-diff-items", String::class)
     }
 
 

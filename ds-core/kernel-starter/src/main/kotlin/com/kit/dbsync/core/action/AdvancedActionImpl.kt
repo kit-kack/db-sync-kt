@@ -184,9 +184,10 @@ internal class AdvancedActionImpl internal constructor(
         testTable: Table?
     ){
         val ignoreColumnNameCase = this.configFlyweight.columnNameIgnoreCase
+        val structureDiffItems = this.configFlyweight.structureDiffItems
         this.channel(devTable.tableName, outputGroupSupport = false, record = false)
             .use {
-                internalDiffTableStructure(it, devTable, testTable, ignoreColumnNameCase)
+                internalDiffTableStructure(it, devTable, testTable, ignoreColumnNameCase, structureDiffItems)
             }
 
     }
