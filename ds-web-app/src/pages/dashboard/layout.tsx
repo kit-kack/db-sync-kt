@@ -26,18 +26,14 @@ import {
     RiDeleteBinLine,
     RiDownloadLine,
     RiEditLine,
-    RiGlobalLine,
-    RiGroupLine,
-    RiLockLine,
     RiMore2Line,
     RiPlugFill,
-    RiSparkling2Fill,
     RiUploadLine,
 } from '@remixicon/react'
 import { useRequest } from 'ahooks'
 import { useAtomValue } from 'jotai'
 import { useMemo, useRef, useState } from 'react'
-import { Outlet, redirect, useLoaderData } from 'react-router'
+import { Outlet, redirect, useLoaderData, useRevalidator } from 'react-router'
 import { inviteApis } from '@/api/invite'
 import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
 import { useModuleNavigation } from '@/hooks/useModuleNavigation'
@@ -51,6 +47,9 @@ import { loadScene } from '@/utils/scene/scene-operate'
 import { ALL_GROUPS } from '../modules/all-groups'
 import { UserButton } from './UserButton'
 import { UserAvatar } from '@/components/UserAvatar'
+import { SceneAccessControl } from '@/components/SceneAccessControl'
+import { ScenePolicyBadge } from '@/components/ScenePolicyBadge'
+import { SCENE_POLICY_META, type ScenePolicy } from '@/components/scene-policy'
 
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
@@ -72,42 +71,6 @@ export async function dashboardClientLoader() {
     }
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
-}
-
-function ScenePolicyBadge({
-    policy,
-    isNew,
-}: Readonly<{ policy: SceneInstance['policy']; isNew: boolean }>) {
-    if (isNew) {
-        return (
-            <ThemeIcon
-                size="xs"
-                color="red"
-                variant="gradient"
-                gradient={{ from: '#20E2D79A', to: '#F9FEA5', deg: 120 }}
-            >
-                <RiSparkling2Fill size={10} color="var(--ti-color)" />
-            </ThemeIcon>
-        )
-    }
-    if (policy === 'public') {
-        return (
-            <ThemeIcon size="xs" variant="light" color="red">
-                <RiGlobalLine size={10} color="var(--ti-color)" />
-            </ThemeIcon>
-        )
-    } else if (policy === 'auth') {
-        return (
-            <ThemeIcon size="xs" variant="light" color="orange">
-                <RiGroupLine size={10} color="var(--ti-color)" />
-            </ThemeIcon>
-        )
-    }
-    return (
-        <ThemeIcon size="xs" variant="light" color="green">
-            <RiLockLine size={10} color="var(--ti-color)" />
-        </ThemeIcon>
-    )
 }
 
 // 带有下拉菜单的 NavLink 组件
@@ -261,6 +224,7 @@ export function DashboardLayout() {
     const nowScene = useAtomValue($nowScene)
 
     const { sceneId, domain } = useGetSceneIdAndModule()
+    const revalidator = useRevalidator()
 
     const [visitors, setVisitors] = useState<SceneVisitor[]>([])
     const [importing, setImporting] = useState(false)
@@ -379,6 +343,30 @@ export function DashboardLayout() {
             console.error('导入场景失败:', error)
         } finally {
             setImporting(false)
+        }
+    }
+
+    // 切换场景访问权限：立即保存，并刷新侧边栏的场景标记
+    async function handleScenePolicyChange(policy: ScenePolicy) {
+        if (!sceneId) {
+            return
+        }
+        const previousPolicy = nowScene.policy
+        store.set($nowScene, { ...nowScene, policy })
+        try {
+            await sceneApis.saveScene({ id: sceneId, policy })
+            notifications.show({
+                title: '访问权限已更新',
+                message: `当前场景的访问权限已切换为「${SCENE_POLICY_META[policy].label}」`,
+            })
+            revalidator.revalidate()
+        } catch (error) {
+            store.set($nowScene, { ...nowScene, policy: previousPolicy })
+            notifications.show({
+                title: '权限更新失败',
+                message: error instanceof Error ? error.message : '请求异常',
+                color: 'red',
+            })
         }
     }
 
@@ -565,7 +553,15 @@ export function DashboardLayout() {
             </AppShell.Navbar>
             <AppShell.Main>
                 <Outlet />
-                <div className="fixed bottom-2 pl-4 z-20">
+                <div className="fixed bottom-2 pl-4 z-20 flex items-center gap-3">
+                    {isAdminMode && sceneId && nowScene.id === sceneId && (
+                        <SceneAccessControl
+                            sceneId={sceneId}
+                            sceneName={nowScene.name}
+                            policy={nowScene.policy}
+                            onPolicyChange={handleScenePolicyChange}
+                        />
+                    )}
                     {visitors.length > 0 && (
                         <Group gap={4}>
                             <Tooltip

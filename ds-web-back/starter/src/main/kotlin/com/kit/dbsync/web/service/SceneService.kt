@@ -141,7 +141,8 @@ class SceneService(
             id = WebMisc.globalId()
             name = initialScene.name
             sort = newMaxSort
-            policy = initialScene.policy
+            // 新建场景默认草稿，未显式指定时不对其他用户可见
+            policy = initialScene.policy?.takeIf { it.isNotBlank() } ?: "draft"
             groupName = initialScene.groupName
         }
         sceneMapper.insert(scene)
