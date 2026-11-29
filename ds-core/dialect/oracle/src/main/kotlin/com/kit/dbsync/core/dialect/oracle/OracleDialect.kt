@@ -135,10 +135,14 @@ class OracleDialect : Dialect {
     }
 
     private fun genTimestampFormatByScale(scale: Int): Pair<String, String> {
-        if (scale == 0) {
+        // scale 为 -1 表示元数据没有取到小数秒精度，此时按“不含小数秒”处理，
+        // 不能直接给 repeat() 传负数（会抛 IllegalArgumentException）
+        if (scale <= 0) {
             return TIMESTAMP_FORMAT_PATTERN_FOR_JAVA to TIMESTAMP_FORMAT_PATTERN_FOR_SQL
         }
-        return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "n".repeat(scale)) to ("$TIMESTAMP_FORMAT_PATTERN_FOR_SQL.FF$scale")
+        // 注意必须用 'S'（fraction-of-second，位数由重复次数决定）：'n' 是 nano-of-second，
+        // 无论 scale 多少都会输出 9 位（如 .329158000），与 TO_TIMESTAMP 的 FF{scale} 不匹配
+        return (TIMESTAMP_FORMAT_PATTERN_FOR_JAVA + "." + "S".repeat(scale)) to ("$TIMESTAMP_FORMAT_PATTERN_FOR_SQL.FF$scale")
     }
 
     /**

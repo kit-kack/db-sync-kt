@@ -68,7 +68,13 @@ class PgQueryColumnCmd(
                 name = dataType,
                 precision = MapUtil.getInt(row, "character_maximum_length", -1)
                     .takeIf { it != -1 } ?: MapUtil.getInt(row, "precision", -1),
-                scale = MapUtil.getInt(row, "scale", -1),
+                // 时间类型的小数秒精度在 datetime_precision 中，numeric_scale 为 null；
+                // 统一由 datetime_precision 填充 scale，避免后续新增时间格式化时误用 -1
+                scale = if (dataType.contains("time", ignoreCase = true)) {
+                    MapUtil.getInt(row, "datetime_precision", -1)
+                } else {
+                    MapUtil.getInt(row, "scale", -1)
+                },
                 charOctetLength = -1,
                 isAutoIncrement = isSerial
             )

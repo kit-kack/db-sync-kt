@@ -34,6 +34,8 @@ private const val MYSQL_QUERY_COLUMN_SQL = """
             order by table_name,ordinal_position
         """
 
+private val TIME_TYPES = setOf("datetime", "timestamp", "time")
+
 class MysqlQueryColumnCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace,
@@ -47,15 +49,24 @@ class MysqlQueryColumnCmd(
             val isAutoIncrement = extra?.contains("auto_increment", ignoreCase = true) ?: false
 
 
+            val dataType = MapUtil.getStr(row, "data_type")
+            val datetimePrecision = MapUtil.getInt(row, "datetime_precision", -1)
             val columnType = TableColumnType(
-                name = MapUtil.getStr(row, "data_type"),
+                name = dataType,
                 precision = MapUtil.getInt(
                     row, "character_maximum_length", MapUtil.getInt(
                         row, "numeric_precision",
-                        MapUtil.getInt(row, "datetime_precision", -1)
+                        datetimePrecision
                     )
                 ),
-                scale = MapUtil.getInt(row, "numeric_scale", -1),
+                // 时间类型的小数秒精度记录在 datetime_precision 中，numeric_scale 恒为 null；
+                // 若沿用 numeric_scale，时间类型的 scale 会一直是 -1，生成 DML 时字面量被截断到秒，
+                // 导致数据差异永远无法收敛（每次同步都重复生成同一条 UPDATE）
+                scale = if (dataType != null && dataType.lowercase() in TIME_TYPES) {
+                    datetimePrecision
+                } else {
+                    MapUtil.getInt(row, "numeric_scale", -1)
+                },
                 charOctetLength = MapUtil.getInt(row, "character_octet_length", -1),
                 realType = MapUtil.getStr(row, "column_type"),
                 isAutoIncrement = isAutoIncrement
