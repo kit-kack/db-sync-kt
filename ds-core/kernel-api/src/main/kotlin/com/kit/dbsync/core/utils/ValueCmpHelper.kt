@@ -1,5 +1,6 @@
 package com.kit.dbsync.core.utils
 
+import java.lang.reflect.Array as ReflectArray
 import java.math.BigDecimal
 import java.time.*
 import java.time.temporal.Temporal
@@ -31,6 +32,11 @@ object ValueCmpHelper {
         }
         if (b == null) {
             return -1
+        }
+        // 数组（如 BLOB/BINARY 列读出的 ByteArray）需按内容比较，否则会退化成引用地址比较，
+        // 导致排序结果随对象身份变化（内容相同的字节数组会被判为不相等且顺序不确定）
+        if (a.javaClass.isArray() || b.javaClass.isArray()) {
+            return compareArray(a, b)
         }
         // 同类型：天然可比则按自然序比较，否则回退到相等判定 + 字符串字典序
         if (a.javaClass == b.javaClass) {
@@ -87,6 +93,30 @@ object ValueCmpHelper {
         val strA = a.toString()
         val strB = b.toString()
         return strA.compareTo(strB).signInt()
+    }
+
+    /**
+     * 数组比较：元素类型一致时按字典序逐元素比较（较短数组为更小，字节数组按无符号字节序，
+     * 与[Arrays.compareUnsigned]一致），元素类型不同或仅一侧是数组时退化为字符串比较
+     */
+    private fun compareArray(a: Any, b: Any): Int {
+        if (!a.javaClass.isArray() || !b.javaClass.isArray() || a.javaClass.componentType != b.javaClass.componentType) {
+            return a.toString().compareTo(b.toString()).signInt()
+        }
+        if (a is ByteArray && b is ByteArray) {
+            // 字节数组为最常见的二进制列类型，走 JDK 原生比较避免逐元素装箱；
+            // 使用无符号字节序，与 MySQL/PostgreSQL 等数据库对二进制列的排序（memcmp）保持一致
+            return Arrays.compareUnsigned(a, b).signInt()
+        }
+        val lenA = ReflectArray.getLength(a)
+        val lenB = ReflectArray.getLength(b)
+        for (i in 0 until minOf(lenA, lenB)) {
+            val compared = canCompare(ReflectArray.get(a, i), ReflectArray.get(b, i))
+            if (compared != 0) {
+                return compared
+            }
+        }
+        return (lenA - lenB).signInt()
     }
 
     /** 不同类型数字按十进制数值精确比较 */

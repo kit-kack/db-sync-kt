@@ -78,6 +78,7 @@ val sorted = loader.withOrder(listOf("id"))
 - `withOrder` / `withFilter` 返回新的加载器实例，原实例不受影响
 - 排序稳定，多列排序按顺序依次比较；多次追加排序字段时后追加的优先级更高
 - 排序与等值判定分别使用 `ValueCmpHelper` / `ValueEqualsHelper`，与主键归并比较的语义一致
+- 二进制列（`byte[]`）按字节内容比较和排序：内容相同即视为相等，不会因为分属不同对象实例而误判差异
 - `fetch()` 直接返回集合的迭代器，不拷贝数据
 
 因为差异比较是按逻辑主键归并两侧数据的，手工构造数据时建议自行保证顺序，或先调用 `withOrder(主键列)`。

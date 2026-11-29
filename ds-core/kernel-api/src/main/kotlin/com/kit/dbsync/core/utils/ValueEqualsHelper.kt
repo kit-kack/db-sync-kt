@@ -26,7 +26,10 @@ object ValueEqualsHelper {
         }
         // 如果两个值类型，则直接进行判断
         if (a.javaClass == b.javaClass) {
-            return a == b
+            // 用 deepEquals 而不是 ==：数组（如 BLOB/BINARY 列读出的 ByteArray）的 equals 是引用比较，
+            // 内容相同的两个字节数组会被判为不相等（如 act_ge_bytearray 的 BYTES_ 列）；
+            // 非数组时 deepEquals 与 equals 完全等价
+            return Objects.deepEquals(a, b)
         }
         if (a is Number) {
             if (b is Boolean) {
