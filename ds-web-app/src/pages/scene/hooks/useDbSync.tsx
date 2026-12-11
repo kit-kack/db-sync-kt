@@ -73,9 +73,26 @@ export interface DbSyncStatistics {
         total: number
         now: number
         rate: number
+        /**
+         * schema 对象（函数/存储过程/触发器/视图/序列）进度，与表进度分开累计，
+         * 界面按“表数+对象数”展示
+         */
+        object: {
+            total: number
+            now: number
+        }
     }
     start: number
     end: number
+}
+
+/**
+ * 结构同步的整体进度：表与 schema 对象分别累计后合并计算
+ */
+function calcStructureRate(structure: DbSyncStatistics['structure']): number {
+    const total = structure.total + structure.object.total
+    const now = structure.now + structure.object.now
+    return total > 0 ? Math.trunc((now / total) * 100) : 0
 }
 
 function convertToLogMessage(event: DbEvent): string {
@@ -93,6 +110,10 @@ function convertToLogMessage(event: DbEvent): string {
             return `比较表${event.isDataOrElseStructure ? '数据' : '结构'}[${
                 event.residueCount
             }/${event.totalCount}${event.isStartOrElseEnd ? '开始' : '结束'}]: ${event.tableName}`
+        case 'schema-object-sync':
+            return `比较schema对象[${event.residueCount}/${event.totalCount}${
+                event.isStartOrElseEnd ? '开始' : '结束'
+            }]: ${event.kindName}`
         case 'finish':
             return `执行完成`
         default:
@@ -103,7 +124,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     const [status, setStatus] = useState<DbSyncStatus | null>(null)
     const [statistics, updateStatistics] = useImmer<DbSyncStatistics>({
         data: { total: 0, now: 0, rate: 0 },
-        structure: { total: 0, now: 0, rate: 0 },
+        structure: { total: 0, now: 0, rate: 0, object: { total: 0, now: 0 } },
         start: 0,
         end: 0,
     })
@@ -120,7 +141,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     function reset() {
         updateStatistics({
             data: { total: 0, now: 0, rate: 0 },
-            structure: { total: 0, now: 0, rate: 0 },
+            structure: { total: 0, now: 0, rate: 0, object: { total: 0, now: 0 } },
             start: 0,
             end: 0,
         })
@@ -291,7 +312,9 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                                         </Text>
                                     </Group>
                                     <Text size="xs" c="dimmed">
-                                        {statistics.structure.now}/{statistics.structure.total}
+                                        {statistics.structure.object.total > 0
+                                            ? `${statistics.structure.now}+${statistics.structure.object.now}/${statistics.structure.total}+${statistics.structure.object.total}`
+                                            : `${statistics.structure.now}/${statistics.structure.total}`}
                                     </Text>
                                 </Group>
                                 <Progress
@@ -348,7 +371,19 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                         : draft.structure
                     target.total = (event as any).totalCount
                     target.now = (event as any).residueCount
-                    target.rate = Math.trunc((target.now / target.total) * 100)
+                    if (target === draft.structure) {
+                        target.rate = calcStructureRate(draft.structure)
+                    } else {
+                        target.rate = Math.trunc((target.now / target.total) * 100)
+                    }
+                })
+                break
+            case 'schema-object-sync':
+                // schema 对象对比进度：与表进度分开累计，界面合并展示
+                updateStatistics((draft) => {
+                    draft.structure.object.total = (event as any).totalCount
+                    draft.structure.object.now = (event as any).residueCount
+                    draft.structure.rate = calcStructureRate(draft.structure)
                 })
                 break
             case 'file':
@@ -361,6 +396,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                     draft.data.now = draft.data.total
                     draft.data.rate = 100
                     draft.structure.now = draft.structure.total
+                    draft.structure.object.now = draft.structure.object.total
                     draft.structure.rate = 100
                 })
                 break

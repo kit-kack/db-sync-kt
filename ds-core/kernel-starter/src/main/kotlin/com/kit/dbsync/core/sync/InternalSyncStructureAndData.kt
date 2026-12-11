@@ -6,11 +6,13 @@ import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.gen.structure.internalDiffSchemaObjects
+import com.kit.dbsync.core.gen.structure.schemaObjectKindCount
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.rule.impl.UpdateStatementMode
 import com.kit.dbsync.core.config.table.TableConfAnalyzer
 import com.kit.dbsync.core.event.SyncEvent
+import com.kit.dbsync.core.event.SchemaObjectSyncEvent
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,6 +46,11 @@ internal fun internalSyncStructureAndData(
     val residueStructureCount = AtomicInteger(0)
 
     val diffItems = configFlyweight.structureDiffItems
+    // 提前上报 schema 对象类型总数，前端从 0 开始展示“表数+对象数”的结构进度
+    val objectKindCount = schemaObjectKindCount(diffItems)
+    if (objectKindCount > 0) {
+        configFlyweight.triggerEvent(SchemaObjectSyncEvent.ofInit(objectKindCount))
+    }
     multiSync(
         tableConfAnalyzer = tableConfAnalyzer,
         executor = configFlyweight.executor,

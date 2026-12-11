@@ -6,6 +6,7 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.StructureDiffItem
 import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.event.SchemaObjectSyncEvent
 import com.kit.dbsync.core.model.TableTrigger
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.utils.LookupKey
@@ -103,6 +104,19 @@ internal fun diffTriggers(
 }
 
 /**
+ * 本次参与对比的 schema 对象类型数量（触发器 / 函数 / 存储过程 / 视图 / 序列），用于上报对象进度总数
+ */
+internal fun schemaObjectKindCount(diffItems: Set<StructureDiffItem>): Int {
+    var count = 0
+    if (StructureDiffItem.TRIGGER in diffItems) count++
+    if (StructureDiffItem.FUNCTION in diffItems) count++
+    if (StructureDiffItem.PROCEDURE in diffItems) count++
+    if (StructureDiffItem.VIEW in diffItems) count++
+    if (StructureDiffItem.SEQUENCE in diffItems) count++
+    return count
+}
+
+/**
  * schema 级对象（函数 / 存储过程 / 视图 / 序列 / 触发器）的一次性对比，在表任务全部结束后单线程执行
  * @param tableNames 参与触发器对比的开发端表名（同步流程传入本次结构对比的表清单）；为 null 时对比全部
  */
@@ -115,40 +129,62 @@ internal fun internalDiffSchemaObjects(
     // 手工路径（diffSchemaObjects）没有算过表序，先确保 attrs 中有执行顺序，合并阶段才能按阶段输出
     StructureExecutionOrder.ensureComputed(configFlyweight)
     val sqlTemplate = configFlyweight.sqlTemplate
+    // 对象进度：每类对象开始时上报已完成数，结束时 +1，供前端展示“表数+对象数”的结构进度
+    val totalKinds = schemaObjectKindCount(diffItems)
+    var doneKinds = 0
+    fun runKind(kindName: String, block: () -> Unit) {
+        configFlyweight.triggerEvent(SchemaObjectSyncEvent(kindName, true, doneKinds, totalKinds))
+        try {
+            block()
+        } finally {
+            doneKinds++
+            configFlyweight.triggerEvent(SchemaObjectSyncEvent(kindName, false, doneKinds, totalKinds))
+        }
+    }
     if (StructureDiffItem.TRIGGER in diffItems) {
-        diffTriggers(advancedAction, tableNames, StructureDiffItem.BASIC in diffItems)
+        runKind("触发器") {
+            diffTriggers(advancedAction, tableNames, StructureDiffItem.BASIC in diffItems)
+        }
     }
     if (StructureDiffItem.FUNCTION in diffItems) {
-        diffKindWithLoading(
-            advancedAction, "函数", StructureExecutionOrder.FUNCTION_NAMESPACE,
-            { sqlTemplate.viewFunctions(Env.DEV) }, { sqlTemplate.viewFunctions(Env.TEST) },
-            { it.name }, { a, b -> a.diffWith(b) },
-            SqlType.ADD_FUNCTION, SqlType.MODIFY_FUNCTION, SqlType.DROP_FUNCTION
-        )
+        runKind("函数") {
+            diffKindWithLoading(
+                advancedAction, "函数", StructureExecutionOrder.FUNCTION_NAMESPACE,
+                { sqlTemplate.viewFunctions(Env.DEV) }, { sqlTemplate.viewFunctions(Env.TEST) },
+                { it.name }, { a, b -> a.diffWith(b) },
+                SqlType.ADD_FUNCTION, SqlType.MODIFY_FUNCTION, SqlType.DROP_FUNCTION
+            )
+        }
     }
     if (StructureDiffItem.PROCEDURE in diffItems) {
-        diffKindWithLoading(
-            advancedAction, "存储过程", StructureExecutionOrder.PROCEDURE_NAMESPACE,
-            { sqlTemplate.viewProcedures(Env.DEV) }, { sqlTemplate.viewProcedures(Env.TEST) },
-            { it.name }, { a, b -> a.diffWith(b) },
-            SqlType.ADD_PROCEDURE, SqlType.MODIFY_PROCEDURE, SqlType.DROP_PROCEDURE
-        )
+        runKind("存储过程") {
+            diffKindWithLoading(
+                advancedAction, "存储过程", StructureExecutionOrder.PROCEDURE_NAMESPACE,
+                { sqlTemplate.viewProcedures(Env.DEV) }, { sqlTemplate.viewProcedures(Env.TEST) },
+                { it.name }, { a, b -> a.diffWith(b) },
+                SqlType.ADD_PROCEDURE, SqlType.MODIFY_PROCEDURE, SqlType.DROP_PROCEDURE
+            )
+        }
     }
     if (StructureDiffItem.VIEW in diffItems) {
-        diffKindWithLoading(
-            advancedAction, "视图", StructureExecutionOrder.VIEW_NAMESPACE,
-            { sqlTemplate.viewViews(Env.DEV) }, { sqlTemplate.viewViews(Env.TEST) },
-            { it.name }, { a, b -> a.diffWith(b) },
-            SqlType.ADD_VIEW, SqlType.MODIFY_VIEW, SqlType.DROP_VIEW
-        )
+        runKind("视图") {
+            diffKindWithLoading(
+                advancedAction, "视图", StructureExecutionOrder.VIEW_NAMESPACE,
+                { sqlTemplate.viewViews(Env.DEV) }, { sqlTemplate.viewViews(Env.TEST) },
+                { it.name }, { a, b -> a.diffWith(b) },
+                SqlType.ADD_VIEW, SqlType.MODIFY_VIEW, SqlType.DROP_VIEW
+            )
+        }
     }
     if (StructureDiffItem.SEQUENCE in diffItems) {
-        diffKindWithLoading(
-            advancedAction, "序列", StructureExecutionOrder.SEQUENCE_NAMESPACE,
-            { sqlTemplate.viewSequences(Env.DEV) }, { sqlTemplate.viewSequences(Env.TEST) },
-            { it.name }, { a, b -> a.diffWith(b) },
-            SqlType.ADD_SEQUENCE, SqlType.MODIFY_SEQUENCE, SqlType.DROP_SEQUENCE
-        )
+        runKind("序列") {
+            diffKindWithLoading(
+                advancedAction, "序列", StructureExecutionOrder.SEQUENCE_NAMESPACE,
+                { sqlTemplate.viewSequences(Env.DEV) }, { sqlTemplate.viewSequences(Env.TEST) },
+                { it.name }, { a, b -> a.diffWith(b) },
+                SqlType.ADD_SEQUENCE, SqlType.MODIFY_SEQUENCE, SqlType.DROP_SEQUENCE
+            )
+        }
     }
 }
 
