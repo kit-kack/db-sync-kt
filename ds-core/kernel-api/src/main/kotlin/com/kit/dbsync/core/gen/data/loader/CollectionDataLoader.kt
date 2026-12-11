@@ -11,6 +11,7 @@ import com.kit.dbsync.core.utils.ValueEqualsHelper
  *
  * 用于数据已经在内存中的场景（如手动传入的数据行），对外行为与[DefaultDataLoader]保持一致：
  * - [withOrder] / [withFilter] 均返回新的加载器实例，原实例不受影响
+ * - [withCondition] 不支持：数据已在内存中，无法解析sql条件，调用会抛出异常
  * - 排序与等值判定分别使用[ValueCmpHelper]/[ValueEqualsHelper]，
  *   与数据差异对比时主键的归并比较语义一致
  * - 排序稳定，多列排序按顺序依次比较

@@ -5,11 +5,8 @@ import com.kit.dbsync.core.action.DefaultSqlChannel
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.action.SqlChannel
 import com.kit.dbsync.core.config.ConfigFlyweight
-import com.kit.dbsync.core.config.ConfigFlyweightImpl
-import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.rule.impl.*
 import com.kit.dbsync.core.gen.data.loader.DataLoader
-import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.result.SqlType
@@ -19,16 +16,15 @@ import com.kit.dbsync.core.utils.ifNotEmpty
 
 /**
  * 内部全量覆盖
+ *
+ * 数据由调用方提供（[dataLoader]的生命周期也由调用方管理），
+ * 数据范围（例如`FilterRule`的条件）已在构造加载器时确定。
  */
 internal fun internalFullDataOverride_v2(
-    configFlyweight: ConfigFlyweightImpl,
-    table: Table,
     diffContext: DiffContext,
+    dataLoader: DataLoader,
     channel: SqlChannel
 ) {
-    // 读取全表数据
-    val dataLoader = DefaultDataLoader.ofTableAllData(Env.DEV,table, configFlyweight)
-
     // 2-1.先清空表数据
     channel.collect(SqlType.TRUNCATE)
 
@@ -44,7 +40,6 @@ internal fun internalFullDataOverride_v2(
             }
         }
     }
-    dataLoader.close()
 }
 
 
@@ -281,9 +276,6 @@ private fun diffRow(
     }
     return tableRow
 }
-
-
-
 
 
 

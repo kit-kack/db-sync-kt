@@ -13,15 +13,16 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 两种来源的差异，让上层对比逻辑只依赖[fetch]/[count]等统一行为。
  *
  * ### 使用方式
- * [withOrder] / [withFilter] 均返回**新的加载器实例**，原实例不受影响，因此可以链式组合：
+ * [withOrder] / [withFilter] / [withCondition] 均返回**新的加载器实例**，原实例不受影响，因此可以链式组合：
  * ```
  * dataLoader.withOrder(primaryKeys)          // 按主键排序，用于归并比较
  *     .withFilter(groupColumns, row)         // 取出该行所在分组的全部数据
+ *     .withCondition("status = 1")           // 在sql层面追加过滤条件
  *     .use { groupDataLoader -> ... }        // use 来自 Closeable，作用域结束后自动释放
  * ```
  *
  * ### 派生加载器与资源释放
- * [withOrder] / [withFilter] 产出的新实例会被登记到当前实例的[subDataLoaderList]中，
+ * [withOrder] / [withFilter] / [withCondition] 产出的新实例会被登记到当前实例的[subDataLoaderList]中，
  * 因此**只需关闭最外层的加载器**，其派生出的一整条链条都会随之释放——不必逐个关闭中间实例。
  *
  * ### fetch() 为惰性读取
@@ -40,7 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 abstract class DataLoader : NonRepeatCloseSupport() {
 
     /**
-     * 由当前加载器派生出的子加载器（[withOrder] / [withFilter] 的产物）
+     * 由当前加载器派生出的子加载器（[withOrder] / [withFilter] / [withCondition] 的产物）
      *
      * 关闭当前加载器时会级联关闭其中的所有子加载器，用于释放派生过程中打开的游标/连接。
      * 使用写时复制列表，允许派生与关闭并发进行——关闭过程中的遍历不会因新增派生而抛出并发修改异常。
@@ -100,6 +101,39 @@ abstract class DataLoader : NonRepeatCloseSupport() {
     protected abstract fun doWithFilter(columns: Collection<String>, row: Row): DataLoader
 
     /**
+     * 在sql层面追加过滤条件，返回新的加载器
+     *
+     * 条件为原生sql片段（如`status = 1 and deleted = 0`），由具体实现决定拼接位置：
+     * [DefaultDataLoader]会追加到查询语句的`where`上，使被过滤的数据不会从数据库读取；
+     * 数据已在内存中的加载器无法解析条件，默认直接抛出异常，避免条件被静默忽略。
+     *
+     * 返回的新实例由当前实例托管生命周期（见[subDataLoaderList]）。
+     *
+     * @param condition 原生sql过滤条件，条件本身应能在`where`后直接使用
+     * @return 追加条件后的加载器；具体实现可能返回自身（如空实现、条件为空白时）
+     */
+    fun withCondition(condition: String): DataLoader{
+        return doWithCondition(condition).also {
+            if(it !== this){
+                subDataLoaderList.add(it)
+            }
+        }
+    }
+
+    /**
+     * 在sql层面追加过滤条件的具体实现，由子类完成，不负责子加载器登记
+     *
+     * 默认实现直接抛出异常：不具备sql条件能力的加载器不应静默忽略过滤条件，
+     * 否则会生成包含被过滤数据的脚本。
+     *
+     * @param condition 原生sql过滤条件
+     * @return 追加条件后的加载器
+     */
+    protected open fun doWithCondition(condition: String): DataLoader {
+        throw UnsupportedOperationException("${this::class.simpleName}不支持在sql层面追加过滤条件: $condition")
+    }
+
+    /**
      * 统计当前语句命中的数据行数
      *
      * 用于对比前的数据量判断与进度统计，具体实现通常对结果做缓存，避免重复查询。
@@ -152,7 +186,7 @@ abstract class DataLoader : NonRepeatCloseSupport() {
  * 空数据加载器
  *
  * 用于没有数据需要读取的场景（如查询上下文缺失、某一侧环境无对应数据）：
- * - [withOrder] / [withFilter] 直接返回自身，不产生新的加载器
+ * - [withOrder] / [withFilter] / [withCondition] 直接返回自身，不产生新的加载器
  * - [count] 恒为`0`，[fetch] 返回空迭代器
  * - 无需释放任何资源（[doClose] 为空实现）
  */
@@ -161,6 +195,8 @@ object EmptyDataLoader : DataLoader(){
     override fun doWithOrder(columns: Collection<String>) = this
 
     override fun doWithFilter(columns: Collection<String>, row: Row) = this
+
+    override fun doWithCondition(condition: String) = this
 
     override fun count() = 0L
 

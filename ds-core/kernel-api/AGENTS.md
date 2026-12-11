@@ -25,11 +25,11 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/`.
 | `core/config/property/MetaProperty.kt` | Keys under `meta`: `file-limit`, `file-start-content` |
 | `core/config/property/DataSourceProperty.kt` | Keys under `dataSource` |
 | `core/config/rule/Rule.kt` / `RuleHelper.kt` / `RuleContext.kt` / `RuleResolver.kt` | Rule framework: base class, registration helper, resolution context and resolver |
-| `core/config/rule/impl/*.kt` | The seven shipped rules: `PrimaryKeysRule`, `IgnoreRule`, `PassRule`, `GenerateRule`, `UpdateRule`, `GroupRule`, `RelationRule` |
+| `core/config/rule/impl/*.kt` | The eight shipped rules: `PrimaryKeysRule`, `IgnoreRule`, `PassRule`, `FilterRule`（SQL 层 where 条件）, `GenerateRule`, `UpdateRule`, `GroupRule`, `RelationRule` |
 | `core/config/rule/impl/utils/ParseMultiColumnParam.kt` | Column-list parameter parsing: `a,b`, `<ALL>`, `!a,!b` |
 | `core/config/rule/supplier/TableRuleSupplier.kt` | Supplies extra rules for a table at runtime (used by `UseDiffData` / `useTable`) |
 | `core/gen/data/UseDiffData.kt` | Programmatic diff API: `query` / `keys` / `pass` / `ignore` / `groupKeys` / `compare` / `gen` / `done` |
-| `core/gen/data/loader/DataLoader.kt` | Abstract row-source: `withOrder`, `withFilter`, `count`, `fetch`, cascading `close`; plus `EmptyDataLoader` |
+| `core/gen/data/loader/DataLoader.kt` | Abstract row-source: `withOrder`, `withFilter`, `withCondition`（SQL 层 where 条件）, `count`, `fetch`, cascading `close`; plus `EmptyDataLoader` |
 | `core/gen/data/loader/DefaultDataLoader.kt` | Database-backed loader: lazy cursor streaming for large tables, in-memory `CollectionDataLoader` under the small-data threshold |
 | `core/gen/data/loader/CollectionDataLoader.kt` | In-memory collection loader |
 | `core/utils/ValueCmpHelper.kt` / `ValueEqualsHelper.kt` | Value comparison/equality used by merge-based diffing |

@@ -37,7 +37,7 @@ import javax.sql.DataSource
  *    之后的 [withOrder] / [withFilter] / [fetch] 均在内存中完成，不再访问数据库
  * 3. [count] 的结果由懒加载字段缓存，同一加载器只会发起一次统计查询
  * 4. 游标在数据读取完毕时自动释放；迭代中途放弃时可通过 [close] 释放连接
- * 5. [withOrder] / [withFilter] 均返回新的加载器实例，原实例不受影响
+ * 5. [withOrder] / [withFilter] / [withCondition] 均返回新的加载器实例，原实例不受影响
  *
  * @param configFlyweight 配置及数据源持有者
  * @param env 数据来源环境
@@ -176,6 +176,20 @@ class DefaultDataLoader(
             appendCondition(sql, condition),
             params + filterParams
         )
+    }
+
+    /**
+     * 在查询语句上追加过滤条件，返回新的加载器
+     *
+     * 条件追加在语句的`where`中（原有条件与新条件都会被括号包裹，避免`or`优先级改变语义），
+     * 因此被过滤的数据不会被读取；由于条件在语句层面生效，新实例的[count]与[fetch]都基于过滤后的数据。
+     * 数据量较小、已整体加载到内存时同样可用：新实例会重新按追加条件后的语句判定并加载。
+     */
+    override fun doWithCondition(condition: String): DataLoader {
+        if (condition.isBlank()) {
+            return this
+        }
+        return DefaultDataLoader(configFlyweight, env, table, appendCondition(sql, condition), params)
     }
 
 

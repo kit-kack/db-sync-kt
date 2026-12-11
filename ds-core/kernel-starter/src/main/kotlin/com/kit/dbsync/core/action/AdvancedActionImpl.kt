@@ -4,7 +4,9 @@ import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.interceptor.InterceptorContext
+import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
+import com.kit.dbsync.core.config.rule.impl.withFilterRules
 import com.kit.dbsync.core.gen.data.UseDiffData
 import com.kit.dbsync.core.gen.data.loader.DataLoader
 import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
@@ -76,10 +78,16 @@ internal class AdvancedActionImpl internal constructor(
         if(triggerInterceptorAndDone(tableName,true, GenerateMode.FULL)){
             return
         }
-        this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
-            .use {
-                internalFullDataOverride_v2(configFlyweight, devTable, diffContext ?: DiffContext.DEFAULT,it)
-            }
+        val finalDiffContext = diffContext ?: DiffContext.DEFAULT
+        // 读取dev数据，按FilterRule在sql层面限定数据范围
+        DefaultDataLoader.ofTableAllData(Env.DEV, devTable, configFlyweight).use { dataLoader ->
+            val filteredDataLoader =
+                dataLoader.withFilterRules(finalDiffContext.tableRuleSupplier.supplyRules(FilterRule::class))
+            this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
+                .use {
+                    internalFullDataOverride_v2(finalDiffContext, filteredDataLoader, it)
+                }
+        }
     }
 
     /**
@@ -99,12 +107,17 @@ internal class AdvancedActionImpl internal constructor(
             return
         }
 
+        val finalDiffContext = diffContext ?: DiffContext.DEFAULT
         useAll(
             DefaultDataLoader.ofTableAllData(Env.DEV,devTable,configFlyweight),
             DefaultDataLoader.ofTableAllData(Env.TEST,devTable,configFlyweight),
 
         ){ devDataLoader,testDataLoader ->
-            val count = (devDataLoader.count() + testDataLoader.count()) / 2
+            // 按FilterRule在sql层面追加条件，两侧使用同一条件限定数据范围
+            val filterRuleList = finalDiffContext.tableRuleSupplier.supplyRules(FilterRule::class)
+            val filteredDevDataLoader = devDataLoader.withFilterRules(filterRuleList)
+            val filteredTestDataLoader = testDataLoader.withFilterRules(filterRuleList)
+            val count = (filteredDevDataLoader.count() + filteredTestDataLoader.count()) / 2
 
             this.channel(tableName,
                 outputGroupSupport = count <= 10000,
@@ -113,9 +126,9 @@ internal class AdvancedActionImpl internal constructor(
                 internalManualDiffDataOverride_v2(
                     this.configFlyweight,
                     devTable,
-                    devDataLoader,
-                    testDataLoader,
-                    diffContext ?: DiffContext.DEFAULT,
+                    filteredDevDataLoader,
+                    filteredTestDataLoader,
+                    finalDiffContext,
                     channel
                 )
             }
