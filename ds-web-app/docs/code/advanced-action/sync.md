@@ -168,6 +168,19 @@ manualDiffTableStructure(devTable, null)
 ```java [Java]
 action.manualDiffTableStructure(devTable, null);
 ```
+### diffSchemaObjects
+
+对比当前 schema 下的**函数、存储过程、视图、序列**（不含表与触发器，触发器随表处理）并生成 DDL。按 `generate.structure-diff-items` 决定参与的对象类型，从两端的库中读取元数据；两端定义按规范化文本比较（忽略缩进、换行、空行与 MySQL 的 DEFINER），语句写入 `@sequence` / `@view` / `@function` / `@procedure` 分组，输出顺序为 序列 → 表 → 视图 → 函数 → 存储过程 → 触发器。
+
+仅目标端存在的对象只在 `generate.structure-diff-drop=true` 时生成 DROP，否则仅在日志中计数。
+
+::: code-group
+```kotlin [Kotlin]
+diffSchemaObjects()
+```
+```java [Java]
+action.diffSchemaObjects();
+```
 :::
 
 ## SqlChannel

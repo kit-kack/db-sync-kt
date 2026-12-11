@@ -68,7 +68,8 @@ generate:
   batch-insert-size: 10          # 批量 INSERT 的每批条数（仅在上一项开启时生效）
   structure-auto-check: false    # 是否自动检测所有未禁用表的结构（启用后 structure 节点不生效）
   column-name-ignore-case: true  # 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效）
-  structure-diff-items: basic,index,foreignIndex  # 结构对比项，逗号拼接：basic（基本表结构）/ index（索引）/ foreignIndex（外键）/ function（函数）/ procedure（存储过程）/ trigger（触发器）/ view（视图）/ sequence（序列），后五项为预留
+  structure-diff-items: basic,index,foreignIndex  # 结构对比项，逗号拼接：basic（基本表结构）/ index（索引）/ foreignIndex（外键）/ function（函数）/ procedure（存储过程）/ trigger（触发器）/ view（视图）/ sequence（序列），未配置默认前三项
+  structure-diff-drop: false       # 是否为仅目标端存在的视图/函数/存储过程/触发器/序列生成 DROP 语句（不含删表）
   diff-ignore-columns:           # 全局差异忽略列，对比时忽略这些字段的变化
     - update_time
     - update_by
@@ -89,7 +90,8 @@ generate:
 | `batch-insert-size` | `10` | 批量 INSERT 的每批条数，默认 10 |
 | `structure-auto-check` | `false` | 是否自动检测当前 schema 下所有未禁用表的结构；启用后 `structure` 配置不再生效 |
 | `column-name-ignore-case` | `true` | 结构对比时字段名是否忽略大小写。开启（默认）时 `USER_NAME` 与 `user_name` 视为同一字段，**索引字段、外键字段（含引用字段）同样按此规则比较**；关闭后按原样逐字比对，只有大小写差异也会生成加列/删列、索引或外键重建 |
-| `structure-diff-items` | 全部 | 结构对比项，多个用英文逗号拼接：`basic` 基本表结构（建表、表注释、字段）、`index` 索引、`foreignIndex` 外键、`function` 函数、`procedure` 存储过程、`trigger` 触发器、`view` 视图、`sequence` 序列。未配置或留空时对比全部；取值忽略大小写，出现未知项直接报错。目前只有 `basic` / `index` / `foreignIndex` 有对比实现，表不存在时仅在包含 `basic` 的情况下整表创建（建表语句本身包含索引、外键）；`function` / `procedure` / `trigger` / `view` / `sequence` 为预留项，引擎尚未实现对应对象的对比，配置后不产生 SQL |
+| `structure-diff-items` | basic,index,foreignIndex | 结构对比项，多个用英文逗号拼接：`basic` 基本表结构（建表、表注释、字段）、`index` 索引、`foreignIndex` 外键、`function` 函数、`procedure` 存储过程、`trigger` 触发器、`view` 视图、`sequence` 序列（MySQL 无序列）。未配置或留空时为默认三项；取值忽略大小写，出现未知项直接报错。表不存在时仅在包含 `basic` 的情况下整表创建（建表语句本身包含索引、外键）；触发器与例程 / 视图 / 序列一样在表任务结束后的 schema 级阶段对比，语句统一写入 `@trigger` 分组（目标端缺表且未包含 `basic` 时该表触发器不生成）。例程 / 视图 / 序列按**规范化后的定义文本**比较（忽略缩进、换行、空行与 MySQL DEFINER），修改语句按方言生成：PostgreSQL / Oracle 为 CREATE OR REPLACE，MySQL 为 DROP + CREATE；PostgreSQL 函数返回类型变化时改为 DROP + CREATE |
+| `structure-diff-drop` | false | 是否为**仅目标端存在**的视图 / 函数 / 存储过程 / 触发器 / 序列生成 DROP 语句。默认关闭时这些差异只记入日志汇总，不生成语句。不影响表内的删列、删索引、删外键；工具不检测目标多表，不生成 DROP TABLE。DDL 输出顺序固定为：序列 → 表（被引用表先建）→ 视图 → 函数 → 存储过程 → 触发器 |
 | `diff-ignore-columns` | - | 全局忽略列（比较时统一转小写），可被 [IgnoreRule](./rules/ignore-rule) 继承 |
 
 ::: warning 已废弃的配置项
@@ -215,6 +217,7 @@ generate:
   structure-auto-check: false
   column-name-ignore-case: true
   structure-diff-items: basic,index,foreignIndex
+  structure-diff-drop: false
   diff-ignore-columns:
     - update_time
     - create_time
