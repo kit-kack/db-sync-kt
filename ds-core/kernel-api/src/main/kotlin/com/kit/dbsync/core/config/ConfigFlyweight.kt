@@ -14,10 +14,8 @@ import java.util.concurrent.Executor
 
 /**
  * 配置共享类
- * @param profile 配置文件场景
- * @param config 数据配置
  */
-interface ConfigFlyweight{
+interface ConfigFlyweight {
 
     val profile: String
     val config: ConfigMap
@@ -43,9 +41,14 @@ interface ConfigFlyweight{
     val columnNameIgnoreCase: Boolean
 
     /**
-     * 结构对比项（generate.structure-diff-items），未配置时为全部
+     * 结构对比项（generate.structure-diff-items），未配置时为 basic / index / foreignIndex
      */
     val structureDiffItems: Set<StructureDiffItem>
+
+    /**
+     * 是否生成整对象删除语句（generate.structure-diff-drop），默认 false
+     */
+    val structureDiffDrop: Boolean
 
 
     // =========================== event ================================
@@ -61,4 +64,3 @@ interface ConfigFlyweight{
      */
     fun createSqlGenerator(lowercaseTableName: String): SqlGenerator
 }
-

@@ -68,10 +68,16 @@ class GenerateProperty<T : Any> private constructor(key: String, clazz: KClass<T
          * 结构对比项，多个用英文逗号拼接:
          * 'basic' | 'index' | 'foreignIndex' | 'function' | 'procedure' | 'trigger' | 'view' | 'sequence'
          * basic：基本表结构（建表、表注释、字段）；index：索引；foreignIndex：外键；
-         * function：函数、procedure：存储过程、trigger：触发器、view：视图、sequence：序列（后五项为预留，暂未实现对比）
+         * function：函数、procedure：存储过程、trigger：触发器、view：视图、sequence：序列（后五项为预留：已有元数据查询，暂未接入对比与 SQL 生成）
          * 未配置时默认全部对比，见 [StructureDiffItem]
          */
         val STRUCTURE_DIFF_ITEMS = GenerateProperty("structure-diff-items", String::class)
+
+        /**
+         * 是否生成整对象删除语句（视图 / 函数 / 存储过程 / 触发器 / 序列 的 DROP），默认 false；
+         * 不影响表内的删列、删索引、删外键语句，也不涉及删表（无 DROP TABLE）
+         */
+        val STRUCTURE_DIFF_DROP = GenerateProperty("structure-diff-drop", Boolean::class)
     }
 
 

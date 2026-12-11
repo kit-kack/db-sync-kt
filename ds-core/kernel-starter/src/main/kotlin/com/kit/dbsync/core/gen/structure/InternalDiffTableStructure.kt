@@ -8,6 +8,7 @@ import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableForeignKey
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlType
+import java.util.*
 
 
 /**
@@ -15,7 +16,8 @@ import com.kit.dbsync.core.result.SqlType
  * @param ignoreColumnNameCase 字段名是否忽略大小写（为 true 时字段名统一按小写作为比对键）
  * @param diffItems 参与对比的结构项（对应 generate.structure-diff-items）：
  *   [StructureDiffItem.BASIC] 控制建表、表注释、字段；[StructureDiffItem.INDEX] 控制索引；
- *   [StructureDiffItem.FOREIGN_INDEX] 控制外键。表不存在时只有在包含 BASIC 的情况下才会整表创建（建表语句本身含索引、外键）
+ *   [StructureDiffItem.FOREIGN_INDEX] 控制外键；[StructureDiffItem.TRIGGER] 控制触发器（写入 @trigger 命名空间）。
+ *   表不存在时只有在包含 BASIC 的情况下才会整表创建（建表语句本身含索引、外键）
  */
 internal fun internalDiffTableStructure(
     sqlChannel: SqlChannel,
@@ -65,33 +67,56 @@ internal fun internalDiffTableStructure(
 
 
     if (StructureDiffItem.INDEX in diffItems) {
-        // 3.对比表索引
+        // 3.对比表索引（先按名称匹配，名称未命中的再按结构二次匹配）
         val testIndexMap = convertIndexListToMap(testTable.indexList)
+        val unmatchedDevIndexList = mutableListOf<TableIndex>()
         // 遍历开发环境所有的索引
         devTable.indexList.forEach {
             val testTableIndex = testIndexMap.remove(it.internalCompareIndexName)
 
             if (testTableIndex == null) {
-                // 测试环境没有该索引，需要新增索引
-                sqlChannel.collect(SqlType.ADD_INDEX, it)
+                unmatchedDevIndexList.add(it)
             } else if (it.isDiff(testTableIndex, ignoreColumnNameCase)) {
                 // 索引类型不一致，需要修改索引类型
                 sqlChannel.collect(SqlType.MODIFY_INDEX, it to testTableIndex)
             }
         }
 
-        // 测试环境剩余的索引在开发环境中没有，所以需要进行删除
-        testIndexMap.values.forEach {
-            sqlChannel.collect(SqlType.DROP_INDEX, it)
+        // 名称未命中：按 (类型, 列列表) 二次匹配，命中视为同一索引（自动命名不同），收集为 MODIFY_INDEX
+        val unmatchedTestIndexList = testIndexMap.values.toList()
+        val structurePairs =
+            matchIndexesByStructure(unmatchedDevIndexList, unmatchedTestIndexList, ignoreColumnNameCase)
+        val pairedDevIndexSet = Collections.newSetFromMap(IdentityHashMap<TableIndex, Boolean>())
+        val pairedTestIndexSet = Collections.newSetFromMap(IdentityHashMap<TableIndex, Boolean>())
+        for ((devIndex, testIndex) in structurePairs) {
+            pairedDevIndexSet.add(devIndex)
+            pairedTestIndexSet.add(testIndex)
+            sqlChannel.collect(SqlType.MODIFY_INDEX, devIndex to testIndex)
+        }
+
+        // 二次匹配后仍未命中的开发环境索引：新增
+        unmatchedDevIndexList.forEach {
+            if (!pairedDevIndexSet.contains(it)) {
+                sqlChannel.collect(SqlType.ADD_INDEX, it)
+            }
+        }
+
+        // 二次匹配后仍未命中的测试环境索引：删除
+        unmatchedTestIndexList.forEach {
+            if (!pairedTestIndexSet.contains(it)) {
+                sqlChannel.collect(SqlType.DROP_INDEX, it)
+            }
         }
     }
 
 
     if (StructureDiffItem.FOREIGN_INDEX in diffItems) {
-        // 4.对比表外键
-        val testForeignKeyMap = convertForeignKeyListToMap(testTable.foreignKeyList)
+        // 4.对比表外键（各方言 Cmd 返回的 referencedTableName 均不含库名前缀，两端形态天然一致）
+        val devForeignKeyList = devTable.foreignKeyList
+        val testForeignKeyList = testTable.foreignKeyList
+        val testForeignKeyMap = convertForeignKeyListToMap(testForeignKeyList)
         // 遍历开发环境所有的外键
-        devTable.foreignKeyList.forEach {
+        devForeignKeyList.forEach {
             val testTableForeignKey = testForeignKeyMap.remove(it.fkName)
 
             if (testTableForeignKey == null) {
@@ -109,7 +134,6 @@ internal fun internalDiffTableStructure(
         }
     }
 
-    // FUNCTION / PROCEDURE / TRIGGER / VIEW / SEQUENCE 为预留项：当前引擎尚未实现这些对象的对比，不产生 SQL
 }
 
 /**

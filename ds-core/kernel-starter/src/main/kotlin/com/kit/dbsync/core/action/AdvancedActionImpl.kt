@@ -11,6 +11,7 @@ import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
 import com.kit.dbsync.core.gen.data.loader.EmptyDataLoader
 import com.kit.dbsync.core.gen.data.v2.internalFullDataOverride_v2
 import com.kit.dbsync.core.gen.data.v2.internalManualDiffDataOverride_v2
+import com.kit.dbsync.core.gen.structure.internalDiffSchemaObjects
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.sync.internalSyncStructureAndData
@@ -51,6 +52,11 @@ internal class AdvancedActionImpl internal constructor(
             }
         }
     }
+
+    /**
+     * schema 对象命名空间专用的 SqlChannel（namespace 在 channel 内固定，生成器由 channel 自行构造）
+     */
+    override fun objectSqlChannel(namespace: String): SqlChannel = ObjectSqlChannel(namespace, configFlyweight)
 
 
     override fun close() {
@@ -190,6 +196,13 @@ internal class AdvancedActionImpl internal constructor(
                 internalDiffTableStructure(it, devTable, testTable, ignoreColumnNameCase, structureDiffItems)
             }
 
+    }
+
+    /**
+     * 对比当前 schema 下的触发器 / 函数 / 存储过程 / 视图 / 序列并生成 DDL
+     */
+    override fun diffSchemaObjects() {
+        internalDiffSchemaObjects(this, this.configFlyweight.structureDiffItems)
     }
 
     /**

@@ -7,12 +7,21 @@ import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.mysql.cmd.MySqlQueryTableCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryColumnCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryForeignKeyCmd
+import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryFunctionCmd
+import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryViewCmd
 import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryIndexCmd
+import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryProcedureCmd
+import com.kit.dbsync.core.dialect.mysql.cmd.MysqlQueryTriggerCmd
 import com.kit.dbsync.core.dialect.mysql.sql.*
+import com.kit.dbsync.core.dialect.mysql.utils.MysqlRoutineDdl
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.NewAndOldDbFunctionPair
+import com.kit.dbsync.core.result.NewAndOldDbViewPair
+import com.kit.dbsync.core.result.NewAndOldProcedurePair
+import com.kit.dbsync.core.result.NewAndOldTableTriggerPair
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
@@ -130,6 +139,32 @@ class MySqlDialect : Dialect {
             )
 
             SqlType.CREATE_TABLE -> MysqlTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+
+            // ---- 例程 / 视图 / 触发器（MySQL 无序列，走 else 返回 None） ----
+            SqlType.ADD_FUNCTION -> MysqlRoutineDdl.createFunction(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_FUNCTION -> MysqlRoutineDdl.dropFunction(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_FUNCTION -> {
+                val (newFn, oldFn) = params.getChangedItem<NewAndOldDbFunctionPair>(sqlType)
+                MysqlRoutineDdl.modifyFunction(newFn, oldFn, sqlGenerator)
+            }
+            SqlType.ADD_PROCEDURE -> MysqlRoutineDdl.createProcedure(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_PROCEDURE -> MysqlRoutineDdl.dropProcedure(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_PROCEDURE -> {
+                val (newP, oldP) = params.getChangedItem<NewAndOldProcedurePair>(sqlType)
+                MysqlRoutineDdl.modifyProcedure(newP, oldP, sqlGenerator)
+            }
+            SqlType.ADD_VIEW -> MysqlRoutineDdl.createView(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_VIEW -> MysqlRoutineDdl.dropView(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_VIEW -> {
+                val (newV, oldV) = params.getChangedItem<NewAndOldDbViewPair>(sqlType)
+                MysqlRoutineDdl.modifyView(newV, oldV, sqlGenerator)
+            }
+            SqlType.ADD_TRIGGER -> MysqlRoutineDdl.createTrigger(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_TRIGGER -> MysqlRoutineDdl.dropTrigger(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_TRIGGER -> {
+                val (newT, oldT) = params.getChangedItem<NewAndOldTableTriggerPair>(sqlType)
+                MysqlRoutineDdl.modifyTrigger(newT, oldT, sqlGenerator)
+            }
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
@@ -172,6 +207,47 @@ class MySqlDialect : Dialect {
     ): List<TableForeignKey> {
         return MysqlQueryForeignKeyCmd(sqlQuery, tableNameSpace).execute()
     }
+
+
+    /**
+     * 查询存储过程
+     */
+    override fun queryProcedures(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbProcedure> {
+        return MysqlQueryProcedureCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+    /**
+     * 查询触发器
+     */
+    override fun queryTriggers(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableTrigger> {
+        return MysqlQueryTriggerCmd(sqlQuery, tableNameSpace).execute()
+    }
+    /**
+     * 查询函数
+     */
+    override fun queryFunctions(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbFunction> {
+        return MysqlQueryFunctionCmd(sqlQuery, tableNameSpace).execute()
+    }
+    /**
+     * 查询视图
+     */
+    override fun queryViews(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbView> {
+        return MysqlQueryViewCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+
 
 
     /**

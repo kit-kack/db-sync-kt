@@ -40,7 +40,8 @@ class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight, initialCommentBlo
         doWriteFirstCommentInfo(mergedContentWriter)
         // writerPool 的 key 形如 "<namespace>/<sqlKey>"，namespace 为表名（或 @db-sync-public@）
         // 按命名空间聚合，同一张表的多个 sqlType 归在同一段内，且保持 writerPool 原有的顺序
-        val namespaceToWriters = TreeMap<String, MutableList<Writer>>()
+        // 与 FileWriterSqlStorage 一致：有结构执行顺序时按 (阶段, 拓扑序, 名称) 输出，否则保持字典序
+        val namespaceToWriters = TreeMap<String, MutableList<Writer>>(namespaceComparator())
         for ((writerPath, contentStrWriter) in writerPool.entries) {
             namespaceToWriters
                 .getOrPut(resolveWriterNamespace(writerPath)) { mutableListOf() }
@@ -49,7 +50,7 @@ class MemoryWriterSqlStorage(configFlyweight: ConfigFlyweight, initialCommentBlo
         for ((namespace, writers) in namespaceToWriters) {
             // 命名空间非空时才写表注释，避免产生无意义的 "-- " 行
             if (namespace.isNotBlank()) {
-                this.doWriteTableCommentInfo(mergedContentWriter, namespace)
+                this.doWriteNamespaceCommentInfo(mergedContentWriter, namespace)
             }
             writers.forEach { mergedContentWriter.append(it.toString()) }
         }

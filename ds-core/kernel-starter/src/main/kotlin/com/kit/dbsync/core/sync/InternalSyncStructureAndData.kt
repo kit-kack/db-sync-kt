@@ -5,6 +5,7 @@ import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
+import com.kit.dbsync.core.gen.structure.internalDiffSchemaObjects
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.GenerateRule
 import com.kit.dbsync.core.config.rule.impl.UpdateStatementMode
@@ -42,6 +43,7 @@ internal fun internalSyncStructureAndData(
     val residueDataCount = AtomicInteger(0)
     val residueStructureCount = AtomicInteger(0)
 
+    val diffItems = configFlyweight.structureDiffItems
     multiSync(
         tableConfAnalyzer = tableConfAnalyzer,
         executor = configFlyweight.executor,
@@ -101,6 +103,10 @@ internal fun internalSyncStructureAndData(
 
         }
     )
+
+    // schema 级对象（触发器 / 函数 / 存储过程 / 视图 / 序列）在表任务全部结束后单线程对比。
+    // 是否对比由 generate.structure-diff-items 决定，与结构表清单无关；触发器的作用范围由传入的表清单限定
+    internalDiffSchemaObjects(advancedAction, diffItems, tableConfAnalyzer.structureTableList)
 }
 
 

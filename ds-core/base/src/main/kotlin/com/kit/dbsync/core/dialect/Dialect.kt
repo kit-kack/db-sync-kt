@@ -74,6 +74,36 @@ interface Dialect {
      * 查询外键
      */
     fun queryForeignKeys(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableForeignKey>
+
+    /**
+     * 查询存储过程（schema 级对象，不受 [TableNameSpace.tableNameList] 影响）
+     * 默认不支持，返回空列表；各方言可覆盖实现
+     */
+    fun queryProcedures(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<DbProcedure> = emptyList()
+
+    /**
+     * 查询触发器；[TableNameSpace.tableNameList] 为空时查询当前 schema 下全部触发器
+     * 默认不支持，返回空列表；各方言可覆盖实现
+     */
+    fun queryTriggers(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<TableTrigger> = emptyList()
+
+    /**
+     * 查询函数（schema 级对象，不受 [TableNameSpace.tableNameList] 影响）
+     * 默认不支持，返回空列表；各方言可覆盖实现
+     */
+    fun queryFunctions(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<DbFunction> = emptyList()
+
+    /**
+     * 查询视图（schema 级对象，不受 [TableNameSpace.tableNameList] 影响）
+     * 默认不支持，返回空列表；各方言可覆盖实现
+     */
+    fun queryViews(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<DbView> = emptyList()
+
+    /**
+     * 查询序列（schema 级对象，不受 [TableNameSpace.tableNameList] 影响）
+     * 默认不支持，返回空列表；各方言可覆盖实现
+     */
+    fun querySequences(sqlQuery: SqlQuery, tableNameSpace: TableNameSpace): List<DbSequence> = emptyList()
 }
 
 

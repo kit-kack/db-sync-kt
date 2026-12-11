@@ -3,9 +3,14 @@ package com.kit.dbsync.core.query
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.DialectRegistry
 import com.kit.dbsync.core.model.IndexType
+import com.kit.dbsync.core.model.DbFunction
+import com.kit.dbsync.core.model.DbSequence
+import com.kit.dbsync.core.model.DbView
 import com.kit.dbsync.core.model.LiteTable
+import com.kit.dbsync.core.model.DbProcedure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
+import com.kit.dbsync.core.model.TableTrigger
 import com.kit.dbsync.core.model.type.TypeMappingHelper
 import java.sql.Connection
 import java.sql.SQLException
@@ -79,6 +84,41 @@ class MetadataQuery(
         } catch (e: SQLException) {
             throw RuntimeException(e)
         }
+    }
+
+    /**
+     * 解析当前 schema 下的存储过程（schema 级对象，不受 tableNameList 影响）
+     */
+    fun resolveProcedures(tableNameSpace: TableNameSpace): List<DbProcedure> {
+        return currentDialectInstance.queryProcedures(sqlQuery, tableNameSpace)
+    }
+
+    /**
+     * 解析触发器，tableNameList 为空时解析当前 schema 下全部触发器
+     */
+    fun resolveTriggers(tableNameSpace: TableNameSpace): List<TableTrigger> {
+        return currentDialectInstance.queryTriggers(sqlQuery, tableNameSpace)
+    }
+
+    /**
+     * 解析当前 schema 下的函数
+     */
+    fun resolveFunctions(tableNameSpace: TableNameSpace): List<DbFunction> {
+        return currentDialectInstance.queryFunctions(sqlQuery, tableNameSpace)
+    }
+
+    /**
+     * 解析当前 schema 下的视图
+     */
+    fun resolveViews(tableNameSpace: TableNameSpace): List<DbView> {
+        return currentDialectInstance.queryViews(sqlQuery, tableNameSpace)
+    }
+
+    /**
+     * 解析当前 schema 下的序列
+     */
+    fun resolveSequences(tableNameSpace: TableNameSpace): List<DbSequence> {
+        return currentDialectInstance.querySequences(sqlQuery, tableNameSpace)
     }
 
     private fun resolvePrimaryKeyFromIndex(indexList: List<TableIndex>): List<String> {

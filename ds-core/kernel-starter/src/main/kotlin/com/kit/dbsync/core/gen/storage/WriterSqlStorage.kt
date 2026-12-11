@@ -4,6 +4,7 @@ package com.kit.dbsync.core.gen.storage
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.MetaProperty
+import com.kit.dbsync.core.gen.structure.StructureExecutionOrder
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.StatementType
@@ -136,6 +137,26 @@ abstract class WriterSqlStorage(
         }
     }
 
+
+    /**
+     * namespace 的输出顺序：有结构执行顺序时按 (阶段, 拓扑序, 名称)，否则保持字典序
+     */
+    protected fun namespaceComparator(): Comparator<String> {
+        return StructureExecutionOrder.comparatorFor(configFlyweight)
+    }
+
+    /**
+     * 写入 namespace 的分组注释：@ 开头的对象命名空间用固定中文标题且不查库，表命名空间沿用表注释
+     */
+    protected fun doWriteNamespaceCommentInfo(writer: Writer, namespace: String) {
+        if (namespace.startsWith("@")) {
+            writer.append("-- ").appendLine(
+                StructureExecutionOrder.NAMESPACE_TITLE[namespace] ?: namespace
+            )
+            return
+        }
+        doWriteTableCommentInfo(writer, namespace)
+    }
 
     /**
      * 默认的写入表备注信息

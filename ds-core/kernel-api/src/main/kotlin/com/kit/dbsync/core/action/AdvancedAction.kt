@@ -25,6 +25,13 @@ interface AdvancedAction {
                 record: Boolean = true): SqlChannel
 
 
+    /**
+     * 获取 schema 对象命名空间（@sequence / @view / @function / @procedure / @trigger）专用的 [SqlChannel]。
+     * namespace 在 channel 内固定，收集到的语句按该 namespace 生成并写入存储（不占用表 channel）。
+     */
+    fun objectSqlChannel(namespace: String): SqlChannel
+
+
 
     /**
      * 查询表数据，进行全表数据覆盖
@@ -71,6 +78,12 @@ interface AdvancedAction {
     fun manualDiffTableStructure(devTable: Table, testTable: Table?)
 
     /**
+     * 按 generate.structure-diff-items 对比当前 schema 下的触发器 / 函数 / 存储过程 / 视图 / 序列（不含表结构）并生成 DDL。
+     * 默认空实现，第三方实现无需修改。
+     */
+    fun diffSchemaObjects() {}
+
+    /**
      * 根据YAML配置同步数据和结构
      */
     fun syncStructureAndData(interrupt: Consumer<ConfigFlyweight>? = null)
@@ -87,5 +100,3 @@ interface AdvancedAction {
      */
     fun runUseTable(env: Env = Env.DEV, mode: GenerateMode = GenerateMode.FULL, block: Consumer<RunUseTable>)
 }
-
-

@@ -35,6 +35,31 @@ typealias NewAndOldTableIndexPair = Pair<TableIndex, TableIndex>
 typealias NewAndOldTableForeignKeyPair = Pair<TableForeignKey, TableForeignKey>
 
 /**
+ * (新触发器，旧触发器)
+ */
+typealias NewAndOldTableTriggerPair = Pair<TableTrigger, TableTrigger>
+
+/**
+ * (新视图，旧视图)
+ */
+typealias NewAndOldDbViewPair = Pair<DbView, DbView>
+
+/**
+ * (新存储过程，旧存储过程)
+ */
+typealias NewAndOldProcedurePair = Pair<DbProcedure, DbProcedure>
+
+/**
+ * (新函数，旧函数)
+ */
+typealias NewAndOldDbFunctionPair = Pair<DbFunction, DbFunction>
+
+/**
+ * (新序列，旧序列)
+ */
+typealias NewAndOldDbSequencePair = Pair<DbSequence, DbSequence>
+
+/**
  * sql语句类型
  * @param sqlKey 可配置相应sql生成的key
  * @param remark 后续作为备注生成在文件中的注释信息
@@ -138,6 +163,62 @@ class SqlType<StreamParam> private constructor(val sqlKey: String, val remark: S
         @JvmField
         val ADD_COLUMN = SqlType<LookupKey<TableColumn>>("534_add_column", "增加列", StatementType.DDL)
 
+
+
+
+        // ---------------- 触发器 ----------------
+                @JvmField
+        val DROP_TRIGGER = SqlType<LookupKey<TableTrigger>>("540_drop_trigger", "删除触发器", StatementType.DDL)
+
+                @JvmField
+        val MODIFY_TRIGGER = SqlType<LookupKey<NewAndOldTableTriggerPair>>("542_modify_trigger", "修改触发器", StatementType.DDL)
+
+                @JvmField
+        val ADD_TRIGGER = SqlType<LookupKey<TableTrigger>>("544_add_trigger", "创建触发器", StatementType.DDL)
+
+
+        // ---------------- 视图 ----------------
+                @JvmField
+        val DROP_VIEW = SqlType<LookupKey<DbView>>("550_drop_view", "删除视图", StatementType.DDL)
+
+                @JvmField
+        val MODIFY_VIEW = SqlType<LookupKey<NewAndOldDbViewPair>>("552_modify_view", "修改视图", StatementType.DDL)
+
+                @JvmField
+        val ADD_VIEW = SqlType<LookupKey<DbView>>("554_add_view", "创建视图", StatementType.DDL)
+
+
+        // ---------------- 存储过程 ----------------
+                @JvmField
+        val DROP_PROCEDURE = SqlType<LookupKey<DbProcedure>>("560_drop_procedure", "删除存储过程", StatementType.DDL)
+
+                @JvmField
+        val MODIFY_PROCEDURE = SqlType<LookupKey<NewAndOldProcedurePair>>("562_modify_procedure", "修改存储过程", StatementType.DDL)
+
+                @JvmField
+        val ADD_PROCEDURE = SqlType<LookupKey<DbProcedure>>("564_add_procedure", "创建存储过程", StatementType.DDL)
+
+
+        // ---------------- 函数 ----------------
+                @JvmField
+        val DROP_FUNCTION = SqlType<LookupKey<DbFunction>>("570_drop_function", "删除函数", StatementType.DDL)
+
+                @JvmField
+        val MODIFY_FUNCTION = SqlType<LookupKey<NewAndOldDbFunctionPair>>("572_modify_function", "修改函数", StatementType.DDL)
+
+                @JvmField
+        val ADD_FUNCTION = SqlType<LookupKey<DbFunction>>("574_add_function", "创建函数", StatementType.DDL)
+
+
+        // ---------------- 序列 ----------------
+                @JvmField
+        val DROP_SEQUENCE = SqlType<LookupKey<DbSequence>>("580_drop_sequence", "删除序列", StatementType.DDL)
+
+                @JvmField
+        val MODIFY_SEQUENCE = SqlType<LookupKey<NewAndOldDbSequencePair>>("582_modify_sequence", "修改序列", StatementType.DDL)
+
+                @JvmField
+        val ADD_SEQUENCE = SqlType<LookupKey<DbSequence>>("584_add_sequence", "创建序列", StatementType.DDL)
 
 
 

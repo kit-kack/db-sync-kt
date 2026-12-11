@@ -60,6 +60,7 @@ class ConfigFlyweightImpl(
     override val columnNameIgnoreCase =
         GenerateProperty.COLUMN_NAME_IGNORE_CASE.readBoolValue(genConfig, defaultValue = true)
     override val structureDiffItems = StructureDiffItem.resolve(genConfig)
+    override val structureDiffDrop = GenerateProperty.STRUCTURE_DIFF_DROP.readBoolValue(genConfig)
     override val sqlOutputStyle by lazy {
         val style = GenerateProperty.SQL_OUTPUT_STYLE.readValue(this.genConfig)
         when (style) {
@@ -132,5 +133,5 @@ class ConfigFlyweightImpl(
             batchInsertSize
         )
     }
-}
 
+}

@@ -5,13 +5,24 @@ import com.alibaba.druid.DbType
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryColumnCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryForeignKeyCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryFunctionCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQuerySequenceCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryViewCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryIndexCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryProcedureCmd
+import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryTriggerCmd
 import com.kit.dbsync.core.dialect.oracle.cmd.OracleQueryTableCmd
 import com.kit.dbsync.core.dialect.oracle.sql.*
+import com.kit.dbsync.core.dialect.oracle.utils.OracleRoutineDdl
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
 import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.NewAndOldDbFunctionPair
+import com.kit.dbsync.core.result.NewAndOldDbSequencePair
+import com.kit.dbsync.core.result.NewAndOldDbViewPair
+import com.kit.dbsync.core.result.NewAndOldProcedurePair
+import com.kit.dbsync.core.result.NewAndOldTableTriggerPair
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
@@ -130,6 +141,37 @@ class OracleDialect : Dialect {
             )
 
             SqlType.CREATE_TABLE -> OracleTableCreateSqlBuilder(sqlGenerator, params.getChangedItem(sqlType))
+            // ---- 例程 / 视图 / 触发器 / 序列 ----
+            SqlType.ADD_FUNCTION -> OracleRoutineDdl.createFunction(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_FUNCTION -> OracleRoutineDdl.dropFunction(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_FUNCTION -> {
+                val (newFn, oldFn) = params.getChangedItem<NewAndOldDbFunctionPair>(sqlType)
+                OracleRoutineDdl.modifyFunction(newFn, oldFn, sqlGenerator)
+            }
+            SqlType.ADD_PROCEDURE -> OracleRoutineDdl.createProcedure(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_PROCEDURE -> OracleRoutineDdl.dropProcedure(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_PROCEDURE -> {
+                val (newP, oldP) = params.getChangedItem<NewAndOldProcedurePair>(sqlType)
+                OracleRoutineDdl.modifyProcedure(newP, oldP, sqlGenerator)
+            }
+            SqlType.ADD_VIEW -> OracleRoutineDdl.createView(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_VIEW -> OracleRoutineDdl.dropView(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_VIEW -> {
+                val (newV, oldV) = params.getChangedItem<NewAndOldDbViewPair>(sqlType)
+                OracleRoutineDdl.modifyView(newV, oldV, sqlGenerator)
+            }
+            SqlType.ADD_TRIGGER -> OracleRoutineDdl.createTrigger(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_TRIGGER -> OracleRoutineDdl.dropTrigger(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_TRIGGER -> {
+                val (newT, oldT) = params.getChangedItem<NewAndOldTableTriggerPair>(sqlType)
+                OracleRoutineDdl.modifyTrigger(newT, oldT, sqlGenerator)
+            }
+            SqlType.ADD_SEQUENCE -> OracleRoutineDdl.createSequence(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.DROP_SEQUENCE -> OracleRoutineDdl.dropSequence(params.getChangedItem(sqlType), sqlGenerator)
+            SqlType.MODIFY_SEQUENCE -> {
+                val (newS, oldS) = params.getChangedItem<NewAndOldDbSequencePair>(sqlType)
+                OracleRoutineDdl.modifySequence(newS, oldS, sqlGenerator)
+            }
             else -> return super.genSql(sqlType, sqlGenerator, params)
         }.let { Some(it) }
     }
@@ -174,6 +216,56 @@ class OracleDialect : Dialect {
     ): List<TableForeignKey> {
         return OracleQueryForeignKeyCmd(sqlQuery, tableNameSpace).execute()
     }
+
+
+    /**
+     * 查询存储过程
+     */
+    override fun queryProcedures(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbProcedure> {
+        return OracleQueryProcedureCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+    /**
+     * 查询触发器
+     */
+    override fun queryTriggers(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<TableTrigger> {
+        return OracleQueryTriggerCmd(sqlQuery, tableNameSpace).execute()
+    }
+    /**
+     * 查询函数
+     */
+    override fun queryFunctions(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbFunction> {
+        return OracleQueryFunctionCmd(sqlQuery, tableNameSpace).execute()
+    }
+    /**
+     * 查询视图
+     */
+    override fun queryViews(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbView> {
+        return OracleQueryViewCmd(sqlQuery, tableNameSpace).execute()
+    }
+    /**
+     * 查询序列
+     */
+    override fun querySequences(
+        sqlQuery: SqlQuery,
+        tableNameSpace: TableNameSpace
+    ): List<DbSequence> {
+        return OracleQuerySequenceCmd(sqlQuery, tableNameSpace).execute()
+    }
+
+
 
     /**
      * 查询表字段

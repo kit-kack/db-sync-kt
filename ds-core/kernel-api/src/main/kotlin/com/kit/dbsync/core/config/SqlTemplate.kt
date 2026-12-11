@@ -3,8 +3,13 @@
 package com.kit.dbsync.core.config
 
 
+import com.kit.dbsync.core.model.DbFunction
+import com.kit.dbsync.core.model.DbSequence
+import com.kit.dbsync.core.model.DbView
 import com.kit.dbsync.core.model.LowercaseColumnMapRowMapper
+import com.kit.dbsync.core.model.DbProcedure
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableTrigger
 import com.kit.dbsync.core.model.TableRow
 import com.kit.dbsync.core.utils.SqlContext
 import com.kit.dbsync.ext.DbSyncDsl
@@ -137,6 +142,51 @@ open class SqlTemplate(val configFlyweight: ConfigFlyweight) {
     fun viewDevTable(tableName: String): Table {
         return requireNotNull(viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
+        }
+    }
+
+    /**
+     * 查看指定环境下的全部存储过程
+     */
+    fun viewProcedures(env: Env): List<DbProcedure> {
+        return this.datasourceHolder.executeWith(env) {
+            resolveProcedures()
+        }
+    }
+
+    /**
+     * 查看指定环境下的全部函数
+     */
+    fun viewFunctions(env: Env): List<DbFunction> {
+        return this.datasourceHolder.executeWith(env) {
+            resolveFunctions()
+        }
+    }
+
+    /**
+     * 查看指定环境下的全部视图
+     */
+    fun viewViews(env: Env): List<DbView> {
+        return this.datasourceHolder.executeWith(env) {
+            resolveViews()
+        }
+    }
+
+    /**
+     * 查看指定环境下的全部独立序列（不含 serial / identity 列隐含创建的序列）
+     */
+    fun viewSequences(env: Env): List<DbSequence> {
+        return this.datasourceHolder.executeWith(env) {
+            resolveSequences()
+        }
+    }
+
+    /**
+     * 查看指定环境下的触发器；[tableName] 为空时返回全部触发器
+     */
+    fun viewTriggers(env: Env, tableName: String? = null): List<TableTrigger> {
+        return this.datasourceHolder.executeWith(env) {
+            resolveTriggers(if (tableName.isNullOrBlank()) emptyList() else listOf(tableName))
         }
     }
 

@@ -185,8 +185,9 @@ class FileWriterSqlStorage(
                     } ?: ""
                     val sqlKey = file.fileName.toString()
                     val sqlType = SqlType.lookupIfNotExists(sqlKey) ?: return@forEach
+                    // DDL 按结构执行顺序（阶段 + 表间拓扑序）输出；DML 保持字典序
                     statementTypeToFiles.getOrPut(sqlType.statementType) {
-                        TreeMap()
+                        TreeMap(if (sqlType.statementType == StatementType.DDL) namespaceComparator() else null)
                     }.getOrPut(namespace) {
                         mutableListOf()
                     }.add(file)
@@ -210,7 +211,7 @@ class FileWriterSqlStorage(
                     doWriteFirstCommentInfo(writer)
                     writer.flush()
                     for ((tableName, sqlFiles) in namespaceWithSqlFiles) {
-                        this.doWriteTableCommentInfo(writer, tableName)
+                        this.doWriteNamespaceCommentInfo(writer, tableName)
                         writer.flush()
                         // 临时文件名即 sqlKey（形如 010_delete / 022_update_diff / 030_insert），
                         // 而 Files.walk 的遍历顺序由文件系统决定、并不稳定；这里按前缀的 xxx_ 数字序号

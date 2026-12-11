@@ -2,7 +2,12 @@ package com.kit.dbsync.core.config
 
 import cn.hutool.core.collection.ConcurrentHashSet
 import com.kit.dbsync.core.event.LogEvent
+import com.kit.dbsync.core.model.DbFunction
+import com.kit.dbsync.core.model.DbSequence
+import com.kit.dbsync.core.model.DbView
+import com.kit.dbsync.core.model.DbProcedure
 import com.kit.dbsync.core.model.Table
+import com.kit.dbsync.core.model.TableTrigger
 import com.kit.dbsync.core.query.MetadataQuery
 import com.kit.dbsync.core.query.SqlQuery
 import com.kit.dbsync.core.query.TableNameSpace
@@ -115,6 +120,50 @@ class DatasourceHolder(
     fun resolveTable(tableName: String): Table? {
         val result = this.doLoadTableList(listOf(tableName))
         return result.firstOrNull()
+    }
+
+    /**
+     * 当前 schema 下的全部存储过程（schema 级对象，不缓存）
+     */
+    fun resolveProcedures(): List<DbProcedure> {
+        return metadataQuery.resolveProcedures(currentNameSpace())
+    }
+
+    /**
+     * 当前 schema 下的全部函数（不缓存）
+     */
+    fun resolveFunctions(): List<DbFunction> {
+        return metadataQuery.resolveFunctions(currentNameSpace())
+    }
+
+    /**
+     * 当前 schema 下的全部视图（不缓存）
+     */
+    fun resolveViews(): List<DbView> {
+        return metadataQuery.resolveViews(currentNameSpace())
+    }
+
+    /**
+     * 当前 schema 下的全部独立序列（不缓存）
+     */
+    fun resolveSequences(): List<DbSequence> {
+        return metadataQuery.resolveSequences(currentNameSpace())
+    }
+
+    private fun currentNameSpace(): TableNameSpace {
+        return TableNameSpace(emptyList(), this.finalSchema, this.catalog)
+    }
+
+    /**
+     * 触发器（不缓存）；[tableList] 为空时返回当前 schema 下全部触发器
+     */
+    fun resolveTriggers(tableList: Collection<String> = emptyList()): List<TableTrigger> {
+        val tableNameSpace = TableNameSpace(
+            tableList.map { this.dbIdentifierStoreMode.convert(it) },
+            this.finalSchema,
+            this.catalog
+        )
+        return metadataQuery.resolveTriggers(tableNameSpace)
     }
 
 
