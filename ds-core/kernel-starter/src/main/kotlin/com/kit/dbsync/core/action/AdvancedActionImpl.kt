@@ -8,11 +8,11 @@ import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.withFilterRules
 import com.kit.dbsync.core.gen.data.UseDiffData
+import com.kit.dbsync.core.gen.data.internalFullDataOverride
+import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
 import com.kit.dbsync.core.gen.data.loader.DataLoader
 import com.kit.dbsync.core.gen.data.loader.DefaultDataLoader
 import com.kit.dbsync.core.gen.data.loader.EmptyDataLoader
-import com.kit.dbsync.core.gen.data.v2.internalFullDataOverride_v2
-import com.kit.dbsync.core.gen.data.v2.internalManualDiffDataOverride_v2
 import com.kit.dbsync.core.gen.structure.internalDiffSchemaObjects
 import com.kit.dbsync.core.gen.structure.internalDiffTableStructure
 import com.kit.dbsync.core.model.Table
@@ -48,8 +48,8 @@ internal class AdvancedActionImpl internal constructor(
             configFlyweight,
             genMap,
             outputGroupSupport
-            ).apply {
-            if(record){
+        ).apply {
+            if (record) {
                 channelList.add(this)
             }
         }
@@ -63,7 +63,7 @@ internal class AdvancedActionImpl internal constructor(
 
     override fun close() {
         for (channel in channelList) {
-            if(channel is Closeable){
+            if (channel is Closeable) {
                 channel.close()
             }
         }
@@ -75,7 +75,7 @@ internal class AdvancedActionImpl internal constructor(
      */
     override fun fullDataOverride(tableName: String, diffContext: DiffContext?) {
         val devTable = sqlTemplate.viewDevTable(tableName)
-        if(triggerInterceptorAndDone(tableName,true, GenerateMode.FULL)){
+        if (triggerInterceptorAndDone(tableName, true, GenerateMode.FULL)) {
             return
         }
         val finalDiffContext = diffContext ?: DiffContext.DEFAULT
@@ -85,7 +85,7 @@ internal class AdvancedActionImpl internal constructor(
                 dataLoader.withFilterRules(finalDiffContext.tableRuleSupplier.supplyRules(FilterRule::class))
             this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
                 .use {
-                    internalFullDataOverride_v2(finalDiffContext, filteredDataLoader, it)
+                    internalFullDataOverride(finalDiffContext, filteredDataLoader, it)
                 }
         }
     }
@@ -103,27 +103,28 @@ internal class AdvancedActionImpl internal constructor(
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
             return this.fullDataOverride(tableName, diffContext)
         }
-        if(triggerInterceptorAndDone(tableName,true, GenerateMode.DIFF)){
+        if (triggerInterceptorAndDone(tableName, true, GenerateMode.DIFF)) {
             return
         }
 
         val finalDiffContext = diffContext ?: DiffContext.DEFAULT
         useAll(
-            DefaultDataLoader.ofTableAllData(Env.DEV,devTable,configFlyweight),
-            DefaultDataLoader.ofTableAllData(Env.TEST,devTable,configFlyweight),
+            DefaultDataLoader.ofTableAllData(Env.DEV, devTable, configFlyweight),
+            DefaultDataLoader.ofTableAllData(Env.TEST, devTable, configFlyweight),
 
-        ){ devDataLoader,testDataLoader ->
+        ) { devDataLoader, testDataLoader ->
             // 按FilterRule在sql层面追加条件，两侧使用同一条件限定数据范围
             val filterRuleList = finalDiffContext.tableRuleSupplier.supplyRules(FilterRule::class)
             val filteredDevDataLoader = devDataLoader.withFilterRules(filterRuleList)
             val filteredTestDataLoader = testDataLoader.withFilterRules(filterRuleList)
             val count = (filteredDevDataLoader.count() + filteredTestDataLoader.count()) / 2
 
-            this.channel(tableName,
+            this.channel(
+                tableName,
                 outputGroupSupport = count <= 10000,
                 genMap = diffContext?.genMap, record = false
             ).use { channel ->
-                internalManualDiffDataOverride_v2(
+                internalManualDiffDataOverride(
                     this.configFlyweight,
                     devTable,
                     filteredDevDataLoader,
@@ -158,11 +159,13 @@ internal class AdvancedActionImpl internal constructor(
         diffContext: DiffContext?
     ) {
         val count = (devDataLoader.count() + testDataLoader.count()) / 2
-        this.channel(table.tableName,
+        this.channel(
+            table.tableName,
             outputGroupSupport = count > 10000,
-            genMap = diffContext?.genMap, record = false)
+            genMap = diffContext?.genMap, record = false
+        )
             .use {
-                internalManualDiffDataOverride_v2(
+                internalManualDiffDataOverride(
                     this.configFlyweight,
                     table,
                     devDataLoader,
@@ -183,12 +186,12 @@ internal class AdvancedActionImpl internal constructor(
     /**
      * 查询表结构，差异生成ddl语句
      */
-    override fun diffTableStructure(tableName: String){
+    override fun diffTableStructure(tableName: String) {
         val sqlTemplate = this.configFlyweight.sqlTemplate
         val devTable = requireNotNull(sqlTemplate.viewTable(Env.DEV, tableName)) {
             "开发库不存在${tableName}表，无法进行后续操作!"
         }
-        if(triggerInterceptorAndDone(tableName,false, GenerateMode.DIFF)){
+        if (triggerInterceptorAndDone(tableName, false, GenerateMode.DIFF)) {
             return
         }
         val testTable = sqlTemplate.viewTable(Env.TEST, tableName)
@@ -201,7 +204,7 @@ internal class AdvancedActionImpl internal constructor(
     override fun manualDiffTableStructure(
         devTable: Table,
         testTable: Table?
-    ){
+    ) {
         val ignoreColumnNameCase = this.configFlyweight.columnNameIgnoreCase
         val structureDiffItems = this.configFlyweight.structureDiffItems
         this.channel(devTable.tableName, outputGroupSupport = false, record = false)
@@ -235,7 +238,7 @@ internal class AdvancedActionImpl internal constructor(
     ) {
         val run = RunUseTable()
         run.block()
-        recursiveGenerateForBaseTableOperation(this,run, env, mode)
+        recursiveGenerateForBaseTableOperation(this, run, env, mode)
     }
 
     /**
@@ -248,23 +251,23 @@ internal class AdvancedActionImpl internal constructor(
     ) {
         val run = RunUseTable()
         block.accept(run)
-        recursiveGenerateForBaseTableOperation(this,run, env, mode)
+        recursiveGenerateForBaseTableOperation(this, run, env, mode)
     }
 
 
     /**
      * 触发拦截器操作
      */
-    private fun triggerInterceptorAndDone(tableName: String,isDataOperation: Boolean,mode: GenerateMode): Boolean{
+    private fun triggerInterceptorAndDone(tableName: String, isDataOperation: Boolean, mode: GenerateMode): Boolean {
         val usedInterceptorList = this.configFlyweight.getValidUsedInterceptorList(tableName)
         usedInterceptorList.forEach {
-            val context = InterceptorContext(tableName,it.attrs,this)
-            val doneFlag = if(isDataOperation){
+            val context = InterceptorContext(tableName, it.attrs, this)
+            val doneFlag = if (isDataOperation) {
                 it.interceptor.handleDataGen(context, mode)
-            }else{
+            } else {
                 it.interceptor.handleStructureGen(context, mode)
             }
-            if(doneFlag){
+            if (doneFlag) {
                 return true
             }
         }

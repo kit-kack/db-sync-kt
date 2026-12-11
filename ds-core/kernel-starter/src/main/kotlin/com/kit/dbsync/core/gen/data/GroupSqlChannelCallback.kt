@@ -1,5 +1,5 @@
 // Created by kitkack on 2026/9/8.
-package com.kit.dbsync.core.gen.data.v2
+package com.kit.dbsync.core.gen.data
 
 import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.action.SqlChannel
@@ -22,7 +22,7 @@ class GroupSqlChannelCallback(
     diffContext: DiffContext,
     dataCount: Long,
     private val devDataLoader: DataLoader
-): SqlChannelCallback, NonRepeatCloseSupport() {
+) : SqlChannelCallback, NonRepeatCloseSupport() {
 
     private val result = resolveGroupRule(diffContext)
     private val isTreeTable = result.first
@@ -35,41 +35,43 @@ class GroupSqlChannelCallback(
     private val hasGroupRule = groupElementMap.isNotEmpty()
 
 
-
-
     override fun doCollect(
         chain: SqlChannelCallbackChain,
         sqlType: SqlType<*>,
         params: Any?
     ) {
-        if(hasGroupRule){
-            when(sqlType){
+        if (hasGroupRule) {
+            when (sqlType) {
                 SqlType.INSERT -> {
-                    if(!handleGroup(chain,sqlType.paramCast(params))){
+                    if (!handleGroup(chain, sqlType.paramCast(params))) {
                         chain.doCollect(sqlType, params)
                     }
                 }
+
                 SqlType.InternalSqlTypes.INSERT_GROUP -> {
                     val list = sqlType.paramCast(params)
-                    val nonGroupList = list.filter { !handleGroup(chain,it) }
-                    if(nonGroupList.isNotEmpty()){
+                    val nonGroupList = list.filter { !handleGroup(chain, it) }
+                    if (nonGroupList.isNotEmpty()) {
                         // 未分组的数据继续输出
-                        chain.collect(sqlType,nonGroupList)
+                        chain.collect(sqlType, nonGroupList)
                     }
                 }
+
                 SqlType.DELETE -> {
-                    if(!handleGroup(chain,sqlType.paramCast(params).first)){
+                    if (!handleGroup(chain, sqlType.paramCast(params).first)) {
                         chain.doCollect(sqlType, params)
                     }
                 }
+
                 SqlType.InternalSqlTypes.DELETE_GROUP -> {
-                    val (list,keys) = sqlType.paramCast(params)
-                    val nonGroupList = list.filter { !handleGroup(chain,it) }
-                    if(nonGroupList.isNotEmpty()){
+                    val (list, keys) = sqlType.paramCast(params)
+                    val nonGroupList = list.filter { !handleGroup(chain, it) }
+                    if (nonGroupList.isNotEmpty()) {
                         // 未分组的数据继续输出
-                        chain.collect(sqlType,nonGroupList to keys)
+                        chain.collect(sqlType, nonGroupList to keys)
                     }
                 }
+
                 else -> chain.doCollect(sqlType, params)
             }
             return
@@ -78,29 +80,27 @@ class GroupSqlChannelCallback(
     }
 
 
-
-
-    private val db = if(dataCount > 10000)  DBMaker.tempFileDB().fileChannelEnable().make() else DBMaker.memoryDB().make()
+    private val db =
+        if (dataCount > 10000) DBMaker.tempFileDB().fileChannelEnable().make() else DBMaker.memoryDB().make()
     private val map = db.hashSet("xxxx", Serializer.STRING).create()
 
 
-    override fun doClose(){
+    override fun doClose() {
         this.db.close()
     }
 
 
-
-    private fun handleGroup(chain: SqlChannel,row: TableRow): Boolean{
+    private fun handleGroup(chain: SqlChannel, row: TableRow): Boolean {
         val groupDataKey = this.generateGroupDataKey(row) ?: return false
         val first = map.add(groupDataKey)
-        if(!first){
+        if (!first) {
             return true
         }
         val groupColumns = groupElementMap.keys
         // 生成删除分组数据
         chain.collect(SqlType.DELETE, row to groupColumns)
         // 生成组内insert语句
-        devDataLoader.withFilter(groupColumns,row)
+        devDataLoader.withFilter(groupColumns, row)
             .use { groupDataLoader ->
                 groupDataLoader.fetch().forEach {
                     chain.collect(SqlType.INSERT, it)
@@ -116,11 +116,11 @@ class GroupSqlChannelCallback(
     private fun generateGroupDataKey(row: Row): String? {
         val sj = StringJoiner("||")
         for ((key, value) in groupElementMap) {
-            if(value == PLACEHOLDER || value is SelfColumn){
+            if (value == PLACEHOLDER || value is SelfColumn) {
                 sj.add("[${key}=${row[key]}]")
-            }else{
+            } else {
                 // 需要判断值是否匹配
-                if(!ValueEqualsHelper.canEquals(row[key],value)){
+                if (!ValueEqualsHelper.canEquals(row[key], value)) {
                     // 若未匹配，则无法成组
                     return null
                 }
