@@ -18,6 +18,10 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/core/dialect/mysql/`.
 | `cmd/MysqlQueryColumnCmd.kt` | `Cmd` implementation querying column metadata |
 | `cmd/MysqlQueryIndexCmd.kt` | `Cmd` implementation querying index metadata |
 | `cmd/MysqlQueryForeignKeyCmd.kt` | `Cmd` implementation querying foreign key metadata |
+| `cmd/MysqlQueryProcedureCmd.kt` / `cmd/MysqlQueryTriggerCmd.kt` | Query stored procedures / triggers (list from information_schema, source from SHOW CREATE) |
+| `cmd/MysqlQueryFunctionCmd.kt` / `cmd/MysqlQueryViewCmd.kt` | Query functions / views (same list + SHOW CREATE pattern); MySQL has no sequences |
+| `utils/MysqlRoutineDdl.kt` | Function / procedure / view / trigger DDL (DROP IF EXISTS + CREATE, DEFINER stripped, view header rewritten to CREATE VIEW) |
+| `cmd/MysqlShowCreate.kt` | `SqlQuery.queryShowCreate` helper: runs SHOW CREATE and extracts the CREATE statement column |
 | `sql/MysqlTableCreateSqlBuilder.kt` | CREATE TABLE builder |
 | `sql/MysqlTableCommentModifySqlBuilder.kt` | Table comment (`ALTER TABLE ... COMMENT`) builder |
 | `sql/MysqlColumnAddSqlBuilder.kt` | ALTER TABLE ADD COLUMN builder |

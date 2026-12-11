@@ -18,6 +18,10 @@ Auto-increment is **not** generated: whenever a column is marked auto-increment 
 | `cmd/OracleQueryColumnCmd.kt` | Query table columns |
 | `cmd/OracleQueryIndexCmd.kt` | Query indexes |
 | `cmd/OracleQueryForeignKeyCmd.kt` | Query foreign keys |
+| `cmd/OracleQueryProcedureCmd.kt` / `cmd/OracleQueryTriggerCmd.kt` | Query standalone procedures / triggers (source aggregated from USER_SOURCE) |
+| `cmd/OracleSourceAggregate.kt` | `SqlQuery.queryUserSource` helper: joins USER_SOURCE lines per object |
+| `cmd/OracleQueryFunctionCmd.kt` / `cmd/OracleQueryViewCmd.kt` / `cmd/OracleQuerySequenceCmd.kt` | Query functions / views (USER_SOURCE) and sequences (USER_SEQUENCES rebuilt, excludes ISEQ$$ identity sequences) |
+| `utils/OracleRoutineDdl.kt` | Function / procedure / view / trigger (CREATE OR REPLACE enforced from USER_SOURCE text), sequence (CREATE / ALTER / DROP) |
 | `sql/OracleTableCreateSqlBuilder.kt` | CREATE TABLE SQL builder |
 | `sql/OracleColumnAddSqlBuilder.kt` | ALTER TABLE ADD builder |
 | `sql/OracleColumnModifySqlBuilder.kt` | ALTER TABLE MODIFY builder |

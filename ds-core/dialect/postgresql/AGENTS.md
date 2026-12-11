@@ -18,6 +18,9 @@ Gradle project path: `:ds-core:dialect:ds-sync-postgresql` (leaf project name co
 | `cmd/PgQueryColumnCmd.kt` | Query table columns |
 | `cmd/PgQueryIndexCmd.kt` | Query indexes |
 | `cmd/PgQueryForeignKeyCmd.kt` | Query foreign keys |
+| `cmd/PgQueryProcedureCmd.kt` / `cmd/PgQueryTriggerCmd.kt` | Query stored procedures (prokind, PG 11+) / triggers (pg_get_triggerdef) |
+| `cmd/PgQueryFunctionCmd.kt` / `cmd/PgQueryViewCmd.kt` / `cmd/PgQuerySequenceCmd.kt` | Query functions (prokind / proisagg fallback), views (pg_get_viewdef), sequences (pg_sequences, excludes owned sequences) |
+| `utils/PgRoutineDdl.kt` | Function / procedure (CREATE OR REPLACE, DROP+CREATE when RETURNS type changes), view (OR REPLACE), trigger (DROP TRIGGER ON table + CREATE), sequence (CREATE / ALTER / DROP) |
 | `sql/PgTableCreateSqlBuilder.kt` | CREATE TABLE SQL builder |
 | `sql/PgColumnAddSqlBuilder.kt` | ALTER TABLE ADD COLUMN builder |
 | `sql/PgColumnModifySqlBuilder.kt` | ALTER TABLE ALTER COLUMN builder |

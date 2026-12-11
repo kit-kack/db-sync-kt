@@ -6,6 +6,7 @@ target/
 ### IntelliJ IDEA ###
 .idea/
 .kotlin/
+.openidea/
 *.iws
 *.iml
 *.ipr
@@ -63,6 +64,7 @@ package-lock.json
 .qoder/
 .zed/
 .omc
+.dsh
 .agents
-AGENTS.md
+MERMORY.md
 openspec

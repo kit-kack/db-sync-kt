@@ -25,6 +25,10 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/core/`.
 | `model/Row.kt` | `Row` abstraction with `LiteRow` / `TableRow` implementations |
 | `model/RowMappers.kt` | JDBC row mappers (`LowercaseColumnMapRowMapper`) |
 | `model/TableForeignKey.kt` | Foreign key model |
+| `model/DbProcedure.kt` | Stored-procedure model (`name` / `source` / `comment`) |
+| `model/TableTrigger.kt` | Trigger model (`tableName` / `triggerName` / `triggerEvent` / `source`) |
+| `model/DbFunction.kt` / `model/DbView.kt` / `model/DbSequence.kt` | Schema-level object models (`name` / `source` / `comment`), each with `diffWith` returning change reasons |
+| `model/NormalizeDefinition.kt` | `normalizeDefinition` (whitespace-folding compare) and `stripDefinerClause` (MySQL DEFINER removal) |
 | `model/IndexType.kt` | Index type model |
 | `model/type/QuoteStr.kt` | Identifier quoting character holder |
 | `model/type/TypeMappingHelper.kt` | Column type mapping resolution driven by `resources/type-mapping/` |
@@ -37,6 +41,7 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/core/`.
 | `result/SqlOutputStyle.kt` | SQL output style enum |
 | `result/builder/SqlBuilder.kt` | Abstract base class for every SQL builder |
 | `result/builder/DmlSqlBuilder.kt` | Abstract base for DML builders, plus the `Position` enum |
+| `result/builder/DropObjectSqlBuilder.kt` / `CreateOrReplaceSqlBuilder.kt` | Raw DDL builders for schema objects (DROP OBJECT / definition text as-is); SqlType 540-584 keys for trigger/view/procedure/function/sequence |
 | `result/support/GenContext.kt` | `GenContext` / `GenParams` passed to builders during generation |
 | `result/support/Groupify.kt` | Row grouping support (`GroupifyItem`) |
 | `result/support/OriginSql.kt` | Original SQL wrapper |
@@ -71,7 +76,7 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/core/`.
 - `settings.gradle.kts` renames the leaf Gradle project to `ds-sync-base`, so the module is referenced as `project(":ds-core:ds-sync-base")` while its directory is `ds-core/base`
 
 ### Testing Requirements
-- There are currently no test sources under `ds-core/base/src/test/` (no `src/test` anywhere under `ds-core/`)
+- There are currently no test sources under `ds-core/base/src/test/` (only `kernel-starter` has `src/test/kotlin`)
 - Verify compilation with `./gradlew :ds-core:ds-sync-base:compileKotlin`
 - Repo-wide `./gradlew build` / `test` is not runnable without live databases — use `-x test` or just `compileKotlin` when no database is available
 
