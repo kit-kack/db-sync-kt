@@ -25,7 +25,7 @@ export interface TableConfModalProps {
     doClose: () => void
 }
 
-type RuleType = 'keys' | 'ignore' | 'group' | 'gen' | 'pass' | 'ref' | 'update'
+type RuleType = 'keys' | 'ignore' | 'group' | 'gen' | 'pass' | 'filter' | 'ref' | 'update'
 
 interface RuleItem {
     id: string
@@ -55,12 +55,20 @@ const RULE_TYPE_OPTIONS: Array<{ value: RuleType; label: string }> = [
     { value: 'group', label: '分组 group' },
     { value: 'gen', label: '生成模式 gen' },
     { value: 'pass', label: '跳过 pass' },
+    { value: 'filter', label: 'SQL过滤 filter' },
     { value: 'ref', label: '关联 ref' },
     { value: 'update', label: '更新 update' },
 ]
 
 function ruleTypeLabel(type: RuleType): string {
     return RULE_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type
+}
+
+/** 表达式类规则（pass / filter / ref）的参数输入提示 */
+function ruleExprPlaceholder(type: RuleType): string {
+    if (type === 'pass') return 'SpEL 表达式，例如 status=1'
+    if (type === 'filter') return 'SQL 条件，例如 status = 1 and deleted = 0'
+    return '关联表达式，例如 $.parent_id -> $.id'
 }
 
 /** 规则卡片类型徽章列与拦截器参数名列的统一宽度，保证两侧编辑区宽度一致 */
@@ -77,6 +85,7 @@ function normalizeRuleType(key: string): RuleType | null {
     if (lower === 'group' || lower === 'groupby') return 'group'
     if (lower === 'gen' || lower === 'generate') return 'gen'
     if (lower === 'pass') return 'pass'
+    if (lower === 'filter' || lower === 'where') return 'filter'
     if (lower === 'ref' || lower === 'relation') return 'ref'
     if (lower === 'update' || lower === 'update-statement') return 'update'
     return null
@@ -127,6 +136,8 @@ function serializeRule(item: RuleItem): Record<string, string> {
             return { gen: `<${item.mode}>` }
         case 'pass':
             return { pass: item.expr }
+        case 'filter':
+            return { filter: item.expr }
         case 'ref':
             return { ref: item.expr }
         case 'update':
@@ -465,18 +476,14 @@ export function TableConfModal({ tableName, initialConf, onSave, doClose }: Tabl
                                 }
                             />
                         )}
-                        {(item.type === 'pass' || item.type === 'ref') && (
+                        {(item.type === 'pass' || item.type === 'filter' || item.type === 'ref') && (
                             <TextInput
                                 className="flex-1"
                                 value={item.expr}
                                 onChange={(event) =>
                                     updateRule(item.id, { expr: event.currentTarget.value })
                                 }
-                                placeholder={
-                                    item.type === 'pass'
-                                        ? 'SpEL 表达式，例如 status=1'
-                                        : '关联表达式，例如 $.parent_id -> $.id'
-                                }
+                                placeholder={ruleExprPlaceholder(item.type)}
                             />
                         )}
                         <ActionIcon

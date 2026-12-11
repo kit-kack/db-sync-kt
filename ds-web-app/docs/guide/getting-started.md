@@ -186,7 +186,7 @@ rules:
   - "@ignore(update_time,create_time)"
 ```
 
-规则名可用别名，例如 `keys` / `primaryKeys`、`group` / `groupBy`、`ref` / `relation`、`gen` / `generate`、`update` / `update-statement`。完整清单见[规则文档](./rules/primary-keys-rule)。
+规则名可用别名，例如 `keys` / `primaryKeys`、`group` / `groupBy`、`ref` / `relation`、`gen` / `generate`、`update` / `update-statement`、`filter` / `where`。完整清单见[规则文档](./rules/primary-keys-rule)。
 
 
 ## 完整示例

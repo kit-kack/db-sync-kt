@@ -54,6 +54,7 @@ export default defineConfig({
                             items: [
                                 { text: 'PrimaryKeysRule', link: '/guide/rules/primary-keys-rule' },
                                 { text: 'PassRule', link: '/guide/rules/pass-rule' },
+                                { text: 'FilterRule', link: '/guide/rules/filter-rule' },
                                 { text: 'IgnoreRule', link: '/guide/rules/ignore-rule' },
                                 { text: 'GenerateRule', link: '/guide/rules/generate-rule' },
                                 { text: 'UpdateRule', link: '/guide/rules/update-rule' },
