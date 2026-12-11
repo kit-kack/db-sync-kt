@@ -37,12 +37,43 @@ export interface SceneConfigData {
     scene: SceneInstance
 }
 
-/** 读取场景配置弹窗所需数据：模块模板 + 场景详情（sceneId 为 new 时为空场景） */
-export async function fetchSceneConfigData(sceneId: string): Promise<SceneConfigData> {
+/** 复制场景时的默认名称 */
+function getCopySceneName(name?: string) {
+    const base = name?.trim() || '场景'
+    return `${base}（副本）`
+}
+
+/**
+ * 读取复制来源场景，构造新建场景的初始数据
+ *
+ * 名称、分组与模块沿用来源场景；访问策略按新建场景默认草稿，保存时由后端复制配置与数据库密码。
+ */
+async function fetchCopySourceScene(copyFromSceneId: string): Promise<SceneInstance> {
+    const source = await sceneApis.details(copyFromSceneId)
+    return {
+        ...source,
+        id: '',
+        name: getCopySceneName(source.name),
+        policy: 'draft',
+        moduleList: source.moduleList || [],
+    }
+}
+
+/**
+ * 读取场景配置弹窗所需数据：模块模板 + 场景详情
+ *
+ * sceneId 为 new 时为空场景；带 copyFromSceneId 时用来源场景填充新建场景。
+ */
+export async function fetchSceneConfigData(
+    sceneId: string,
+    copyFromSceneId?: string,
+): Promise<SceneConfigData> {
     const [initData, scene] = await Promise.all([
         sceneApis.getInitData(),
         sceneId === 'new'
-            ? Promise.resolve({ policy: 'draft' } as SceneInstance)
+            ? copyFromSceneId
+                ? fetchCopySourceScene(copyFromSceneId)
+                : Promise.resolve({ policy: 'draft' } as SceneInstance)
             : sceneApis.details(sceneId),
     ])
 
@@ -71,20 +102,24 @@ export async function fetchSceneConfigData(sceneId: string): Promise<SceneConfig
 
 export interface SceneConfigModalOptions {
     sceneId: string
+    /** 复制来源场景 id：新建场景时携带，保存后由后端复制来源场景的配置、数据库密码与模块配置 */
+    copyFromSceneId?: string
     /** 保存成功后回调，参数为后端返回的最新场景 */
     onSaved?: (scene: SceneInstance) => void
 }
 
-/** 打开场景新增/编辑弹窗 */
+/** 打开场景新增/编辑/复制弹窗 */
 export function showSceneConfigModal(options: Readonly<SceneConfigModalOptions>) {
-    const { sceneId, onSaved } = options
+    const { sceneId, copyFromSceneId, onSaved } = options
+    const isCopy = Boolean(copyFromSceneId) && sceneId === 'new'
     return showModal(({ doClose }) => ({
-        title: sceneId === 'new' ? '新建场景' : '编辑场景',
+        title: isCopy ? '复制场景' : sceneId === 'new' ? '新建场景' : '编辑场景',
         size: 800,
         padding: 'lg',
         children: (
             <SceneConfigModal
                 sceneId={sceneId}
+                copyFromSceneId={copyFromSceneId}
                 onSaved={onSaved}
                 doClose={doClose}
             />
@@ -93,8 +128,8 @@ export function showSceneConfigModal(options: Readonly<SceneConfigModalOptions>)
 }
 
 function SceneConfigModal(props: Readonly<SceneConfigModalOptions & ModalOptionsOrProps>) {
-    const { sceneId, onSaved, doClose } = props
-    const { data, loading } = useRequest(() => fetchSceneConfigData(sceneId))
+    const { sceneId, copyFromSceneId, onSaved, doClose } = props
+    const { data, loading } = useRequest(() => fetchSceneConfigData(sceneId, copyFromSceneId))
 
     if (loading || !data) {
         return (
@@ -107,6 +142,7 @@ function SceneConfigModal(props: Readonly<SceneConfigModalOptions & ModalOptions
     return (
         <SceneConfigForm
             sceneId={sceneId}
+            copyFromSceneId={copyFromSceneId}
             data={data}
             onSaved={onSaved}
             doClose={doClose}
@@ -127,8 +163,9 @@ function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
 function SceneConfigForm(
     props: Readonly<SceneConfigModalOptions & ModalOptionsOrProps & { data: SceneConfigData }>,
 ) {
-    const { sceneId, data, onSaved, doClose } = props
+    const { sceneId, copyFromSceneId, data, onSaved, doClose } = props
     const isNew = sceneId === 'new'
+    const isCopy = Boolean(copyFromSceneId) && isNew
     const [editingScene, setEditingScene] = useState<SceneInstance>(data.scene)
     const [templates, updateTemplates] = useImmer<ModuleRootTemplate[]>(data.initData.templateList)
     const [nameError, setNameError] = useState<string | null>(null)
@@ -180,12 +217,21 @@ function SceneConfigForm(
             // @ts-ignore
             const sceneInstance = {
                 ...editingScene,
+                // 复制场景按新建处理，不能带来源场景的 id
+                ...(isCopy ? { id: null, copyFromSceneId } : {}),
                 configuration: null,
                 moduleList,
             } as SceneInstance
 
             const savedScene = await sceneApis.saveScene(sceneInstance)
-            notifications.show({ title: '保存成功', message: '场景已保存' })
+            if (isCopy) {
+                notifications.show({
+                    title: '复制成功',
+                    message: `场景「${savedScene.name}」已创建，配置、数据库密码与模块已复制`,
+                })
+            } else {
+                notifications.show({ title: '保存成功', message: '场景已保存' })
+            }
             onSaved?.(savedScene)
             doClose()
         },
@@ -205,6 +251,11 @@ function SceneConfigForm(
                 {/* 场景基本信息 */}
                 <Stack gap="sm">
                     <SectionTitle>场景配置</SectionTitle>
+                    {isCopy && (
+                        <Text size="xs" c="dimmed">
+                            保存后将复制来源场景的同步配置、数据库密码与模块配置，仅场景名称与分组按此处填写生成；新场景访问权限默认为草稿
+                        </Text>
+                    )}
                     <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="md">
                         <GroupSelect
                             label="所属分组"
@@ -254,6 +305,7 @@ function SceneConfigForm(
                                 key={template.domain}
                                 template={template}
                                 isSelected={template.enabled || false}
+                                readOnly={isCopy}
                                 onClick={(event: React.MouseEvent<HTMLDivElement>) =>
                                     handleTemplateSelect(template.domain, event)
                                 }
@@ -272,7 +324,7 @@ function SceneConfigForm(
                         取消
                     </Button>
                     <Button type="submit" loading={saving}>
-                        {isNew ? '创建' : '保存'}
+                        {isNew && !isCopy ? '创建' : '保存'}
                     </Button>
                 </Group>
             </Stack>
@@ -378,16 +430,19 @@ function GroupSelect({
 function ModuleCard({
     template,
     isSelected,
+    readOnly,
     onClick,
     onSwitchProfile,
 }: Readonly<{
     template: ModuleRootTemplate
     isSelected: boolean
+    /** 只读：复制场景时模块配置随源场景复制，不允许在此调整 */
+    readOnly?: boolean
     onClick: (e: React.MouseEvent<HTMLDivElement>) => void
     onSwitchProfile: (profile: string) => void
 }>) {
     const hasProfileMenu = Boolean(template.enabled && template.logicProfileList?.length)
-    const interactive = !template.disabled
+    const interactive = !template.disabled && !readOnly
 
     const stateClass = isSelected
         ? 'border-(--mantine-color-text)! bg-(--mantine-color-gray-1) dark:bg-(--mantine-color-dark-6)'
@@ -418,14 +473,19 @@ function ModuleCard({
                             {template.name}
                         </Text>
                         {template.enabled && (
-                            <Menu disabled={!hasProfileMenu} position="bottom-start">
+                            <Menu disabled={!hasProfileMenu || Boolean(readOnly)} position="bottom-start">
                                 <Menu.Target>
                                     <Badge
                                         size="xs"
                                         variant="light"
                                         color="green"
                                         className="template-profile-action shrink-0"
-                                        style={{ cursor: hasProfileMenu ? 'pointer' : 'default' }}
+                                        style={{
+                                            cursor:
+                                                hasProfileMenu && !readOnly
+                                                    ? 'pointer'
+                                                    : 'default',
+                                        }}
                                     >
                                         {template.profile || '默认'}
                                     </Badge>

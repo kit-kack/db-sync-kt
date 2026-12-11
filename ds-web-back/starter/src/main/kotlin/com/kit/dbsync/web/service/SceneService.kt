@@ -160,6 +160,96 @@ class SceneService(
     }
 
     /**
+     * 复制场景
+     *
+     * 复制来源场景的同步配置（configuration 与 main/test/dev 三份配置项）、
+     * 数据库密码（test_pwd / dev_pwd）以及模块配置（db_sync_module）。
+     * 前端只提交新场景的名称、分组与访问策略。
+     */
+    private fun copyScene(sourceSceneId: String, initialScene: Scene): Scene {
+        val source = checkNotNull(sceneMapper.selectOneById(sourceSceneId)) {
+            "源场景不存在"
+        }
+        val sourceName = source.name?.takeIf { it.isNotBlank() } ?: "场景"
+        val scene = Scene().apply {
+            id = WebMisc.globalId()
+            name = this@SceneService.uniqueCopySceneName(
+                initialScene.name?.trim()?.takeIf { it.isNotEmpty() } ?: "${sourceName}（副本）"
+            )
+            sort = sceneMapper.selectMaxSort() + 1
+            // 复制出的场景按新建场景处理，访问权限默认草稿，避免副本意外对其他人可见
+            policy = initialScene.policy?.takeIf { it.isNotBlank() } ?: "draft"
+            groupName = initialScene.groupName?.takeIf { it.isNotBlank() } ?: source.groupName
+            configuration = source.configuration
+            testPwd = source.testPwd
+            devPwd = source.devPwd
+        }
+        sceneMapper.insert(scene)
+        val newSceneId = checkNotNull(scene.id)
+        this.copySceneConf(sourceSceneId, newSceneId)
+        this.copySceneModules(sourceSceneId, newSceneId)
+        return scene
+    }
+
+    /**
+     * 复制来源场景的配置项（main/test/dev 三份）
+     */
+    private fun copySceneConf(sourceSceneId: String, newSceneId: String) {
+        val confList = configMapper.selectListByCondition(Config::sceneId eq sourceSceneId)
+        if (confList.isEmpty()) {
+            return
+        }
+        configMapper.insertBatch(confList.map { conf ->
+            Config().apply {
+                item = conf.item
+                sceneId = newSceneId
+                json = conf.json
+            }
+        })
+    }
+
+    /**
+     * 复制来源场景的模块配置（含已禁用模块与自定义模块代码）
+     */
+    private fun copySceneModules(sourceSceneId: String, newSceneId: String) {
+        val moduleList = moduleMapper.listAllOfScene(sourceSceneId)
+        if (moduleList.isEmpty()) {
+            return
+        }
+        moduleMapper.insertBatch(moduleList.map { module ->
+            Module().apply {
+                sceneId = newSceneId
+                domain = module.domain
+                lookup = module.lookup
+                profile = module.profile
+                name = module.name
+                desc = module.desc
+                language = module.language
+                code = module.code
+                disabled = module.disabled
+            }
+        })
+    }
+
+    /**
+     * 生成不重复的复制场景名称（场景名称在库中唯一）
+     */
+    private fun uniqueCopySceneName(name: String): String {
+        val usedNameSet = sceneMapper.listAll().mapNotNull { it.name }.toSet()
+        if (name !in usedNameSet) {
+            return name
+        }
+        var index = 2
+        while (true) {
+            val candidate = "$name（$index）"
+            if (candidate !in usedNameSet) {
+                return candidate
+            }
+            index++
+        }
+    }
+
+    /**
      * 保存场景以及模块
      *
      * 新建场景仍只允许管理员操作；已有场景的保存需要该场景的编辑保存权限。
@@ -167,6 +257,7 @@ class SceneService(
     @Transactional
     fun saveScene(scene: Scene): Scene {
         val isNewScene = scene.id == null
+        val isCopyScene = isNewScene && !scene.copyFromSceneId.isNullOrBlank()
         if (isNewScene) {
             check(securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
                 "无权限创建场景"
@@ -175,7 +266,11 @@ class SceneService(
             this.checkSceneEdit(scene.id!!)
         }
         val finalScene = if (isNewScene) {
-            this.initScene(scene)
+            if (isCopyScene) {
+                this.copyScene(scene.copyFromSceneId!!, scene)
+            } else {
+                this.initScene(scene)
+            }
         } else {
             val detail = detail(scene.id!!, false)
             sceneMapper.update(scene, true)
@@ -184,8 +279,9 @@ class SceneService(
             }
             scene
         }
-        // 代码模式保存只提交配置，此时不会携带 moduleList，不能因此清空场景已有模块
-        if (scene.moduleList.isNotEmpty()) {
+        // 代码模式保存只提交配置，此时不会携带 moduleList，不能因此清空场景已有模块；
+        // 复制场景时模块配置随源场景一并复制，不再按弹窗里的模块选择重建
+        if (!isCopyScene && scene.moduleList.isNotEmpty()) {
             moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
         }
         finalScene.canEdit = true

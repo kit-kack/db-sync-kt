@@ -26,6 +26,7 @@ import {
     RiDeleteBinLine,
     RiDownloadLine,
     RiEditLine,
+    RiFileCopyLine,
     RiMore2Line,
     RiPlugFill,
     RiUploadLine,
@@ -84,6 +85,7 @@ function NavLinkWithMenu({
     onEdit,
     onDelete,
     onExport,
+    onCopy,
 }: Readonly<{
     scene: SceneInstance
     isActive: boolean
@@ -93,6 +95,7 @@ function NavLinkWithMenu({
     onEdit: () => void
     onDelete: () => void
     onExport: () => void
+    onCopy: () => void
 }>) {
     const [isHovered, setIsHovered] = useState(false)
     const handleEdit = (e: React.MouseEvent) => {
@@ -111,6 +114,12 @@ function NavLinkWithMenu({
         e.preventDefault()
         e.stopPropagation()
         onExport()
+    }
+
+    const handleCopy = (e: React.MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onCopy()
     }
 
     const handleMenuClick = (e: React.MouseEvent) => {
@@ -138,7 +147,8 @@ function NavLinkWithMenu({
         >
             {/* NavLink 占据大部分空间 */}
             <div
-                className="flex-1 cursor-pointer"
+                // min-w-0：允许标题在 flex 容器内收缩，避免过长名称把右侧菜单按钮挤出侧边栏
+                className="flex-1 min-w-0 cursor-pointer"
                 onClick={(event) => {
                     event.preventDefault()
                     if (isNew) {
@@ -150,11 +160,15 @@ function NavLinkWithMenu({
                 <NavLink
                     active={isActive}
                     href="#"
-                    className="rounded-xs pointer-events-none max-w-48 truncate"
+                    noWrap
+                    title={scene.name}
+                    className="rounded-xs pointer-events-none w-full"
                     label={scene.name}
                     leftSection={<ScenePolicyBadge policy={scene.policy} isNew={isNew} />}
                     classNames={{
                         root: 'bg-transparent! hover:bg-transparent!',
+                        body: 'min-w-0',
+                        label: 'truncate',
                     }}
                 />
             </div>
@@ -162,7 +176,8 @@ function NavLinkWithMenu({
             {/* 菜单按钮独立在右侧 */}
             {isAdminMode && (
                 <div
-                    className="pr-2 rounded-r-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                    // shrink-0：按钮宽度固定，不参与收缩，防止被长名称挤出容器
+                    className="shrink-0 pr-2 rounded-r-xs opacity-0 group-hover:opacity-100 transition-opacity"
                     style={{
                         opacity: isHovered ? 1 : void 0,
                     }}
@@ -184,6 +199,17 @@ function NavLinkWithMenu({
                                 onClick={handleEdit}
                             >
                                 编辑
+                            </Button>
+                            <Button
+                                variant="subtle"
+                                fullWidth
+                                justify="flex-start"
+                                leftSection={
+                                    <RiFileCopyLine size={14} color="var(--button-color)" />
+                                }
+                                onClick={handleCopy}
+                            >
+                                复制
                             </Button>
                             <Button
                                 variant="subtle"
@@ -276,6 +302,11 @@ export function DashboardLayout() {
     // 处理编辑场景
     const handleEditScene = (scene: SceneInstance) => {
         openSceneConfigModal(scene.id)
+    }
+
+    // 处理复制场景：打开新建场景弹窗并带上来源场景，保存时复制来源场景的配置、密码与模块
+    const handleCopyScene = (scene: SceneInstance) => {
+        openSceneConfigModal('new', { copyFromSceneId: scene.id })
     }
 
     // 处理删除场景
@@ -385,6 +416,7 @@ export function DashboardLayout() {
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
                     onExport={() => handleExportScene(scene)}
+                    onCopy={() => handleCopyScene(scene)}
                 />
             ))
         }
@@ -411,6 +443,7 @@ export function DashboardLayout() {
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}
                         onExport={() => handleExportScene(scene)}
+                        onCopy={() => handleCopyScene(scene)}
                     />
                 ))}
             </NavLink>

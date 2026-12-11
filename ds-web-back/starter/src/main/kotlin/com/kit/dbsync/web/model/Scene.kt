@@ -71,6 +71,14 @@ open class Scene {
     var moduleList: List<Module> = emptyList()
 
     /**
+     * 复制来源场景id（仅新建场景时由前端传入，用于复制来源场景的配置、数据库密码与模块配置）
+     *
+     * 不落库，仅作为保存场景时的传输字段。
+     */
+    @Column(ignore = true)
+    var copyFromSceneId: String? = null
+
+    /**
      * 当前登录用户是否拥有该场景的编辑保存权限（运行时计算，不落库）
      *
      * 管理员与超级管理员恒为 true；其他用户取决于授权记录上的 can_edit。
