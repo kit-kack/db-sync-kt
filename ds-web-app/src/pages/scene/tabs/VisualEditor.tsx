@@ -40,21 +40,22 @@ const STRUCTURE_DIFF_ITEM_OPTIONS = [
     { value: 'basic', label: '基本表结构' },
     { value: 'index', label: '索引' },
     { value: 'foreignIndex', label: '外键' },
-    { value: 'function', label: '函数（预留）' },
-    { value: 'procedure', label: '存储过程（预留）' },
-    { value: 'trigger', label: '触发器（预留）' },
-    { value: 'view', label: '视图（预留）' },
-    { value: 'sequence', label: '序列（预留）' },
+    { value: 'function', label: '函数' },
+    { value: 'procedure', label: '存储过程' },
+    { value: 'trigger', label: '触发器' },
+    { value: 'view', label: '视图' },
+    { value: 'sequence', label: '序列' },
 ]
-const ALL_STRUCTURE_DIFF_ITEMS = STRUCTURE_DIFF_ITEM_OPTIONS.map((item) => item.value)
+// 与后端 StructureDiffItem.DEFAULT 一致：未配置时只对比这三项，其余需显式开启
+const DEFAULT_STRUCTURE_DIFF_ITEMS = ['basic', 'index', 'foreignIndex']
 
-// 未配置或留空时后端默认对比全部项
+// 未配置或留空时使用后端默认对比项
 function parseStructureDiffItems(value?: string): string[] {
     const items = (value ?? '')
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean)
-    return items.length === 0 ? ALL_STRUCTURE_DIFF_ITEMS : items
+    return items.length === 0 ? DEFAULT_STRUCTURE_DIFF_ITEMS : items
 }
 
 const PRESET_SYNC_WAY_LIST = [
@@ -691,6 +692,29 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                             onChange={(e) => {
                                                 saveGenerateConf(
                                                     'column-name-ignore-case',
+                                                    e.target.checked,
+                                                )
+                                            }}
+                                        />
+                                    </div>
+                                    <div
+                                        style={{
+                                            opacity: collapsed ? 0 : 1,
+                                            maxWidth: collapsed ? 0 : undefined,
+                                            overflow: 'hidden',
+                                            transition: 'opacity 0.3s ease, max-width 0.35s ease',
+                                            whiteSpace: 'nowrap',
+                                            flexShrink: collapsed ? 0 : undefined,
+                                        }}
+                                    >
+                                        <Checkbox
+                                            label="生成对象删除语句"
+                                            checked={
+                                                getGenerateConf('structure-diff-drop') || false
+                                            }
+                                            onChange={(e) => {
+                                                saveGenerateConf(
+                                                    'structure-diff-drop',
                                                     e.target.checked,
                                                 )
                                             }}

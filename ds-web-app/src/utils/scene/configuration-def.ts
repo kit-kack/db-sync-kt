@@ -29,8 +29,10 @@ export interface Generate {
     'batch-insert-size'?: number
     'structure-auto-check'?: boolean
     'column-name-ignore-case'?: boolean
-    /** 结构对比项，多个用英文逗号拼接：basic / index / foreignIndex / function / procedure / trigger / view / sequence */
+    /** 结构对比项，多个用英文逗号拼接：basic / index / foreignIndex / function / procedure / trigger / view / sequence；未配置为前三项 */
     'structure-diff-items'?: string
+    /** 是否生成整对象删除语句（视图 / 函数 / 存储过程 / 触发器 / 序列 的 DROP），默认 false */
+    'structure-diff-drop'?: boolean
 }
 
 export interface DynamicTableItem {
