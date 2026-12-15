@@ -37,30 +37,41 @@ export function ModuleCodeEditModal(
             .then((res) => {
                 setConf({
                     ...conf,
-                    ...res,
-                    language: (res.language || props.item.language || 'sql').toLowerCase(),
+                    ...(res || {}),
+                    language: (res?.language || props.item.language || 'sql').toLowerCase(),
                 })
             })
     })
 
     props.useConfirm(() => {
+        const { configDesc: _configDesc, ...saveConf } = conf
         return templateApis.saveTemplate({
             // @ts-ignore
             sceneId: sceneId!,
             domain: domain!,
-            ...conf,
+            ...saveConf,
         })
     }, [conf])
 
+    const configDesc = props.item.configDesc || props.item.desc
+
     return (
-        <Editor
-            theme={theme === 'dark' ? 'vs-dark' : 'light'}
-            value={conf.code}
-            onChange={(value) => setConf({ ...conf, code: value || '' })}
-            language={conf.language}
-            height="50vh"
-            width="100%"
-        />
+        <>
+            <Editor
+                theme={theme === 'dark' ? 'vs-dark' : 'light'}
+                value={conf.code}
+                onChange={(value) => setConf({ ...conf, code: value || '' })}
+                language={conf.language}
+                height="50vh"
+                width="100%"
+                options={{ minimap: { enabled: false } }}
+            />
+            {configDesc && (
+                <Text mt="md" size="sm" c="dimmed" style={{ whiteSpace: 'pre-wrap' }}>
+                    描述：{configDesc}
+                </Text>
+            )}
+        </>
     )
 }
 

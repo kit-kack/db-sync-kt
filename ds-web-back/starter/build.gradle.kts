@@ -24,9 +24,15 @@ dependencies {
 
     implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
     implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
+    api(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
+    api("org.springframework.ai:spring-ai-openai")
+    api("org.springframework.ai:spring-ai-client-chat")
+    // Spring AI 2.1 的 Jackson 3 结构化输出使用 Jackson 2.21 注解，需覆盖 Spring Boot 3.5 默认管理的 2.19.4
+    api("com.fasterxml.jackson.core:jackson-annotations:2.21")
 
 
     api(project(":ds-web-back:ds-sync-auth"))
+    runtimeOnly(project(":ds-web-back:ds-sync-ext"))
 }
 
 application {

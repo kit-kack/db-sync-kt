@@ -6,7 +6,7 @@ export const templateApis = {
      * 查看模板
      */
     async viewTemplate(params: { sceneId: string; domain: string; lookup: string }) {
-        const res = await $axios.post<LookupConfig>(`/api/template/view`, params)
+        const res = await $axios.post<LookupConfig | null>(`/api/template/view`, params)
         return res.data
     },
 

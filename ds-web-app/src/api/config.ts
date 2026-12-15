@@ -9,4 +9,9 @@ export const configApis = {
     async saveConfig(config: { item: string; json: object }) {
         await $axios.post('/api/config', config)
     },
+
+    async getAiModels(params: { url: string; apiKey: string }) {
+        const res = await $axios.post<{ models: string[] }>('/api/config/ai/models', params)
+        return res.data.models ?? []
+    },
 }

@@ -31,32 +31,23 @@ import {
     RiMessageAi3Line,
     RiPlayFill,
     RiQuestionnaireLine,
-    RiQuillPenAiLine,
     RiResetLeftLine,
     RiSortNumberAsc,
 } from '@remixicon/react'
-import ExtensionIcon from '@assets/better-window-ai-extension.svg?react'
 import {useGetDictData} from './hooks/useGetDictData'
 import {formatTime} from '@/utils/misc'
-import {AiConfigButton} from '@/components/ai/AiConfigButton'
-import {useAiAction} from '@/components/ai/hooks/useAiAction'
 import {useMemo, useState} from 'react'
 import {DataTable, DataTableDraggableRow} from 'mantine-datatable'
 import {useEnhancedDictList} from './hooks/useEnhancedDictList'
-import {CacheableIco} from '@/components/CacheableIco'
-import {$ai} from '@/store/ai'
 import {notifications} from '@mantine/notifications'
 import {DragDropContext, Draggable, Droppable, type DropResult} from '@hello-pangea/dnd'
 import {showConfirmModal} from '@/utils/showModal'
 import type {ResolvedDictResult} from './components/ResolveCopyDictContentModal'
 import ResolveCopyDictContentModal from './components/ResolveCopyDictContentModal'
 import {useGenSql} from './hooks/useGenSql'
-import {useEventListener} from 'ahooks'
-import type {ChatCompletionMessageFunctionToolCall} from 'openai/resources/index.mjs'
-import {TextAnimate} from '@/components/ui/text-animate'
+import {aiApis} from '@/api/ai'
 import {isEmpty} from 'lodash-es'
-import type {AiAction} from '@/components/ai/type'
-import {dictGenPrompt} from './prompt'
+import {$sceneId} from '@/store/scene'
 import {$isAdminMode} from '@/store/user'
 import {showSortStepModal} from './components/SortStepModal'
 
@@ -72,21 +63,13 @@ export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     return result
 }
 
-function AiAutocompleteTips({ value }: { value: string }) {
-    return (
-        <TextAnimate animation="blurIn" as="span">
-            {value}
-        </TextAnimate>
-    )
-}
-
 export function DictGenPage() {
     const { dataLoading, refreshDictData, localDictCacheTime, localDictCacheData } =
         useGetDictData()
 
     const isAdminMode = useAtomValue($isAdminMode)
+    const sceneId = useAtomValue($sceneId)
 
-    const ai = useAtomValue($ai)
     const {
         nowDictGroup,
         enhancedDictList,
@@ -118,9 +101,7 @@ export function DictGenPage() {
         return [list, map]
     }, [localDictCacheData])
 
-    const [aiAutocompleteDictCodeMap, setAiAutocompleteDictCodeMap] = useState<
-        Record<string, string>
-    >({})
+    const [aiGenerating, setAiGenerating] = useState(false)
 
     const [dictSearch, setDictSearch] = useState('')
 
@@ -172,83 +153,54 @@ export function DictGenPage() {
         )
     }
 
-    const aiAction: AiAction = {
-        feature: '生成码值',
-        prompt: dictGenPrompt,
-        produce(promptTemplate, type) {
-            if (type !== 'normal') {
-                const dictList = enhancedDictList
-                    .filter((item) => isEmpty(item.code) && !isEmpty(item.text))
-                    .map((item) => item.text)
-                if (
-                    dictList.length === 0 ||
-                    dictList.every((item) => !isEmpty(aiAutocompleteDictCodeMap[item]))
-                ) {
-                    return false
-                }
-                return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
-            }
-
-            // 获取所有的中文字典项列表
-            const dictList = enhancedDictList.map((item) => item.text)
-            return promptTemplate.replace('{{DICT_LIST}}', JSON.stringify(dictList))
-        },
-        processWhenNoExtension(result) {
-            // 解析结果
-            try {
-                const dictObj = JSON.parse(result)
-                setNowDictGroup((draft) => {
-                    for (const item of draft.children) {
-                        if (dictObj[item.text]) {
-                            item.code = dictObj[item.text]
-                        }
-                    }
-                })
-            } catch (e) {
-                console.error(e)
-                notifications.show({
-                    title: '解析结果失败',
-                    message: String(e),
-                    color: 'red',
-                })
-            }
-        },
-        processWhenHasExtension(result) {
-            const funcCall = result.choices[0]?.message
-                ?.tool_calls?.[0] as ChatCompletionMessageFunctionToolCall
-            if (funcCall) {
-                const args = JSON.parse(funcCall.function.arguments)
-                setAiAutocompleteDictCodeMap(args.result)
-            }
-        },
-    }
-
-    const {
-        openAiWindow,
-        openResolveAiResultModal,
-        isAiTriggered,
-        isWindowAiAvailable,
-        triggerAiAction,
-    } = useAiAction(aiAction)
-
-    useEventListener('keydown', (e) => {
-        if (e.key === 'Tab') {
-            if (Object.keys(aiAutocompleteDictCodeMap).length > 0) {
-                e.preventDefault()
-                for (const [text, code] of Object.entries(aiAutocompleteDictCodeMap)) {
-                    // 替换选中的文本
-                    setNowDictGroup((draft) => {
-                        for (const item of draft.children) {
-                            if (item.text === text) {
-                                item.code = code
-                            }
-                        }
-                    })
-                }
-                setAiAutocompleteDictCodeMap({})
-            }
+    async function generateCodesByAi() {
+        const texts = Array.from(
+            new Set(
+                enhancedDictList
+                    .map((item) => item.text.trim())
+                    .filter((text) => !isEmpty(text)),
+            ),
+        )
+        if (texts.length === 0) {
+            notifications.show({
+                message: '请先填写字典文本',
+                color: 'yellow',
+            })
+            return
         }
-    })
+        setAiGenerating(true)
+        try {
+            const { codes } = await aiApis.generateDictCodes(sceneId, texts)
+            const matchedCount = enhancedDictList.filter(
+                (item) => codes[item.text] !== undefined,
+            ).length
+            if (matchedCount === 0) {
+                notifications.show({
+                    title: 'AI生成码值',
+                    message: 'AI未返回匹配的码值，请检查AI配置后重试',
+                    color: 'yellow',
+                })
+                return
+            }
+            setNowDictGroup((draft) => {
+                for (const item of draft.children) {
+                    const code = codes[item.text]
+                    if (code !== undefined) {
+                        item.code = code
+                    }
+                }
+            })
+            notifications.show({
+                title: 'AI生成码值',
+                message: `已为 ${matchedCount} 条字典项生成码值`,
+                color: 'green',
+            })
+        } catch (e) {
+            console.error(e)
+        } finally {
+            setAiGenerating(false)
+        }
+    }
 
     const handleDragEnd = (result: DropResult) => {
         if (!result.destination) return
@@ -303,15 +255,6 @@ export function DictGenPage() {
                         </Tooltip>
                     </Group>
                     <Group className="absolute! right-8" gap="lg">
-                        {isAiTriggered && (
-                            <Button
-                                variant="transparent"
-                                size="xs"
-                                leftSection={<Loader size={12} type="bars" />}
-                            >
-                                AI触发中
-                            </Button>
-                        )}
                         <Tooltip label="解析WORD复制内容">
                             <ActionIcon
                                 variant="subtle"
@@ -369,7 +312,6 @@ export function DictGenPage() {
                     )}
 
                     <ModuleCodeButton group={ALL_GROUPS.DICT_GEN} />
-                    <AiConfigButton {...aiAction} />
                 </Group>
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8!  ">
                     <div className="size-full rounded-lg  overflow-hidden">
@@ -519,41 +461,20 @@ export function DictGenPage() {
                                                 <Group gap="xs" align="center">
                                                     <span>码值</span>
                                                     <Button.Group>
-                                                        {isWindowAiAvailable &&
-                                                        ai.pluginEnabled !== false ? (
-                                                            <Button
-                                                                variant="light"
-                                                                size="xs"
-                                                                leftSection={
-                                                                    <ExtensionIcon
-                                                                        width="16"
-                                                                        height="16"
-                                                                    />
-                                                                }
-                                                                onClick={() => triggerAiAction()}
-                                                            >
-                                                                AI{aiAction.feature}
-                                                            </Button>
-                                                        ) : (
-                                                            <Button
-                                                                variant="light"
-                                                                size="xs"
-                                                                leftSection={
-                                                                    <CacheableIco
-                                                                        url={ai.url}
-                                                                        size="16"
-                                                                    >
-                                                                        <RiMessageAi3Line
-                                                                            size="16"
-                                                                            color="var(--button-color)"
-                                                                        />
-                                                                    </CacheableIco>
-                                                                }
-                                                                onClick={openAiWindow}
-                                                            >
-                                                                AI{aiAction.feature}
-                                                            </Button>
-                                                        )}
+                                                        <Button
+                                                            variant="light"
+                                                            size="xs"
+                                                            loading={aiGenerating}
+                                                            leftSection={
+                                                                <RiMessageAi3Line
+                                                                    size="16"
+                                                                    color="var(--button-color)"
+                                                                />
+                                                            }
+                                                            onClick={generateCodesByAi}
+                                                        >
+                                                            AI生成码值
+                                                        </Button>
                                                         <Menu>
                                                             <Menu.Target>
                                                                 <Button
@@ -579,72 +500,26 @@ export function DictGenPage() {
                                                                 >
                                                                     数字递增
                                                                 </Menu.Item>
-                                                                {isWindowAiAvailable &&
-                                                                    ai.pluginEnabled && (
-                                                                        <Menu.Item
-                                                                            leftSection={
-                                                                                <CacheableIco
-                                                                                    url={ai.url}
-                                                                                    size="16"
-                                                                                >
-                                                                                    <RiMessageAi3Line
-                                                                                        size="16"
-                                                                                        color="var(--mantine-color-text)"
-                                                                                    />
-                                                                                </CacheableIco>
-                                                                            }
-                                                                            onClick={openAiWindow}
-                                                                        >
-                                                                            跳转AI平台
-                                                                        </Menu.Item>
-                                                                    )}
-                                                                <Menu.Item
-                                                                    leftSection={
-                                                                        <RiQuillPenAiLine
-                                                                            size="16"
-                                                                            color="var(--mantine-color-text)"
-                                                                        />
-                                                                    }
-                                                                    onClick={
-                                                                        openResolveAiResultModal
-                                                                    }
-                                                                >
-                                                                    解析AI结果
-                                                                </Menu.Item>
                                                             </Menu.Dropdown>
                                                         </Menu>
                                                     </Button.Group>
                                                 </Group>
                                             ),
                                             render(record, index) {
-                                                const aiAutocomplete = record.code
-                                                    ? undefined
-                                                    : aiAutocompleteDictCodeMap[record.text]
                                                 return (
-                                                    <>
-                                                        <TextInput
-                                                            defaultValue={record.code}
-                                                            classNames={{
-                                                                input: 'border-none! bg-transparent!',
-                                                            }}
-                                                            onBlurCapture={(e) => {
-                                                                modifyRowValue(
-                                                                    index,
-                                                                    'code',
-                                                                    e.target.value,
-                                                                )
-                                                            }}
-                                                            rightSection={
-                                                                isWindowAiAvailable &&
-                                                                ai.pluginEnabled !== false &&
-                                                                aiAutocomplete && (
-                                                                    <AiAutocompleteTips
-                                                                        value={aiAutocomplete}
-                                                                    />
-                                                                )
-                                                            }
-                                                        />
-                                                    </>
+                                                    <TextInput
+                                                        value={record.code}
+                                                        classNames={{
+                                                            input: 'border-none! bg-transparent!',
+                                                        }}
+                                                        onChange={(e) =>
+                                                            modifyRowValue(
+                                                                index,
+                                                                'code',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
                                                 )
                                             },
                                         },
@@ -654,11 +529,11 @@ export function DictGenPage() {
                                             render(record, index) {
                                                 return (
                                                     <TextInput
-                                                        defaultValue={record.text}
+                                                        value={record.text}
                                                         classNames={{
                                                             input: 'border-none! bg-transparent!',
                                                         }}
-                                                        onBlurCapture={(e) => {
+                                                        onChange={(e) => {
                                                             modifyRowValue(
                                                                 index,
                                                                 'text',

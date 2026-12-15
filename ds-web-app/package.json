@@ -13,7 +13,6 @@
         "docs:preview": "vitepress preview docs"
     },
     "dependencies": {
-        "@better-window-ai/types": "^1.0.1",
         "@hello-pangea/dnd": "^18.0.1",
         "@mantine/core": "^8.3.18",
         "@mantine/form": "^8.3.18",
@@ -38,7 +37,6 @@
         "mantine-datatable": "^8.3.13",
         "monaco-editor": "^0.55.1",
         "motion": "^12.43.0",
-        "openai": "^6.49.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
         "react-router": "7.12.0",
