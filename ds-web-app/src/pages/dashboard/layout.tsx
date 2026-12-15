@@ -53,6 +53,20 @@ import { SceneAccessControl } from '@/components/SceneAccessControl'
 import { ScenePolicyBadge } from '@/components/ScenePolicyBadge'
 import { SCENE_POLICY_META, type ScenePolicy } from '@/components/scene-policy'
 
+const NAVBAR_WIDTH_KEY = 'db-sync:dashboard-navbar-width'
+const DEFAULT_NAVBAR_WIDTH = 280
+const MIN_NAVBAR_WIDTH = 180
+const MAX_NAVBAR_WIDTH = 520
+
+function readNavbarWidth() {
+    if (typeof window === 'undefined') return DEFAULT_NAVBAR_WIDTH
+    const saved = Number(window.localStorage.getItem(NAVBAR_WIDTH_KEY))
+    if (Number.isFinite(saved) && saved >= MIN_NAVBAR_WIDTH && saved <= MAX_NAVBAR_WIDTH) {
+        return saved
+    }
+    return DEFAULT_NAVBAR_WIDTH
+}
+
 export async function dashboardClientLoader() {
     const inviteCode = getInviteFromSession()
     if (inviteCode) {
@@ -253,6 +267,8 @@ export function DashboardLayout() {
 
     const { sceneId, domain } = useGetSceneIdAndModule()
     const revalidator = useRevalidator()
+    const [navbarWidth, setNavbarWidth] = useState(readNavbarWidth)
+    const [resizingNavbar, setResizingNavbar] = useState(false)
 
     const [visitors, setVisitors] = useState<SceneVisitor[]>([])
     const [importing, setImporting] = useState(false)
@@ -273,6 +289,41 @@ export function DashboardLayout() {
             refreshDeps: [sceneId, domain],
         },
     )
+
+    // 拖拽左侧场景栏右边缘调整宽度，双击恢复默认宽度
+    function startResizeNavbar(event: React.PointerEvent<HTMLDivElement>) {
+        event.preventDefault()
+        const startX = event.clientX
+        const startWidth = navbarWidth
+        let latestWidth = startWidth
+        const handleMove = (moveEvent: PointerEvent) => {
+            latestWidth = Math.min(
+                MAX_NAVBAR_WIDTH,
+                Math.max(MIN_NAVBAR_WIDTH, startWidth + moveEvent.clientX - startX),
+            )
+            setNavbarWidth(latestWidth)
+        }
+        const handleEnd = () => {
+            window.removeEventListener('pointermove', handleMove)
+            window.removeEventListener('pointerup', handleEnd)
+            window.removeEventListener('pointercancel', handleEnd)
+            document.body.style.cursor = ''
+            document.body.style.userSelect = ''
+            setResizingNavbar(false)
+            window.localStorage.setItem(NAVBAR_WIDTH_KEY, String(latestWidth))
+        }
+        document.body.style.cursor = 'col-resize'
+        document.body.style.userSelect = 'none'
+        setResizingNavbar(true)
+        window.addEventListener('pointermove', handleMove)
+        window.addEventListener('pointerup', handleEnd)
+        window.addEventListener('pointercancel', handleEnd)
+    }
+
+    function resetNavbarWidth() {
+        setNavbarWidth(DEFAULT_NAVBAR_WIDTH)
+        window.localStorage.removeItem(NAVBAR_WIDTH_KEY)
+    }
 
     const nowModuleGroupName = useMemo(() => {
         if (domain) {
@@ -453,10 +504,43 @@ export function DashboardLayout() {
     return (
         <AppShell
             layout="alt"
-            navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: false } }}
+            navbar={{ width: navbarWidth, breakpoint: 'sm', collapsed: { mobile: false } }}
             padding="md"
         >
             <AppShell.Navbar>
+                <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="调整侧边栏宽度"
+                    title="拖动调整侧边栏宽度，双击恢复默认"
+                    onPointerDown={startResizeNavbar}
+                    onDoubleClick={resetNavbarWidth}
+                    onMouseEnter={(event) => {
+                        if (!resizingNavbar) {
+                            event.currentTarget.style.background =
+                                'var(--mantine-color-default-border)'
+                        }
+                    }}
+                    onMouseLeave={(event) => {
+                        if (!resizingNavbar) {
+                            event.currentTarget.style.background = 'transparent'
+                        }
+                    }}
+                    style={{
+                        position: 'absolute',
+                        top: 0,
+                        right: -2,
+                        width: 6,
+                        height: '100%',
+                        cursor: 'col-resize',
+                        touchAction: 'none',
+                        zIndex: 200,
+                        background: resizingNavbar
+                            ? 'var(--mantine-color-blue-5)'
+                            : 'transparent',
+                        transition: resizingNavbar ? undefined : 'background 150ms ease',
+                    }}
+                />
                 <AppShell.Section p="md" ta="center">
                     <UserButton />
                 </AppShell.Section>
