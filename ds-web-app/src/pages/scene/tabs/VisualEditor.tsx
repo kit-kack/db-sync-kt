@@ -33,6 +33,11 @@ import { useFetchTableList } from '../hooks/useFetchTableList'
 import { TableConfModal } from '../components/TableConfModal'
 import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
 import { GroupedTableList } from '../components/GroupedTableList'
+import {
+    findDynamicTableItem,
+    removeDynamicTableItem,
+    resolveDynamicTableKey,
+} from '@/utils/scene/table-name'
 
 // 对应后端 generate.structure-diff-items，多个项用英文逗号拼接
 const STRUCTURE_DIFF_ITEM_OPTIONS = [
@@ -172,21 +177,23 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
 
         function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
             const dynamicMap = runtimeConf.dynamic || {}
-            const item = dynamicMap[tableName]
+            const key = resolveDynamicTableKey(dynamicMap, tableName)
+            const item = dynamicMap[key]
             setRuntimeConf({
                 ...runtimeConf,
-                dynamic: { ...dynamicMap, [tableName]: { ...item, ...property } },
+                dynamic: { ...dynamicMap, [key]: { ...item, ...property } },
             })
         }
 
         function updateDynamicTableItemBatch(batchMap: Record<string, Partial<DynamicTableItem>>) {
-            let dynamicMap = runtimeConf.dynamic || {}
+            const dynamicMap = { ...(runtimeConf.dynamic || {}) }
             for (const [tableName, property] of Object.entries(batchMap)) {
-                dynamicMap[tableName] = { ...dynamicMap[tableName], ...property }
+                const key = resolveDynamicTableKey(dynamicMap, tableName)
+                dynamicMap[key] = { ...dynamicMap[key], ...property }
             }
             setRuntimeConf({
                 ...runtimeConf,
-                dynamic: { ...dynamicMap },
+                dynamic: dynamicMap,
             })
         }
 
@@ -275,7 +282,7 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
         }, [collapsed, filterMode])
 
         function handleEditConf(tableName: string) {
-            const initialConf = runtimeConf.dynamic?.[tableName]?.conf || {}
+            const initialConf = findDynamicTableItem(runtimeConf.dynamic, tableName)?.conf || {}
 
             showModal((options) => ({
                 title: `配置: ${tableName}`,
@@ -294,11 +301,9 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
         }
 
         function handleRemoveTable(tableName: string) {
-            const dynamicMap = runtimeConf.dynamic || {}
-            const { [tableName]: _, ...rest } = dynamicMap
             setRuntimeConf({
                 ...runtimeConf,
-                dynamic: rest,
+                dynamic: removeDynamicTableItem(runtimeConf.dynamic, tableName),
             })
         }
 
@@ -359,22 +364,32 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
         const structureAutoCheck = getGenerateConf('structure-auto-check') || false
 
         const columns = useMemo(() => {
-            const runtimeMap = new Map(Object.entries(runtimeConf.dynamic || {}))
+            // 表名忽略大小写匹配：数据库返回的表名（如 Oracle 为大写）与配置中的小写表名视为同一张表
+            const runtimeMap = new Map<string, { key: string; info: DynamicTableItem }>()
+            for (const [key, info] of Object.entries(runtimeConf.dynamic || {})) {
+                const lower = key.toLowerCase()
+                const existing = runtimeMap.get(lower)
+                if (!existing || key === lower) {
+                    runtimeMap.set(lower, { key, info })
+                }
+            }
 
-            const dbTableMap = new Map(tableList.map((t) => [t.tableName, t.tableComment]))
-            const allTableNames = new Set<string>(dbTableMap.keys())
+            const dbTableMap = new Map(
+                tableList.map((t) => [t.tableName.toLowerCase(), t] as const),
+            )
+            const allTableKeys = new Set<string>([...dbTableMap.keys(), ...runtimeMap.keys()])
 
-            runtimeMap.forEach((_, tableName) => allTableNames.add(tableName))
-
-            const list = Array.from(allTableNames).map((tableName) => {
-                const runtimeInfo = runtimeMap.get(tableName)
+            const list = Array.from(allTableKeys).map((lower) => {
+                const dbTable = dbTableMap.get(lower)
+                const runtimeEntry = runtimeMap.get(lower)
+                const runtimeInfo = runtimeEntry?.info
                 const hasRuntimeInfo = !!runtimeInfo
 
                 return {
                     ...runtimeInfo,
-                    tableName,
-                    tableComment: dbTableMap.get(tableName),
-                    notInDb: hasRuntimeInfo && !dbTableMap.has(tableName),
+                    tableName: dbTable?.tableName ?? runtimeEntry?.key ?? lower,
+                    tableComment: dbTable?.tableComment,
+                    notInDb: hasRuntimeInfo && !dbTable,
                 }
             })
 

@@ -4,6 +4,11 @@ import { useAtom } from 'jotai'
 import { forwardRef, useImperativeHandle, useMemo } from 'react'
 import { $nowRuntimeConf } from '@/store/scene'
 import { showModal } from '@/utils/showModal'
+import {
+    findDynamicTableItem,
+    removeDynamicTableItem,
+    resolveDynamicTableKey,
+} from '@/utils/scene/table-name'
 import { TableConfModal } from '../components/TableConfModal'
 import { useFetchTableList } from '../hooks/useFetchTableList'
 import { GenerateOptionsCard, SyncStrategyCard } from './GenerateOptions'
@@ -45,11 +50,12 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
 
     function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
         const dynamicMap = runtimeConf.dynamic || {}
+        const key = resolveDynamicTableKey(dynamicMap, tableName)
         setRuntimeConf({
             ...runtimeConf,
             dynamic: {
                 ...dynamicMap,
-                [tableName]: { ...dynamicMap[tableName], ...property },
+                [key]: { ...dynamicMap[key], ...property },
             },
         })
     }
@@ -61,7 +67,8 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
         if (tableNames.length === 0) return
         const dynamicMap = { ...(runtimeConf.dynamic || {}) }
         for (const tableName of tableNames) {
-            dynamicMap[tableName] = { ...dynamicMap[tableName], ...property }
+            const key = resolveDynamicTableKey(dynamicMap, tableName)
+            dynamicMap[key] = { ...dynamicMap[key], ...property }
         }
         setRuntimeConf({
             ...runtimeConf,
@@ -70,16 +77,14 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
     }
 
     function handleRemoveTable(tableName: string) {
-        const dynamicMap = runtimeConf.dynamic || {}
-        const { [tableName]: _, ...rest } = dynamicMap
         setRuntimeConf({
             ...runtimeConf,
-            dynamic: rest,
+            dynamic: removeDynamicTableItem(runtimeConf.dynamic, tableName),
         })
     }
 
     function handleEditConf(tableName: string) {
-        const initialConf = runtimeConf.dynamic?.[tableName]?.conf || {}
+        const initialConf = findDynamicTableItem(runtimeConf.dynamic, tableName)?.conf || {}
         showModal((options) => ({
             title: `规则配置：${tableName}`,
             size: 'max(50vw, 600px)',
@@ -98,22 +103,32 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
 
     const rows = useMemo<ScopeRow[]>(() => {
         const dynamicMap = runtimeConf.dynamic || {}
-        const dbTableMap = new Map(tableList.map((table) => [table.tableName, table.tableComment]))
-        const allTableNames = new Set<string>(dbTableMap.keys())
-        for (const tableName of Object.keys(dynamicMap)) {
-            allTableNames.add(tableName)
+        // 表名忽略大小写匹配：数据库返回的表名（如 Oracle 为大写）与配置中的小写表名视为同一张表
+        const runtimeMap = new Map<string, { key: string; info: DynamicTableItem }>()
+        for (const [key, info] of Object.entries(dynamicMap)) {
+            const lower = key.toLowerCase()
+            const existing = runtimeMap.get(lower)
+            if (!existing || key === lower) {
+                runtimeMap.set(lower, { key, info })
+            }
         }
-        const list = Array.from(allTableNames).map((tableName) => {
-            const runtimeInfo = dynamicMap[tableName]
+        const dbTableMap = new Map(
+            tableList.map((table) => [table.tableName.toLowerCase(), table] as const),
+        )
+        const allTableKeys = new Set<string>([...dbTableMap.keys(), ...runtimeMap.keys()])
+        const list = Array.from(allTableKeys).map((lower) => {
+            const dbTable = dbTableMap.get(lower)
+            const runtimeEntry = runtimeMap.get(lower)
+            const runtimeInfo = runtimeEntry?.info
             const conf = runtimeInfo?.conf
             return {
-                tableName,
-                tableComment: dbTableMap.get(tableName),
+                tableName: dbTable?.tableName ?? runtimeEntry?.key ?? lower,
+                tableComment: dbTable?.tableComment,
                 group: runtimeInfo?.group,
                 structure: runtimeInfo?.structure,
                 data: runtimeInfo?.data,
                 disabled: runtimeInfo?.disabled,
-                notInDb: !!runtimeInfo && !dbTableMap.has(tableName),
+                notInDb: !!runtimeInfo && !dbTable,
                 confCount: conf && typeof conf === 'object' ? Object.keys(conf).length : 0,
             }
         })
