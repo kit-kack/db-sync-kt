@@ -6,32 +6,36 @@ import { useAtom, useAtomValue } from 'jotai'
 import { useState } from 'react'
 
 export function useSwitchMode() {
-  const [mode, setMode] = useAtom($sceneMode)
-  const isChanged = useAtomValue($configurationChanged)
+    const [mode, setMode] = useAtom($sceneMode)
+    const isChanged = useAtomValue($configurationChanged)
     const [loading, setLoading] = useState(false)
 
-    async function switchMode() {
-      if (loading) return
-      const func = () => {
-        const newMode = mode === SceneMode.VISUAL ? SceneMode.CODE : SceneMode.VISUAL
-        setLoading(true)
-        loadSceneForMode(store.get($sceneId), newMode).then(() => {
-            setMode(newMode)
-            setLoading(false)
-        })
-      }
-      if (isChanged) {
-        showConfirmModal(() => ({
-          title: '当前模式下配置未保存，切换模式将会丢失配置',
-          labels: { 'confirm': '丢弃变动，直接切换', 'cancel': '取消' },
-          confirmProps: { color: 'red'},
-          onConfirm() {
+    async function switchMode(targetMode: SceneMode) {
+        if (loading) return
+        const currentMode = store.get($sceneMode)
+        if (targetMode === currentMode) return
+        const func = () => {
+            setLoading(true)
+            loadSceneForMode(store.get($sceneId), targetMode)
+                .then(() => {
+                    setMode(targetMode)
+                })
+                .finally(() => setLoading(false))
+        }
+        if (isChanged) {
+            showConfirmModal(() => ({
+                title: '当前配置尚未保存，切换界面模式将会丢失变动',
+                labels: { confirm: '丢弃变动，直接切换', cancel: '取消' },
+                confirmProps: { color: 'red' },
+                onConfirm() {
+                    func()
+                },
+            })).catch(() => {
+                // 取消/关闭确认弹窗时忽略 Promise 拒绝，保持在当前模式
+            })
+        } else {
             func()
-          },
-        }))
-      } else {
-        func()
-      }
+        }
     }
     return { mode, loading, switchMode }
 }

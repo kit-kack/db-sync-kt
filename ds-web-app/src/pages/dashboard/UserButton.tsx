@@ -12,7 +12,14 @@ import {
 } from '@mantine/core'
 import { useAtom, useAtomValue } from 'jotai'
 import { LabelFor } from '@/components/form/LabelFor'
-import { RiAppsLine, RiCodeLine, RiListView, RiMoonFill, RiSunLine } from '@remixicon/react'
+import {
+    RiAppsLine,
+    RiCodeLine,
+    RiDashboardLine,
+    RiListView,
+    RiMoonFill,
+    RiSunLine,
+} from '@remixicon/react'
 import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
 import { $uiSetting } from '@/store/ui'
 import { router } from '@/routes'
@@ -53,9 +60,17 @@ const BASE_THEME_LIST = [
 
 const PREFER_SCENE_MODE_LIST = [
     {
+        value: SceneMode.WORKBENCH,
+        label: (
+            <Tooltip label="配置工作台" openDelay={500}>
+                <RiDashboardLine size={16} className="block" />
+            </Tooltip>
+        ),
+    },
+    {
         value: SceneMode.VISUAL,
         label: (
-            <Tooltip label="可视化" openDelay={500}>
+            <Tooltip label="简洁式列表" openDelay={500}>
                 <RiListView size={16} className="block" />
             </Tooltip>
         ),

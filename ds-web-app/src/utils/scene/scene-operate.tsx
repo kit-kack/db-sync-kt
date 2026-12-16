@@ -27,20 +27,23 @@ import { notifications } from '@mantine/notifications'
  */
 export async function loadScene(sceneId: string) {
     const uiSetting = getStoredUiSetting()
+    const preferredMode = uiSetting.preferSceneMode
     const sceneMode =
-        uiSetting.preferSceneMode === SceneMode.CODE ? SceneMode.CODE : SceneMode.VISUAL
+        preferredMode === SceneMode.CODE || preferredMode === SceneMode.WORKBENCH
+            ? preferredMode
+            : SceneMode.VISUAL
     await loadSceneForMode(sceneId, sceneMode)
 }
 
 export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
-    store.set($sceneMode, mode)
-    if (mode === SceneMode.VISUAL) {
+    if (mode !== SceneMode.CODE) {
         const [scene, configuration, testDatabase, devDatabase] = await Promise.all([
             await sceneApis.details(sceneId),
             await sceneApis.loadConf<SceneConfiguration>(sceneId, 'main'),
             await sceneApis.loadConf<Database>(sceneId, 'test'),
             await sceneApis.loadConf<Database>(sceneId, 'dev'),
         ])
+        store.set($sceneMode, mode)
         store.set($nowScene, scene)
         store.set($originConfiguration, scene.configuration)
         store.set($nowConfiguration, scene.configuration)
@@ -50,6 +53,7 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
         store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase) })
     } else {
         const scene = await sceneApis.details(sceneId)
+        store.set($sceneMode, mode)
         store.set($nowScene, scene)
         store.set($originConfiguration, scene.configuration)
         store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
@@ -72,7 +76,7 @@ export async function readSceneInClientLoader(loader: LoaderFunctionArgs) {
  * 还原配置
  */
 export function resetRuntimeConf() {
-    if (store.get($sceneMode) === SceneMode.VISUAL) {
+    if (store.get($sceneMode) !== SceneMode.CODE) {
         store.set($nowRuntimeConf, structuredClone(store.get($originRuntimeConf)))
     } else {
         store.set($nowConfiguration, store.get($originConfiguration))
@@ -92,7 +96,7 @@ export function saveRuntimeConf() {
         })
         return
     }
-    if (store.get($sceneMode) === SceneMode.VISUAL) {
+    if (store.get($sceneMode) !== SceneMode.CODE) {
         const configuration = store.get($nowRuntimeConf)
         sceneApis.saveConf(store.get($sceneId), 'main', configuration).then(() => {
             store.set($originRuntimeConf, structuredClone(configuration))

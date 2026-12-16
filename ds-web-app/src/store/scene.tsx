@@ -49,6 +49,7 @@ export interface TableItem {
 export const enum SceneMode {
     CODE = 'code',
     VISUAL = 'visual',
+    WORKBENCH = 'workbench',
 }
 
 export const $nowScene = atom<SceneInstance>({} as SceneInstance)
@@ -80,12 +81,12 @@ export const $nowDebouncedConfiguration = atom(
     },
     (get, set, configuration: string, options?: { immediate?: boolean }) => {
         set($nowConfiguration, configuration)
-        if (get($sceneMode) === SceneMode.VISUAL) {
+        if (get($sceneMode) !== SceneMode.CODE) {
             return
         }
         const runner = () => {
             try {
-                if (get($sceneMode) === SceneMode.VISUAL) {
+                if (get($sceneMode) !== SceneMode.CODE) {
                     return
                 }
                 const obj = YAML.parse(configuration) as SceneConfiguration
@@ -128,7 +129,7 @@ function deepEqual(a: unknown, b: unknown): boolean {
 }
 
 export const $configurationChanged = atom((get) => {
-    if (get($sceneMode) === SceneMode.VISUAL)
+    if (get($sceneMode) !== SceneMode.CODE)
         return !deepEqual(get($originRuntimeConf), get($nowRuntimeConf))
     else return get($nowConfiguration) !== get($originConfiguration)
 })
