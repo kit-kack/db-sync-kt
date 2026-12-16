@@ -36,7 +36,7 @@ import {
 } from '@remixicon/react'
 import {useGetDictData} from './hooks/useGetDictData'
 import {formatTime} from '@/utils/misc'
-import {useMemo, useState} from 'react'
+import {type ReactNode, useMemo, useState} from 'react'
 import {DataTable, DataTableDraggableRow} from 'mantine-datatable'
 import {useEnhancedDictList} from './hooks/useEnhancedDictList'
 import {notifications} from '@mantine/notifications'
@@ -61,6 +61,23 @@ export async function dictGenClientLoader(loader: LoaderFunctionArgs) {
     }
 
     return result
+}
+
+/**
+ * 表格外层拖拽容器。必须保持函数引用稳定：
+ * DataTable 会把 tableWrapper 当作组件类型使用，内联函数会导致每次状态更新重建整张表（输入框失焦）。
+ */
+function DictTableWrapper({children}: {children: ReactNode}) {
+    return (
+        <Droppable droppableId="datatable">
+            {(provided) => (
+                <div {...provided.droppableProps} ref={provided.innerRef}>
+                    {children}
+                    {provided.placeholder}
+                </div>
+            )}
+        </Droppable>
+    )
 }
 
 export function DictGenPage() {
@@ -350,19 +367,7 @@ export function DictGenPage() {
                                     striped
                                     highlightOnHover
                                     height="max(60vh,400px)"
-                                    tableWrapper={({ children }) => (
-                                        <Droppable droppableId="datatable">
-                                            {(provided) => (
-                                                <div
-                                                    {...provided.droppableProps}
-                                                    ref={provided.innerRef}
-                                                >
-                                                    {children}
-                                                    {provided.placeholder}
-                                                </div>
-                                            )}
-                                        </Droppable>
-                                    )}
+                                    tableWrapper={DictTableWrapper}
                                     emptyState={
                                         <Button
                                             style={{ pointerEvents: 'all' }}
