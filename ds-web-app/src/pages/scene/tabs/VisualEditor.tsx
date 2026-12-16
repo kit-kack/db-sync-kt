@@ -862,7 +862,16 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                         </Group>
                     </Stack>
                 </Card>
-                <div style={{ flex: 1, minHeight: 0 }}>
+                <div
+                    style={{
+                        flex: 1,
+                        minHeight: 0,
+                        overflow: 'hidden',
+                        borderRadius: 'var(--mantine-radius-default)',
+                        border: '1px solid var(--mantine-color-default-border)',
+                        backgroundColor: 'var(--mantine-color-body)',
+                    }}
+                >
                     <ScrollArea h="100%" offsetScrollbars type="always">
                         <GroupedTableList
                             columns={filteredColumns}
