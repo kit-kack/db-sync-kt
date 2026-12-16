@@ -3,9 +3,7 @@ import {
     Card,
     Center,
     Divider,
-    Group,
     MultiSelect,
-    NumberInput,
     SegmentedControl,
     Select,
     Stack,
@@ -106,7 +104,6 @@ export interface GenerateOptionsCardProps {
 }
 
 export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardProps) {
-    const supportBatchInsert = generate?.['support-batch-insert'] || false
     return (
         <Card withBorder p="sm">
             <Text size="sm" fw={500}>
@@ -200,34 +197,6 @@ export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardP
                     checked={generate?.['structure-diff-drop'] || false}
                     onChange={(event) => onChange('structure-diff-drop', event.currentTarget.checked)}
                 />
-                <Switch
-                    size="xs"
-                    label="批量 INSERT"
-                    checked={supportBatchInsert}
-                    onChange={(event) =>
-                        onChange('support-batch-insert', event.currentTarget.checked)
-                    }
-                />
-                {supportBatchInsert && (
-                    <Group gap="xs" pl={26} wrap="nowrap">
-                        <Text size="xs" c="dimmed">
-                            每批条数
-                        </Text>
-                        <NumberInput
-                            size="xs"
-                            w={90}
-                            min={2}
-                            hideControls
-                            value={generate?.['batch-insert-size']}
-                            onChange={(value) =>
-                                onChange(
-                                    'batch-insert-size',
-                                    value === '' ? undefined : Number(value),
-                                )
-                            }
-                        />
-                    </Group>
-                )}
             </Stack>
         </Card>
     )

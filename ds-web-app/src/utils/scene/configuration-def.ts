@@ -25,8 +25,6 @@ export interface Generate {
     'diff-ignore-columns'?: string[]
     'table-data-sync'?: 'diff' | 'full'
     'sql-file-split'?: boolean
-    'support-batch-insert'?: boolean
-    'batch-insert-size'?: number
     'structure-auto-check'?: boolean
     'column-name-ignore-case'?: boolean
     /** 结构对比项，多个用英文逗号拼接：basic / index / foreignIndex / function / procedure / trigger / view / sequence；未配置为前三项 */

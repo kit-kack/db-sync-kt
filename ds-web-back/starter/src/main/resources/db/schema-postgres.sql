@@ -77,8 +77,6 @@ generate: # 生成配置
   update-statement: update # 对于更新语句如何处理： update: update语句  insert: 转换为delete+insert语句
   table-data-sync: diff # full: 全量覆盖 diff: 差异覆盖
   sql-file-split: true # 是否拆分 data 和 structure 生成的sql
-  support-batch-insert: false # 是否支持批量INSERT
-  batch-insert-size: 10 # 批量INSERT数量
   structure-auto-check: false   # 是否自动启用结构变更检测
   diff-ignore-columns: # 差异忽略的列
     - update_time

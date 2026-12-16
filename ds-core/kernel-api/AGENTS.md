@@ -21,7 +21,7 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/`.
 | `core/config/ConfigFlyweight.kt` | Configuration holder contract implemented by `ConfigFlyweightImpl` |
 | `core/config/DatasourceHolder.kt` | Per-environment datasource holder |
 | `core/config/property/CoreProperty.kt` | Top-level YAML nodes: `dataSource`, `generate`, `meta` |
-| `core/config/property/GenerateProperty.kt` | Keys under `generate`: `include-schema`, `sql-output-style`, `update-statement`, `table-data-sync`, `sql-file-split`, `diff-ignore-columns`, `support-batch-insert`, `batch-insert-size`, `structure-auto-check`, `column-name-ignore-case`, `structure-diff-items`（默认 basic,index,foreignIndex，解析见 `StructureDiffItem.kt`）, `structure-diff-drop` |
+| `core/config/property/GenerateProperty.kt` | Keys under `generate`: `include-schema`, `sql-output-style`, `update-statement`, `table-data-sync`, `sql-file-split`, `diff-ignore-columns`, `structure-auto-check`, `column-name-ignore-case`, `structure-diff-items`（默认 basic,index,foreignIndex，解析见 `StructureDiffItem.kt`）, `structure-diff-drop` |
 | `core/config/property/MetaProperty.kt` | Keys under `meta`: `file-limit`, `file-start-content` |
 | `core/config/property/DataSourceProperty.kt` | Keys under `dataSource` |
 | `core/config/rule/Rule.kt` / `RuleHelper.kt` / `RuleContext.kt` / `RuleResolver.kt` | Rule framework: base class, registration helper, resolution context and resolver |

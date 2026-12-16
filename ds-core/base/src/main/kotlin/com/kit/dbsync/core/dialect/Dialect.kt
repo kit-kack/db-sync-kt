@@ -193,7 +193,7 @@ internal fun defaultGenSql(
                 val tableRow = params.getChangedItem(sqlType)
                 InsertSqlBuilder(
                     sqlGenerator,
-                    Collections.singleton(tableRow),false
+                    Collections.singleton(tableRow)
                 )
             }
 

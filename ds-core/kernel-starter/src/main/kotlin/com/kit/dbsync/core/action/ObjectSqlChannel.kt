@@ -1,7 +1,6 @@
 package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
-import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlType
@@ -41,8 +40,6 @@ internal class ObjectSqlChannel(
             transformIfIsKeyword = holder.transformIfIsKeyword,
             isIncludeSchema = false,
             sqlOutputStyle = configFlyweight.sqlOutputStyle,
-            supportBatchInsert = GenerateProperty.SUPPORT_BATCH_INSERT.readBoolValue(configFlyweight.genConfig),
-            batchInsertSize = GenerateProperty.BATCH_INSERT_SIZE.readValue(configFlyweight.genConfig) ?: 10,
         )
     }
 

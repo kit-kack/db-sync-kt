@@ -64,8 +64,6 @@ generate:
   update-statement: update       # 更新语句处理方式：update / insert / update-full
   table-data-sync: diff          # 数据同步模式：diff（差异覆盖）/ full（全量覆盖）
   sql-file-split: true           # 是否将 data 和 structure 的 SQL 拆分为独立文件
-  support-batch-insert: false    # 是否支持批量 INSERT
-  batch-insert-size: 10          # 批量 INSERT 的每批条数（仅在上一项开启时生效）
   structure-auto-check: false    # 是否自动检测所有未禁用表的结构（启用后 structure 节点不生效）
   column-name-ignore-case: true  # 结构对比时字段名是否忽略大小写（索引字段、外键字段同样生效）
   structure-diff-items: basic,index,foreignIndex  # 结构对比项，逗号拼接：basic（基本表结构）/ index（索引）/ foreignIndex（外键）/ function（函数）/ procedure（存储过程）/ trigger（触发器）/ view（视图）/ sequence（序列），未配置默认前三项
@@ -86,8 +84,6 @@ generate:
 | `update-statement` | `update` | `update`：更新差异字段；`insert`：转换为 DELETE + INSERT；`update-full`：更新全部字段。可被 [UpdateRule](./rules/update-rule) 覆盖 |
 | `table-data-sync` | `diff` | `diff`：差异/增量覆盖；`full`：全量覆盖。仅精确匹配 `full` 时走全量 |
 | `sql-file-split` | `true` | 拆分后输出 `●latest●-ddl.sql` 与 `●latest●-dml.sql`，否则合并为 `●latest●-common.sql` |
-| `support-batch-insert` | `false` | 是否生成批量 INSERT 语句 |
-| `batch-insert-size` | `10` | 批量 INSERT 的每批条数，默认 10 |
 | `structure-auto-check` | `false` | 是否自动检测当前 schema 下所有未禁用表的结构；启用后 `structure` 配置不再生效 |
 | `column-name-ignore-case` | `true` | 结构对比时字段名是否忽略大小写。开启（默认）时 `USER_NAME` 与 `user_name` 视为同一字段，**索引字段、外键字段（含引用字段）同样按此规则比较**；关闭后按原样逐字比对，只有大小写差异也会生成加列/删列、索引或外键重建 |
 | `structure-diff-items` | basic,index,foreignIndex | 结构对比项，多个用英文逗号拼接：`basic` 基本表结构（建表、表注释、字段）、`index` 索引、`foreignIndex` 外键、`function` 函数、`procedure` 存储过程、`trigger` 触发器、`view` 视图、`sequence` 序列（MySQL 无序列）。未配置或留空时为默认三项；取值忽略大小写，出现未知项直接报错。表不存在时仅在包含 `basic` 的情况下整表创建（建表语句本身包含索引、外键）；触发器与例程 / 视图 / 序列一样在表任务结束后的 schema 级阶段对比，语句统一写入 `@trigger` 分组（目标端缺表且未包含 `basic` 时该表触发器不生成）。例程 / 视图 / 序列按**规范化后的定义文本**比较（忽略缩进、换行、空行与 MySQL DEFINER），修改语句按方言生成：PostgreSQL / Oracle 为 CREATE OR REPLACE，MySQL 为 DROP + CREATE；PostgreSQL 函数返回类型变化时改为 DROP + CREATE |
@@ -95,7 +91,7 @@ generate:
 | `diff-ignore-columns` | - | 全局忽略列（比较时统一转小写），可被 [IgnoreRule](./rules/ignore-rule) 继承 |
 
 ::: warning 已废弃的配置项
-`retain-old-file-count`、`async-enabled`、`console-theme` 在旧示例或旧版本中出现过，**当前代码已不再读取这些键**，写了也不会生效（旧 SQL 文件保留数量改由 `meta.file-limit` 控制）。
+`retain-old-file-count`、`async-enabled`、`console-theme` 在旧示例或旧版本中出现过，**当前代码已不再读取这些键**，写了也不会生效（旧 SQL 文件保留数量改由 `meta.file-limit` 控制）。`support-batch-insert`、`batch-insert-size` 也已移除，不再支持批量 INSERT 生成。
 :::
 
 
@@ -213,7 +209,6 @@ generate:
   update-statement: update
   table-data-sync: diff
   sql-file-split: true
-  support-batch-insert: false
   structure-auto-check: false
   column-name-ignore-case: true
   structure-diff-items: basic,index,foreignIndex

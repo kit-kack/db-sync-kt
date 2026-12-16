@@ -115,8 +115,6 @@ class ConfigFlyweightImpl(
 
     // =========================== sqlGenerator ================================
     private val isIncludeSchema = GenerateProperty.INCLUDE_SCHEMA.readBoolValue(genConfig)
-    private val supportBatchInsert = GenerateProperty.SUPPORT_BATCH_INSERT.readBoolValue(genConfig)
-    private val batchInsertSize = GenerateProperty.BATCH_INSERT_SIZE.readValue(genConfig) ?: 10
     /**
      * 这里使用测试环境的生成语法
      */
@@ -129,8 +127,6 @@ class ConfigFlyweightImpl(
             transformIfIsKeyword = holder.transformIfIsKeyword,
             isIncludeSchema,
             sqlOutputStyle = sqlOutputStyle,
-            supportBatchInsert,
-            batchInsertSize
         )
     }
 
