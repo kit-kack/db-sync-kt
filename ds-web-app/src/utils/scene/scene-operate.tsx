@@ -49,8 +49,8 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
         store.set($nowConfiguration, scene.configuration)
         store.set($nowRuntimeConf, structuredClone(configuration))
         store.set($originRuntimeConf, configuration)
-        store.set($testDatabase, { ...testDatabase, ...parseJdbcUrl(testDatabase) })
-        store.set($devDatabase, { ...devDatabase, ...parseJdbcUrl(devDatabase) })
+        store.set($testDatabase, resolveDatabase(testDatabase))
+        store.set($devDatabase, resolveDatabase(devDatabase))
     } else {
         const scene = await sceneApis.details(sceneId)
         store.set($sceneMode, mode)
@@ -58,6 +58,18 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
         store.set($originConfiguration, scene.configuration)
         store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })
     }
+}
+
+/**
+ * 合并 JDBC URL 解析结果，并保持与 YAML 模式解析配置时一致的数据库名展示规则。
+ * Oracle 的数据库名取连接用户名（YAML 模式下同样用 username 作为 catalog）。
+ */
+function resolveDatabase(database: Database): Database {
+    const resolved: Database = { ...database, ...parseJdbcUrl(database) }
+    if (resolved.dialect === 'oracle') {
+        resolved.catalog = resolved.username
+    }
+    return resolved
 }
 
 export async function readSceneInClientLoader(loader: LoaderFunctionArgs) {
