@@ -26,6 +26,7 @@ import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
+import com.kit.dbsync.core.utils.Lookup
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
@@ -52,6 +53,12 @@ class MySqlDialect : Dialect {
      * Druid数据库类型
      */
     override val dbType = DbType.mysql
+
+    override val supportedIndexAttrs: List<Lookup<TableIndex, *>> = listOf(
+        TableIndex.COMMON_HAS_EXPRESSION,
+        TableIndex.COMMON_REMARKS,
+        TableIndex.MYSQL_IS_PREFIX,
+    )
 
     /**
      * 处理转义字符

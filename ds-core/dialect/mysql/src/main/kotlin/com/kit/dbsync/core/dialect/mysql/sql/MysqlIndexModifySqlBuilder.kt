@@ -7,24 +7,20 @@ import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.NewAndOldTableIndexPair
 import com.kit.dbsync.core.result.SqlGenerator
-import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 
 /**
  * mysql修改索引SQL
  */
-class MysqlIndexModifySqlBuilder(sqlGenerator: SqlGenerator, private val pair: NewAndOldTableIndexPair) :
-    SqlBuilder(sqlGenerator) {
+class MysqlIndexModifySqlBuilder(sqlGenerator: SqlGenerator, pair: NewAndOldTableIndexPair) :
+    IndexSqlBuilder(sqlGenerator, pair.first) {
 
-    override fun build(): String {
-        val (newIndex, oldIndex) = pair
-        // 校验索引支持范围
-        newIndex.checkSupport(
-            listOf(
-                TableIndex.COMMON_HAS_EXPRESSION,
-                TableIndex.COMMON_REMARKS,
-                TableIndex.MYSQL_IS_PREFIX
-            ), DialectConstants.MYSQL
-        )
+    private val oldIndex = pair.second
+
+    override fun buildSql(): String {
+        val newIndex = index
+        // 校验索引类型；来源方言的私有属性（Oracle 索引参数、PG WITH 参数等）在 MySQL 下忽略
+        newIndex.checkTypeSupport(DialectConstants.MYSQL)
 
         val bracketContent = newIndex.joinColumnOrElList(sqlGenerator)
         val sb = StringBuilder()

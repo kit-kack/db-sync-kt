@@ -6,6 +6,7 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.utils.AlignRow
 import com.kit.dbsync.core.utils.toAlignedStrList
@@ -106,6 +107,13 @@ class OracleTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table:
         table.indexList.filter { !it.isType(IndexType.PRIMARY) }.forEach { index ->
             sb.append('\n')
                 .append(OracleIndexCreateSqlBuilder(sqlGenerator, index).output())
+        }
+
+        // 主键索引以内联方式创建，来源索引中目标方言不支持的属性以注释保留
+        table.indexList.filter { it.isType(IndexType.PRIMARY) }.forEach { index ->
+            IndexSqlBuilder.sourceIndexUnsupportedComment(sqlGenerator, index)?.let {
+                sb.append('\n').append(it)
+            }
         }
 
         return sb.toString()

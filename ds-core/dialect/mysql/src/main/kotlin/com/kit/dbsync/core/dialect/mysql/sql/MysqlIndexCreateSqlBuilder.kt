@@ -6,21 +6,16 @@ import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableColumnType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
-import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 
 /**
  * mysql创建索引SQL
  */
-class MysqlIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
-    override fun build(): String {
-        // 校验索引支持范围
-        index.checkSupport(
-            listOf(
-                TableIndex.COMMON_HAS_EXPRESSION,
-                TableIndex.COMMON_REMARKS,
-                TableIndex.MYSQL_IS_PREFIX
-            ), DialectConstants.MYSQL
-        )
+class MysqlIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, index: TableIndex) :
+    IndexSqlBuilder(sqlGenerator, index) {
+    override fun buildSql(): String {
+        // 校验索引类型；来源方言的私有属性（Oracle 索引参数、PG WITH 参数等）在 MySQL 下忽略
+        index.checkTypeSupport(DialectConstants.MYSQL)
 
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
         val sb = StringBuilder()

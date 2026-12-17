@@ -207,9 +207,21 @@ internal class AdvancedActionImpl internal constructor(
     ) {
         val ignoreColumnNameCase = this.configFlyweight.columnNameIgnoreCase
         val structureDiffItems = this.configFlyweight.structureDiffItems
+        val devDialect = this.configFlyweight.datasourceHolder.dev.metadataQuery.currentDialectInstance
+        val testDialect = this.configFlyweight.datasourceHolder.test.metadataQuery.currentDialectInstance
+        // 跨方言时仅比较两端方言都支持的索引属性，避免来源方言私有属性被误判为差异
+        val comparableIndexAttrKeys = devDialect.supportedIndexAttrs.map { it.key }.toSet()
+            .intersect(testDialect.supportedIndexAttrs.map { it.key }.toSet())
         this.channel(devTable.tableName, outputGroupSupport = false, record = false)
             .use {
-                internalDiffTableStructure(it, devTable, testTable, ignoreColumnNameCase, structureDiffItems)
+                internalDiffTableStructure(
+                    it,
+                    devTable,
+                    testTable,
+                    ignoreColumnNameCase,
+                    structureDiffItems,
+                    comparableIndexAttrKeys
+                )
             }
 
     }

@@ -120,13 +120,24 @@ class ConfigFlyweightImpl(
      */
     override fun createSqlGenerator(lowercaseTableName: String): SqlGenerator {
         val holder = this.datasourceHolder.test
+        val devHolder = this.datasourceHolder.dev
+        val table = this.sqlTemplate.viewDevTable(lowercaseTableName)
+        val sourceSqlGenerator = SqlGenerator(
+            table = table,
+            dialectInstance = devHolder.metadataQuery.currentDialectInstance,
+            style = devHolder.style,
+            transformIfIsKeyword = devHolder.transformIfIsKeyword,
+            isIncludeSchema = isIncludeSchema,
+            sqlOutputStyle = sqlOutputStyle,
+        )
         return SqlGenerator(
-            table = this.sqlTemplate.viewDevTable(lowercaseTableName),
+            table = table,
             dialectInstance = holder.metadataQuery.currentDialectInstance,
             style = holder.style,
             transformIfIsKeyword = holder.transformIfIsKeyword,
-            isIncludeSchema,
+            isIncludeSchema = isIncludeSchema,
             sqlOutputStyle = sqlOutputStyle,
+            sourceSqlGenerator = sourceSqlGenerator,
         )
     }
 

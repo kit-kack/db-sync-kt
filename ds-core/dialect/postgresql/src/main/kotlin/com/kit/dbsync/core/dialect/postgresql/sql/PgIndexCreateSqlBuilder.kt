@@ -5,20 +5,16 @@ import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
-import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 
 /**
  * PG创建索引SQL
  */
-class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
-    override fun build(): String {
-        // 校验索引支持范围
-        index.checkSupport(
-            listOf(
-                TableIndex.COMMON_HAS_EXPRESSION, TableIndex.COMMON_FILTER_CONDITION,
-                TableIndex.PG_WITH_PARAMS, TableIndex.PG_HAS_OPS
-            ), DialectConstants.POSTGRESQL
-        )
+class PgIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, index: TableIndex) :
+    IndexSqlBuilder(sqlGenerator, index) {
+    override fun buildSql(): String {
+        // 校验索引类型；来源方言的私有属性（Oracle 索引参数、MySQL 前缀索引等）在 PG 下忽略
+        index.checkTypeSupport(DialectConstants.POSTGRESQL)
 
         val bracketContent = index.joinColumnOrElList(sqlGenerator)
         val sb = StringBuilder()

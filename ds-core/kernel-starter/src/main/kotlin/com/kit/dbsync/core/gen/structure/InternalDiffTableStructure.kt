@@ -18,13 +18,16 @@ import java.util.*
  *   [StructureDiffItem.BASIC] 控制建表、表注释、字段；[StructureDiffItem.INDEX] 控制索引；
  *   [StructureDiffItem.FOREIGN_INDEX] 控制外键；[StructureDiffItem.TRIGGER] 控制触发器（写入 @trigger 命名空间）。
  *   表不存在时只有在包含 BASIC 的情况下才会整表创建（建表语句本身含索引、外键）
+ * @param comparableIndexAttrKeys 跨方言对比时参与比较的索引属性 key（两端方言共同支持的属性）；
+ *   为 null 时比较全部索引属性
  */
 internal fun internalDiffTableStructure(
     sqlChannel: SqlChannel,
     devTable: Table,
     testTable: Table?,
     ignoreColumnNameCase: Boolean,
-    diffItems: Set<StructureDiffItem>
+    diffItems: Set<StructureDiffItem>,
+    comparableIndexAttrKeys: Set<String>? = null,
 ) {
     // 0.表不存在进行创建（整表创建，语句内含索引、外键），由 BASIC 控制
     if (testTable == null) {
@@ -76,7 +79,7 @@ internal fun internalDiffTableStructure(
 
             if (testTableIndex == null) {
                 unmatchedDevIndexList.add(it)
-            } else if (it.isDiff(testTableIndex, ignoreColumnNameCase)) {
+            } else if (it.isDiff(testTableIndex, ignoreColumnNameCase, comparableIndexAttrKeys)) {
                 // 索引类型不一致，需要修改索引类型
                 sqlChannel.collect(SqlType.MODIFY_INDEX, it to testTableIndex)
             }

@@ -15,6 +15,7 @@ import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
 import com.kit.dbsync.core.utils.Empty
+import com.kit.dbsync.core.utils.Lookup
 import com.kit.dbsync.core.utils.None
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
@@ -30,6 +31,13 @@ interface Dialect {
      * Druid数据库类型
      */
     val dbType: DbType
+
+    /**
+     * 当前方言的索引 SQL 生成所支持的索引属性。
+     * 不同方言的索引元数据属性不同（如 Oracle 索引参数、PG WITH 参数、MySQL 前缀索引），
+     * 跨方言对比时只比较两端方言都支持的属性；生成 SQL 时各目标方言只读取自己支持的属性。
+     */
+    val supportedIndexAttrs: List<Lookup<TableIndex, *>>
 
 
     /**

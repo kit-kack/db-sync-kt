@@ -27,6 +27,7 @@ import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
+import com.kit.dbsync.core.utils.Lookup
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
@@ -51,6 +52,12 @@ class OracleDialect : Dialect {
      * Druid数据库类型
      */
     override val dbType = DbType.oracle
+
+    override val supportedIndexAttrs: List<Lookup<TableIndex, *>> = listOf(
+        TableIndex.COMMON_HAS_EXPRESSION,
+        TableIndex.ORACLE_SUFFIX_PARAMS,
+        TableIndex.COMMON_IS_GENERATED,
+    )
 
     /**
      * 保存到本地文件内容时处理转义字符

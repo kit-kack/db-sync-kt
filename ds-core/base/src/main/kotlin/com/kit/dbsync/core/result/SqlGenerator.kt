@@ -25,7 +25,11 @@ class SqlGenerator(
     val style: KeywordHandleFunc,
     val transformIfIsKeyword: KeywordHandleFunc,
     val isIncludeSchema: Boolean,
-    val sqlOutputStyle: SqlOutputStyle
+    val sqlOutputStyle: SqlOutputStyle,
+    /**
+     * 来源（开发库）方言对应的 SQL 生成器，用于跨方言时还原来源方言下索引的完整 SQL
+     */
+    val sourceSqlGenerator: SqlGenerator? = null,
 ) {
 
 

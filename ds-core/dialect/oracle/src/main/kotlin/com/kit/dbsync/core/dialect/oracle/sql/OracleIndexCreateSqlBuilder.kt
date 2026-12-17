@@ -5,17 +5,16 @@ import com.kit.dbsync.core.dialect.DialectConstants
 import com.kit.dbsync.core.model.IndexType
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.result.SqlGenerator
-import com.kit.dbsync.core.result.builder.SqlBuilder
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 
 /**
  * oracle创建索引SQL
  */
-class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, val index: TableIndex) : SqlBuilder(sqlGenerator) {
-    override fun build(): String {
-        index.checkSupport(
-            listOf(TableIndex.COMMON_HAS_EXPRESSION, TableIndex.ORACLE_SUFFIX_PARAMS),
-            DialectConstants.ORACLE
-        )
+class OracleIndexCreateSqlBuilder(sqlGenerator: SqlGenerator, index: TableIndex) :
+    IndexSqlBuilder(sqlGenerator, index) {
+    override fun buildSql(): String {
+        // 校验索引类型；来源方言的私有属性（PG WITH 参数、MySQL 前缀索引等）在 Oracle 下忽略
+        index.checkTypeSupport(DialectConstants.ORACLE)
 
         val indexName = sqlGenerator.transformIfIsKeyword(index.indexName)
         val bracketContent = index.joinColumnOrElList(sqlGenerator)

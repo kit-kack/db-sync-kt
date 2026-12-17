@@ -4,6 +4,7 @@ package com.kit.dbsync.core.dialect.mysql.sql
 import com.kit.dbsync.core.dialect.mysql.utils.MySqlUtils
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.result.SqlGenerator
+import com.kit.dbsync.core.result.builder.IndexSqlBuilder
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.utils.AlignRow
 import com.kit.dbsync.core.utils.toAlignedStrList
@@ -123,6 +124,13 @@ class MysqlTableCreateSqlBuilder(sqlGenerator: SqlGenerator, private val table: 
         } else ""
 
         sb.append("\n)$tableCommentBlock;")
+
+        // 跨方言时，来源索引中目标方言不支持的属性以注释保留
+        table.indexList.forEach { index ->
+            IndexSqlBuilder.sourceIndexUnsupportedComment(sqlGenerator, index)?.let {
+                sb.append('\n').append(it)
+            }
+        }
 
         return sb.toString()
     }

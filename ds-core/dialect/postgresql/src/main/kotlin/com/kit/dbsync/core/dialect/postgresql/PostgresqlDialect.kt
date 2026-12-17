@@ -26,6 +26,7 @@ import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.builder.SqlBuilder
 import com.kit.dbsync.core.result.support.GenContext
 import com.kit.dbsync.core.result.support.GenParams
+import com.kit.dbsync.core.utils.Lookup
 import com.kit.dbsync.core.utils.Option
 import com.kit.dbsync.core.utils.Some
 import com.kit.dbsync.core.utils.toHexStringFast
@@ -42,6 +43,13 @@ open class PostgresqlDialect : Dialect {
      * Druid数据库类型
      */
     override val dbType = DbType.postgresql
+
+    override val supportedIndexAttrs: List<Lookup<TableIndex, *>> = listOf(
+        TableIndex.COMMON_HAS_EXPRESSION,
+        TableIndex.COMMON_FILTER_CONDITION,
+        TableIndex.PG_WITH_PARAMS,
+        TableIndex.PG_HAS_OPS,
+    )
 
     /**
      * 保存到本地文件内容时处理转义字符

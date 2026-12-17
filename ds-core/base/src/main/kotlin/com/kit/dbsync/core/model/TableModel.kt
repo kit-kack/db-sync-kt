@@ -132,11 +132,36 @@ class TableIndex(
      * 索引差异判断
      * @param ignoreColumnCase 是否忽略索引字段的大小写差异
      */
-    fun isDiff(other: TableIndex, ignoreColumnCase: Boolean = false): Boolean {
+    /**
+     * @param comparableAttrKeys 参与比较的索引属性 key；为 null 时比较全部属性。
+     * 跨方言对比时传入两端方言共同支持的属性 key，避免来源方言私有属性造成误判。
+     */
+    fun isDiff(
+        other: TableIndex,
+        ignoreColumnCase: Boolean = false,
+        comparableAttrKeys: Set<String>? = null,
+    ): Boolean {
         return this.internalCompareIndexName != other.internalCompareIndexName
                 || this.type.keyword != other.type.keyword
                 || !columnOrElListEquals(this.columnOrElList, other.columnOrElList, ignoreColumnCase)
-                || this.attrs != other.attrs
+                || !attrsEqual(other, comparableAttrKeys)
+    }
+
+    private fun attrsEqual(other: TableIndex, comparableAttrKeys: Set<String>?): Boolean {
+        if (comparableAttrKeys == null) {
+            return this.attrs == other.attrs
+        }
+        return this.attrs.attrs.filterKeys { it in comparableAttrKeys } ==
+                other.attrs.attrs.filterKeys { it in comparableAttrKeys }
+    }
+
+    /**
+     * 是否存在当前方言不支持的来源索引属性。
+     * 跨方言时这些属性无法在目标方言 DDL 中表达，需要以注释保留来源方言的完整索引 SQL。
+     */
+    fun hasUnsupportedAttrs(supportedAttrs: Collection<Lookup<TableIndex, *>>): Boolean {
+        val supportedKeys = supportedAttrs.mapTo(mutableSetOf()) { it.key }
+        return this.attrs.attrs.keys.any { it !in supportedKeys }
     }
 
     override fun equals(other: Any?): Boolean {
@@ -197,10 +222,19 @@ class TableIndex(
     }
 
 
-    fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialectName: String) {
+    /**
+     * 校验索引类型是否为当前方言支持。
+     * 索引属性来自各自方言的元数据查询，目标方言生成 SQL 时只读取自己支持的属性，
+     * 来源方言的私有属性（如 Oracle 索引参数、PG WITH 参数、MySQL 前缀）应忽略而不是报错。
+     */
+    fun checkTypeSupport(dialectName: String) {
         check(this.type.supportDialect.isEmpty() || this.type.supportDialect.contains(dialectName.lowercase())) {
             "当前dialect不支持索引类型: ${this.type.keyword} (${indexName})"
         }
+    }
+
+    fun checkSupport(lookups: List<Lookup<TableIndex, *>>, dialectName: String) {
+        checkTypeSupport(dialectName)
         this.attrs.attrs.keys.forEach { lookup ->
             check(lookups.indexOfFirst { it.key == lookup } >= 0) {
                 "当前dialect不支持索引属性: $lookup (${indexName})"
