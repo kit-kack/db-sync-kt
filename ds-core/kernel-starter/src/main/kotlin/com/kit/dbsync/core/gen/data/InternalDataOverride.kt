@@ -6,6 +6,7 @@ import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.action.SqlChannel
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.*
+import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.data.loader.DataLoader
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableRow
@@ -56,6 +57,9 @@ internal fun internalManualDiffDataOverride(
 ) {
     val devCount = devDataLoader.count()
     val testCount = testDataLoader.count()
+    configFlyweight.triggerEvent(
+        LogEvent("数据对比[${table.tableName}] 数据量级: dev=$devCount 行, test=$testCount 行")
+    )
 
     // 生成sql工具
     val callback = GroupSqlChannelCallback(
@@ -294,6 +298,5 @@ private fun diffRow(
     }
     return tableRow
 }
-
 
 
