@@ -31,6 +31,48 @@ private const val ORACLE_QUERY_COLUMN_SQL = """
     ORDER BY c.TABLE_NAME, c.COLUMN_ID
 """
 
+/**
+ * Oracle 的 TIMESTAMP 类型在 USER_TAB_COLS.DATA_TYPE 中会内嵌小数秒精度，
+ * 例如 TIMESTAMP(6)、TIMESTAMP(6) WITH TIME ZONE、TIMESTAMP(6) WITH LOCAL TIME ZONE。
+ * 类型映射与判断依赖基础类型名，因此这里拆出基础类型名与小数秒精度。
+ */
+private val ORACLE_TIMESTAMP_TYPE_PATTERN =
+    Regex("""(?i)^TIMESTAMP(?:\((\d+)\))?((?:\s+WITH\s+(?:LOCAL\s+)?TIME\s+ZONE)?)$""")
+
+/**
+ * 将 Oracle USER_TAB_COLS 的字段类型信息规范化为 TableColumnType：
+ * TIMESTAMP 的 DATA_TYPE 内嵌精度（如 TIMESTAMP(6)），需要拆成基础类型名 + 精度，
+ * 其余类型保持原有精度取值方式。
+ */
+internal fun resolveOracleColumnType(
+    rawDataType: String,
+    dataLength: Int,
+    dataPrecision: Int,
+    dataScale: Int,
+): TableColumnType {
+    val timestampMatch = ORACLE_TIMESTAMP_TYPE_PATTERN.matchEntire(rawDataType)
+    if (timestampMatch != null) {
+        // TIMESTAMP(p)：p 为小数秒精度（未显式指定时 Oracle 默认 6）
+        val fractionalPrecision = timestampMatch.groupValues[1].toIntOrNull() ?: 6
+        val zoneSuffix = timestampMatch.groupValues[2]
+            .trim()
+            .replace(Regex("""\s+"""), " ")
+            .uppercase()
+        return TableColumnType(
+            name = if (zoneSuffix.isEmpty()) "TIMESTAMP" else "TIMESTAMP $zoneSuffix",
+            precision = fractionalPrecision,
+            scale = dataScale.takeIf { it != -1 } ?: fractionalPrecision,
+            charOctetLength = -1,
+        )
+    }
+    return TableColumnType(
+        name = rawDataType,
+        precision = dataLength.takeIf { it != -1 } ?: dataPrecision,
+        scale = dataScale,
+        charOctetLength = -1,
+    )
+}
+
 class OracleQueryColumnCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace,
@@ -44,13 +86,12 @@ class OracleQueryColumnCmd(
             )
         )
         return list.map { row ->
-            val dataType = MapUtil.getStr(row, "data_type")
-            val columnType = TableColumnType(
-                name = dataType,
-                precision = MapUtil.getInt(row, "data_length", -1)
-                    ?.takeIf { it != -1 } ?: MapUtil.getInt(row, "data_precision", -1),
-                scale = MapUtil.getInt(row, "data_scale", -1),
-                charOctetLength = -1
+            val rawDataType = MapUtil.getStr(row, "data_type") ?: ""
+            val columnType = resolveOracleColumnType(
+                rawDataType = rawDataType,
+                dataLength = MapUtil.getInt(row, "data_length", -1),
+                dataPrecision = MapUtil.getInt(row, "data_precision", -1),
+                dataScale = MapUtil.getInt(row, "data_scale", -1),
             )
             // Oracle 虚拟列判断
             val isVirtual = MapUtil.getStr(row, "virtual_column") == "YES"
