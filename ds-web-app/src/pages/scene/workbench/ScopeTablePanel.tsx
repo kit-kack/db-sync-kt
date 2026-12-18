@@ -5,7 +5,6 @@ import {
     Button,
     Checkbox,
     Group,
-    Pagination,
     ScrollArea,
     Select,
     Table,
@@ -20,7 +19,8 @@ import {
     RiSearchLine,
     RiSettings3Line,
 } from '@remixicon/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export interface ScopeRow {
     tableName: string
@@ -35,7 +35,8 @@ export interface ScopeRow {
 
 type BadgeFilter = 'structure' | 'data' | 'rules' | 'ignored'
 
-const PAGE_SIZE = 30
+const ROW_HEIGHT = 52
+const VIRTUAL_OVERSCAN = 4
 
 export interface ScopeTablePanelProps {
     rows: ScopeRow[]
@@ -45,6 +46,159 @@ export interface ScopeTablePanelProps {
     onEditConf: (tableName: string) => void
     onRemoveTable: (tableName: string) => void
 }
+
+interface ScopeTableRowProps {
+    row: ScopeRow
+    checked: boolean
+    structureChecked: boolean
+    structureAutoCheck: boolean
+    onToggle: (tableName: string) => void
+    onUpdateItem: (tableName: string, patch: Partial<DynamicTableItem>) => void
+    onEditConf: (tableName: string) => void
+    onRemoveTable: (tableName: string) => void
+}
+
+const ScopeTableRow = memo(function ScopeTableRow({
+    row,
+    checked,
+    structureChecked,
+    structureAutoCheck,
+    onToggle,
+    onUpdateItem,
+    onEditConf,
+    onRemoveTable,
+}: ScopeTableRowProps) {
+    return (
+        <Table.Tr
+            style={{
+                height: ROW_HEIGHT,
+                opacity: row.disabled ? 0.55 : 1,
+                backgroundColor: checked
+                    ? 'var(--mantine-color-blue-light)'
+                    : undefined,
+            }}
+        >
+            <Table.Td>
+                <Checkbox
+                    size="xs"
+                    aria-label={`选择 ${row.tableName}`}
+                    checked={checked}
+                    onChange={() => onToggle(row.tableName)}
+                />
+            </Table.Td>
+            <Table.Td>
+                <Group gap={6} wrap="nowrap">
+                    <Text
+                        size="sm"
+                        fw={500}
+                        truncate
+                        title={row.tableName}
+                        td={row.disabled ? 'line-through' : undefined}
+                        c={row.notInDb ? 'red' : undefined}
+                    >
+                        {row.tableName}
+                    </Text>
+                    {row.notInDb && (
+                        <>
+                            <Badge size="xs" variant="light" color="red">
+                                库中不存在
+                            </Badge>
+                            <Tooltip label="从配置中移除">
+                                <ActionIcon
+                                    size="xs"
+                                    variant="subtle"
+                                    color="red"
+                                    aria-label={`移除 ${row.tableName}`}
+                                    onClick={() => onRemoveTable(row.tableName)}
+                                >
+                                    <RiCloseLine size={13} />
+                                </ActionIcon>
+                            </Tooltip>
+                        </>
+                    )}
+                </Group>
+                {row.tableComment && (
+                    <Text
+                        size="xs"
+                        c="dimmed"
+                        truncate
+                        title={row.tableComment}
+                    >
+                        {row.tableComment}
+                    </Text>
+                )}
+            </Table.Td>
+            <Table.Td>
+                <Text size="xs" c="dimmed" truncate>
+                    {row.group || '—'}
+                </Text>
+            </Table.Td>
+            <Table.Td ta="center">
+                <Checkbox
+                    size="xs"
+                    aria-label={`${row.tableName} 结构`}
+                    checked={structureChecked}
+                    disabled={row.disabled || structureAutoCheck}
+                    onChange={() =>
+                        onUpdateItem(row.tableName, {
+                            structure: !row.structure,
+                        })
+                    }
+                />
+            </Table.Td>
+            <Table.Td ta="center">
+                <Checkbox
+                    size="xs"
+                    aria-label={`${row.tableName} 数据`}
+                    checked={!!row.data}
+                    disabled={row.disabled}
+                    onChange={() =>
+                        onUpdateItem(row.tableName, {
+                            data: !row.data,
+                        })
+                    }
+                />
+            </Table.Td>
+            <Table.Td>
+                <Button
+                    size="compact-xs"
+                    variant={row.confCount > 0 ? 'light' : 'subtle'}
+                    color={row.confCount > 0 ? 'violet' : 'gray'}
+                    disabled={row.disabled}
+                    leftSection={<RiSettings3Line size={13} />}
+                    onClick={() => onEditConf(row.tableName)}
+                >
+                    {row.confCount > 0 ? `规则 ${row.confCount}` : '规则'}
+                </Button>
+            </Table.Td>
+            <Table.Td ta="center">
+                <Tooltip label={row.disabled ? '恢复该表' : '忽略该表'}>
+                    <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        color="gray"
+                        aria-label={
+                            row.disabled
+                                ? `恢复 ${row.tableName}`
+                                : `忽略 ${row.tableName}`
+                        }
+                        onClick={() =>
+                            onUpdateItem(row.tableName, {
+                                disabled: !row.disabled,
+                            })
+                        }
+                    >
+                        {row.disabled ? (
+                            <RiEyeOffLine size={15} />
+                        ) : (
+                            <RiEyeLine size={15} />
+                        )}
+                    </ActionIcon>
+                </Tooltip>
+            </Table.Td>
+        </Table.Tr>
+    )
+})
 
 export function ScopeTablePanel({
     rows,
@@ -60,8 +214,8 @@ export function ScopeTablePanel({
     const [badgeFilters, setBadgeFilters] = useState<Set<BadgeFilter>>(
         () => new Set<BadgeFilter>(structureAutoCheck ? ['data'] : ['data', 'structure']),
     )
-    const [page, setPage] = useState(1)
     const [selected, setSelected] = useState<Set<string>>(new Set())
+    const viewportRef = useRef<HTMLDivElement>(null)
 
     // 「自动对比结构」仅为状态展示，开启后不作为可点击的筛选条件
     useEffect(() => {
@@ -141,19 +295,6 @@ export function ScopeTablePanel({
         })
     }, [rows, keyword, groupFilter, badgeFilters, structureAutoCheck])
 
-    const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE))
-    const currentPage = Math.min(page, totalPages)
-    const pagedRows = useMemo(
-        () => filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-        [filteredRows, currentPage],
-    )
-
-    const pageSelectedCount = useMemo(
-        () => pagedRows.filter((row) => selectedNames.has(row.tableName)).length,
-        [pagedRows, selectedNames],
-    )
-    const allPageSelected = pagedRows.length > 0 && pageSelectedCount === pagedRows.length
-    const somePageSelected = pageSelectedCount > 0 && !allPageSelected
     const filteredSelectedCount = useMemo(
         () => filteredRows.filter((row) => selectedNames.has(row.tableName)).length,
         [filteredRows, selectedNames],
@@ -161,8 +302,26 @@ export function ScopeTablePanel({
     const hasSelection = selectedNames.size > 0
     const allFilteredSelected =
         filteredRows.length > 0 && filteredSelectedCount === filteredRows.length
+    const someFilteredSelected = filteredSelectedCount > 0 && !allFilteredSelected
 
-    function toggleRow(tableName: string) {
+    const getScrollElement = useCallback(() => viewportRef.current, [])
+    const estimateRowSize = useCallback(() => ROW_HEIGHT, [])
+    const rowVirtualizer = useVirtualizer({
+        count: filteredRows.length,
+        getScrollElement,
+        estimateSize: estimateRowSize,
+        overscan: VIRTUAL_OVERSCAN,
+    })
+    const virtualRows = rowVirtualizer.getVirtualItems()
+    const firstVirtualRow = virtualRows[0]
+    const lastVirtualRow = virtualRows[virtualRows.length - 1]
+    const topSpacerHeight = firstVirtualRow?.start ?? 0
+    const bottomSpacerHeight = Math.max(
+        0,
+        rowVirtualizer.getTotalSize() - (lastVirtualRow?.end ?? 0),
+    )
+
+    const toggleRow = useCallback((tableName: string) => {
         setSelected((prev) => {
             const next = new Set(prev)
             if (next.has(tableName)) {
@@ -172,22 +331,27 @@ export function ScopeTablePanel({
             }
             return next
         })
-    }
+    }, [])
 
-    function toggleAllOnPage() {
+    function toggleAllFiltered() {
         setSelected((prev) => {
             const next = new Set(prev)
-            if (allPageSelected) {
-                for (const row of pagedRows) {
+            if (allFilteredSelected) {
+                for (const row of filteredRows) {
                     next.delete(row.tableName)
                 }
             } else {
-                for (const row of pagedRows) {
+                for (const row of filteredRows) {
                     next.add(row.tableName)
                 }
             }
             return next
         })
+    }
+
+    function resetScroll() {
+        rowVirtualizer.scrollToOffset(0)
+        viewportRef.current?.scrollTo({ top: 0 })
     }
 
     function selectAllFiltered() {
@@ -292,7 +456,7 @@ export function ScopeTablePanel({
                                                 }
                                                 return next
                                             })
-                                            setPage(1)
+                                            resetScroll()
                                         }}
                                         style={{ cursor: 'pointer' }}
                                     >
@@ -314,7 +478,7 @@ export function ScopeTablePanel({
                     value={keyword}
                     onChange={(event) => {
                         setKeyword(event.currentTarget.value)
-                        setPage(1)
+                        resetScroll()
                     }}
                     rightSection={
                         keyword ? (
@@ -325,7 +489,7 @@ export function ScopeTablePanel({
                                 aria-label="清空搜索"
                                 onClick={() => {
                                     setKeyword('')
-                                    setPage(1)
+                                    resetScroll()
                                 }}
                             >
                                 <RiCloseLine size={13} />
@@ -341,7 +505,7 @@ export function ScopeTablePanel({
                     value={groupFilter}
                     onChange={(value) => {
                         setGroupFilter(value || 'all')
-                        setPage(1)
+                        resetScroll()
                     }}
                     allowDeselect={false}
                     comboboxProps={{ withinPortal: true }}
@@ -434,12 +598,18 @@ export function ScopeTablePanel({
             </Group>
 
             <div style={{ flex: 1, minHeight: 0 }}>
-                <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={6}>
+                <ScrollArea
+                    h="100%"
+                    type="auto"
+                    offsetScrollbars
+                    scrollbarSize={6}
+                    viewportRef={viewportRef}
+                >
                     <Table
                         stickyHeader
                         withRowBorders
                         highlightOnHover
-                        verticalSpacing={6}
+                        verticalSpacing={4}
                         horizontalSpacing="sm"
                         fz="xs"
                         style={{ minWidth: 720 }}
@@ -449,11 +619,11 @@ export function ScopeTablePanel({
                                 <Table.Th w={36}>
                                     <Checkbox
                                         size="xs"
-                                        aria-label="选择当前页的全部表"
-                                        checked={allPageSelected}
-                                        indeterminate={somePageSelected}
-                                        onChange={toggleAllOnPage}
-                                        disabled={pagedRows.length === 0}
+                                        aria-label="选择当前筛选的全部表"
+                                        checked={allFilteredSelected}
+                                        indeterminate={someFilteredSelected}
+                                        onChange={toggleAllFiltered}
+                                        disabled={filteredRows.length === 0}
                                     />
                                 </Table.Th>
                                 <Table.Th>表名</Table.Th>
@@ -471,7 +641,7 @@ export function ScopeTablePanel({
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
-                            {pagedRows.length === 0 ? (
+                            {filteredRows.length === 0 ? (
                                 <Table.Tr>
                                     <Table.Td colSpan={7}>
                                         <Text size="xs" c="dimmed" ta="center" py="xl">
@@ -480,178 +650,61 @@ export function ScopeTablePanel({
                                     </Table.Td>
                                 </Table.Tr>
                             ) : (
-                                pagedRows.map((row) => {
-                                    const checked = selectedNames.has(row.tableName)
-                                    const structureChecked =
-                                        structureAutoCheck || !!row.structure
-                                    return (
+                                <>
+                                    {topSpacerHeight > 0 && (
                                         <Table.Tr
-                                            key={row.tableName}
+                                            aria-hidden
                                             style={{
-                                                opacity: row.disabled ? 0.55 : 1,
-                                                backgroundColor: checked
-                                                    ? 'var(--mantine-color-blue-light)'
-                                                    : undefined,
+                                                height: topSpacerHeight,
+                                                pointerEvents: 'none',
                                             }}
                                         >
-                                            <Table.Td>
-                                                <Checkbox
-                                                    size="xs"
-                                                    aria-label={`选择 ${row.tableName}`}
-                                                    checked={checked}
-                                                    onChange={() => toggleRow(row.tableName)}
-                                                />
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Group gap={6} wrap="nowrap">
-                                                    <Text
-                                                        size="sm"
-                                                        fw={500}
-                                                        truncate
-                                                        title={row.tableName}
-                                                        td={row.disabled ? 'line-through' : undefined}
-                                                        c={row.notInDb ? 'red' : undefined}
-                                                    >
-                                                        {row.tableName}
-                                                    </Text>
-                                                    {row.notInDb && (
-                                                        <>
-                                                            <Badge
-                                                                size="xs"
-                                                                variant="light"
-                                                                color="red"
-                                                            >
-                                                                库中不存在
-                                                            </Badge>
-                                                            <Tooltip label="从配置中移除">
-                                                                <ActionIcon
-                                                                    size="xs"
-                                                                    variant="subtle"
-                                                                    color="red"
-                                                                    aria-label={`移除 ${row.tableName}`}
-                                                                    onClick={() =>
-                                                                        onRemoveTable(row.tableName)
-                                                                    }
-                                                                >
-                                                                    <RiCloseLine size={13} />
-                                                                </ActionIcon>
-                                                            </Tooltip>
-                                                        </>
-                                                    )}
-                                                </Group>
-                                                {row.tableComment && (
-                                                    <Text
-                                                        size="xs"
-                                                        c="dimmed"
-                                                        truncate
-                                                        title={row.tableComment}
-                                                    >
-                                                        {row.tableComment}
-                                                    </Text>
-                                                )}
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Text size="xs" c="dimmed" truncate>
-                                                    {row.group || '—'}
-                                                </Text>
-                                            </Table.Td>
-                                            <Table.Td ta="center">
-                                                <Checkbox
-                                                    size="xs"
-                                                    aria-label={`${row.tableName} 结构`}
-                                                    checked={structureChecked}
-                                                    disabled={row.disabled || structureAutoCheck}
-                                                    onChange={() =>
-                                                        onUpdateItem(row.tableName, {
-                                                            structure: !row.structure,
-                                                        })
-                                                    }
-                                                />
-                                            </Table.Td>
-                                            <Table.Td ta="center">
-                                                <Checkbox
-                                                    size="xs"
-                                                    aria-label={`${row.tableName} 数据`}
-                                                    checked={!!row.data}
-                                                    disabled={row.disabled}
-                                                    onChange={() =>
-                                                        onUpdateItem(row.tableName, {
-                                                            data: !row.data,
-                                                        })
-                                                    }
-                                                />
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Button
-                                                    size="compact-xs"
-                                                    variant={row.confCount > 0 ? 'light' : 'subtle'}
-                                                    color={row.confCount > 0 ? 'violet' : 'gray'}
-                                                    disabled={row.disabled}
-                                                    leftSection={<RiSettings3Line size={13} />}
-                                                    onClick={() => onEditConf(row.tableName)}
-                                                >
-                                                    {row.confCount > 0
-                                                        ? `规则 ${row.confCount}`
-                                                        : '规则'}
-                                                </Button>
-                                            </Table.Td>
-                                            <Table.Td ta="center">
-                                                <Tooltip
-                                                    label={row.disabled ? '恢复该表' : '忽略该表'}
-                                                >
-                                                    <ActionIcon
-                                                        size="sm"
-                                                        variant="subtle"
-                                                        color="gray"
-                                                        aria-label={
-                                                            row.disabled
-                                                                ? `恢复 ${row.tableName}`
-                                                                : `忽略 ${row.tableName}`
-                                                        }
-                                                        onClick={() =>
-                                                            onUpdateItem(row.tableName, {
-                                                                disabled: !row.disabled,
-                                                            })
-                                                        }
-                                                    >
-                                                        {row.disabled ? (
-                                                            <RiEyeOffLine size={15} />
-                                                        ) : (
-                                                            <RiEyeLine size={15} />
-                                                        )}
-                                                    </ActionIcon>
-                                                </Tooltip>
-                                            </Table.Td>
+                                            <Table.Td
+                                                colSpan={7}
+                                                style={{ padding: 0, border: 0 }}
+                                            />
                                         </Table.Tr>
-                                    )
-                                })
+                                    )}
+                                    {virtualRows.map((virtualRow) => {
+                                        const row = filteredRows[virtualRow.index]
+                                        if (!row) return null
+                                        const checked = selectedNames.has(row.tableName)
+                                        const structureChecked =
+                                            structureAutoCheck || !!row.structure
+                                        return (
+                                            <ScopeTableRow
+                                                key={row.tableName}
+                                                row={row}
+                                                checked={checked}
+                                                structureChecked={structureChecked}
+                                                structureAutoCheck={structureAutoCheck}
+                                                onToggle={toggleRow}
+                                                onUpdateItem={onUpdateItem}
+                                                onEditConf={onEditConf}
+                                                onRemoveTable={onRemoveTable}
+                                            />
+                                        )
+                                    })}
+                                    {bottomSpacerHeight > 0 && (
+                                        <Table.Tr
+                                            aria-hidden
+                                            style={{
+                                                height: bottomSpacerHeight,
+                                                pointerEvents: 'none',
+                                            }}
+                                        >
+                                            <Table.Td
+                                                colSpan={7}
+                                                style={{ padding: 0, border: 0 }}
+                                            />
+                                        </Table.Tr>
+                                    )}
+                                </>
                             )}
                         </Table.Tbody>
                     </Table>
                 </ScrollArea>
             </div>
-
-            {filteredRows.length > 0 && (
-                <Group
-                    justify="space-between"
-                    px="md"
-                    py={6}
-                    style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
-                >
-                    <Text size="xs" c="dimmed">
-                        第 {currentPage} / {totalPages} 页，每页 {PAGE_SIZE} 张
-                    </Text>
-                    <Pagination
-                        size="xs"
-                        total={totalPages}
-                        value={currentPage}
-                        onChange={setPage}
-                        withEdges
-                        siblings={1}
-                        boundaries={1}
-                    />
-                </Group>
-            )}
         </div>
     )
 }
