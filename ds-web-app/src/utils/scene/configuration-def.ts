@@ -33,6 +33,15 @@ export interface Generate {
     'structure-diff-drop'?: boolean
 }
 
+export type TypeMappingDialect = 'mysql' | 'oracle' | 'postgresql' | 'kingbase'
+
+/**
+ * 顶层 type-mapping 配置：源方言 -> 目标方言 -> 源类型 -> 目标类型模板
+ */
+export type TypeMappingConfig = Partial<
+    Record<TypeMappingDialect, Partial<Record<TypeMappingDialect, Record<string, string>>>>
+>
+
 export interface DynamicTableItem {
     tableName: string
     data?: boolean
@@ -71,6 +80,10 @@ export interface SceneConfiguration {
      * 生成配置
      */
     generate?: Generate
+    /**
+     * 跨方言字段类型映射覆盖配置
+     */
+    'type-mapping'?: TypeMappingConfig
     /**
      * 数据配置
      */

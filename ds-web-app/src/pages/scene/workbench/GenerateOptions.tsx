@@ -1,5 +1,6 @@
-import type { Generate } from '@/utils/scene/configuration-def'
+import type { Generate, TypeMappingConfig } from '@/utils/scene/configuration-def'
 import {
+    Button,
     Center,
     Divider,
     MultiSelect,
@@ -12,6 +13,8 @@ import {
     ThemeIcon,
 } from '@mantine/core'
 import { RiSendToBack, RiSwap2Fill } from '@remixicon/react'
+import { showModal } from '@/utils/showModal'
+import { TypeMappingModal } from '../components/TypeMappingModal'
 
 /** 与后端 generate.structure-diff-items 一致的结构对比项 */
 export const STRUCTURE_DIFF_ITEM_OPTIONS = [
@@ -100,9 +103,31 @@ export function SyncStrategyCard({
 export interface GenerateOptionsCardProps {
     generate?: Generate
     onChange: <K extends keyof Generate>(key: K, value: Generate[K]) => void
+    typeMapping?: TypeMappingConfig
+    onTypeMappingChange?: (value: TypeMappingConfig | undefined) => void
 }
 
-export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardProps) {
+export function GenerateOptionsCard({
+    generate,
+    onChange,
+    typeMapping,
+    onTypeMappingChange,
+}: GenerateOptionsCardProps) {
+    function handleOpenTypeMapping() {
+        if (!onTypeMappingChange) return
+        showModal((options) => ({
+            title: '类型映射配置',
+            size: 'min(92vw, 960px)',
+            children: (
+                <TypeMappingModal
+                    initialValue={typeMapping}
+                    onSave={onTypeMappingChange}
+                    doClose={options.doClose}
+                />
+            ),
+        }))
+    }
+
     return (
         <div>
             <Text size="sm" fw={500}>
@@ -196,6 +221,16 @@ export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardP
                     checked={generate?.['structure-diff-drop'] || false}
                     onChange={(event) => onChange('structure-diff-drop', event.currentTarget.checked)}
                 />
+                <Divider my={4} />
+                <Button
+                    size="xs"
+                    variant="light"
+                    fullWidth
+                    onClick={handleOpenTypeMapping}
+                    disabled={!onTypeMappingChange}
+                >
+                    类型映射
+                </Button>
             </Stack>
         </div>
     )

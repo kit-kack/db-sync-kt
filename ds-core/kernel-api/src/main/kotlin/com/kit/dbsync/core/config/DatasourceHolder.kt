@@ -29,7 +29,9 @@ class DatasourceHolder(
 ) {
     val namedParameterJdbcTemplate = NamedParameterJdbcTemplate(datasource)
     val sqlQuery = SqlQuery(namedParameterJdbcTemplate)
-    val metadataQuery = MetadataQuery(sqlQuery, currentDialect, targetDialect,configFlyweight.executor)
+    val metadataQuery = MetadataQuery(
+        sqlQuery, currentDialect, targetDialect, configFlyweight.executor, configFlyweight.typeMappingResolver
+    )
 
     var finalSchema: String? = null
 

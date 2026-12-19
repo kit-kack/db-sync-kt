@@ -1,4 +1,8 @@
-import type { DynamicTableItem, Generate } from '@/utils/scene/configuration-def'
+import type {
+    DynamicTableItem,
+    Generate,
+    TypeMappingConfig,
+} from '@/utils/scene/configuration-def'
 import { ScrollArea, Stack } from '@mantine/core'
 import { useAtom } from 'jotai'
 import { forwardRef, useImperativeHandle, useMemo } from 'react'
@@ -46,6 +50,16 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
                 [key]: value,
             },
         })
+    }
+
+    function saveTypeMapping(typeMapping: TypeMappingConfig | undefined) {
+        const next = { ...runtimeConf }
+        if (typeMapping === undefined) {
+            delete next['type-mapping']
+        } else {
+            next['type-mapping'] = typeMapping
+        }
+        setRuntimeConf(next)
     }
 
     function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
@@ -167,7 +181,12 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
                             value={generate['table-data-sync'] === 'full' ? 'full' : 'diff'}
                             onChange={(value) => saveGenerateConf('table-data-sync', value)}
                         />
-                        <GenerateOptionsCard generate={generate} onChange={saveGenerateConf} />
+                        <GenerateOptionsCard
+                            generate={generate}
+                            onChange={saveGenerateConf}
+                            typeMapping={runtimeConf['type-mapping']}
+                            onTypeMappingChange={saveTypeMapping}
+                        />
                     </Stack>
                 </ScrollArea>
             </aside>

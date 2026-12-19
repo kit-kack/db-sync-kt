@@ -6,6 +6,7 @@ import com.kit.dbsync.core.config.property.DataSourceProperty
 import com.kit.dbsync.core.config.property.mutableConfigMapOf
 import com.kit.dbsync.core.config.table.convertDynamicMapToGeneralList
 import com.kit.dbsync.core.config.table.convertGeneralListToDynamicMap
+import com.kit.dbsync.core.model.type.TypeMappingValidator
 import com.kit.dbsync.core.utils.parseYamlToMap
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.web.model.ConfJson
@@ -54,6 +55,7 @@ class SceneConfService(
         val config = parseYamlToMap(requireNotBlank(configuration) {
             "场景配置为空,请检查配置"
         })
+        validateTypeMapping(config)
         overridePwdIfBlank(config, Env.DEV, scene.devPwd)
         overridePwdIfBlank(config, Env.TEST, scene.testPwd)
         return config
@@ -117,6 +119,10 @@ class SceneConfService(
         finalTableConf?.let {
             // 保存generate配置
             mergedConf["generate"] = finalTableConf["generate"]
+            // 保存类型映射覆盖配置（顶层节点）
+            finalTableConf["type-mapping"]?.let {
+                mergedConf["type-mapping"] = it
+            }
             // 处理前端dynamic部分，转成 data、structure、conf三个配置
             val dynamicMap = finalTableConf["dynamic"]
             if (dynamicMap is Map<*, *>) {
@@ -151,6 +157,7 @@ class SceneConfService(
     fun resolveConfiguration(yaml: String, sceneId: String) {
 
         val config = parseYamlToMap(yaml) as MutableMap<String, Any>
+        validateTypeMapping(config)
 
         // 这里需要移除dataSource配置
         val dataSource = config.remove("dataSource")?.let {
@@ -196,6 +203,9 @@ class SceneConfService(
         val sceneConf = checkNotNull(SceneConf.ofKey(item)) {
             "非法的配置项: $item"
         }
+        if (sceneConf == SceneConf.MAIN) {
+            validateTypeMapping(json)
+        }
         this.saveConfEntity(sceneId, sceneConf, json)
         // 重新合并并更新 scene.configuration
         val scene = checkNotNull(sceneMapper.selectOneById(sceneId)) {
@@ -218,5 +228,16 @@ class SceneConfService(
             this.json = json
         }
         configService.refreshConfig(config)
+    }
+
+    /**
+     * 校验场景配置中的顶层 type-mapping 覆盖配置（未配置或 null 时回退内置映射）。
+     */
+    private fun validateTypeMapping(config: Map<*, *>) {
+        val raw = config["type-mapping"] ?: return
+        if (raw !is Map<*, *>) {
+            throw IllegalArgumentException("type-mapping 配置必须是映射")
+        }
+        TypeMappingValidator.normalize(raw)
     }
 }

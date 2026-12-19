@@ -6,6 +6,7 @@
 dataSource: # 数据源配置（base 公共配置 + dev/test 各自覆盖）
 generate:   # 生成配置
 meta:       # 元数据配置（仅程序化调用生效）
+type-mapping: # 跨方言字段类型映射覆盖
 conf:       # 表规则配置
 data:       # 表数据同步
 structure:  # 表结构同步
@@ -126,6 +127,28 @@ meta:
 | `visual-diff-data-count-limit` | `10` | 数据差异中每个维度（新增 / 更新 / 删除）**每张表最多展示的明细条数**；总数始终精确统计，超出部分截断并在查看器中标注。设置为 `0` 表示只展示各维度数量、不展示明细行；未配置或非法值回退默认 10 |
 
 
+## type-mapping
+
+按「源方言 → 目标方言 → 源类型 → 目标类型模板」覆盖内置的字段类型映射（`ds-core/base/src/main/resources/type-mapping/`），默认映射完整列表见 [默认 type-mapping 映射](./type-mapping)。未列出的方言、类型继续使用内置映射。转换结果同时用于结构比对和生成 DDL 的字段类型。
+
+```yaml
+type-mapping:
+  oracle:
+    mysql:
+      timestamp: "datetime(${precision})"
+```
+
+| 规则 | 说明 |
+|------|------|
+| 方言名 | 支持 `mysql`、`oracle`、`postgresql`、`kingbase`，大小写不敏感 |
+| 源类型名 | 与元数据返回的类型名一致（小写匹配），例如 `timestamp`、`number`、`varchar2` |
+| 目标类型模板 | 普通类型字符串或带 `${...}` 的模板表达式；可用变量：`${precision}`、`${scale}`、`${charOctetLength}`、`${isAutoIncrement}` |
+| `@extend@` | 内置资源文件支持继承；用户覆盖配置不支持 |
+| `<any>` / `<not_support>` | 沿用内置映射语义：`<any>` 保留原类型，`<not_support>` 表示不支持 |
+
+限制：单个场景覆盖最多 200 条，类型名最长 100 字符，模板最长 200 字符；模板表达式仅允许属性访问、比较/逻辑运算、三元运算与字符串拼接，不允许类型引用、构造方法、Bean 引用或方法调用。
+
+
 ## 表级配置
 
 `conf` / `data` / `structure` 三个列表共同描述「哪些表参与同步、各自用什么规则」。三者都支持两种元素形态：**纯表名字符串**，或 **`表名: {配置}` 映射**。
@@ -225,6 +248,11 @@ generate:
 
 meta:
   file-limit: "30 7 -"
+
+type-mapping:
+  oracle:
+    mysql:
+      timestamp: "datetime(${precision})"
 
 conf:
   - sys_dict:

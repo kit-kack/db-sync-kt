@@ -14,6 +14,7 @@ import com.kit.dbsync.core.diff.DefaultDiffRecorderImpl
 import com.kit.dbsync.core.diff.DiffSupport
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
+import com.kit.dbsync.core.model.type.TypeMappingResolver
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.AttrHolder
@@ -41,6 +42,12 @@ class ConfigFlyweightImpl(
     override val executor: Executor = ForkJoinPool.commonPool()
 ) : InterceptorRegistrySupport(),ConfigFlyweight {
     override val attrs = AttrHolder<ConfigFlyweight>()
+
+    // =========================== type mapping ================================
+    override val typeMappingConfig = CoreProperty.TYPE_MAPPING.readValue(config) ?: mapOf<String, Any?>()
+    override val typeMappingResolver: TypeMappingResolver by lazy {
+        TypeMappingResolver.fromConfig(typeMappingConfig)
+    }
 
     // =========================== helper ================================
     override val datasourceHolder = EnvHolder.of(Env.DEV to Env.TEST) {

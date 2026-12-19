@@ -4,6 +4,7 @@ package com.kit.dbsync.core.config
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.StructureDiffItem
 import com.kit.dbsync.core.event.DbEvent
+import com.kit.dbsync.core.model.type.TypeMappingResolver
 import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlOutputStyle
 import com.kit.dbsync.core.utils.AttrHolder
@@ -32,6 +33,10 @@ interface ConfigFlyweight {
     // =========================== direct property access ================================
     val genConfig: ConfigMap
     val metaConfig: ConfigMap
+    /** 类型映射覆盖配置（顶层 type-mapping 节点内容） */
+    val typeMappingConfig: ConfigMap
+    /** 当前运行使用的类型映射解析器（内置资源 + 本次运行覆盖） */
+    val typeMappingResolver: TypeMappingResolver
     val globalLowerIgnoreDiffColumns: Set<String>
     val sqlOutputStyle: SqlOutputStyle
 

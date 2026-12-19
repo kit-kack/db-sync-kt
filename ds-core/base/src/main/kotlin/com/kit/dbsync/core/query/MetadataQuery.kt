@@ -11,7 +11,7 @@ import com.kit.dbsync.core.model.DbProcedure
 import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.TableTrigger
-import com.kit.dbsync.core.model.type.TypeMappingHelper
+import com.kit.dbsync.core.model.type.TypeMappingResolver
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.CompletableFuture
@@ -21,7 +21,8 @@ class MetadataQuery(
     private val sqlQuery: SqlQuery,
     private val currentDialect: String,
     private val targetDialect: String,
-    private val executor: Executor
+    private val executor: Executor,
+    private val typeMappingResolver: TypeMappingResolver = TypeMappingResolver.BUILTIN,
 ) {
     /**
      * Dialect实例
@@ -62,7 +63,7 @@ class MetadataQuery(
             // 需要转换类型
             tableColumnList.forEach { column ->
                 column.columnType.lowerHumanReadableType =
-                    TypeMappingHelper.convertType(column.columnType, currentDialect, targetDialect)
+                    typeMappingResolver.convertType(column.columnType, currentDialect, targetDialect)
             }
             val tableColumnMap = tableColumnList.groupBy { it.tableName }
 
@@ -138,4 +139,3 @@ data class TableNameSpace(val tableNameList: List<String>, val schemaName: Strin
         )
     }
 }
-

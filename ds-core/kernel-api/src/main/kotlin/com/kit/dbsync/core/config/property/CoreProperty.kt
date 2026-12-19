@@ -20,5 +20,10 @@ class CoreProperty<T : Any> private constructor(key: String, clazz: KClass<T>) :
          * 元配置
          */
         val META = CoreProperty("meta", ConfigMap::class)
+
+        /**
+         * 类型映射覆盖配置（顶层节点）
+         */
+        val TYPE_MAPPING = CoreProperty("type-mapping", ConfigMap::class)
     }
 }

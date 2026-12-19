@@ -49,6 +49,7 @@ export default defineConfig({
                     text: '指南',
                     items: [
                         { text: '快速开始', link: '/guide/getting-started' },
+                        { text: '默认 type-mapping 映射', link: '/guide/type-mapping' },
                         {
                             text: '规则',
                             items: [

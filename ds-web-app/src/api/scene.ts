@@ -1,5 +1,6 @@
 import type { ModuleRootTemplate } from '@/pages/modules/type'
 import type { SceneGroup, SceneInstance } from '@/store/scene'
+import type { TypeMappingConfig } from '@/utils/scene/configuration-def'
 import type { Table } from '@/utils/scene/database'
 import { $axios } from '@/utils/init-axios'
 
@@ -77,6 +78,12 @@ export const sceneApis = {
 
     async getScenePwd(sceneId: string, env: 'TEST' | 'DEV'): Promise<string> {
         const res = await $axios.get(`/api/scene/pwd/${sceneId}/${env}`)
+        return res.data
+    },
+
+    /** 获取内置类型映射配置（源方言 -> 目标方言 -> 源类型 -> 目标类型模板） */
+    async getBuiltinTypeMappings(): Promise<TypeMappingConfig> {
+        const res = await $axios.get<TypeMappingConfig>('/api/type-mapping/builtin')
         return res.data
     },
 

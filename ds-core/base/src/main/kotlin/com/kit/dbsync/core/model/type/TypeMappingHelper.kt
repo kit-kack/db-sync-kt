@@ -85,5 +85,33 @@ object TypeMappingHelper {
         }
     }
 
+    /**
+     * 读取内置映射的原始模板（已展开 @extend@ 继承），返回 类型名 -> 模板 文本，供校验/展示使用。
+     */
+    fun loadRawTypeMapping(pathKey: String): Map<String, String> {
+        val map = LinkedHashMap<String, String>()
+        val inputStream = TypeMappingHelper::class.java.classLoader.getResourceAsStream("type-mapping/${pathKey}")
+        checkNotNull(inputStream) {
+            "不支持的数据库类型映射关系: $pathKey"
+        }
+        val mapping = parseYamlToMap(inputStream.bufferedReader().readText())
+        val extendsConfig = mapping["@extend@"]
+        if (extendsConfig is String) {
+            map.putAll(loadRawTypeMapping(extendsConfig))
+        } else if (extendsConfig is List<*>) {
+            for (item in extendsConfig) {
+                if (item is String) {
+                    map.putAll(loadRawTypeMapping(item))
+                }
+            }
+        }
+        for ((key, value) in mapping) {
+            if (value is String) {
+                map[key] = value.trim()
+            }
+        }
+        return map
+    }
+
 
 }

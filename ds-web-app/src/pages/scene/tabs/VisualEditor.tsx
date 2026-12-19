@@ -1,4 +1,8 @@
-import type { DynamicTableItem, Generate } from '@/utils/scene/configuration-def'
+import type {
+    DynamicTableItem,
+    Generate,
+    TypeMappingConfig,
+} from '@/utils/scene/configuration-def'
 import {
     ActionIcon,
     Button,
@@ -31,6 +35,7 @@ import { $theme } from '@/store/ui'
 import { showModal } from '@/utils/showModal'
 import { useFetchTableList } from '../hooks/useFetchTableList'
 import { TableConfModal } from '../components/TableConfModal'
+import { TypeMappingModal } from '../components/TypeMappingModal'
 import { GroupSelectionMode, useGroupSelection } from '../hooks/useGroupSelection'
 import { GroupedTableList } from '../components/GroupedTableList'
 import {
@@ -173,6 +178,30 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                     [key]: value,
                 },
             })
+        }
+
+        function saveTypeMapping(typeMapping: TypeMappingConfig | undefined) {
+            const next = { ...runtimeConf }
+            if (typeMapping === undefined) {
+                delete next['type-mapping']
+            } else {
+                next['type-mapping'] = typeMapping
+            }
+            setRuntimeConf(next)
+        }
+
+        function openTypeMappingModal() {
+            showModal((options) => ({
+                title: '类型映射配置',
+                size: 'min(92vw, 960px)',
+                children: (
+                    <TypeMappingModal
+                        initialValue={runtimeConf['type-mapping']}
+                        onSave={saveTypeMapping}
+                        doClose={options.doClose}
+                    />
+                ),
+            }))
         }
 
         function updateDynamicTableItem(tableName: string, property: Partial<DynamicTableItem>) {
@@ -816,6 +845,19 @@ export const VisualEditor = forwardRef<VisualEditorRef, VisualEditorProps>(
                                 }}
                             />
                         </Group>
+
+                        <div
+                            style={{
+                                opacity: collapsed ? 0 : 1,
+                                maxHeight: collapsed ? 0 : undefined,
+                                overflow: 'hidden',
+                                transition: 'opacity 0.3s ease, max-height 0.35s ease',
+                            }}
+                        >
+                            <Button variant="light" fullWidth onClick={openTypeMappingModal}>
+                                类型映射
+                            </Button>
+                        </div>
                     </Stack>
                 </Card>
                 <div
