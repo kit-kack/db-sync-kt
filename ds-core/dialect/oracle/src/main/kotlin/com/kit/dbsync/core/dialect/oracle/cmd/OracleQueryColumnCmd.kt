@@ -2,6 +2,7 @@ package com.kit.dbsync.core.dialect.oracle.cmd
 
 import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.Dialect
+import com.kit.dbsync.core.model.DefaultValueNormalizer
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
@@ -102,17 +103,19 @@ class OracleQueryColumnCmd(
                 rawDefault?.takeIf { it.isNotEmpty() && it != "null" }
                     ?.let { QuoteStr.newQuoteStr(it, dialect) }
             } else null
+            val defaultEl = if (!isVirtual) rawDefault?.takeIf { it.isNotEmpty() && it != "null" } else null
 
             TableColumn(
                 tableName = MapUtil.getStr(row, "table_name"),
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "nullable") == "N",
-                defaultEl = if (!isVirtual) rawDefault?.takeIf { it.isNotEmpty() && it != "null" } else null,
+                defaultEl = defaultEl,
                 remarks = MapUtil.getStr(row, "comments"),
                 expr = expr,
                 isAutoIncrement = false,
-                generatedColumnType = generatedColumnType
+                generatedColumnType = generatedColumnType,
+                compareDefaultEl = DefaultValueNormalizer.sqlExpressionDefaultKey(defaultEl),
             )
         }
     }

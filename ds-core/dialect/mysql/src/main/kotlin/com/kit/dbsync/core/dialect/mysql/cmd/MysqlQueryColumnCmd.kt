@@ -3,6 +3,7 @@ package com.kit.dbsync.core.dialect.mysql.cmd
 import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.mysql.utils.MySqlExplicitInfoRemover
+import com.kit.dbsync.core.model.DefaultValueNormalizer
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
@@ -35,6 +36,7 @@ private const val MYSQL_QUERY_COLUMN_SQL = """
         """
 
 private val TIME_TYPES = setOf("datetime", "timestamp", "time")
+private val TEMPORAL_DEFAULT_TYPES = TIME_TYPES + "date"
 
 class MysqlQueryColumnCmd(
     private val sqlQuery: SqlQuery,
@@ -84,16 +86,26 @@ class MysqlQueryColumnCmd(
                 ?.takeIf { it != "null" && it.isNotEmpty() }
                 ?.let { MySqlExplicitInfoRemover.removeExplicitType(it) }
 
+            val rawDefault = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() }
+            // MySQL 8 的表达式默认值（含 CURRENT_TIMESTAMP）在 EXTRA 中标记 DEFAULT_GENERATED；
+            // 旧版本可能缺少该标记，时间类型上的函数默认值再按原文兜底识别
+            val isExpressionDefault = (extra?.contains("DEFAULT_GENERATED", ignoreCase = true) ?: false) || (
+                rawDefault != null && dataType != null &&
+                    dataType.lowercase() in TEMPORAL_DEFAULT_TYPES &&
+                    DefaultValueNormalizer.isMysqlTemporalFunctionDefault(rawDefault)
+            )
+
             TableColumn(
                 tableName = MapUtil.getStr(row, "table_name"),
                 columnName = MapUtil.getStr(row, "column_name"),
                 columnType = columnType,
                 nonNull = MapUtil.getStr(row, "is_nullable") == "NO",
-                defaultEl = MapUtil.getStr(row, "column_default")?.takeIf { it != "null" && it.isNotEmpty() },
+                defaultEl = rawDefault,
                 remarks = MapUtil.getStr(row, "column_comment")?.takeIf { it != "null" },
                 expr = expr?.let { QuoteStr.newQuoteStr(it, dialect) },
                 isAutoIncrement = isAutoIncrement,
-                generatedColumnType = generatedColumnType
+                generatedColumnType = generatedColumnType,
+                compareDefaultEl = DefaultValueNormalizer.mysqlDefaultKey(rawDefault, isExpressionDefault),
             )
 
         }

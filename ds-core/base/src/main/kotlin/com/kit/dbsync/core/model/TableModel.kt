@@ -84,6 +84,11 @@ class TableColumn(
     val expr: QuoteStr?,
     val isAutoIncrement: Boolean,
     val generatedColumnType: GeneratedColumnType = GeneratedColumnType.NONE,
+    /**
+     * 默认值比较键（由各方言元数据查询按 [DefaultValueNormalizer] 归一化后写入，仅用于结构比较，不用于 SQL 生成）；
+     * 未提供时退回 [defaultEl] 原文。
+     */
+    val compareDefaultEl: String? = defaultEl,
 ) {
 
     override fun toString(): String {
@@ -92,7 +97,7 @@ class TableColumn(
 
     fun isDiff(other: TableColumn): Boolean {
         return this.nonNull != other.nonNull
-                || this.defaultEl != other.defaultEl
+                || this.compareDefaultEl != other.compareDefaultEl
                 || this.remarks != other.remarks
                 || this.expr != other.expr
                 || this.isAutoIncrement != other.isAutoIncrement

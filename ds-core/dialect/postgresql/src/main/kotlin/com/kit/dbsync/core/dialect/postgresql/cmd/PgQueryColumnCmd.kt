@@ -4,6 +4,7 @@ package com.kit.dbsync.core.dialect.postgresql.cmd
 import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.core.dialect.Dialect
 import com.kit.dbsync.core.dialect.postgresql.utils.PgExplicitTypeRemover
+import com.kit.dbsync.core.model.DefaultValueNormalizer
 import com.kit.dbsync.core.model.GeneratedColumnType
 import com.kit.dbsync.core.model.TableColumn
 import com.kit.dbsync.core.model.TableColumnType
@@ -101,7 +102,8 @@ class PgQueryColumnCmd(
                 remarks = MapUtil.getStr(row, "comment"),
                 expr = expr,
                 isAutoIncrement = isSerial,
-                generatedColumnType = generatedType
+                generatedColumnType = generatedType,
+                compareDefaultEl = DefaultValueNormalizer.sqlExpressionDefaultKey(defaultEl),
             )
         }
     }

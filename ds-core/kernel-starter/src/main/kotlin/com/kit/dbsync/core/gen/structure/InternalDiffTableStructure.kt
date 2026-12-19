@@ -275,7 +275,7 @@ private fun columnChangedFields(dev: TableColumn, test: TableColumn): List<Strin
     val fields = mutableListOf<String>()
     if (dev.columnType.lowerHumanReadableType != test.columnType.lowerHumanReadableType) fields += "type"
     if (dev.nonNull != test.nonNull) fields += "nullable"
-    if (dev.defaultEl != test.defaultEl) fields += "default"
+    if (dev.compareDefaultEl != test.compareDefaultEl) fields += "default"
     if (dev.remarks != test.remarks) fields += "comment"
     if (dev.expr != test.expr) fields += "expression"
     if (dev.isAutoIncrement != test.isAutoIncrement) fields += "autoIncrement"
