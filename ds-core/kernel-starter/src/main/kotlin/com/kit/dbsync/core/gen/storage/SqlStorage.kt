@@ -1,6 +1,7 @@
 // Created by kitkack on 2025/11/21.
 package com.kit.dbsync.core.gen.storage
 
+import com.kit.dbsync.core.diff.DiffRecorder
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.StatementType
 
@@ -15,12 +16,12 @@ abstract class SqlStorage {
     @Volatile
     private var isCloseTriggered = false
 
-    internal fun doInitOnce() {
+    internal fun doInitOnce(diffRecorder: DiffRecorder? = null) {
         if (!this.isInitTriggered) {
             synchronized(this) {
                 if (!this.isInitTriggered) {
                     this.isInitTriggered = true
-                    this.init()
+                    this.init(diffRecorder)
                 }
             }
         }
@@ -46,8 +47,11 @@ abstract class SqlStorage {
 
     /**
      * 初始化方法
+     * @param diffRecorder 当前运行的全局差异采集器，未启用时为 null；
+     * 具体存储实现可自行决定如何处理差异采集与报告输出。
      */
-    open fun init() {}
+    @JvmOverloads
+    open fun init(diffRecorder: DiffRecorder? = null) {}
 
 
     /**

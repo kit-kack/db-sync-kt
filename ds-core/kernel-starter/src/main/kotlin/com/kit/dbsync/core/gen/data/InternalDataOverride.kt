@@ -6,6 +6,8 @@ import com.kit.dbsync.core.action.DiffContext
 import com.kit.dbsync.core.action.SqlChannel
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.rule.impl.*
+import com.kit.dbsync.core.diff.DataDiffCollector
+import com.kit.dbsync.core.diff.diffRecorderOrNull
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.gen.data.loader.DataLoader
 import com.kit.dbsync.core.model.Table
@@ -25,7 +27,7 @@ internal fun internalFullDataOverride(
     diffContext: DiffContext,
     dataLoader: DataLoader,
     channel: SqlChannel
-) {
+): Long {
     // 2-1.先清空表数据
     channel.collect(SqlType.TRUNCATE)
 
@@ -41,6 +43,7 @@ internal fun internalFullDataOverride(
             }
         }
     }
+    return count
 }
 
 
@@ -57,6 +60,8 @@ internal fun internalManualDiffDataOverride(
 ) {
     val devCount = devDataLoader.count()
     val testCount = testDataLoader.count()
+    val diffRecorder = configFlyweight.diffRecorderOrNull()
+    val diffCollector = diffRecorder?.let { DataDiffCollector(table.tableName.lowercase(), it) }
     configFlyweight.triggerEvent(
         LogEvent("数据对比[${table.tableName}] 数据量级: dev=$devCount 行, test=$testCount 行")
     )
@@ -109,11 +114,13 @@ internal fun internalManualDiffDataOverride(
             }
             // 后续的测试数据，在开发库中都不存在，直接删除
             sqlChannel.collect(SqlType.DELETE, nowTestRow to lowerLogicPrimaryKeys)
+            diffCollector?.recordDeleted(nowTestRow, lowerLogicPrimaryKeys, table.lowerColumnNameLookupMap.keys)
             nowTestRow = testSortedDataIterator.nextRowOrNull()
         } else {
             if (nowTestRow == null) {
                 // 后续的开发数据，在测试库中都不存在，需要直接插入
                 doCollectDeleteAndInsert(sqlChannel, nowDevRow, lowerLogicPrimaryKeys)
+                diffCollector?.recordInserted(nowDevRow, lowerLogicPrimaryKeys, table.lowerColumnNameLookupMap.keys)
                 nowDevRow = devSortedDataIterator.nextRowOrNull()
             } else {
                 // 需要对两条数据进行对比
@@ -121,6 +128,7 @@ internal fun internalManualDiffDataOverride(
                 if (cmp < 0) {
                     // nowDevRow 在测试库中不存在，需要插入
                     doCollectDeleteAndInsert(sqlChannel, nowDevRow, lowerLogicPrimaryKeys)
+                    diffCollector?.recordInserted(nowDevRow, lowerLogicPrimaryKeys, table.lowerColumnNameLookupMap.keys)
                     nowDevRow = devSortedDataIterator.nextRowOrNull()
                 } else if (cmp == 0) {
                     // 主键相等，需要比较数据是否相等
@@ -128,11 +136,20 @@ internal fun internalManualDiffDataOverride(
                         val result = diffContext.compareFunction!!.invoke(nowDevRow, nowTestRow)
                         if (result) {
                             doCollectDeleteAndInsert(sqlChannel, nowDevRow, lowerLogicPrimaryKeys)
+                            diffCollector?.recordModified(
+                                nowDevRow, nowTestRow, emptyList(), lowerLogicPrimaryKeys, note = "customCompare"
+                            )
                         }
                     } else {
                         val diffRow =
                             diffRow(nowDevRow, nowTestRow, table, lowerTableColumnCompareSet, lowerLogicPrimaryKeys)
                         if (diffRow != null) {
+                            val changedColumns = lowerTableColumnCompareSet.filter {
+                                !ValueEqualsHelper.canEquals(nowDevRow[it], nowTestRow[it])
+                            }
+                            diffCollector?.recordModified(
+                                nowDevRow, nowTestRow, changedColumns, lowerLogicPrimaryKeys
+                            )
                             when (updateStatementMode) {
                                 UpdateStatementMode.INSERT -> doCollectDeleteAndInsert(
                                     sqlChannel,
@@ -157,6 +174,7 @@ internal fun internalManualDiffDataOverride(
                 } else {
                     // nowTestRow 在开发库中不存在，需要删除
                     sqlChannel.collect(SqlType.DELETE, nowTestRow to lowerLogicPrimaryKeys)
+                    diffCollector?.recordDeleted(nowTestRow, lowerLogicPrimaryKeys, table.lowerColumnNameLookupMap.keys)
                     nowTestRow = testSortedDataIterator.nextRowOrNull()
                 }
             }
@@ -167,6 +185,11 @@ internal fun internalManualDiffDataOverride(
         sqlChannel.callbackList.remove(callback)
     }
     callback.close()
+    diffCollector?.finish(
+        devRows = devCount,
+        testRows = testCount,
+        ignoredColumns = table.lowerColumnNameLookupMap.keys.subtract(lowerTableColumnCompareSet).sorted(),
+    )
 }
 
 private fun doCollectDeleteAndInsert(sqlChannel: SqlChannel, row: TableRow, lowerLogicPrimaryKeys: Collection<String>) {
@@ -298,5 +321,3 @@ private fun diffRow(
     }
     return tableRow
 }
-
-

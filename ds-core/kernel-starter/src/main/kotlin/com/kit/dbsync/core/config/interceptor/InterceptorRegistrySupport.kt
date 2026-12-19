@@ -50,7 +50,7 @@ abstract class InterceptorRegistrySupport{
             .mapNotNull {
                 val interceptor = this.getInterceptor(it.interceptorName)
                 if(interceptor != null){
-                    ValidInterceptorUsage(interceptor,it.attrs)
+                    ValidInterceptorUsage(interceptor,it.attrs,it.interceptorName)
                 }else{
                     null
                 }

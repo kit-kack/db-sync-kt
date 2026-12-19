@@ -1,4 +1,4 @@
-import { fileApis, type FileItem as FileItemType } from '@/api/file'
+import { fileApis, type FileItem as FileItemType, type FileKind } from '@/api/file'
 import { useCopy } from '@/hooks/useCopy'
 import { $theme } from '@/store/ui'
 import { formatFileSize, formatTime } from '@/utils/misc'
@@ -17,10 +17,17 @@ import {
     Tooltip,
 } from '@mantine/core'
 import { Editor } from '@monaco-editor/react'
-import { RiDownloadLine, RiFileCopyLine, RiFileTextLine } from '@remixicon/react'
+import {
+    RiArrowLeftRightLine,
+    RiDownloadLine,
+    RiEyeLine,
+    RiFileCopyLine,
+    RiFileTextLine,
+} from '@remixicon/react'
 import { useRequest } from 'ahooks'
 import { useAtomValue } from 'jotai'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
+import { DiffViewerModal } from './diff/DiffViewerModal'
 
 // 文件内容查看弹窗组件
 function FileContentModal({
@@ -29,12 +36,14 @@ function FileContentModal({
     filename,
     sceneId,
     domain,
+    kind = 'sql',
 }: {
     opened: boolean
     onClose: () => void
     filename: string | null
     sceneId: string
     domain: string
+    kind?: FileKind
 }) {
     const { copied, copy } = useCopy()
     const theme = useAtomValue($theme)
@@ -42,10 +51,10 @@ function FileContentModal({
     const { data: content, loading } = useRequest(
         async () => {
             if (!filename) return null
-            return await fileApis.content(sceneId, domain, filename)
+            return await fileApis.content(sceneId, domain, filename, kind)
         },
         {
-            refreshDeps: [filename, sceneId, domain],
+            refreshDeps: [filename, sceneId, domain, kind],
             ready: opened && !!filename,
         },
     )
@@ -133,15 +142,24 @@ function FileItem({
 }) {
     // 检查文件名是否包含 ●latest●
     const isLatest = file.isLatest
+    const isDiff = file.kind === 'diff'
+    const containerClass = isDiff
+        ? `p-2 group transition-colors cursor-pointer ${
+              isLatest
+                  ? 'rounded-lg border bg-violet-50 dark:bg-violet-950/35 border-violet-300 dark:border-violet-700 hover:bg-violet-100 dark:hover:bg-violet-900/35'
+                  : 'rounded-md hover:bg-violet-50/50 dark:hover:bg-violet-950/15'
+          }`
+        : `p-2 rounded-md group transition-colors cursor-pointer ${
+              isLatest
+                  ? 'bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                  : 'hover:bg-gray-50 dark:hover:bg-gray-800'
+          }`
 
     return (
         <Group
             justify="space-between"
-            className={`p-2 rounded-md group transition-colors cursor-pointer ${
-                isLatest
-                    ? 'bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30'
-                    : 'hover:bg-gray-50 dark:hover:bg-gray-800'
-            }`}
+            wrap="nowrap"
+            className={containerClass}
             onClick={(e) => {
                 if (e.target instanceof HTMLElement && e.target.closest('.file-view-action')) {
                     onView()
@@ -149,26 +167,47 @@ function FileItem({
             }}
         >
             <div className="flex-1 min-w-0 file-view-action">
-                <Group gap="xs">
-                    <ThemeIcon size="sm" variant="light" color={isLatest ? 'blue' : 'gray'}>
-                        <RiFileTextLine size={14} color="var(--ti-color)" />
+                <Group gap="xs" wrap="nowrap">
+                    <ThemeIcon
+                        size={isDiff && isLatest ? 'md' : 'sm'}
+                        radius={isDiff && isLatest ? 'md' : 'sm'}
+                        variant="light"
+                        color={isDiff ? 'violet' : isLatest ? 'blue' : 'gray'}
+                    >
+                        {isDiff ? (
+                            <RiArrowLeftRightLine size={15} color="var(--ti-color)" />
+                        ) : (
+                            <RiFileTextLine size={14} color="var(--ti-color)" />
+                        )}
                     </ThemeIcon>
                     <div className="flex-1 min-w-0">
-                        <Group gap="xs" align="center">
+                        <Group gap={6} align="center" wrap="nowrap">
                             <Text
                                 size="xs"
                                 fw={isLatest ? 600 : 500}
                                 truncate
-                                c={isLatest ? 'blue' : undefined}
+                                c={!isDiff && isLatest ? 'blue' : undefined}
                                 className="flex-1"
                             >
                                 {file.filename}
                             </Text>
                         </Group>
-                        <Group gap="xs">
-                            <Text size="xs" c="dimmed">
-                                {formatFileSize(file.size)}
-                            </Text>
+                        <Group gap="xs" align="center">
+                            {isDiff ? (
+                                <span
+                                    className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-[10px] leading-4 ${
+                                        isLatest
+                                            ? 'border-violet-300/80 bg-violet-100 text-violet-700 dark:border-violet-600/70 dark:bg-violet-900/50 dark:text-violet-200'
+                                            : 'border-violet-200/50 bg-transparent text-violet-600/80 dark:border-violet-900/60 dark:text-violet-300/70'
+                                    }`}
+                                >
+                                    DIFF
+                                </span>
+                            ) : (
+                                <Text size="xs" c="dimmed">
+                                    {formatFileSize(file.size)}
+                                </Text>
+                            )}
                             <Text size="xs" c="dimmed">
                                 {formatTime(file.time)}
                             </Text>
@@ -177,42 +216,79 @@ function FileItem({
                 </Group>
             </div>
 
-            <Group
-                gap="xs"
-                className="file-action opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-                <Tooltip label="下载">
-                    <FileDownAction filename={file.filename} sceneId={sceneId} domain={domain} />
-                </Tooltip>
-            </Group>
+            {isDiff ? (
+                <Group
+                    gap="xs"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                    <Tooltip label="查看差异">
+                        <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            aria-label="查看差异"
+                            onClick={(e) => {
+                                e.stopPropagation()
+                                onView()
+                            }}
+                        >
+                            <RiEyeLine size={15} color="var(--ai-color)" />
+                        </ActionIcon>
+                    </Tooltip>
+                </Group>
+            ) : (
+                <Group
+                    gap="xs"
+                    className="file-action opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                    <Tooltip label="下载">
+                        <FileDownAction
+                            filename={file.filename}
+                            kind={file.kind}
+                            sceneId={sceneId}
+                            domain={domain}
+                        />
+                    </Tooltip>
+                </Group>
+            )}
         </Group>
     )
 }
 
 function FileDownAction({
     filename,
+    kind,
     sceneId,
     domain,
 }: {
     filename: string
+    kind: FileKind
     sceneId: string
     domain: string
 }) {
     const fileDownloadNameList = useMemo(() => {
-        // 分析filename 格式为 [yyyy-MM-dd]-(identifier)-[kind].sql
-        const list = filename.split('-')
         let result: string[]
-        if (list.length !== 5) {
-            result = [filename]
+        // diff 文件命名格式为 [yyyy-MM-dd]-(identifier)-diff.json
+        if (kind === 'diff') {
+            const parts = filename.split('-')
+            const date = parts.length >= 3 ? parts[0] + '-' + parts[1] + '-' + parts[2] : null
+            result = date
+                ? ['diff.json', `${date}.json`, `${date}-diff`, filename]
+                : [filename]
         } else {
-            const date = list[0] + '-' + list[1] + '-' + list[2]
-            result = [`${list[4]}`, `${date}.sql`, `${date}-${list[4]}`, filename]
+            // 分析filename 格式为 [yyyy-MM-dd]-(identifier)-[kind].sql
+            const list = filename.split('-')
+            if (list.length !== 5) {
+                result = [filename]
+            } else {
+                const date = list[0] + '-' + list[1] + '-' + list[2]
+                result = [`${list[4]}`, `${date}.sql`, `${date}-${list[4]}`, filename]
+            }
         }
         return result.map((f) => ({
             content: f,
             value: f,
         }))
-    }, [filename])
+    }, [filename, kind])
 
     return (
         <Menu>
@@ -227,7 +303,7 @@ function FileDownAction({
                         key={item.value}
                         onClick={() => {
                             // 执行下载
-                            fileApis.download(sceneId, domain, filename, item.content)
+                            fileApis.download(sceneId, domain, filename, kind, item.content)
                         }}
                     >
                         {item.content}
@@ -253,7 +329,7 @@ export interface FileListProps {
 // 文件列表组件
 export const FileList = forwardRef<FileListRef, FileListProps>(({ sceneId, domain }, ref) => {
     const [modalOpened, setModalOpened] = useState(false)
-    const [selectedFilename, setSelectedFilename] = useState<string | null>(null)
+    const [selectedFile, setSelectedFile] = useState<FileItemType | null>(null)
 
     const {
         data: files,
@@ -271,13 +347,15 @@ export const FileList = forwardRef<FileListRef, FileListProps>(({ sceneId, domai
     // 当 sceneId 变化时，重置弹窗状态
     useEffect(() => {
         setModalOpened(false)
-        setSelectedFilename(null)
+        setSelectedFile(null)
     }, [sceneId])
 
-    const handleView = (filename: string) => {
-        setSelectedFilename(filename)
+    const handleView = (file: FileItemType) => {
+        setSelectedFile(file)
         setModalOpened(true)
     }
+
+    const isDiff = selectedFile?.kind === 'diff'
 
     return (
         <>
@@ -295,7 +373,7 @@ export const FileList = forwardRef<FileListRef, FileListProps>(({ sceneId, domai
                                 <FileItem
                                     key={file.filename}
                                     file={file}
-                                    onView={() => handleView(file.filename)}
+                                    onView={() => handleView(file)}
                                     sceneId={sceneId}
                                     domain={domain}
                                 />
@@ -311,13 +389,24 @@ export const FileList = forwardRef<FileListRef, FileListProps>(({ sceneId, domai
                 </ScrollArea>
             </Stack>
 
-            <FileContentModal
-                opened={modalOpened}
-                onClose={() => setModalOpened(false)}
-                filename={selectedFilename}
-                sceneId={sceneId}
-                domain={domain}
-            />
+            {isDiff ? (
+                <DiffViewerModal
+                    opened={modalOpened}
+                    onClose={() => setModalOpened(false)}
+                    filename={selectedFile?.filename ?? null}
+                    sceneId={sceneId}
+                    domain={domain}
+                />
+            ) : (
+                <FileContentModal
+                    opened={modalOpened}
+                    onClose={() => setModalOpened(false)}
+                    filename={selectedFile?.filename ?? null}
+                    kind="sql"
+                    sceneId={sceneId}
+                    domain={domain}
+                />
+            )}
         </>
     )
 })

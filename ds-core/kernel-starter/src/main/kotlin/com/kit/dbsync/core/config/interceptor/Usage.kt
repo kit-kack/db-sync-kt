@@ -7,5 +7,6 @@ open class InterceptorUsage(
 
 class ValidInterceptorUsage(
     val interceptor: Interceptor,
-    val attrs: Map<String, Any?> = emptyMap()
+    val attrs: Map<String, Any?> = emptyMap(),
+    val interceptorName: String = ""
 )

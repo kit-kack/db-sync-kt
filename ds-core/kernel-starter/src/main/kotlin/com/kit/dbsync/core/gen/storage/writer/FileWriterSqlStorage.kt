@@ -6,6 +6,7 @@ import cn.hutool.core.util.IdUtil
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.property.GenerateProperty
 import com.kit.dbsync.core.config.property.MetaProperty
+import com.kit.dbsync.core.diff.DiffRecorder
 import com.kit.dbsync.core.event.FileRefreshEvent
 import com.kit.dbsync.core.gen.storage.InitialCommentBlockFn
 import com.kit.dbsync.core.gen.storage.WriterSqlStorage
@@ -22,12 +23,14 @@ import java.nio.file.StandardOpenOption
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.*
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 
 
 object FileWriterSqlStorageConstant {
     const val LATEST_SUFFIX = "●latest●"
+    const val DIFF_FILE_SUFFIX = "-diff.json"
 }
 
 
@@ -85,10 +88,15 @@ class FileWriterSqlStorage(
      */
     override val isSplitStatementType = GenerateProperty.SQL_FILE_SPLIT.readBoolValue(configFlyweight.genConfig)
 
+    private var diffRecorder: DiffRecorder? = null
+    private val diffReportPublished = AtomicBoolean(false)
+
     /**
      * 初始化方法：重置最新标识，另外还会移除多余的文件
      */
-    override fun init() {
+    override fun init(diffRecorder: DiffRecorder?) {
+        // 文件存储接管传入的全局差异采集器；diff.json 与 SQL 放在同一目录，共用文件命名、编号与清理逻辑
+        this.diffRecorder = diffRecorder
         // 判断目录是否存在,不存在不需要筛选latest标识
         if (!sqlDir.exists()) return
         // 查看目录
@@ -115,7 +123,36 @@ class FileWriterSqlStorage(
                 )
             )
         }
+        // latestFileList 同时包含 diff 报告与 SQL 文件，已在上面按同一个 replaceSuffix 完成重命名
         // 完成之后，发布文件夹刷新事件
+        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
+    }
+
+    /**
+     * 关闭存储后，同步成功时输出本次 latest 差异报告。
+     */
+    override fun close() {
+        super.close()
+        publishDiffReportIfNeeded()
+    }
+
+    private fun publishDiffReportIfNeeded() {
+        val recorder = diffRecorder ?: return
+        if (!diffReportPublished.compareAndSet(false, true)) return
+        val json = recorder.buildReportJson(configFlyweight)
+        Files.createDirectories(sqlDir)
+        val date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        val target = sqlDir.resolve(
+            "$date-${FileWriterSqlStorageConstant.LATEST_SUFFIX}${FileWriterSqlStorageConstant.DIFF_FILE_SUFFIX}"
+        )
+        Files.writeString(
+            target,
+            json,
+            StandardCharsets.UTF_8,
+            StandardOpenOption.CREATE,
+            StandardOpenOption.TRUNCATE_EXISTING,
+            StandardOpenOption.WRITE,
+        )
         configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
 
@@ -283,7 +320,7 @@ class FileAspect(
 )
 
 
-private fun resolveLatestFileItem(fileList: Array<File>, fileLimit: FileLimit): ResolveFileResult {
+internal fun resolveLatestFileItem(fileList: Array<File>, fileLimit: FileLimit): ResolveFileResult {
 
     val fileAspectList = fileList.asSequence()
         .filter {

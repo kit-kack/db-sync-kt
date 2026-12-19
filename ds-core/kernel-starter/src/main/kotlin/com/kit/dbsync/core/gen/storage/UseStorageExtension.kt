@@ -151,10 +151,11 @@ private fun internalUseSqlStorage(
     manualClose: Boolean,
     block: AdvancedActionBlockJava
 ) {
-    val sqlStorageDeque = (configFlyweight as ConfigFlyweightImpl).sqlStorageDeque
+    val configFlyweightImpl = configFlyweight as ConfigFlyweightImpl
+    val sqlStorageDeque = configFlyweightImpl.sqlStorageDeque
     sqlStorageDeque.addFirst(sqlStorage)
     // init once
-    sqlStorage.doInitOnce()
+    sqlStorage.doInitOnce(configFlyweightImpl.visualDiffRecorder)
 
     // block
     AdvancedActionImpl(configFlyweight)

@@ -18,7 +18,7 @@ import KingbaseIcon from '@assets/database/kingbase.svg?react'
 import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
-import DbSyncIcon from '@assets/database/db.svg?react'
+import { DataBaseIcon, DatabaseSummary } from '@/components/DatabaseSummary'
 import {
     $devDatabase,
     $sceneId,
@@ -70,17 +70,6 @@ const PRESET_DIALECTS: Record<
     // },
 }
 
-function DataBaseIcon({ type }: { type: string | undefined }) {
-    if (!type) {
-        return <DbSyncIcon />
-    }
-    const preset = PRESET_DIALECTS[type.toLowerCase()]
-    if (preset) {
-        return preset.icon()
-    }
-    return <DbSyncIcon />
-}
-
 export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const [testDatabase, setTestDatabase] = useAtom($testDatabase)
     const [devDatabase, setDevDatabase] = useAtom($devDatabase)
@@ -88,10 +77,6 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const sceneId = useAtomValue($sceneId)
 
     const database = source === 'test' ? testDatabase : devDatabase
-    const { host, port, dialect, schema, catalog } = database
-
-    const url = host && port ? `${host}:${port}` : '未知'
-    const databaseName = schema && catalog ? `${catalog}.${schema}` : schema || catalog || '未知'
 
     const handleSave = useCallback(
         (updatedDatabase: Database, doClose?: () => void) => {
@@ -136,17 +121,7 @@ export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
                 }))
             }}
         >
-            <Group>
-                <DataBaseIcon type={dialect} />
-                <div className="text-start">
-                    <Text size="sm" fw={500} inline>
-                        {databaseName}
-                    </Text>
-                    <Text c="dimmed" size="xs" mt={4}>
-                        {url}
-                    </Text>
-                </div>
-            </Group>
+            <DatabaseSummary database={database} />
         </Button>
     )
 }

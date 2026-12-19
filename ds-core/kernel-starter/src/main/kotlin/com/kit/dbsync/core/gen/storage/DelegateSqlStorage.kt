@@ -2,6 +2,7 @@
 package com.kit.dbsync.core.gen.storage
 
 
+import com.kit.dbsync.core.diff.DiffRecorder
 import com.kit.dbsync.core.result.StatementType
 import java.util.*
 
@@ -12,9 +13,9 @@ class DelegateSqlStorage(
     /**
      * 初始化方法
      */
-    override fun init() {
+    override fun init(diffRecorder: DiffRecorder?) {
         sqlStorageList.forEach {
-            it.doInitOnce()
+            it.doInitOnce(diffRecorder)
         }
     }
     /**

@@ -5,6 +5,8 @@ import com.kit.dbsync.core.action.AdvancedAction
 import com.kit.dbsync.core.config.ConfigFlyweight
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.config.property.StructureDiffItem
+import com.kit.dbsync.core.diff.ObjectDiff
+import com.kit.dbsync.core.diff.diffRecorderOrNull
 import com.kit.dbsync.core.event.LogEvent
 import com.kit.dbsync.core.event.SchemaObjectSyncEvent
 import com.kit.dbsync.core.model.TableTrigger
@@ -49,6 +51,7 @@ internal fun diffTriggers(
 ) {
     val configFlyweight = advancedAction.configFlyweight
     val sqlTemplate = configFlyweight.sqlTemplate
+    val recorder = configFlyweight.diffRecorderOrNull()
     // 两端各 1 次全量查询，在异步任务内完成按表名分组；主线程只等全部结束，不做跨阶段缓存
     val devFuture = CompletableFuture.supplyAsync(
         { sqlTemplate.viewTriggers(Env.DEV).groupBy { it.tableName.lowercase() } },
@@ -78,6 +81,18 @@ internal fun diffTriggers(
         // 表任务阶段已按表查过两端元数据（DatasourceHolder 的 lowerTableCache / notFoundTableCache），这里命中的是缓存，不产生新查询
         if (!basicEnabled && sqlTemplate.viewTable(Env.TEST, tableKey) == null) {
             skippedTableCount++
+            devTriggers.forEach { devTrigger ->
+                recorder?.recordObject(
+                    ObjectDiff(
+                        kind = "trigger",
+                        name = devTrigger.triggerName,
+                        tableName = tableKey,
+                        change = "skipped",
+                        dev = devTrigger.source,
+                        policy = "targetTableMissingBasicDisabled",
+                    )
+                )
+            }
             continue
         }
         val testMap = testCache[tableKey].orEmpty().associateByTo(mutableMapOf(), keyOf)
@@ -86,15 +101,58 @@ internal fun diffTriggers(
             if (testTrigger == null) {
                 sqlChannel.collectObject(SqlType.ADD_TRIGGER, devTrigger)
                 added++
-            } else if (devTrigger.diffWith(testTrigger).isNotEmpty()) {
-                sqlChannel.collectObject(SqlType.MODIFY_TRIGGER, devTrigger to testTrigger)
-                modified++
+                recorder?.recordObject(
+                    ObjectDiff(
+                        kind = "trigger",
+                        name = devTrigger.triggerName,
+                        tableName = tableKey,
+                        change = "added",
+                        dev = devTrigger.source,
+                    )
+                )
+            } else {
+                val reasons = devTrigger.diffWith(testTrigger)
+                if (reasons.isNotEmpty()) {
+                    sqlChannel.collectObject(SqlType.MODIFY_TRIGGER, devTrigger to testTrigger)
+                    modified++
+                    recorder?.recordObject(
+                        ObjectDiff(
+                            kind = "trigger",
+                            name = devTrigger.triggerName,
+                            tableName = tableKey,
+                            change = "modified",
+                            dev = devTrigger.source,
+                            test = testTrigger.source,
+                            reasons = reasons,
+                        )
+                    )
+                }
             }
         }
         for (testTrigger in testMap.values) {
             if (configFlyweight.structureDiffDrop) {
                 sqlChannel.collectObject(SqlType.DROP_TRIGGER, testTrigger)
                 removed++
+                recorder?.recordObject(
+                    ObjectDiff(
+                        kind = "trigger",
+                        name = testTrigger.triggerName,
+                        tableName = tableKey,
+                        change = "removed",
+                        test = testTrigger.source,
+                    )
+                )
+            } else {
+                recorder?.recordObject(
+                    ObjectDiff(
+                        kind = "trigger",
+                        name = testTrigger.triggerName,
+                        tableName = tableKey,
+                        change = "skipped",
+                        test = testTrigger.source,
+                        policy = "structure-diff-drop=false",
+                    )
+                )
             }
         }
     }
@@ -149,9 +207,10 @@ internal fun internalDiffSchemaObjects(
     if (StructureDiffItem.FUNCTION in diffItems) {
         runKind("函数") {
             diffKindWithLoading(
-                advancedAction, "函数", StructureExecutionOrder.FUNCTION_NAMESPACE,
+                advancedAction, "函数", "function", StructureExecutionOrder.FUNCTION_NAMESPACE,
                 { sqlTemplate.viewFunctions(Env.DEV) }, { sqlTemplate.viewFunctions(Env.TEST) },
                 { it.name }, { a, b -> a.diffWith(b) },
+                { it.source },
                 SqlType.ADD_FUNCTION, SqlType.MODIFY_FUNCTION, SqlType.DROP_FUNCTION
             )
         }
@@ -159,9 +218,10 @@ internal fun internalDiffSchemaObjects(
     if (StructureDiffItem.PROCEDURE in diffItems) {
         runKind("存储过程") {
             diffKindWithLoading(
-                advancedAction, "存储过程", StructureExecutionOrder.PROCEDURE_NAMESPACE,
+                advancedAction, "存储过程", "procedure", StructureExecutionOrder.PROCEDURE_NAMESPACE,
                 { sqlTemplate.viewProcedures(Env.DEV) }, { sqlTemplate.viewProcedures(Env.TEST) },
                 { it.name }, { a, b -> a.diffWith(b) },
+                { it.source },
                 SqlType.ADD_PROCEDURE, SqlType.MODIFY_PROCEDURE, SqlType.DROP_PROCEDURE
             )
         }
@@ -169,9 +229,10 @@ internal fun internalDiffSchemaObjects(
     if (StructureDiffItem.VIEW in diffItems) {
         runKind("视图") {
             diffKindWithLoading(
-                advancedAction, "视图", StructureExecutionOrder.VIEW_NAMESPACE,
+                advancedAction, "视图", "view", StructureExecutionOrder.VIEW_NAMESPACE,
                 { sqlTemplate.viewViews(Env.DEV) }, { sqlTemplate.viewViews(Env.TEST) },
                 { it.name }, { a, b -> a.diffWith(b) },
+                { it.source },
                 SqlType.ADD_VIEW, SqlType.MODIFY_VIEW, SqlType.DROP_VIEW
             )
         }
@@ -179,9 +240,10 @@ internal fun internalDiffSchemaObjects(
     if (StructureDiffItem.SEQUENCE in diffItems) {
         runKind("序列") {
             diffKindWithLoading(
-                advancedAction, "序列", StructureExecutionOrder.SEQUENCE_NAMESPACE,
+                advancedAction, "序列", "sequence", StructureExecutionOrder.SEQUENCE_NAMESPACE,
                 { sqlTemplate.viewSequences(Env.DEV) }, { sqlTemplate.viewSequences(Env.TEST) },
                 { it.name }, { a, b -> a.diffWith(b) },
+                { it.source },
                 SqlType.ADD_SEQUENCE, SqlType.MODIFY_SEQUENCE, SqlType.DROP_SEQUENCE
             )
         }
@@ -191,11 +253,13 @@ internal fun internalDiffSchemaObjects(
 private fun <T : Any> diffKindWithLoading(
     advancedAction: AdvancedAction,
     title: String,
+    kind: String,
     namespace: String,
     devLoader: () -> List<T>,
     testLoader: () -> List<T>,
     nameOf: (T) -> String,
     diffWith: (T, T) -> List<String>,
+    sourceOf: (T) -> String?,
     addType: SqlType<*>,
     modifyType: SqlType<*>,
     dropType: SqlType<*>
@@ -206,8 +270,8 @@ private fun <T : Any> diffKindWithLoading(
     joinAll(devFuture, testFuture)
     diffLists(
         advancedAction.objectSqlChannel(namespace),
-        configFlyweight, title, devFuture.join(), testFuture.join(),
-        nameOf, diffWith, addType, modifyType, dropType
+        configFlyweight, title, kind, devFuture.join(), testFuture.join(),
+        nameOf, diffWith, sourceOf, addType, modifyType, dropType
     )
 }
 
@@ -218,14 +282,17 @@ private fun <T : Any> diffLists(
     sqlChannel: SqlChannel,
     configFlyweight: ConfigFlyweight,
     title: String,
+    kind: String,
     devList: List<T>,
     testList: List<T>,
     nameOf: (T) -> String,
     diffWith: (T, T) -> List<String>,
+    sourceOf: (T) -> String?,
     addType: SqlType<*>,
     modifyType: SqlType<*>,
     dropType: SqlType<*>
 ) {
+    val recorder = configFlyweight.diffRecorderOrNull()
     val testMap = testList.associateBy(nameOf)
     val usedTarget = Collections.newSetFromMap(IdentityHashMap<T, Boolean>())
     var added = 0
@@ -237,11 +304,25 @@ private fun <T : Any> diffLists(
         if (testObject == null) {
             sqlChannel.collectObject(addType, devObject)
             added++
+            recorder?.recordObject(
+                ObjectDiff(kind = kind, name = nameOf(devObject), change = "added", dev = sourceOf(devObject))
+            )
         } else {
             usedTarget.add(testObject)
-            if (diffWith(devObject, testObject).isNotEmpty()) {
+            val reasons = diffWith(devObject, testObject)
+            if (reasons.isNotEmpty()) {
                 sqlChannel.collectObject(modifyType, devObject to testObject)
                 modified++
+                recorder?.recordObject(
+                    ObjectDiff(
+                        kind = kind,
+                        name = nameOf(devObject),
+                        change = "modified",
+                        dev = sourceOf(devObject),
+                        test = sourceOf(testObject),
+                        reasons = reasons,
+                    )
+                )
             }
         }
     }
@@ -250,8 +331,20 @@ private fun <T : Any> diffLists(
         if (configFlyweight.structureDiffDrop) {
             sqlChannel.collectObject(dropType, testObject)
             removed++
+            recorder?.recordObject(
+                ObjectDiff(kind = kind, name = nameOf(testObject), change = "removed", test = sourceOf(testObject))
+            )
         } else {
             skippedRemoval++
+            recorder?.recordObject(
+                ObjectDiff(
+                    kind = kind,
+                    name = nameOf(testObject),
+                    change = "skipped",
+                    test = sourceOf(testObject),
+                    policy = "structure-diff-drop=false",
+                )
+            )
         }
     }
     val skippedNote =

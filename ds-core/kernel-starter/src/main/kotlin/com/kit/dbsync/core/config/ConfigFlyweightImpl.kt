@@ -6,9 +6,12 @@ import com.kit.dbsync.core.config.interceptor.InterceptorRegistrySupport
 import com.kit.dbsync.core.config.property.ConfigMap
 import com.kit.dbsync.core.config.property.CoreProperty
 import com.kit.dbsync.core.config.property.GenerateProperty
+import com.kit.dbsync.core.config.property.MetaProperty
 import com.kit.dbsync.core.config.property.StructureDiffItem
 import com.kit.dbsync.core.config.utils.configureDatasource
 import com.kit.dbsync.core.config.utils.readDiffIgnoreColumns
+import com.kit.dbsync.core.diff.DefaultDiffRecorderImpl
+import com.kit.dbsync.core.diff.DiffSupport
 import com.kit.dbsync.core.event.*
 import com.kit.dbsync.core.gen.storage.SqlStorage
 import com.kit.dbsync.core.result.SqlGenerator
@@ -55,6 +58,20 @@ class ConfigFlyweightImpl(
     // =========================== direct property access ================================
     override val genConfig = CoreProperty.GENERATE.readValue(config) ?: mapOf<String, Any?>()
     override val metaConfig = CoreProperty.META.readValue(config) ?: mapOf<String, Any?>()
+
+    /**
+     * 全局可视化差异采集器：由 meta.visual-diff-support / meta.visual-diff-data-count-limit 解析创建，
+     * 启用时挂载到 attrs 供对比引擎记录；未启用时为 null。
+     * 各 SqlStorage 在 init(diffRecorder) 中获取该采集器并自行处理报告输出等逻辑。
+     */
+    val visualDiffRecorder: DefaultDiffRecorderImpl? by lazy {
+        if (!MetaProperty.resolveVisualDiffSupport(metaConfig)) return@lazy null
+        DefaultDiffRecorderImpl(
+            maxDetailRows = MetaProperty.resolveVisualDiffDataCountLimit(metaConfig)
+        ).also {
+            attrs[DiffSupport.RECORDER] = it
+        }
+    }
 
     override val globalLowerIgnoreDiffColumns = readDiffIgnoreColumns(genConfig)
     override val columnNameIgnoreCase =

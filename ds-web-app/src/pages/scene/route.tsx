@@ -312,6 +312,7 @@ export function ScenePage() {
                 </AppShell.Section>
                 <AppShell.Section grow my="xs" component={ScrollArea} px={2} scrollbars="y">
                     <FileList
+                        key={scene.id}
                         ref={fileListRef}
                         sceneId={scene.id}
                         domain={ALL_GROUPS.GENERAL_SYNC.group}

@@ -7,6 +7,8 @@ import com.kit.dbsync.core.config.interceptor.InterceptorContext
 import com.kit.dbsync.core.config.rule.impl.FilterRule
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.config.rule.impl.withFilterRules
+import com.kit.dbsync.core.diff.TableDataDiff
+import com.kit.dbsync.core.diff.diffRecorderOrNull
 import com.kit.dbsync.core.gen.data.UseDiffData
 import com.kit.dbsync.core.gen.data.internalFullDataOverride
 import com.kit.dbsync.core.gen.data.internalManualDiffDataOverride
@@ -74,6 +76,10 @@ internal class AdvancedActionImpl internal constructor(
      * 查询表数据，进行全表数据覆盖
      */
     override fun fullDataOverride(tableName: String, diffContext: DiffContext?) {
+        doFullDataOverride(tableName, diffContext, "fullMode")
+    }
+
+    private fun doFullDataOverride(tableName: String, diffContext: DiffContext?, reason: String) {
         val devTable = sqlTemplate.viewDevTable(tableName)
         if (triggerInterceptorAndDone(tableName, true, GenerateMode.FULL)) {
             return
@@ -83,10 +89,19 @@ internal class AdvancedActionImpl internal constructor(
         DefaultDataLoader.ofTableAllData(Env.DEV, devTable, configFlyweight).use { dataLoader ->
             val filteredDataLoader =
                 dataLoader.withFilterRules(finalDiffContext.tableRuleSupplier.supplyRules(FilterRule::class))
-            this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
+            val count = this.channel(tableName, outputGroupSupport = false, genMap = diffContext?.genMap, record = false)
                 .use {
                     internalFullDataOverride(finalDiffContext, filteredDataLoader, it)
                 }
+            configFlyweight.diffRecorderOrNull()?.recordData(
+                tableName.lowercase(),
+                TableDataDiff(
+                    mode = "fullOverwrite",
+                    compared = false,
+                    reason = reason,
+                    devRows = count,
+                )
+            )
         }
     }
 
@@ -101,7 +116,7 @@ internal class AdvancedActionImpl internal constructor(
         val devTable = sqlTemplate.viewDevTable(tableName)
         // 0.先获取测试环境表,当不存在进行全表数据覆盖
         if (sqlTemplate.viewTable(Env.TEST, tableName) == null) {
-            return this.fullDataOverride(tableName, diffContext)
+            return this.doFullDataOverride(tableName, diffContext, "targetTableMissing")
         }
         if (triggerInterceptorAndDone(tableName, true, GenerateMode.DIFF)) {
             return
@@ -220,7 +235,8 @@ internal class AdvancedActionImpl internal constructor(
                     testTable,
                     ignoreColumnNameCase,
                     structureDiffItems,
-                    comparableIndexAttrKeys
+                    comparableIndexAttrKeys,
+                    configFlyweight.diffRecorderOrNull(),
                 )
             }
 
@@ -280,6 +296,11 @@ internal class AdvancedActionImpl internal constructor(
                 it.interceptor.handleStructureGen(context, mode)
             }
             if (doneFlag) {
+                configFlyweight.diffRecorderOrNull()?.recordCustomHandled(
+                    tableName.lowercase(),
+                    phase = if (isDataOperation) "data:${mode.name}" else "structure:${mode.name}",
+                    interceptor = it.interceptorName,
+                )
                 return true
             }
         }

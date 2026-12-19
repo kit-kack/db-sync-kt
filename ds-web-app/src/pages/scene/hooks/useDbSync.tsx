@@ -399,6 +399,8 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                     draft.structure.object.now = draft.structure.object.total
                     draft.structure.rate = 100
                 })
+                // 差异报告在同步成功后才写入，完成时刷新一次文件列表
+                options.refreshFileList()
                 break
             case 'error':
                 setStatus(DbSyncStatus.ERROR)
