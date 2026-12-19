@@ -1,6 +1,5 @@
 import type { Generate } from '@/utils/scene/configuration-def'
 import {
-    Card,
     Center,
     Divider,
     MultiSelect,
@@ -71,7 +70,7 @@ export function SyncStrategyCard({
     onChange: (value: 'diff' | 'full') => void
 }) {
     return (
-        <Card withBorder p="sm">
+        <div>
             <Stack gap={2}>
                 <Text size="sm" fw={500}>
                     同步策略
@@ -94,7 +93,7 @@ export function SyncStrategyCard({
                 value={value}
                 onChange={(next) => onChange(next === 'full' ? 'full' : 'diff')}
             />
-        </Card>
+        </div>
     )
 }
 
@@ -105,7 +104,7 @@ export interface GenerateOptionsCardProps {
 
 export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardProps) {
     return (
-        <Card withBorder p="sm">
+        <div>
             <Text size="sm" fw={500}>
                 生成选项
             </Text>
@@ -198,6 +197,6 @@ export function GenerateOptionsCard({ generate, onChange }: GenerateOptionsCardP
                     onChange={(event) => onChange('structure-diff-drop', event.currentTarget.checked)}
                 />
             </Stack>
-        </Card>
+        </div>
     )
 }

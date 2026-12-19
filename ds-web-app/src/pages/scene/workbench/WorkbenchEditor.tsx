@@ -148,9 +148,21 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function Workbench
 
     return (
         <div style={{ display: 'flex', gap: 12, height: '100%', minHeight: 0 }}>
-            <aside style={{ width: 320, flexShrink: 0, minHeight: 0 }}>
+            <aside
+                style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    width: 320,
+                    flexShrink: 0,
+                    minHeight: 0,
+                    border: '1px solid var(--mantine-color-default-border)',
+                    borderRadius: 'var(--mantine-radius-md)',
+                    backgroundColor: 'var(--mantine-color-body)',
+                    overflow: 'hidden',
+                }}
+            >
                 <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={6}>
-                    <Stack gap="sm" pr={6}>
+                    <Stack gap="md" p="md" pr={8}>
                         <SyncStrategyCard
                             value={generate['table-data-sync'] === 'full' ? 'full' : 'diff'}
                             onChange={(value) => saveGenerateConf('table-data-sync', value)}
