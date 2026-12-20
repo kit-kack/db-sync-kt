@@ -186,7 +186,7 @@ function FileItem({
                                 size="xs"
                                 fw={isLatest ? 600 : 500}
                                 truncate
-                                c={!isDiff && isLatest ? 'blue' : undefined}
+                                c={isLatest ? (isDiff ? 'violet' : 'blue') : undefined}
                                 className="flex-1"
                             >
                                 {file.filename}

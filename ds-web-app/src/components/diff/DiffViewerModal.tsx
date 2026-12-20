@@ -1,5 +1,18 @@
 import { useMemo, useState, useEffect } from 'react'
-import { ActionIcon, Modal, ThemeIcon, Tooltip } from '@mantine/core'
+import {
+    ActionIcon,
+    Alert,
+    Box,
+    Group,
+    Modal,
+    Paper,
+    Progress,
+    SimpleGrid,
+    Stack,
+    Text,
+    ThemeIcon,
+    Tooltip,
+} from '@mantine/core'
 import {
     RiArrowRightDoubleLine,
     RiCloseLine,
@@ -41,78 +54,238 @@ interface ObjectEntry {
 
 function ReportSummary({ report }: { report: DiffReport }) {
     const { summary } = report
+    const fmt = (n: number) => n.toLocaleString('en-US')
     const structureTotal =
         summary.structure.added + summary.structure.modified + summary.structure.removed
+    const dataTotal =
+        summary.data.inserted + summary.data.modified + summary.data.deleted
     const objectTotal = summary.objects.added + summary.objects.modified + summary.objects.removed
-    const objectParts: string[] = []
-    if (summary.objects.added > 0) objectParts.push(`新增 ${summary.objects.added}`)
-    if (summary.objects.modified > 0) objectParts.push(`修改 ${summary.objects.modified}`)
-    if (summary.objects.removed > 0) objectParts.push(`删除 ${summary.objects.removed}`)
-    if (summary.objects.skipped > 0) objectParts.push(`仅目标端 ${summary.objects.skipped}`)
+    const objectParts: { text: string; color: string }[] = []
+    if (summary.objects.added > 0) {
+        objectParts.push({ text: `新增 ${fmt(summary.objects.added)}`, color: 'var(--dv-add)' })
+    }
+    if (summary.objects.modified > 0) {
+        objectParts.push({ text: `修改 ${fmt(summary.objects.modified)}`, color: 'var(--dv-mod)' })
+    }
+    if (summary.objects.removed > 0) {
+        objectParts.push({ text: `删除 ${fmt(summary.objects.removed)}`, color: 'var(--dv-del)' })
+    }
+    if (summary.objects.skipped > 0) {
+        objectParts.push({
+            text: `仅目标端 ${fmt(summary.objects.skipped)}`,
+            color: 'var(--dv-dim)',
+        })
+    }
+
+    const structureSegments = [
+        { value: summary.structure.added, color: 'green' },
+        { value: summary.structure.modified, color: 'yellow' },
+        { value: summary.structure.removed, color: 'red' },
+    ]
+    const dataSegments = [
+        { value: summary.data.inserted, color: 'green' },
+        { value: summary.data.modified, color: 'yellow' },
+        { value: summary.data.deleted, color: 'red' },
+    ]
+
+    const renderBar = (segments: { value: number; color: string }[], total: number) => (
+        <Progress.Root size={4} radius="xl" mt={1}>
+            {total > 0 &&
+                segments
+                    .filter((segment) => segment.value > 0)
+                    .map((segment, index) => (
+                        <Progress.Section
+                            key={index}
+                            value={(segment.value / total) * 100}
+                            color={segment.color}
+                        />
+                    ))}
+        </Progress.Root>
+    )
+
+    const renderFootDot = (text: string, color: string) => (
+        <Group gap={4} wrap="nowrap" align="center" style={{ color }}>
+            <Box
+                w={5}
+                h={5}
+                style={{ borderRadius: '50%', background: color, flexShrink: 0 }}
+            />
+            <Text size="xs" style={{ color, fontSize: 11 }}>
+                {text}
+            </Text>
+        </Group>
+    )
 
     return (
         <div className="dv-summary">
-            <div className="dv-metrics">
-                <div className="dv-metric">
-                    <span className="dv-metric-label">对比表</span>
-                    <div className="dv-metric-value">
-                        <strong>{summary.tables.compared}</strong>
-                        <span>张</span>
-                    </div>
-                    <span className="dv-metric-sub">{summary.tables.withDiff} 张有差异</span>
-                </div>
-                <div className="dv-metric">
-                    <span className="dv-metric-label">结构差异</span>
-                    <div className="dv-metric-value">
-                        <strong>{structureTotal}</strong>
-                        <span>处</span>
-                    </div>
-                    <span className="dv-metric-sub">
-                        {structureTotal === 0
-                            ? '无差异'
-                            : `新增 ${summary.structure.added} · 修改 ${summary.structure.modified} · 删除 ${summary.structure.removed}`}
-                    </span>
-                </div>
-                <div className="dv-metric dv-metric--data">
-                    <span className="dv-metric-label">数据差异</span>
-                    <div className="dv-metric-stats">
-                        <span className="dv-stat dv-tone--add">
-                            新增 <strong>{summary.data.inserted}</strong> 条
-                        </span>
-                        <span className="dv-stat dv-tone--mod">
-                            更新 <strong>{summary.data.modified}</strong> 条
-                        </span>
-                        <span className="dv-stat dv-tone--del">
-                            删除 <strong>{summary.data.deleted}</strong> 条
-                        </span>
-                    </div>
-                </div>
-                <div className="dv-metric">
-                    <span className="dv-metric-label">schema 对象</span>
-                    <div className="dv-metric-value">
-                        <strong>{objectTotal}</strong>
-                        <span>处</span>
-                    </div>
-                    <span className="dv-metric-sub">
-                        {objectParts.length > 0 ? objectParts.join(' · ') : '无差异'}
-                    </span>
-                </div>
-            </div>
-            {(summary.truncated || report.customHandled.length > 0) && (
-                <div className="dv-alerts">
-                    {summary.truncated && (
-                        <span className="dv-alert dv-alert--warn">
-                            <RiErrorWarningLine size={14} />
-                            数据明细已按配置截断，汇总数量仍为精确值
-                        </span>
-                    )}
-                    {report.customHandled.length > 0 && (
-                        <span className="dv-alert dv-alert--muted">
-                            <RiInformationLine size={14} />
+            <SimpleGrid
+                cols={{ base: 2, md: 4 }}
+                spacing={8}
+                style={{ padding: '10px 22px 6px' }}
+            >
+                <Paper withBorder shadow="none" radius="md" px="sm" py={6} className="dv-stat-card">
+                    <Stack gap={4}>
+                        <Text size="xs" c="dimmed" style={{ fontSize: 11 }}>
+                            对比表
+                        </Text>
+                        <Text
+                            fw={700}
+                            style={{ fontSize: 22, lineHeight: 1.1, letterSpacing: -0.3 }}
+                        >
+                            {fmt(summary.tables.compared)}
+                            <Text span fw={400} c="dimmed" ml={4} style={{ fontSize: 11 }}>
+                                张
+                            </Text>
+                        </Text>
+                        <Group gap="xs" wrap="wrap">
+                            {renderFootDot(
+                                `${fmt(summary.tables.withDiff)} 张有差异`,
+                                summary.tables.withDiff > 0 ? 'var(--dv-mod)' : 'var(--dv-dim)',
+                            )}
+                        </Group>
+                    </Stack>
+                </Paper>
+                <Paper withBorder shadow="none" radius="md" px="sm" py={6} className="dv-stat-card">
+                    <Stack gap={4}>
+                        <Text size="xs" c="dimmed" style={{ fontSize: 11 }}>
+                            结构差异
+                        </Text>
+                        <Text
+                            fw={700}
+                            style={{ fontSize: 22, lineHeight: 1.1, letterSpacing: -0.3 }}
+                        >
+                            {fmt(structureTotal)}
+                            <Text span fw={400} c="dimmed" ml={4} style={{ fontSize: 11 }}>
+                                处
+                            </Text>
+                        </Text>
+                        {renderBar(structureSegments, structureTotal)}
+                        <Group gap="sm" wrap="wrap">
+                            <Text
+                                size="xs"
+                                style={{
+                                    fontSize: 11,
+                                    color:
+                                        summary.structure.added > 0
+                                            ? 'var(--dv-add)'
+                                            : 'var(--dv-dim)',
+                                }}
+                            >
+                                新增 {fmt(summary.structure.added)}
+                            </Text>
+                            <Text
+                                size="xs"
+                                style={{
+                                    fontSize: 11,
+                                    color:
+                                        summary.structure.modified > 0
+                                            ? 'var(--dv-mod)'
+                                            : 'var(--dv-dim)',
+                                }}
+                            >
+                                修改 {fmt(summary.structure.modified)}
+                            </Text>
+                            <Text
+                                size="xs"
+                                style={{
+                                    fontSize: 11,
+                                    color:
+                                        summary.structure.removed > 0
+                                            ? 'var(--dv-del)'
+                                            : 'var(--dv-dim)',
+                                }}
+                            >
+                                删除 {fmt(summary.structure.removed)}
+                            </Text>
+                        </Group>
+                    </Stack>
+                </Paper>
+                <Paper withBorder shadow="none" radius="md" px="sm" py={6} className="dv-stat-card">
+                    <Stack gap={4}>
+                        <Group justify="space-between" gap="xs" wrap="nowrap">
+                            <Text size="xs" c="dimmed" style={{ fontSize: 11 }}>
+                                数据差异
+                            </Text>
+                            <Text size="xs" c="dimmed" style={{ fontSize: 11 }}>
+                                共 {fmt(dataTotal)} 条
+                            </Text>
+                        </Group>
+                        <Group gap="sm" align="flex-start" wrap="nowrap">
+                            <Stack gap={0}>
+                                <Text
+                                    fw={700}
+                                    style={{ fontSize: 18, lineHeight: 1.1, color: 'var(--dv-add)' }}
+                                >
+                                    {fmt(summary.data.inserted)}
+                                </Text>
+                                <Text size="xs" c="dimmed" style={{ fontSize: 10 }}>
+                                    新增
+                                </Text>
+                            </Stack>
+                            <Stack gap={0}>
+                                <Text
+                                    fw={700}
+                                    style={{ fontSize: 18, lineHeight: 1.1, color: 'var(--dv-mod)' }}
+                                >
+                                    {fmt(summary.data.modified)}
+                                </Text>
+                                <Text size="xs" c="dimmed" style={{ fontSize: 10 }}>
+                                    更新
+                                </Text>
+                            </Stack>
+                            <Stack gap={0}>
+                                <Text
+                                    fw={700}
+                                    style={{ fontSize: 18, lineHeight: 1.1, color: 'var(--dv-del)' }}
+                                >
+                                    {fmt(summary.data.deleted)}
+                                </Text>
+                                <Text size="xs" c="dimmed" style={{ fontSize: 10 }}>
+                                    删除
+                                </Text>
+                            </Stack>
+                        </Group>
+                        {renderBar(dataSegments, dataTotal)}
+                    </Stack>
+                </Paper>
+                <Paper withBorder shadow="none" radius="md" px="sm" py={6} className="dv-stat-card">
+                    <Stack gap={4}>
+                        <Text size="xs" c="dimmed" style={{ fontSize: 11 }}>
+                            Schema 对象
+                        </Text>
+                        <Text
+                            fw={700}
+                            style={{ fontSize: 22, lineHeight: 1.1, letterSpacing: -0.3 }}
+                        >
+                            {fmt(objectTotal)}
+                            <Text span fw={400} c="dimmed" ml={4} style={{ fontSize: 11 }}>
+                                处
+                            </Text>
+                        </Text>
+                        <Group gap="sm" wrap="wrap">
+                            {objectParts.length > 0
+                                ? objectParts.map((part) => (
+                                      <Box key={part.text}>{renderFootDot(part.text, part.color)}</Box>
+                                  ))
+                                : renderFootDot('无差异', 'var(--dv-add)')}
+                        </Group>
+                    </Stack>
+                </Paper>
+            </SimpleGrid>
+            {report.customHandled.length > 0 && (
+                <Stack gap="xs" style={{ padding: '0 22px 12px' }}>
+                    <Alert
+                        color="gray"
+                        variant="light"
+                        radius="md"
+                        p="xs"
+                        icon={<RiInformationLine size={16} />}
+                    >
+                        <Text size="xs">
                             {report.customHandled.length} 处由自定义拦截器生成，无结构化差异
-                        </span>
-                    )}
-                </div>
+                        </Text>
+                    </Alert>
+                </Stack>
             )}
         </div>
     )
@@ -293,53 +466,56 @@ export function DiffViewerModal({ opened, onClose, filename, sceneId, domain }: 
         <div className="dv-header">
             <div className="dv-header-row">
                 <div className="dv-title-block">
-                    <div className="dv-title-line">
-                        <ThemeIcon size="md" radius="md" variant="light" color="violet">
-                            <RiArrowLeftRightLine size={15} color="var(--ti-color)" />
-                        </ThemeIcon>
+                    <ThemeIcon size="md" radius="md" variant="light" color="violet">
+                        <RiArrowLeftRightLine size={15} color="var(--ti-color)" />
+                    </ThemeIcon>
+                    <div className="dv-file-text">
                         <span className="dv-filename">{filename}</span>
-                        {report?.scene?.name && (
-                            <span className="dv-scene-name">{report.scene.name}</span>
+                        {report && (
+                            <div className="dv-subline">
+                                <span className="dv-subitem">
+                                    生成于 {formatGeneratedAt(report.generatedAt)}
+                                </span>
+                            </div>
                         )}
                     </div>
+                </div>
+                <div className="dv-header-center">
                     {report && (
-                        <div className="dv-subline">
-                            <span className="dv-flow">
-                                {hasDatabaseInfo(devDatabase) ? (
-                                    <DatabaseSummary database={devDatabase} />
-                                ) : (
-                                    <span className="dv-flow-side">
-                                        <span className="dv-env">{report.direction.source}</span>
-                                        <span className="dv-env-note">基准</span>
-                                    </span>
-                                )}
-                                <RiArrowRightDoubleLine size={16} />
-                                {hasDatabaseInfo(testDatabase) ? (
-                                    <DatabaseSummary database={testDatabase} />
-                                ) : (
-                                    <span className="dv-flow-side">
-                                        <span className="dv-env">{report.direction.target}</span>
-                                        <span className="dv-env-note">目标</span>
-                                    </span>
-                                )}
-                            </span>
-                            <span className="dv-subitem">
-                                生成于 {formatGeneratedAt(report.generatedAt)}
-                            </span>
-                        </div>
+                        <span className="dv-flow">
+                            {hasDatabaseInfo(devDatabase) ? (
+                                <DatabaseSummary database={devDatabase} />
+                            ) : (
+                                <span className="dv-flow-side">
+                                    <span className="dv-env">{report.direction.source}</span>
+                                    <span className="dv-env-note">基准</span>
+                                </span>
+                            )}
+                            <RiArrowRightDoubleLine size={16} />
+                            {hasDatabaseInfo(testDatabase) ? (
+                                <DatabaseSummary database={testDatabase} />
+                            ) : (
+                                <span className="dv-flow-side">
+                                    <span className="dv-env">{report.direction.target}</span>
+                                    <span className="dv-env-note">目标</span>
+                                </span>
+                            )}
+                        </span>
                     )}
                 </div>
-                <Tooltip label="关闭" position="left">
-                    <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="lg"
-                        aria-label="关闭差异报告"
-                        onClick={onClose}
-                    >
-                        <RiCloseLine size={18} />
-                    </ActionIcon>
-                </Tooltip>
+                <div className="dv-header-actions">
+                    <Tooltip label="关闭" position="left">
+                        <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="lg"
+                            aria-label="关闭差异报告"
+                            onClick={onClose}
+                        >
+                            <RiCloseLine size={18} />
+                        </ActionIcon>
+                    </Tooltip>
+                </div>
             </div>
         </div>
     )
