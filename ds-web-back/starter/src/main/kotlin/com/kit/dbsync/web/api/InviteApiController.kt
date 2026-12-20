@@ -24,6 +24,15 @@ class InviteApiController(
 ) {
 
     /**
+     * 获取授权码对应的场景信息（不消耗授权码）
+     */
+    @GetMapping("/{inviteCode}")
+    @UserVisit
+    fun getInviteInfo(@PathVariable inviteCode: String): InviteService.InviteSceneInfo {
+        return inviteService.getInviteInfo(inviteCode)
+    }
+
+    /**
      * 使用授权码
      */
     @PutMapping("/{inviteCode}")

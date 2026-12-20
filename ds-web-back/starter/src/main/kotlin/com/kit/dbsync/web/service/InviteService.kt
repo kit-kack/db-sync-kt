@@ -17,8 +17,77 @@ class InviteService(
     private val inviteMapper: InviteMapper,
     private val inviteCodeMapper: InviteCodeMapper,
     private val userMapper: UserMapper,
-    private val sceneMapper: SceneMapper
+    private val sceneMapper: SceneMapper,
+    private val moduleService: ModuleService
 ) {
+
+    /**
+     * 授权码对应的场景信息（不消耗授权码）
+     */
+    data class InviteModuleInfo(
+        val domain: String,
+        val name: String?,
+        val desc: String?
+    )
+
+    data class InviteSceneInfo(
+        val sceneId: String,
+        val sceneName: String?,
+        val groupName: String?,
+        val policy: String?,
+        val canEdit: Boolean,
+        val valid: Boolean,
+        val invalidReason: String?,
+        val authorized: Boolean,
+        val modules: List<InviteModuleInfo>
+    )
+
+    /**
+     * 查询授权码对应的场景信息，仅用于展示，不会消耗授权码
+     */
+    @Transactional(readOnly = true)
+    fun getInviteInfo(inviteCode: String): InviteSceneInfo {
+        val inviteCodeEntity = checkNotNull(
+            inviteCodeMapper.selectOneByCondition(InviteCode::inviteCode eq inviteCode)
+        ) {
+            "无效授权码"
+        }
+        val scene = checkNotNull(sceneMapper.selectOneById(inviteCodeEntity.sceneId)) {
+            "场景不存在"
+        }
+        val invalidReason = when {
+            inviteCodeEntity.remainCount != null && inviteCodeEntity.remainCount!! <= 0 ->
+                "授权码使用次数已用完"
+
+            inviteCodeEntity.expireTime != null &&
+                    inviteCodeEntity.expireTime!!.isBefore(LocalDateTime.now()) ->
+                "授权码已过期"
+
+            else -> null
+        }
+        val currentUsername = securityService.getNowUsername()
+        val authorized = inviteMapper.selectOneByCondition(
+            (Invite::sceneId eq scene.id!!) and (Invite::username eq currentUsername)
+        ) != null
+        val modules = moduleService.listAllOfScene(scene.id!!).map { module ->
+            InviteModuleInfo(
+                domain = module.domain,
+                name = module.name,
+                desc = module.desc
+            )
+        }
+        return InviteSceneInfo(
+            sceneId = scene.id!!,
+            sceneName = scene.name,
+            groupName = scene.groupName,
+            policy = scene.policy,
+            canEdit = inviteCodeEntity.canEdit ?: false,
+            valid = invalidReason == null,
+            invalidReason = invalidReason,
+            authorized = authorized,
+            modules = modules
+        )
+    }
 
     /**
      * 使用授权码

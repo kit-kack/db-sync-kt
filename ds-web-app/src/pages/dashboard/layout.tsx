@@ -34,15 +34,12 @@ import {
 import { useRequest } from 'ahooks'
 import { useAtomValue } from 'jotai'
 import { useMemo, useRef, useState } from 'react'
-import { Outlet, redirect, useLoaderData, useRevalidator } from 'react-router'
-import { inviteApis } from '@/api/invite'
+import { Outlet, useLoaderData, useRevalidator } from 'react-router'
 import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
 import { useModuleNavigation } from '@/hooks/useModuleNavigation'
 import { useSceneConfigModal } from '@/hooks/useSceneConfigModal'
 import { store } from '@/store'
-import { $newInvitedSceneList, removeNewInviteScene, saveNewInviteScene } from '@/store/invite'
 import { $isAdminMode, $isSuperAdminMode } from '@/store/user'
-import { getInviteFromSession } from '@/utils/invite'
 import { downloadTextFile, toSafeFilename } from '@/utils/download'
 import { getFullSceneName } from '@/utils/scene/scene-name'
 import { loadScene } from '@/utils/scene/scene-operate'
@@ -68,23 +65,6 @@ function readNavbarWidth() {
 }
 
 export async function dashboardClientLoader() {
-    const inviteCode = getInviteFromSession()
-    if (inviteCode) {
-        const newSceneId = await inviteApis.useInviteCode(inviteCode)
-        if (newSceneId) {
-            saveNewInviteScene(newSceneId)
-            notifications.show({
-                title: '授权码使用成功',
-                message: inviteCode,
-            })
-            throw redirect(`/scene/${newSceneId}`)
-        } else {
-            notifications.show({
-                title: '你已被授权访问相关场景，该授权码不会被使用',
-                message: inviteCode,
-            })
-        }
-    }
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
 }
@@ -94,7 +74,6 @@ function NavLinkWithMenu({
     scene,
     isActive,
     isAdminMode,
-    isNew,
     onClick,
     onEdit,
     onDelete,
@@ -104,7 +83,6 @@ function NavLinkWithMenu({
     scene: SceneInstance
     isActive: boolean
     isAdminMode: boolean
-    isNew: boolean
     onClick: () => void
     onEdit: () => void
     onDelete: () => void
@@ -165,9 +143,6 @@ function NavLinkWithMenu({
                 className="flex-1 min-w-0 cursor-pointer"
                 onClick={(event) => {
                     event.preventDefault()
-                    if (isNew) {
-                        removeNewInviteScene(scene.id)
-                    }
                     onClick()
                 }}
             >
@@ -178,7 +153,7 @@ function NavLinkWithMenu({
                     title={scene.name}
                     className="rounded-xs pointer-events-none w-full"
                     label={scene.name}
-                    leftSection={<ScenePolicyBadge policy={scene.policy} isNew={isNew} />}
+                    leftSection={<ScenePolicyBadge policy={scene.policy} />}
                     classNames={{
                         root: 'bg-transparent! hover:bg-transparent!',
                         body: 'min-w-0',
@@ -262,7 +237,6 @@ export function DashboardLayout() {
     const openSceneConfigModal = useSceneConfigModal()
     const isAdminMode = useAtomValue($isAdminMode)
     const isSuperAdminMode = useAtomValue($isSuperAdminMode)
-    const newInvitedSceneList = useAtomValue($newInvitedSceneList)
     const nowScene = useAtomValue($nowScene)
 
     const { sceneId, domain } = useGetSceneIdAndModule()
@@ -462,7 +436,6 @@ export function DashboardLayout() {
                     scene={scene}
                     isActive={nowScene.id === scene.id}
                     isAdminMode={isAdminMode}
-                    isNew={newInvitedSceneList.includes(scene.id)}
                     onClick={() => handleSceneClick(scene)}
                     onEdit={() => handleEditScene(scene)}
                     onDelete={() => handleDeleteScene(scene)}
@@ -489,7 +462,6 @@ export function DashboardLayout() {
                         scene={scene}
                         isActive={nowScene.id === scene.id}
                         isAdminMode={isAdminMode}
-                        isNew={newInvitedSceneList.includes(scene.id)}
                         onClick={() => handleSceneClick(scene)}
                         onEdit={() => handleEditScene(scene)}
                         onDelete={() => handleDeleteScene(scene)}

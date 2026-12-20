@@ -3,6 +3,12 @@ import { $axios } from '@/utils/init-axios'
 
 export const inviteApis = {
     /**
+     * 获取授权码对应的场景信息（仅展示，不消耗授权码）
+     */
+    async getInviteInfo(inviteCode: string) {
+        return (await $axios.get<InviteSceneInfo>(`/api/invite/${inviteCode}`)).data
+    },
+    /**
      * 使用授权码
      */
     async useInviteCode(inviteCode: string) {
@@ -104,3 +110,23 @@ interface InviteUser {
 }
 
 export type { InviteCode, InviteUser }
+
+interface InviteModuleInfo {
+    domain: string
+    name?: string | null
+    desc?: string | null
+}
+
+interface InviteSceneInfo {
+    sceneId: string
+    sceneName?: string | null
+    groupName?: string | null
+    policy?: string | null
+    canEdit: boolean
+    valid: boolean
+    invalidReason?: string | null
+    authorized: boolean
+    modules: InviteModuleInfo[]
+}
+
+export type { InviteModuleInfo, InviteSceneInfo }

@@ -5,7 +5,8 @@ import {dashboardClientLoader, DashboardLayout} from './pages/dashboard/layout'
 import {getTokenSync} from './utils/init-axios'
 import {miscClientLoader, MiscPage} from './pages/misc/route'
 import {InterceptorPage} from './pages/interceptor/route'
-import {resolveInviteToSession} from './utils/invite'
+import {InvitePage, inviteClientLoader} from './pages/invite/route'
+import {peekInviteFromSession, resolveInviteToSession} from './utils/invite'
 import {ErrorPage404} from './pages/defaults/404/index'
 import {HomePage} from './pages/defaults/index'
 import {ALL_GROUPS} from './pages/modules/all-groups'
@@ -19,7 +20,8 @@ export const router = createHashRouter([
         children: [
             {
                 index: true,
-                middleware: [indexMiddleware],
+                loader: indexLoader,
+                Component: IndexPlaceholder,
             },
             {
                 middleware: [authMiddleware],
@@ -57,6 +59,11 @@ export const router = createHashRouter([
                 loader: loginLoader,
                 Component: LoginPage,
             },
+            {
+                path: 'invite',
+                loader: inviteClientLoader,
+                Component: InvitePage,
+            },
         ],
     },
 ])
@@ -67,10 +74,17 @@ router.subscribe((state) => {
     }
 })
 
-async function indexMiddleware() {
-    resolveInviteToSession()
+function IndexPlaceholder() {
+    return null
+}
+
+async function indexLoader() {
+    const inviteCode = resolveInviteToSession()
     if (!getTokenSync()) {
         throw replace('/login')
+    }
+    if (inviteCode || peekInviteFromSession()) {
+        throw replace('/invite')
     }
     return replace('/dashboard')
 }

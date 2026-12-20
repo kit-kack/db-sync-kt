@@ -1,29 +1,40 @@
+const INVITE_SESSION_KEY = 'invite'
+
 /**
  * 解析邀请码并保存到sessionStorage中
  */
 export function resolveInviteToSession() {
     // 获取当前网址中的?invite=xxx参数
-    const urlParams = new URLSearchParams(window.location.search)
-    const invite = urlParams.get('invite')
-    if (invite) {
-        // 将invite参数保存到sessionStorage中
-        sessionStorage.setItem('invite', invite)
-
-        // 移除授权码
-        urlParams.delete('invite')
-        window.history.replaceState(null, '', window.location.pathname + urlParams.toString())
+    const url = new URL(window.location.href)
+    const invite = url.searchParams.get('invite')
+    if (!invite) {
+        return null
     }
+    // 将invite参数保存到sessionStorage中，等待用户登录并确认加入
+    sessionStorage.setItem(INVITE_SESSION_KEY, invite)
+    // 移除地址栏中的授权码，保留路由 hash
+    url.searchParams.delete('invite')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    return invite
 }
 
 /**
- * 从sessionStorage中获取邀请码并移除
+ * 读取待处理的邀请码（不移除，确认加入或放弃后再清理）
  */
-export function getInviteFromSession() {
-    // 从sessionStorage中获取invite参数
-    const value = sessionStorage.getItem('invite')
-    if (value) {
-        // 移除授权码
-        sessionStorage.removeItem('invite')
-    }
-    return value
+export function peekInviteFromSession() {
+    return sessionStorage.getItem(INVITE_SESSION_KEY)
+}
+
+/**
+ * 清除待处理的邀请码
+ */
+export function clearInviteFromSession() {
+    sessionStorage.removeItem(INVITE_SESSION_KEY)
+}
+
+/**
+ * 登录成功后的继续路径：有待处理邀请时进入邀请确认页，否则进入首页
+ */
+export function getPostLoginPath() {
+    return peekInviteFromSession() ? '/invite' : '/dashboard'
 }

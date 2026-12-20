@@ -135,7 +135,7 @@ export function SceneAccessControl({
             await loadInviteData()
             notifications.show({
                 title: '授权码已生成',
-                message: '复制授权码发给受邀用户即可加入场景',
+                message: '复制授权码发给受邀用户，对方确认加入后即可访问场景',
             })
         } catch (error) {
             notifications.show({
@@ -308,7 +308,7 @@ export function SceneAccessControl({
                                     授权码列表
                                 </Text>
                                 <Text size="xs" c="dimmed">
-                                    把授权码链接发给受邀用户，对方登录后即可访问本场景
+                                    把授权码链接发给受邀用户，对方登录并确认加入后即可访问本场景
                                 </Text>
                             </Stack>
                             <Button
