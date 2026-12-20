@@ -564,7 +564,12 @@ function SceneVersionModal(
                                                 <Menu.Dropdown>
                                                     <Menu.Item
                                                         color="red"
-                                                        leftSection={<RiDeleteBinLine size={14} />}
+                                                        leftSection={
+                                                            <RiDeleteBinLine
+                                                                size={14}
+                                                                color="var(--mantine-color-red-6)"
+                                                            />
+                                                        }
                                                         onClick={handleDelete}
                                                     >
                                                         删除此版本

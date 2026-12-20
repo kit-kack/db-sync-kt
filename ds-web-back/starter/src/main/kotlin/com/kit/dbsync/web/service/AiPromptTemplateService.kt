@@ -53,6 +53,7 @@ class AiPromptTemplateService(
 
         const val KEY_DICT_CODES = "DICT_CODES"
         const val KEY_SCENE_VERSION_DIFF = "SCENE_VERSION_DIFF"
+        const val KEY_INTERCEPTOR_INTRO = "INTERCEPTOR_INTRO"
         const val VAR_DICT_LIST = "DICT_LIST"
 
         private val PLACEHOLDER_REGEX = Regex("<([A-Z0-9_]+)>")
@@ -94,6 +95,32 @@ class AiPromptTemplateService(
 新版本：v<TO_VERSION>（<TO_REMARK>）
 配置差异（标准 unified diff 格式：以 @@ 开头的行为差异块范围；以空格开头的行是未变化的原有内容；“-”开头的行为旧版本中被移除的行；“+”开头的行为新版本中新增的行）：
 <DIFF_CONTENT>""",
+            ),
+            AiPromptTemplateDef(
+                key = KEY_INTERCEPTOR_INTRO,
+                name = "拦截器脚本分析介绍",
+                description = "拦截器配置页面点击「AI 分析介绍」时使用的提示词。可用变量：<INTERCEPTOR_NAME>（拦截器名称）、<INTERCEPTOR_DESCRIPTION>（描述）、<INTERCEPTOR_PARAMS>（统一参数）、<INTERCEPTOR_CODE>（各脚本槽位内容）。",
+                variables = listOf(
+                    "INTERCEPTOR_NAME",
+                    "INTERCEPTOR_DESCRIPTION",
+                    "INTERCEPTOR_PARAMS",
+                    "INTERCEPTOR_CODE",
+                ),
+                requiredVariables = listOf("INTERCEPTOR_CODE"),
+                defaultContent = """你是数据库同步工具 db-sync 的拦截器配置分析助手。请阅读用户提供的拦截器名称、描述、统一参数和各脚本槽位代码，生成一段面向配置维护者的中文介绍。
+输出要求：
+1. 先用一两句话说明该拦截器解决什么问题、在什么时机接管 SQL 生成；
+2. 按脚本槽位说明非空脚本的处理逻辑，指出接管条件（最后返回 true）及关键 API；
+3. 说明统一参数的作用和取值含义（如果提供）；
+4. 指出使用时需要注意的点，例如处理的是数据还是结构、与默认生成的差异、依赖的参数或限制；只根据代码和文档说明，不臆测未体现的逻辑；
+5. 涉及拦截器机制或 API 用法时，可调用 VitePress 文档工具（search_vitepress_docs 搜索文档、read_vitepress_doc 读取文档、list_vitepress_docs 列出文档）查阅正式文档确认；
+6. 使用纯文本中文，可分段和用短横线分点，不要输出 Markdown 标题或代码块。
+拦截器名称：<INTERCEPTOR_NAME>
+拦截器描述：<INTERCEPTOR_DESCRIPTION>
+统一参数（参数名 -> 说明）：
+<INTERCEPTOR_PARAMS>
+脚本槽位内容：
+<INTERCEPTOR_CODE>""",
             ),
         )
 

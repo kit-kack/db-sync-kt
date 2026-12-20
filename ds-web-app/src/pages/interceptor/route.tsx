@@ -1,4 +1,5 @@
 import {interceptorApis, type InterceptorCode, type InterceptorConfig} from '@/api/interceptor'
+import {aiApis} from '@/api/ai'
 import {$theme} from '@/store/ui'
 import {
     ActionIcon,
@@ -8,6 +9,8 @@ import {
     Collapse,
     Divider,
     Group,
+    Loader,
+    Menu,
     NavLink,
     ScrollArea,
     Stack,
@@ -19,7 +22,16 @@ import {modals} from '@mantine/modals'
 import {notifications} from '@mantine/notifications'
 import {Editor} from '@monaco-editor/react'
 import {DragDropContext, Draggable, Droppable, type DropResult} from '@hello-pangea/dnd'
-import {RiAddLine, RiDeleteBinLine, RiDraggable, RiFileCodeLine,} from '@remixicon/react'
+import {
+    RiAddLine,
+    RiArrowDownSLine,
+    RiCloseLine,
+    RiDeleteBinLine,
+    RiDraggable,
+    RiFileCodeLine,
+    RiRefreshLine,
+    RiSparklingLine,
+} from '@remixicon/react'
 import {useRequest} from 'ahooks'
 import {useDisclosure} from '@mantine/hooks'
 import {useAtomValue} from 'jotai'
@@ -48,6 +60,8 @@ const EDITOR_OPTIONS = {
     tabSize: 4,
     insertSpaces: true,
 } as const
+
+const AI_PANEL_WIDTH = 'clamp(340px, 30vw, 480px)'
 
 interface ParamItem {
     key: string
@@ -216,6 +230,25 @@ export function InterceptorPage() {
         params: [],
     })
     const [paramsOpened, { toggle: toggleParams }] = useDisclosure(false)
+    const [aiIntroOpened, {open: openAiIntro, close: closeAiIntro}] = useDisclosure(false)
+    const [aiPanelWidth, setAiPanelWidth] = useState(0)
+    const [aiIntroLoading, setAiIntroLoading] = useState(false)
+    const [aiIntro, setAiIntro] = useState('')
+    const [aiIntroError, setAiIntroError] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (!aiIntroOpened) {
+            setAiPanelWidth(0)
+            return
+        }
+        const updateWidth = () => {
+            const width = Math.min(480, Math.max(340, window.innerWidth * 0.3))
+            setAiPanelWidth(Math.round(width))
+        }
+        updateWidth()
+        window.addEventListener('resize', updateWidth)
+        return () => window.removeEventListener('resize', updateWidth)
+    }, [aiIntroOpened])
 
     useEffect(() => {
         setOrderedList(interceptorList || [])
@@ -376,6 +409,47 @@ export function InterceptorPage() {
 
     const editorTheme = theme === 'dark' ? 'vs-dark' : 'light'
 
+    async function requestAiIntro(regenerate = false) {
+        const code = Object.fromEntries(
+            Object.entries(form.code).filter(([, value]) => value?.trim()),
+        ) as InterceptorCode
+        if (Object.keys(code).length === 0) {
+            notifications.show({
+                message: '请先填写拦截脚本',
+                color: 'yellow',
+            })
+            return
+        }
+        setAiIntroLoading(true)
+        setAiIntroError(null)
+        if (!regenerate) {
+            setAiIntro('')
+        }
+        try {
+            const result = await aiApis.analyzeInterceptorIntro(
+                {
+                    name: form.name.trim() || undefined,
+                    description: form.description.trim() || undefined,
+                    params: toParamsMap(form.params),
+                    code,
+                },
+                regenerate,
+            )
+            setAiIntro(result.intro)
+        } catch (error) {
+            setAiIntroError(error instanceof Error ? error.message : 'AI 分析失败，请稍后重试')
+        } finally {
+            setAiIntroLoading(false)
+        }
+    }
+
+    function handleOpenAiIntro() {
+        setAiIntro('')
+        setAiIntroError(null)
+        openAiIntro()
+        void requestAiIntro(false)
+    }
+
     return (
         <Group align="flex-start" wrap="nowrap" gap="md" p="md" h="90vh">
             <Card withBorder radius="md" padding="sm" w={300}>
@@ -391,6 +465,7 @@ export function InterceptorPage() {
                             onClick={() => {
                                 setCreating(true)
                                 setSelectedName(null)
+                                closeAiIntro()
                             }}
                         >
                             新增
@@ -457,6 +532,7 @@ export function InterceptorPage() {
                                                                                 setSelectedName(
                                                                                     item.name,
                                                                                 )
+                                                                                closeAiIntro()
                                                                             }}
                                                                         />
                                                                     </Group>
@@ -481,7 +557,7 @@ export function InterceptorPage() {
 
             </Card>
 
-            <Card withBorder radius="md" padding="lg" style={{ flex: 1, display: "flex", flexDirection: "column", height: "calc(100vh - 150px)", minHeight: 0 }}>
+            <Card withBorder radius="md" padding="lg" style={{ flex: 1, display: "flex", flexDirection: "column", height: "calc(100vh - 150px)", minWidth: 0, minHeight: 0 }}>
                 {showEditor ? (
                     <Stack gap="md" h="100%" style={{ minHeight: 0 }}>
                         <Group justify="space-between" align="center" wrap="nowrap">
@@ -513,22 +589,57 @@ export function InterceptorPage() {
                                 >
                                     统一参数
                                 </Button>
-                                <Button
-                                    variant="outline"
-                                    color="red"
-                                    size="xs"
-                                    leftSection={
-                                        <RiDeleteBinLine size={14} color="var(--button-color)" />
-                                    }
-                                    loading={deleting}
-                                    disabled={creating}
-                                    onClick={handleDelete}
-                                >
-                                    删除
-                                </Button>
-                                <Button size="xs" loading={saving} onClick={handleSave}>
-                                    保存
-                                </Button>
+                                <Group gap={0} wrap="nowrap">
+                                    <Button
+                                        size="xs"
+                                        loading={saving}
+                                        onClick={handleSave}
+                                        style={{
+                                            borderTopRightRadius: 0,
+                                            borderBottomRightRadius: 0,
+                                        }}
+                                    >
+                                        保存
+                                    </Button>
+                                    {!creating && (
+                                        <Menu
+                                            position="bottom-end"
+                                            withArrow
+                                            shadow="md"
+                                            width={150}
+                                        >
+                                            <Menu.Target>
+                                                <Button
+                                                    size="xs"
+                                                    px={7}
+                                                    aria-label="更多拦截器操作"
+                                                    style={{
+                                                        borderTopLeftRadius: 0,
+                                                        borderBottomLeftRadius: 0,
+                                                        borderLeft:
+                                                            '1px solid rgba(128, 128, 128, 0.35)',
+                                                    }}
+                                                >
+                                                    <RiArrowDownSLine size={14} />
+                                                </Button>
+                                            </Menu.Target>
+                                            <Menu.Dropdown>
+                                                <Menu.Item
+                                                    color="red"
+                                                    leftSection={
+                                                        <RiDeleteBinLine
+                                                            size={14}
+                                                            color="var(--mantine-color-red-6)"
+                                                        />
+                                                    }
+                                                    onClick={handleDelete}
+                                                >
+                                                    删除此拦截器
+                                                </Menu.Item>
+                                            </Menu.Dropdown>
+                                        </Menu>
+                                    )}
+                                </Group>
                             </Group>
                         </Group>
 
@@ -567,6 +678,16 @@ export function InterceptorPage() {
                             onChange={(code) => setForm((prev) => ({ ...prev, code }))}
                         />
                         </Box>
+                        <Group justify="flex-end">
+                            <Button
+                                size="xs"
+                                variant="light"
+                                leftSection={<RiSparklingLine size={14} />}
+                                onClick={handleOpenAiIntro}
+                            >
+                                AI 分析介绍
+                            </Button>
+                        </Group>
                     </Stack>
                 ) : (
                     <Stack align="center" justify="center" h="60vh" gap="sm">
@@ -578,6 +699,7 @@ export function InterceptorPage() {
                             onClick={() => {
                                 setCreating(true)
                                 setSelectedName(null)
+                                closeAiIntro()
                             }}
                         >
                             新增拦截器
@@ -585,6 +707,89 @@ export function InterceptorPage() {
                     </Stack>
                 )}
             </Card>
+            <Box
+                aria-hidden={!aiIntroOpened}
+                style={{
+                    width: aiPanelWidth,
+                    height: 'calc(100vh - 150px)',
+                    flexShrink: 0,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    opacity: aiIntroOpened ? 1 : 0,
+                    transition: 'width 220ms ease, opacity 180ms ease',
+                }}
+            >
+                <Card
+                    withBorder
+                    radius="md"
+                    padding="lg"
+                    style={{
+                        width: AI_PANEL_WIDTH,
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        minWidth: 0,
+                    }}
+                >
+                    {aiIntroOpened && (
+                        <Stack gap="sm" style={{flex: 1, minHeight: 0}}>
+                            <Group justify="space-between" align="center" wrap="nowrap">
+                                <Group gap={6}>
+                                    <RiSparklingLine size={16} color="var(--ai-color)" />
+                                    <Text size="sm" fw={500}>
+                                        AI 分析介绍
+                                    </Text>
+                                </Group>
+                                <ActionIcon
+                                    size="sm"
+                                    variant="subtle"
+                                    aria-label="关闭 AI 分析介绍"
+                                    onClick={closeAiIntro}
+                                >
+                                    <RiCloseLine size={16} />
+                                </ActionIcon>
+                            </Group>
+                            <Box style={{flex: 1, minHeight: 0}}>
+                                {aiIntroLoading && !aiIntro ? (
+                                    <Group justify="center" py="xl" gap="sm">
+                                        <Loader size="sm" />
+                                        <Text size="sm" c="dimmed">
+                                            AI 正在分析拦截器脚本...
+                                        </Text>
+                                    </Group>
+                                ) : aiIntroError ? (
+                                    <Text size="sm" c="red">
+                                        {aiIntroError}
+                                    </Text>
+                                ) : aiIntro ? (
+                                    <ScrollArea h="100%" type="auto" offsetScrollbars>
+                                        <Text
+                                            size="sm"
+                                            style={{whiteSpace: 'pre-wrap', lineHeight: 1.7}}
+                                        >
+                                            {aiIntro}
+                                        </Text>
+                                    </ScrollArea>
+                                ) : null}
+                            </Box>
+                            <Group justify="flex-end">
+                                <Button
+                                    variant="light"
+                                    size="xs"
+                                    leftSection={<RiRefreshLine size={14} />}
+                                    loading={aiIntroLoading}
+                                    onClick={() => void requestAiIntro(true)}
+                                >
+                                    重新分析
+                                </Button>
+                                <Button size="xs" onClick={closeAiIntro}>
+                                    关闭
+                                </Button>
+                            </Group>
+                        </Stack>
+                    )}
+                </Card>
+            </Box>
         </Group>
     )
 }
