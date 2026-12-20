@@ -5,7 +5,7 @@ import type {
 } from '@/utils/scene/configuration-def'
 import { ScrollArea, Stack } from '@mantine/core'
 import { useAtom } from 'jotai'
-import { forwardRef, useImperativeHandle, useMemo } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo } from 'react'
 import { $nowRuntimeConf } from '@/store/scene'
 import { showModal } from '@/utils/showModal'
 import {
@@ -25,14 +25,23 @@ export interface WorkbenchEditorRef {
     loading: boolean
 }
 
+export interface WorkbenchEditorProps {
+    onLoadingChange?: (loading: boolean) => void
+}
+
 /**
  * 配置工作台：
  * 左侧只放全局选项，右侧用紧凑表格直接呈现每张表的「结构 / 数据 / 规则 / 忽略」，
  * 支持搜索、分组/状态筛选与批量勾选，避免逐张卡片的长列表。
  */
-export const WorkbenchEditor = forwardRef<WorkbenchEditorRef>(function WorkbenchEditor(_, ref) {
+export const WorkbenchEditor = forwardRef<WorkbenchEditorRef, WorkbenchEditorProps>(
+    function WorkbenchEditor({ onLoadingChange }, ref) {
     const [runtimeConf, setRuntimeConf] = useAtom($nowRuntimeConf)
     const { tableList, tableListLoading, refreshTableList } = useFetchTableList()
+
+    useEffect(() => {
+        onLoadingChange?.(tableListLoading)
+    }, [tableListLoading, onLoadingChange])
 
     useImperativeHandle(ref, () => ({
         refreshTableList,

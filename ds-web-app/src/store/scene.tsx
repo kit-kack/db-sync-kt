@@ -48,7 +48,6 @@ export interface TableItem {
 
 export const enum SceneMode {
     CODE = 'code',
-    VISUAL = 'visual',
     WORKBENCH = 'workbench',
 }
 
@@ -68,7 +67,7 @@ export const $canEditScene = atom((get) => {
 })
 
 export const $loadedSceneId = atom<string>('')
-export const $sceneMode = atom<SceneMode>(SceneMode.VISUAL)
+export const $sceneMode = atom<SceneMode>(SceneMode.WORKBENCH)
 
 export const $originRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)
 export const $nowRuntimeConf = atom<SceneConfiguration>({} as SceneConfiguration)

@@ -14,7 +14,24 @@ interface UISetting {
 const defaultUiSetting: UISetting = {
     theme: 'auto',
     animation: true,
-    preferSceneMode: SceneMode.VISUAL,
+    preferSceneMode: SceneMode.WORKBENCH,
+}
+
+/** 兼容历史本地配置：已移除的 visual 模式统一回落到配置工作台 */
+function normalizeUiSetting(setting: Partial<UISetting>): UISetting {
+    const preferSceneMode =
+        setting.preferSceneMode === SceneMode.CODE ? SceneMode.CODE : SceneMode.WORKBENCH
+    return {
+        theme:
+            setting.theme === 'light' || setting.theme === 'dark' || setting.theme === 'auto'
+                ? setting.theme
+                : defaultUiSetting.theme,
+        animation:
+            typeof setting.animation === 'boolean'
+                ? setting.animation
+                : defaultUiSetting.animation,
+        preferSceneMode,
+    }
 }
 
 let nowUiSetting: UISetting & { load: boolean } = { ...defaultUiSetting, load: false }
@@ -22,10 +39,11 @@ let nowUiSetting: UISetting & { load: boolean } = { ...defaultUiSetting, load: f
 const $innerUiSetting = atomWithStorage<UISetting>('uiSetting', defaultUiSetting)
 
 export const $uiSetting = atom<UISetting, UISetting[], void>(
-    (get) => get($innerUiSetting),
+    (get) => normalizeUiSetting(get($innerUiSetting)),
     (get, set, args) => {
-        set($innerUiSetting, args)
-        nowUiSetting = Object.assign({}, nowUiSetting, args)
+        const normalized = normalizeUiSetting(args)
+        set($innerUiSetting, normalized)
+        nowUiSetting = Object.assign({}, nowUiSetting, normalized)
     },
 )
 
@@ -37,7 +55,7 @@ export function getStoredUiSetting(): UISetting {
         const stored = localStorage.getItem('uiSetting')
 
         if (stored) {
-            nowUiSetting = Object.assign({}, { ...defaultUiSetting, ...JSON.parse(stored) })
+            nowUiSetting = { ...normalizeUiSetting(JSON.parse(stored)), load: false }
         }
     } catch {
         // 忽略解析失败，使用默认配置

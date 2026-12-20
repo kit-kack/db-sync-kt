@@ -27,23 +27,22 @@ import { notifications } from '@mantine/notifications'
  */
 export async function loadScene(sceneId: string) {
     const uiSetting = getStoredUiSetting()
-    const preferredMode = uiSetting.preferSceneMode
     const sceneMode =
-        preferredMode === SceneMode.CODE || preferredMode === SceneMode.WORKBENCH
-            ? preferredMode
-            : SceneMode.VISUAL
+        uiSetting.preferSceneMode === SceneMode.CODE ? SceneMode.CODE : SceneMode.WORKBENCH
     await loadSceneForMode(sceneId, sceneMode)
 }
 
 export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
-    if (mode !== SceneMode.CODE) {
+    // 兼容历史调用：已移除的 visual 模式统一回落到配置工作台
+    const resolvedMode = mode === SceneMode.CODE ? SceneMode.CODE : SceneMode.WORKBENCH
+    if (resolvedMode !== SceneMode.CODE) {
         const [scene, configuration, testDatabase, devDatabase] = await Promise.all([
             await sceneApis.details(sceneId),
             await sceneApis.loadConf<SceneConfiguration>(sceneId, 'main'),
             await sceneApis.loadConf<Database>(sceneId, 'test'),
             await sceneApis.loadConf<Database>(sceneId, 'dev'),
         ])
-        store.set($sceneMode, mode)
+        store.set($sceneMode, resolvedMode)
         store.set($nowScene, scene)
         store.set($originConfiguration, scene.configuration)
         store.set($nowConfiguration, scene.configuration)
@@ -53,7 +52,7 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
         store.set($devDatabase, resolveDatabase(devDatabase))
     } else {
         const scene = await sceneApis.details(sceneId)
-        store.set($sceneMode, mode)
+        store.set($sceneMode, resolvedMode)
         store.set($nowScene, scene)
         store.set($originConfiguration, scene.configuration)
         store.set($nowDebouncedConfiguration, scene.configuration, { immediate: true })

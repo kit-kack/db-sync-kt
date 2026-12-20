@@ -16,7 +16,6 @@ import {
     RiAppsLine,
     RiCodeLine,
     RiDashboardLine,
-    RiListView,
     RiMoonFill,
     RiSunLine,
 } from '@remixicon/react'
@@ -64,14 +63,6 @@ const PREFER_SCENE_MODE_LIST = [
         label: (
             <Tooltip label="配置工作台" openDelay={500}>
                 <RiDashboardLine size={16} className="block" />
-            </Tooltip>
-        ),
-    },
-    {
-        value: SceneMode.VISUAL,
-        label: (
-            <Tooltip label="简洁式列表" openDelay={500}>
-                <RiListView size={16} className="block" />
             </Tooltip>
         ),
     },

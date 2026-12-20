@@ -1,8 +1,6 @@
 import type {FileListRef} from "@components/file";
 import {FileList} from "@components/file";
 import type {LoaderFunctionArgs} from "react-router";
-import type {VisualEditorRef} from "./tabs/VisualEditor";
-import {VisualEditor} from "./tabs/VisualEditor";
 import {
     ActionIcon,
     AppShell,
@@ -24,7 +22,6 @@ import {
     RiCheckLine,
     RiCodeLine,
     RiDashboardLine,
-    RiListView,
     RiPlayFill,
     RiQuestionnaireLine,
     RiRefreshLine,
@@ -69,7 +66,6 @@ export function ScenePage() {
     const { status, startSync, stopSync } = useDbSync({ refreshFileList });
     const { mode, loading, switchMode } = useSwitchMode();
 
-    const visualEditorRef = useRef<VisualEditorRef>(null);
     const workbenchRef = useRef<WorkbenchEditorRef>(null);
     const [tableListLoading, setTableListLoading] = useState(false);
 
@@ -203,17 +199,13 @@ export function ScenePage() {
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
-                    {mode !== SceneMode.CODE && (
+                    {mode === SceneMode.WORKBENCH && (
                         <Tooltip label="刷新">
                             <ActionIcon
                                 size="xs"
                                 variant="transparent"
                                 loading={tableListLoading}
-                                onClick={() =>
-                                    mode === SceneMode.WORKBENCH
-                                        ? workbenchRef.current?.refreshTableList()
-                                        : visualEditorRef.current?.refreshTableList()
-                                }
+                                onClick={() => workbenchRef.current?.refreshTableList()}
                             >
                                 <RiRefreshLine color="var(--ai-color)" />
                             </ActionIcon>
@@ -229,13 +221,9 @@ export function ScenePage() {
                                     loading={loading}
                                     aria-label="切换界面模式"
                                 >
-                                    {mode === SceneMode.CODE && (
+                                    {mode === SceneMode.CODE ? (
                                         <RiCodeLine color="var(--ai-color)" />
-                                    )}
-                                    {mode === SceneMode.VISUAL && (
-                                        <RiListView color="var(--ai-color)" />
-                                    )}
-                                    {mode === SceneMode.WORKBENCH && (
+                                    ) : (
                                         <RiDashboardLine color="var(--ai-color)" />
                                     )}
                                 </ActionIcon>
@@ -249,13 +237,6 @@ export function ScenePage() {
                                 onClick={() => switchMode(SceneMode.WORKBENCH)}
                             >
                                 配置工作台
-                            </Menu.Item>
-                            <Menu.Item
-                                leftSection={<RiListView size={16} />}
-                                rightSection={mode === SceneMode.VISUAL ? <RiCheckLine size={14} /> : null}
-                                onClick={() => switchMode(SceneMode.VISUAL)}
-                            >
-                                简洁式列表
                             </Menu.Item>
                             <Menu.Item
                                 leftSection={<RiCodeLine size={16} />}
@@ -281,15 +262,12 @@ export function ScenePage() {
 
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
                     <div className="size-full rounded-lg">
-                        {mode === SceneMode.VISUAL && (
-                            <VisualEditor
+                        {mode === SceneMode.WORKBENCH && (
+                            <WorkbenchEditor
                                 key={`${scene.id}:${mode}`}
-                                ref={visualEditorRef}
+                                ref={workbenchRef}
                                 onLoadingChange={setTableListLoading}
                             />
-                        )}
-                        {mode === SceneMode.WORKBENCH && (
-                            <WorkbenchEditor key={`${scene.id}:${mode}`} ref={workbenchRef} />
                         )}
                         {mode === SceneMode.CODE && (
                             <SceneConfigurationEditor key={`${scene.id}:${mode}`} />

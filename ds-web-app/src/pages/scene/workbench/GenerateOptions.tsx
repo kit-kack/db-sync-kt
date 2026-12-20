@@ -39,7 +39,7 @@ export function parseStructureDiffItems(value?: string): string[] {
     return items.length === 0 ? DEFAULT_STRUCTURE_DIFF_ITEMS : items
 }
 
-// 与可视化编辑模式（VisualEditor）保持一致的数据同步方式选项
+// 数据同步方式选项
 const PRESET_SYNC_WAY_LIST = [
     {
         value: 'diff',

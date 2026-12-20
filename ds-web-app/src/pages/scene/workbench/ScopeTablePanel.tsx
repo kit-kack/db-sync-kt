@@ -5,6 +5,7 @@ import {
     Button,
     Checkbox,
     Group,
+    Menu,
     ScrollArea,
     Select,
     Table,
@@ -13,6 +14,7 @@ import {
     Tooltip,
 } from '@mantine/core'
 import {
+    RiArrowDownSLine,
     RiCloseLine,
     RiEyeLine,
     RiEyeOffLine,
@@ -21,6 +23,8 @@ import {
 } from '@remixicon/react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { showModal } from '@/utils/showModal'
+import { GroupNameModal } from '../components/GroupNameModal'
 
 export interface ScopeRow {
     tableName: string
@@ -235,6 +239,12 @@ export function ScopeTablePanel({
         () => new Set([...selected].filter((name) => rowNames.has(name))),
         [selected, rowNames],
     )
+    const existingGroups = useMemo(
+        () =>
+            [...new Set(rows.map((row) => row.group).filter((group): group is string => !!group))]
+                .sort((a, b) => a.localeCompare(b)),
+        [rows],
+    )
 
     const groupOptions = useMemo(() => {
         const counts = new Map<string, number>()
@@ -303,6 +313,10 @@ export function ScopeTablePanel({
     const allFilteredSelected =
         filteredRows.length > 0 && filteredSelectedCount === filteredRows.length
     const someFilteredSelected = filteredSelectedCount > 0 && !allFilteredSelected
+    const selectedHasGroup = useMemo(
+        () => rows.some((row) => selectedNames.has(row.tableName) && !!row.group),
+        [rows, selectedNames],
+    )
 
     const getScrollElement = useCallback(() => viewportRef.current, [])
     const estimateRowSize = useCallback(() => ROW_HEIGHT, [])
@@ -354,19 +368,38 @@ export function ScopeTablePanel({
         viewportRef.current?.scrollTo({ top: 0 })
     }
 
-    function selectAllFiltered() {
-        setSelected((prev) => {
-            const next = new Set(prev)
-            for (const row of filteredRows) {
-                next.add(row.tableName)
-            }
-            return next
-        })
-    }
-
     function applyBulk(patch: Partial<DynamicTableItem>) {
         if (selectedNames.size === 0) return
         onBulkUpdate([...selectedNames], patch)
+    }
+
+    function openGroupModal() {
+        if (selectedNames.size === 0) return
+        const selectedGroups = new Set(
+            rows
+                .filter((row) => selectedNames.has(row.tableName))
+                .map((row) => row.group)
+                .filter((group): group is string => !!group),
+        )
+        const initialValue = selectedGroups.size === 1 ? [...selectedGroups][0] : ''
+        showModal((options) => ({
+            title: `设置分组（已选 ${selectedNames.size} 张表）`,
+            children: (
+                <GroupNameModal
+                    doClose={options.doClose}
+                    existingGroups={existingGroups}
+                    initialValue={initialValue}
+                    onConfirm={(groupName) => {
+                        applyBulk({ group: groupName })
+                        options.doClose()
+                    }}
+                />
+            ),
+        }))
+    }
+
+    function clearGroup() {
+        applyBulk({ group: undefined })
     }
 
     return (
@@ -526,73 +559,85 @@ export function ScopeTablePanel({
                 </Text>
                 {hasSelection && (
                     <Group gap={4} wrap="wrap">
-                        <Button
-                            size="compact-xs"
-                            variant="subtle"
-                            color="blue"
-                            disabled={filteredRows.length === 0 || allFilteredSelected}
-                            onClick={selectAllFiltered}
-                        >
-                            选择筛选结果
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="blue"
-                            disabled={structureAutoCheck}
-                            onClick={() => applyBulk({ structure: true })}
-                        >
-                            开启结构
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="blue"
-                            disabled={structureAutoCheck}
-                            onClick={() => applyBulk({ structure: false })}
-                        >
-                            关闭结构
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="green"
-                            onClick={() => applyBulk({ data: true })}
-                        >
-                            开启数据
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="green"
-                            onClick={() => applyBulk({ data: false })}
-                        >
-                            关闭数据
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="gray"
-                            onClick={() => applyBulk({ disabled: true })}
-                        >
-                            忽略
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="light"
-                            color="gray"
-                            onClick={() => applyBulk({ disabled: false })}
-                        >
-                            恢复
-                        </Button>
-                        <Button
-                            size="compact-xs"
-                            variant="subtle"
-                            color="gray"
-                            onClick={() => setSelected(new Set())}
-                        >
-                            清空选择
-                        </Button>
+                        <Menu shadow="md" width={140} position="bottom-end" withinPortal>
+                            <Menu.Target>
+                                <Button
+                                    size="compact-xs"
+                                    variant="light"
+                                    color="violet"
+                                    rightSection={<RiArrowDownSLine size={12} />}
+                                >
+                                    分组
+                                </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                                <Menu.Item onClick={openGroupModal}>设置分组</Menu.Item>
+                                <Menu.Item disabled={!selectedHasGroup} onClick={clearGroup}>
+                                    清除分组
+                                </Menu.Item>
+                            </Menu.Dropdown>
+                        </Menu>
+                        <Menu shadow="md" width={140} position="bottom-end" withinPortal>
+                            <Menu.Target>
+                                <Button
+                                    size="compact-xs"
+                                    variant="light"
+                                    color="blue"
+                                    disabled={structureAutoCheck}
+                                    rightSection={<RiArrowDownSLine size={12} />}
+                                >
+                                    结构
+                                </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                                <Menu.Item onClick={() => applyBulk({ structure: true })}>
+                                    启用结构对比
+                                </Menu.Item>
+                                <Menu.Item onClick={() => applyBulk({ structure: false })}>
+                                    关闭结构对比
+                                </Menu.Item>
+                            </Menu.Dropdown>
+                        </Menu>
+                        <Menu shadow="md" width={140} position="bottom-end" withinPortal>
+                            <Menu.Target>
+                                <Button
+                                    size="compact-xs"
+                                    variant="light"
+                                    color="green"
+                                    rightSection={<RiArrowDownSLine size={12} />}
+                                >
+                                    数据
+                                </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                                <Menu.Item onClick={() => applyBulk({ data: true })}>
+                                    启用数据对比
+                                </Menu.Item>
+                                <Menu.Item onClick={() => applyBulk({ data: false })}>
+                                    关闭数据对比
+                                </Menu.Item>
+                            </Menu.Dropdown>
+                        </Menu>
+                        <Menu shadow="md" width={140} position="bottom-end" withinPortal>
+                            <Menu.Target>
+                                <Button
+                                    size="compact-xs"
+                                    variant="light"
+                                    color="gray"
+                                    rightSection={<RiArrowDownSLine size={12} />}
+                                >
+                                    忽略
+                                </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                                <Menu.Item onClick={() => applyBulk({ disabled: true })}>
+                                    忽略
+                                </Menu.Item>
+                                <Menu.Item onClick={() => applyBulk({ disabled: false })}>
+                                    恢复
+                                </Menu.Item>
+                            </Menu.Dropdown>
+                        </Menu>
                     </Group>
                 )}
             </Group>
