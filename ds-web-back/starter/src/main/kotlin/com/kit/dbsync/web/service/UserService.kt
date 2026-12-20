@@ -138,5 +138,30 @@ class UserService(
         }
     }
 
+    /**
+     * 重置本地用户密码
+     */
+    @Transactional
+    fun resetPassword(username: String, password: String) {
+        check(superadminUsername != username) {
+            "超级管理员不支持该操作"
+        }
+        check(password.length >= 6) {
+            "密码至少6位"
+        }
+        val user = checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+            "用户不存在"
+        }
+        check(user.oauthPlatform.isNullOrBlank()) {
+            "仅本地用户支持重置密码"
+        }
+        val genSalt = WebMisc.nanoid()
+        user.salt = genSalt
+        user.password = securityService.encrypt(password, genSalt)
+        check(userMapper.update(user) > 0) {
+            "密码重置失败"
+        }
+    }
+
 
 }

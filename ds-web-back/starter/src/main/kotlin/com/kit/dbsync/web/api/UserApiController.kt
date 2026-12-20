@@ -76,4 +76,18 @@ class UserApiController(
     fun deleteUser(@PathVariable username: String) {
         userService.deleteUser(username)
     }
+
+    data class ResetPasswordVo(
+        @field:NotBlank val username: String,
+        @field:NotBlank val password: String
+    )
+
+    /**
+     * 重置本地用户密码
+     */
+    @PostMapping("/reset-password")
+    @SuperAdminVisit
+    fun resetPassword(@RequestBody @Validated vo: ResetPasswordVo) {
+        userService.resetPassword(vo.username, vo.password)
+    }
 }

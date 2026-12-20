@@ -264,10 +264,95 @@ function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => 
         </Menu>
     )
 }
+
+// 重置密码表单
+function ResetPasswordModal({
+    user,
+    opened,
+    onClose,
+}: {
+    user: User
+    opened: boolean
+    onClose: () => void
+}) {
+    const form = useForm({
+        initialValues: {
+            password: '',
+            confirmPassword: '',
+        },
+        validate: {
+            password: (value) => (!value ? '请输入新密码' : value.length < 6 ? '新密码至少6位' : null),
+            confirmPassword: (value, values) =>
+                !value ? '请再次输入新密码' : value !== values.password ? '两次输入的密码不一致' : null,
+        },
+    })
+
+    useEffect(() => {
+        if (opened) {
+            form.reset()
+        }
+    }, [opened])
+
+    const { loading, run: resetPassword } = useRequest(
+        async (values: typeof form.values) => {
+            await usersApis.resetPassword(user.username, values.password)
+        },
+        {
+            manual: true,
+            onSuccess: () => {
+                notifications.show({
+                    title: '重置成功',
+                    message: `用户 ${user.realname || user.username} 的密码已重置`,
+                })
+                form.reset()
+                onClose()
+            },
+            onError: (error) => {
+                notifications.show({ title: '重置失败', message: error.message, color: 'red' })
+            },
+        },
+    )
+
+    const handleSubmit = form.onSubmit((values) => {
+        resetPassword(values)
+    })
+
+    return (
+        <Modal opened={opened} onClose={onClose} title="重置密码" centered>
+            <form onSubmit={handleSubmit}>
+                <Stack gap="md">
+                    <TextInput label="用户名" value={user.username} disabled />
+                    <TextInput
+                        label="新密码"
+                        placeholder="请输入新密码（至少6位）"
+                        required
+                        {...form.getInputProps('password')}
+                    />
+                    <TextInput
+                        label="确认新密码"
+                        placeholder="请再次输入新密码"
+                        required
+                        {...form.getInputProps('confirmPassword')}
+                    />
+                    <Group justify="flex-end" mt="md">
+                        <Button variant="outline" onClick={onClose}>
+                            取消
+                        </Button>
+                        <Button type="submit" loading={loading}>
+                            重置
+                        </Button>
+                    </Group>
+                </Stack>
+            </form>
+        </Modal>
+    )
+}
 export function UserPage() {
     const [createModalOpened, setCreateModalOpened] = useState(false)
     const [editUser, setEditUser] = useState<User | null>(null)
     const [editModalOpened, setEditModalOpened] = useState(false)
+    const [resetUser, setResetUser] = useState<User | null>(null)
+    const [resetModalOpened, setResetModalOpened] = useState(false)
 
     // 2. 定义手动刷新函数
     const {
@@ -290,6 +375,12 @@ export function UserPage() {
     const handleEditUser = (user: User) => {
         setEditUser(user)
         setEditModalOpened(true)
+    }
+
+    // 打开重置密码弹窗
+    const handleResetPassword = (user: User) => {
+        setResetUser(user)
+        setResetModalOpened(true)
     }
 
     // 删除用户确认弹窗
@@ -373,6 +464,9 @@ export function UserPage() {
                             <>
                                 <Button variant="subtle" onClick={() => handleEditUser(user)}>
                                     修改
+                                </Button>
+                                <Button variant="subtle" onClick={() => handleResetPassword(user)}>
+                                    重置密码
                                 </Button>
                                 <Button
                                     variant="subtle"
@@ -465,6 +559,15 @@ export function UserPage() {
                     opened={editModalOpened}
                     onClose={() => setEditModalOpened(false)}
                     onSuccess={refresh}
+                />
+            )}
+
+            {/* 重置密码弹窗 */}
+            {resetUser && (
+                <ResetPasswordModal
+                    user={resetUser}
+                    opened={resetModalOpened}
+                    onClose={() => setResetModalOpened(false)}
                 />
             )}
         </Container>

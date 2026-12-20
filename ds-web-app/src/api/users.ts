@@ -23,6 +23,10 @@ export const usersApis = {
         return $axios.put<void>(`/api/user/${username}`, { realname })
     },
 
+    resetPassword(username: string, password: string) {
+        return $axios.post<void>(`/api/user/reset-password`, { username, password })
+    },
+
     changePassword(password: string) {
         return $axios.post<void>(`/api/change-password`, { password })
     },
