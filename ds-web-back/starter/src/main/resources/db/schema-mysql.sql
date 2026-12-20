@@ -150,6 +150,30 @@ create table if not exists  `db_sync_conf` (
        primary key(item,scene_id)
 );
 
+-- 场景配置历史版本
+create table if not exists `db_sync_scene_version` (
+      `id` char(32) primary key,
+      `scene_id` char(32) not null,
+      `version_no` int not null,
+      `configuration` longtext,
+      `conf_main` longtext,
+      `conf_test` longtext,
+      `conf_dev` longtext,
+      `test_pwd` varchar(255) default null,
+      `dev_pwd` varchar(255) default null,
+      `remark` varchar(500) default null,
+      `operator_name` varchar(255) default null,
+      `create_time` datetime default null,
+      unique key `uk_scene_version` (`scene_id`, `version_no`)
+);
+
+-- AI 生成理由记录（通用 key + 理由 + 时间）
+create table if not exists `db_sync_ai_reason` (
+      `reason_key` varchar(128) primary key,
+      `reason` longtext,
+      `update_time` datetime default null
+);
+
 
 create table if not exists `db_sync_interceptor`(
     `name` varchar(32),

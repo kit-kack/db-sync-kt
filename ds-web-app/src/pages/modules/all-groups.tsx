@@ -2,7 +2,6 @@ import type { NonIndexRouteObject } from 'react-router'
 import type { LookupConfig, LookupGroup } from './type'
 import { sceneClientLoader, ScenePage } from '../scene/route'
 import { dictGenClientLoader, DictGenPage } from './dict/route'
-import { DEFAULT_DICT_GEN_PROMPT, DICT_GEN_PROMPT_DESC } from './dict/prompt'
 
 interface InternalLookupGroupParams<T extends string> extends NonIndexRouteObject {
     lookups?: Record<T, Omit<LookupConfig, 'lookup'>>
@@ -69,12 +68,6 @@ export const ALL_GROUPS = initAllGroup({
                 desc: '生成字典SQL',
                 configDesc:
                     '点击字典生成页「生成」时执行的 Kotlin 脚本，用于自定义生成字典 SQL 的逻辑。可通过 context.attrs["data"] 获取当前字典组（code、name、children），children 中每项包含 code、text、sort、id；可使用 context.advancedAction 的 runUseTable 等能力输出 SQL，脚本生成的 SQL 会直接展示。',
-            },
-            AI_PROMPT: {
-                language: 'markdown',
-                desc: 'AI生成码值提示词',
-                configDesc: DICT_GEN_PROMPT_DESC,
-                code: DEFAULT_DICT_GEN_PROMPT,
             },
         },
     },

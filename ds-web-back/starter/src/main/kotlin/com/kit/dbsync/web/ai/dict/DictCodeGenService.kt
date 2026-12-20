@@ -1,9 +1,11 @@
-package com.kit.dbsync.web.ext.dict
+package com.kit.dbsync.web.ai.dict
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.kit.dbsync.web.service.ModuleService
+import com.kit.dbsync.web.service.AiPromptTemplateService
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.model.ChatResponse
+import org.springframework.ai.chat.messages.UserMessage
+import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.core.ParameterizedTypeReference
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -11,11 +13,11 @@ import org.springframework.stereotype.Service
 data class DictCodeGenResult(val codes: Map<String, String>)
 
 /**
- * 字典生成模块：读取场景提示词并直接使用 starter 提供的 ChatClient 生成码值
+ * 字典生成模块：读取全局提示词模板并直接使用 ChatClient 生成码值
  */
 @Service
 class DictCodeGenService(
-    private val moduleService: ModuleService,
+    private val promptTemplateService: AiPromptTemplateService,
     private val chatClient: ChatClient,
     private val objectMapper: ObjectMapper,
 ) {
@@ -31,26 +33,21 @@ class DictCodeGenService(
             "单个字典项长度不能超过 $MAX_DICT_TEXT_LENGTH 个字符"
         }
 
-        val promptTemplate = resolvePromptTemplate(sceneId)
-        require(promptTemplate.contains(DICT_LIST_PLACEHOLDER)) {
-            "AI生成码值提示词缺少内置变量 $DICT_LIST_PLACEHOLDER，请在字典生成模块配置的 $DICT_GEN_PROMPT_LOOKUP 中补充"
-        }
-
         val startedAt = System.currentTimeMillis()
         val dictListJson = objectMapper.writeValueAsString(texts)
+        val promptText = promptTemplateService.render(
+            AiPromptTemplateService.KEY_DICT_CODES,
+            mapOf(AiPromptTemplateService.VAR_DICT_LIST to dictListJson),
+        )
         log.info(
-            "AI字典码值生成开始: sceneId={}, dictCount={}, dictList={}, promptTemplate={}",
+            "AI字典码值生成开始: sceneId={}, dictCount={}, dictList={}, prompt={}",
             sceneId,
             texts.size,
             dictListJson.abbreviate(LOG_CONTENT_MAX_LENGTH),
-            promptTemplate.abbreviate(LOG_CONTENT_MAX_LENGTH),
+            promptText.abbreviate(LOG_CONTENT_MAX_LENGTH),
         )
         val response = try {
-            chatClient.prompt()
-                .user {
-                    it.text(promptTemplate)
-                        .param(DICT_LIST_VARIABLE, dictListJson)
-                }
+            chatClient.prompt(Prompt(listOf(UserMessage(promptText))))
                 .call()
                 .responseEntity(DICT_CODES_TYPE)
         } catch (e: IllegalArgumentException) {
@@ -113,24 +110,6 @@ class DictCodeGenService(
         }
     }
 
-    /**
-     * 提示词来自场景的字典生成模块配置（DICT_GEN / AI_PROMPT），未配置时使用默认提示词
-     */
-    private fun resolvePromptTemplate(sceneId: String?): String {
-        if (!sceneId.isNullOrBlank()) {
-            val module = moduleService.getModuleItem(
-                sceneId = sceneId,
-                domain = DICT_GEN_DOMAIN,
-                lookup = DICT_GEN_PROMPT_LOOKUP,
-            )
-            val code = module?.takeIf { !it.disabled }?.code
-            if (!code.isNullOrBlank()) {
-                return code
-            }
-        }
-        return DEFAULT_DICT_GEN_PROMPT
-    }
-
     private fun extractResponseContent(response: ChatResponse?): String {
         return try {
             response?.result?.output?.text ?: response?.toString() ?: ""
@@ -140,16 +119,7 @@ class DictCodeGenService(
     }
 
     companion object {
-        const val DICT_LIST_VARIABLE = "DICT_LIST"
-        const val DICT_LIST_PLACEHOLDER = "<DICT_LIST>"
-        const val DICT_GEN_DOMAIN = "DICT_GEN"
-        const val DICT_GEN_PROMPT_LOOKUP = "AI_PROMPT"
-
         private val DICT_CODES_TYPE = object : ParameterizedTypeReference<Map<String, String>>() {}
-
-        val DEFAULT_DICT_GEN_PROMPT = """你是一个后端开发工程师，负责字典模块的数据填充工作，请根据下面提供的中文字典项生成相应的码值，要求码值为大写英文或数字或特殊符号组合，字数控制在十个字以下，优先使用英文单词或缩写组合（包含特殊符号），无法表达或字数过长时使用拼音首字母格式。
-示例，用户提供JSON字符串数组["是","否"],你需要转换返回JSON对象结果为{"是":"Y","否":"N"}，其中键为中文字典项，值为相应码值。
-请按上述规则转换中文字典项列表<DICT_LIST>,并返回对应顺序的JSON对象"""
 
         private const val MAX_DICT_ITEMS = 500
         private const val MAX_DICT_TEXT_LENGTH = 200

@@ -39,7 +39,7 @@ class ModuleService(
      */
     @Transactional
     fun saveModuleItem(module: Module) {
-        // 新模块配置（如字典生成的 AI_PROMPT）在场景尚无对应记录时，补齐主键与名称默认值
+        // 新模块配置在场景尚无对应记录时，补齐主键与名称默认值
         if (module.profile.isBlank()) {
             module.profile = module.sceneId?.let { sceneId ->
                 moduleMapper.listAllOfSceneDomain(sceneId, module.domain).firstOrNull()?.profile

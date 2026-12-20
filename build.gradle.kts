@@ -67,6 +67,8 @@ allprojects {
         compilerOptions {
             freeCompilerArgs.addAll("-Xjsr305=strict")
             jvmTarget = JvmTarget.fromTarget(javaVersion)
+            // Spring AI @Tool 依赖方法参数名生成工具入参 Schema
+            javaParameters = true
         }
     }
 

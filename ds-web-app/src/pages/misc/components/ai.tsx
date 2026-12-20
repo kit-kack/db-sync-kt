@@ -3,16 +3,24 @@ import type { AiConfig } from '@/api/ai'
 import {
     Autocomplete,
     Button,
+    Box,
     Container,
+    Divider,
+    Grid,
     Group,
+    Paper,
     PasswordInput,
     Select,
     Stack,
+    Text,
+    ThemeIcon,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
 import { useMount } from 'ahooks'
+import { RiMessageAi3Line } from '@remixicon/react'
 import { useState } from 'react'
+import { PromptsPage } from './prompts'
 
 const aiPlatformPresets = [
     'https://api.openai.com/v1',
@@ -126,53 +134,78 @@ export function AiPage() {
     })
 
     return (
-        <Container py="xl">
-            <form onSubmit={handleSubmit}>
-                <Stack gap="md">
-                    <Autocomplete
-                        inputWrapperOrder={['label', 'error', 'input', 'description']}
-                        label="AI平台地址"
-                        placeholder="https://api.openai.com/v1"
-                        description="请填写 OpenAI v1 基础地址（如 https://api.openai.com/v1），后续接口路径由后端自动拼接"
-                        data={aiPlatformPresets}
-                        required
-                        key={form.key('url')}
-                        {...form.getInputProps('url')}
-                    />
-                    <PasswordInput
-                        label="API Key"
-                        placeholder="请输入API Key"
-                        description="部分平台无需鉴权时可留空；填写后由后端作为 Bearer Token 随请求发送"
-                        key={form.key('apiKey')}
-                        {...form.getInputProps('apiKey')}
-                    />
-                    <Group align="flex-end" gap="sm" wrap="nowrap">
-                        <Select
-                            style={{ flex: 1 }}
-                            label="模型"
-                            placeholder="请点击右侧按钮获取并选择模型"
-                            data={modelOptions}
-                            searchable
-                            required
-                            nothingFoundMessage="暂无可选模型，请点击「获取模型」"
-                            key={form.key('model')}
-                            {...form.getInputProps('model')}
-                        />
-                        <Button
-                            variant="light"
-                            loading={loadingModels}
-                            onClick={() => loadModels(form.values.url, form.values.apiKey)}
-                        >
-                            获取模型
-                        </Button>
-                    </Group>
-                    <Group justify="flex-end" mt="md">
-                        <Button type="submit" loading={saving}>
-                            保存
-                        </Button>
-                    </Group>
-                </Stack>
-            </form>
+        <Container size="xl" py="xl">
+            <Grid gutter="lg" align="flex-start">
+                <Grid.Col span={{ base: 12, md: 4 }}>
+                    <Paper withBorder radius="lg" p="lg">
+                        <Stack gap="lg">
+                            <Group gap="sm" wrap="nowrap" align="flex-start">
+                                <ThemeIcon size={36} radius="md" variant="light">
+                                    <RiMessageAi3Line size={18} />
+                                </ThemeIcon>
+                                <Box style={{ flex: 1, minWidth: 0 }}>
+                                    <Text size="md" fw={600}>
+                                        AI 平台
+                                    </Text>
+                                    <Text size="xs" c="dimmed" mt={2}>
+                                        配置全局模型服务，供场景版本差异分析等功能使用。
+                                    </Text>
+                                </Box>
+                            </Group>
+                            <Divider />
+                            <form onSubmit={handleSubmit}>
+                                <Stack gap="md">
+                                    <Autocomplete
+                                        inputWrapperOrder={['label', 'error', 'input', 'description']}
+                                        label="AI平台地址"
+                                        placeholder="https://api.openai.com/v1"
+                                        description="请填写 OpenAI v1 基础地址（如 https://api.openai.com/v1），后续接口路径由后端自动拼接"
+                                        data={aiPlatformPresets}
+                                        required
+                                        key={form.key('url')}
+                                        {...form.getInputProps('url')}
+                                    />
+                                    <PasswordInput
+                                        label="API Key"
+                                        placeholder="请输入API Key"
+                                        description="部分平台无需鉴权时可留空；填写后由后端作为 Bearer Token 随请求发送"
+                                        key={form.key('apiKey')}
+                                        {...form.getInputProps('apiKey')}
+                                    />
+                                    <Group align="flex-end" gap="sm" wrap="nowrap">
+                                        <Select
+                                            style={{ flex: 1 }}
+                                            label="模型"
+                                            placeholder="请点击右侧按钮获取并选择模型"
+                                            data={modelOptions}
+                                            searchable
+                                            required
+                                            nothingFoundMessage="暂无可选模型，请点击「获取模型」"
+                                            key={form.key('model')}
+                                            {...form.getInputProps('model')}
+                                        />
+                                        <Button
+                                            variant="light"
+                                            loading={loadingModels}
+                                            onClick={() => loadModels(form.values.url, form.values.apiKey)}
+                                        >
+                                            获取模型
+                                        </Button>
+                                    </Group>
+                                    <Button type="submit" loading={saving} fullWidth mt="xs">
+                                        保存
+                                    </Button>
+                                </Stack>
+                            </form>
+                        </Stack>
+                    </Paper>
+                </Grid.Col>
+                <Grid.Col span={{ base: 12, md: 8 }}>
+                    <Paper withBorder radius="lg" p="lg">
+                        <PromptsPage />
+                    </Paper>
+                </Grid.Col>
+            </Grid>
         </Container>
     )
 }

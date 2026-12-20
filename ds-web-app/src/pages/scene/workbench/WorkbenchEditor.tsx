@@ -207,6 +207,8 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef, WorkbenchEditorPro
                     onBulkUpdate={updateDynamicTableItems}
                     onEditConf={handleEditConf}
                     onRemoveTable={handleRemoveTable}
+                    refreshing={tableListLoading}
+                    onRefresh={refreshTableList}
                 />
             </div>
         </div>

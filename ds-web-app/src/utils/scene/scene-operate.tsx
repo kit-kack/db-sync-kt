@@ -1,4 +1,4 @@
-import { sceneApis } from '@/api/scene'
+import { sceneApis, type SceneVersion } from '@/api/scene'
 import { store } from '@/store'
 import {
     $canEditScene,
@@ -92,6 +92,25 @@ export function resetRuntimeConf() {
     } else {
         store.set($nowConfiguration, store.get($originConfiguration))
     }
+}
+
+/**
+ * 将历史版本快照覆盖到本地编辑状态，不保存到服务端
+ */
+export function applySceneVersionToLocal(version: SceneVersion) {
+    if (store.get($sceneMode) !== SceneMode.CODE) {
+        if (version.confMain) {
+            store.set($nowRuntimeConf, structuredClone(version.confMain))
+        }
+        if (version.confTest) {
+            store.set($testDatabase, resolveDatabase(version.confTest as Database))
+        }
+        if (version.confDev) {
+            store.set($devDatabase, resolveDatabase(version.confDev as Database))
+        }
+        return
+    }
+    store.set($nowConfiguration, version.configuration ?? '')
 }
 
 /**

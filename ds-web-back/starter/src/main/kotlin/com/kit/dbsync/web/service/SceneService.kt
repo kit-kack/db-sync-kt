@@ -24,7 +24,8 @@ class SceneService(
     private val moduleTemplateMapper: ModuleTemplateMapper,
     private val inviteMapper: InviteMapper,
     private val inviteCodeMapper: InviteCodeMapper,
-    private val sceneConfService: SceneConfService
+    private val sceneConfService: SceneConfService,
+    private val sceneVersionService: SceneVersionService,
 ) {
 
 
@@ -284,6 +285,13 @@ class SceneService(
         if (!isCopyScene && scene.moduleList.isNotEmpty()) {
             moduleService.saveModuleListOfScene(finalScene.id!!, scene.moduleList)
         }
+        // 记录场景配置历史版本（配置未变化时自动跳过）
+        val remark = when {
+            isCopyScene -> "复制场景初始配置"
+            isNewScene -> "初始化配置"
+            else -> "保存配置"
+        }
+        sceneVersionService.recordSnapshot(finalScene.id!!, remark)
         finalScene.canEdit = true
         return finalScene
     }
@@ -298,6 +306,7 @@ class SceneService(
         inviteCodeMapper.deleteByCondition(InviteCode::sceneId eq sceneId)
         moduleMapper.deleteByCondition(Module::sceneId eq sceneId)
         configMapper.deleteByCondition(Config::sceneId eq sceneId)
+        sceneVersionService.deleteAllOfScene(sceneId)
     }
 
     /**
@@ -329,6 +338,12 @@ class SceneService(
         this.checkSceneEdit(sceneId)
 
         sceneConfService.saveConf(sceneId, item, json)
+        val remark = when (item) {
+            SceneConf.TEST.key -> "更新测试库配置"
+            SceneConf.DEV.key -> "更新开发库配置"
+            else -> "工作台保存配置"
+        }
+        sceneVersionService.recordSnapshot(sceneId, remark)
     }
 
     /**

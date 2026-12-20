@@ -36,6 +36,7 @@ class SceneTransferService(
     private val sceneMapper: SceneMapper,
     private val moduleMapper: ModuleMapper,
     private val sceneConfService: SceneConfService,
+    private val sceneVersionService: SceneVersionService,
 ) {
 
     private val yaml: Yaml = Yaml(DumperOptions().also {
@@ -110,6 +111,7 @@ class SceneTransferService(
             sceneMapper.update(scene, true)
             // 导入的配置中如带有数据库密码，需同步到场景上，否则运行时会被场景空密码覆盖
             this.syncImportedPasswords(newSceneId)
+            sceneVersionService.recordSnapshot(newSceneId, "导入场景配置")
         }
 
         return scene

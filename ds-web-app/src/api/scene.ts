@@ -1,6 +1,7 @@
 import type { ModuleRootTemplate } from '@/pages/modules/type'
-import type { SceneGroup, SceneInstance } from '@/store/scene'
+import type { Database, SceneGroup, SceneInstance } from '@/store/scene'
 import type { TypeMappingConfig } from '@/utils/scene/configuration-def'
+import type { SceneConfiguration } from '@/utils/scene/configuration-def'
 import type { Table } from '@/utils/scene/database'
 import { $axios } from '@/utils/init-axios'
 
@@ -10,6 +11,33 @@ export interface SceneVisitor {
     avatarUrl?: string
     ip: string
     current: boolean
+}
+
+/** 场景历史版本 */
+export interface SceneVersion {
+    id: string
+    sceneId: string
+    versionNo: number
+    remark?: string
+    operator?: string
+    createTime?: string
+    /** 是否为当前最新版本 */
+    current: boolean
+    /** 仅版本详情返回该字段 */
+    configuration?: string
+    /** 仅版本详情返回：主配置快照 */
+    confMain?: SceneConfiguration
+    /** 仅版本详情返回：测试库配置快照 */
+    confTest?: Partial<Database>
+    /** 仅版本详情返回：开发库配置快照 */
+    confDev?: Partial<Database>
+}
+
+/** 两个历史版本的 AI 差异分析结果 */
+export interface SceneVersionAiDiffResult {
+    fromVersionNo: number
+    toVersionNo: number
+    summary: string
 }
 
 export const sceneApis = {
@@ -102,6 +130,37 @@ export const sceneApis = {
 
     async saveConf<T>(sceneId: string, conf: 'main' | 'test' | 'dev', configuration: T) {
         const res = await $axios.post(`/api/scene/${sceneId}/conf/${conf}`, configuration)
+        return res.data
+    },
+
+    /** 查询场景历史版本列表 */
+    async listSceneVersions(sceneId: string): Promise<SceneVersion[]> {
+        const res = await $axios.get<SceneVersion[]>(`/api/scene/${sceneId}/version/list`)
+        return res.data
+    },
+
+    /** 查询场景历史版本详情（含 YAML 配置） */
+    async getSceneVersion(sceneId: string, versionNo: number): Promise<SceneVersion> {
+        const res = await $axios.get<SceneVersion>(`/api/scene/${sceneId}/version/${versionNo}`)
+        return res.data
+    },
+
+    /** 删除指定历史版本 */
+    async deleteSceneVersion(sceneId: string, versionNo: number): Promise<void> {
+        await $axios.delete(`/api/scene/${sceneId}/version/${versionNo}`)
+    },
+
+    /** 使用 AI 分析两个历史版本的差异并生成说明 */
+    async generateSceneVersionAiDiff(
+        sceneId: string,
+        fromVersionNo: number,
+        toVersionNo: number,
+        regenerate = false,
+    ): Promise<SceneVersionAiDiffResult> {
+        const res = await $axios.post<SceneVersionAiDiffResult>(
+            `/api/scene/${sceneId}/version/ai-diff`,
+            { fromVersionNo, toVersionNo, regenerate },
+        )
         return res.data
     },
 

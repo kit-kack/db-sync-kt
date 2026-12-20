@@ -62,6 +62,18 @@ class ConfigService(
         applicationContext.publishEvent(ConfigRefreshEvent(config))
     }
 
+    /**
+     * 删除配置并清理缓存
+     */
+    @Transactional
+    fun deleteConfig(item: String, sceneId: String = DEFAULT_GLOBAL_SCENE_ID) {
+        configMapper.deleteByCondition(
+            (Config::sceneId eq sceneId) and (Config::item eq item)
+        )
+        val cacheKey = sceneId + ':' + item
+        cacheManager[CONFIG_CACHE_NAME]?.evict(cacheKey)
+    }
+
 }
 
 

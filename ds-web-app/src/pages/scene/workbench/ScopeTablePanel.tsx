@@ -18,6 +18,7 @@ import {
     RiCloseLine,
     RiEyeLine,
     RiEyeOffLine,
+    RiRefreshLine,
     RiSearchLine,
     RiSettings3Line,
 } from '@remixicon/react'
@@ -49,6 +50,8 @@ export interface ScopeTablePanelProps {
     onBulkUpdate: (tableNames: string[], patch: Partial<DynamicTableItem>) => void
     onEditConf: (tableName: string) => void
     onRemoveTable: (tableName: string) => void
+    refreshing?: boolean
+    onRefresh?: () => void
 }
 
 interface ScopeTableRowProps {
@@ -211,6 +214,8 @@ export function ScopeTablePanel({
     onBulkUpdate,
     onEditConf,
     onRemoveTable,
+    refreshing,
+    onRefresh,
 }: ScopeTablePanelProps) {
     const [keyword, setKeyword] = useState('')
     const [groupFilter, setGroupFilter] = useState('all')
@@ -498,6 +503,19 @@ export function ScopeTablePanel({
                                 </Tooltip>
                             )
                         })}
+                        {onRefresh && (
+                            <Tooltip label="刷新缓存">
+                                <ActionIcon
+                                    size="sm"
+                                    variant="subtle"
+                                    aria-label="刷新缓存"
+                                    loading={refreshing}
+                                    onClick={onRefresh}
+                                >
+                                    <RiRefreshLine size={14} color="var(--ai-color)" />
+                                </ActionIcon>
+                            </Tooltip>
+                        )}
                     </Group>
                 </Group>
             </div>

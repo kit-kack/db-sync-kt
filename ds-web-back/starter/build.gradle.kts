@@ -32,7 +32,6 @@ dependencies {
 
 
     api(project(":ds-web-back:ds-sync-auth"))
-    runtimeOnly(project(":ds-web-back:ds-sync-ext"))
 }
 
 application {

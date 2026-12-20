@@ -22,6 +22,7 @@ import {
     RiCheckLine,
     RiCodeLine,
     RiDashboardLine,
+    RiHistoryLine,
     RiPlayFill,
     RiQuestionnaireLine,
     RiRefreshLine,
@@ -31,17 +32,18 @@ import {
 } from "@remixicon/react";
 import {useMount, useTitle} from "ahooks";
 import {useAtomValue, useSetAtom} from "jotai";
-import {useRef, useState} from "react";
+import {useRef} from "react";
 import {$canEditScene, $configurationChanged, $nowScene, SceneMode} from "@/store/scene";
 import {$statisticsUi} from "@/store/ui";
-import {readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf} from "@/utils/scene/scene-operate";
+import {applySceneVersionToLocal, readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf} from "@/utils/scene/scene-operate";
 import {ModuleCodeButton} from "../modules/_base/ModuleCodeButton";
 import {ALL_GROUPS} from "../modules/all-groups";
 import {DatabaseCard} from "./database";
+import {showSceneVersionModal} from "./components/SceneVersionModal";
 import {DbSyncStatus, useDbSync} from "./hooks/useDbSync";
 import {useSwitchMode} from "./hooks/useSwitchMode";
 import {SceneConfigurationEditor} from "./tabs/SceneConfiguration";
-import {WorkbenchEditor, type WorkbenchEditorRef} from "./workbench/WorkbenchEditor";
+import {WorkbenchEditor} from "./workbench/WorkbenchEditor";
 
 export async function sceneClientLoader(loader: LoaderFunctionArgs) {
     return await readSceneInClientLoader(loader);
@@ -66,10 +68,18 @@ export function ScenePage() {
     const { status, startSync, stopSync } = useDbSync({ refreshFileList });
     const { mode, loading, switchMode } = useSwitchMode();
 
-    const workbenchRef = useRef<WorkbenchEditorRef>(null);
-    const [tableListLoading, setTableListLoading] = useState(false);
 
     useTitle(`[${scene.name}]数据库同步工具`);
+
+    function openVersionModal() {
+        showSceneVersionModal({
+            sceneId: scene.id,
+            canEdit,
+            onApplyLocal: (version) => {
+                applySceneVersionToLocal(version);
+            },
+        });
+    }
 
     useMount(() => {
         // setStatisticsUi(() => <div>Scene Page {scene.id}</div>)
@@ -199,18 +209,16 @@ export function ScenePage() {
             </AppShell.Header>
             <AppShell.Main className="p-0! px-0! py-0! min-h-[unset]! relative">
                 <Group className="absolute! bottom-2 right-2 z-20">
-                    {mode === SceneMode.WORKBENCH && (
-                        <Tooltip label="刷新">
-                            <ActionIcon
-                                size="xs"
-                                variant="transparent"
-                                loading={tableListLoading}
-                                onClick={() => workbenchRef.current?.refreshTableList()}
-                            >
-                                <RiRefreshLine color="var(--ai-color)" />
-                            </ActionIcon>
-                        </Tooltip>
-                    )}
+                    <Tooltip label="历史版本">
+                        <ActionIcon
+                            size="xs"
+                            variant="transparent"
+                            aria-label="历史版本"
+                            onClick={openVersionModal}
+                        >
+                            <RiHistoryLine size={16} color="var(--ai-color)" />
+                        </ActionIcon>
+                    </Tooltip>
 
                     <Menu position="top-end" withArrow shadow="md" width={200}>
                         <Menu.Target>
@@ -265,8 +273,6 @@ export function ScenePage() {
                         {mode === SceneMode.WORKBENCH && (
                             <WorkbenchEditor
                                 key={`${scene.id}:${mode}`}
-                                ref={workbenchRef}
-                                onLoadingChange={setTableListLoading}
                             />
                         )}
                         {mode === SceneMode.CODE && (

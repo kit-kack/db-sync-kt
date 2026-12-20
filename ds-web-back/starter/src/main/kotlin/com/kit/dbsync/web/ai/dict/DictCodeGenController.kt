@@ -1,4 +1,4 @@
-package com.kit.dbsync.web.ext.dict
+package com.kit.dbsync.web.ai.dict
 
 import com.kit.dbsync.web.auth.UserVisit
 import org.springframework.web.bind.annotation.PostMapping

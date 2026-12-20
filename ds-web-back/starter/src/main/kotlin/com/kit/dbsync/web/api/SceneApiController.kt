@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonView
 import com.kit.dbsync.core.config.Env
 import com.kit.dbsync.core.utils.requireNotBlank
 import com.kit.dbsync.ext.script.ScriptManager
+import com.kit.dbsync.web.ai.version.SceneVersionAiDiffResult
+import com.kit.dbsync.web.ai.version.SceneVersionAiService
 import com.kit.dbsync.web.auth.AdminVisit
 import com.kit.dbsync.web.auth.GeneralView
 import com.kit.dbsync.web.auth.SecurityService
@@ -13,6 +15,8 @@ import com.kit.dbsync.web.model.Scene
 import com.kit.dbsync.web.service.SceneService
 import com.kit.dbsync.web.service.SceneTransferService
 import com.kit.dbsync.web.service.SceneVisitService
+import com.kit.dbsync.web.service.SceneVersionService
+import com.kit.dbsync.web.service.SceneVersionVo
 import com.kit.dbsync.web.service.UserService
 import com.kit.dbsync.web.support.WebMisc
 import org.springframework.web.bind.annotation.*
@@ -23,6 +27,8 @@ import org.springframework.web.bind.annotation.*
 @CrossOrigin(origins = ["*"])
 class SceneApiController(
     private val sceneService: SceneService,
+    private val sceneVersionService: SceneVersionService,
+    private val sceneVersionAiService: SceneVersionAiService,
     private val securityService: SecurityService,
     private val userService: UserService,
     private val sceneVisitService: SceneVisitService,
@@ -197,5 +203,68 @@ class SceneApiController(
         @RequestBody json: Map<String, Any?>
     ) {
         sceneService.saveConf(sceneId, item, json)
+    }
+
+    /**
+     * 查询场景历史版本列表
+     */
+    @UserVisit
+    @GetMapping("/{sceneId}/version/list")
+    fun listVersions(@PathVariable sceneId: String): List<SceneVersionVo> {
+        sceneService.checkSceneOperate(sceneId)
+        return sceneVersionService.listVersions(sceneId)
+    }
+
+    /**
+     * 查询场景历史版本详情（含 YAML 配置）
+     */
+    @UserVisit
+    @GetMapping("/{sceneId}/version/{versionNo}")
+    fun getVersion(
+        @PathVariable sceneId: String,
+        @PathVariable versionNo: Int
+    ): SceneVersionVo {
+        sceneService.checkSceneOperate(sceneId)
+        return sceneVersionService.getVersion(sceneId, versionNo)
+    }
+
+    /**
+     * 删除指定历史版本（当前最新版本不可删除）
+     */
+    @UserVisit
+    @DeleteMapping("/{sceneId}/version/{versionNo}")
+    fun deleteVersion(
+        @PathVariable sceneId: String,
+        @PathVariable versionNo: Int
+    ) {
+        sceneService.checkSceneOperate(sceneId)
+        sceneService.checkSceneEdit(sceneId)
+        sceneVersionService.deleteVersion(sceneId, versionNo)
+    }
+
+    class SceneVersionAiDiffRequest {
+        var fromVersionNo: Int? = null
+        var toVersionNo: Int? = null
+        var regenerate: Boolean? = null
+    }
+
+    /**
+     * 使用 AI 分析两个历史版本的配置差异并生成差异说明
+     */
+    @UserVisit
+    @PostMapping("/{sceneId}/version/ai-diff")
+    fun aiDiff(
+        @PathVariable sceneId: String,
+        @RequestBody request: SceneVersionAiDiffRequest
+    ): SceneVersionAiDiffResult {
+        sceneService.checkSceneOperate(sceneId)
+        val fromVersionNo = requireNotNull(request.fromVersionNo) { "缺少对比版本号" }
+        val toVersionNo = requireNotNull(request.toVersionNo) { "缺少目标版本号" }
+        return sceneVersionAiService.analyze(
+            sceneId,
+            fromVersionNo,
+            toVersionNo,
+            request.regenerate == true,
+        )
     }
 }

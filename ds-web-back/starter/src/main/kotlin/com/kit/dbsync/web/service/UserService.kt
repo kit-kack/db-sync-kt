@@ -72,6 +72,22 @@ class UserService(
     }
 
     /**
+     * 获取用户展示名称（真实姓名）；超级管理员使用固定显示名称，不返回登录用户名
+     */
+    @Transactional(readOnly = true)
+    fun getDisplayName(username: String?): String? {
+        val loginName = username?.trim().orEmpty()
+        if (loginName.isEmpty()) {
+            return null
+        }
+        if (superadminUsername == loginName) {
+            return "超级管理员"
+        }
+        val user = userMapper.selectOneByCondition(User::username eq loginName)
+        return user?.realname?.takeIf { it.isNotBlank() }
+    }
+
+    /**
      * 获取用户角色
      */
     @Cacheable(cacheNames = ["user.role"], key = "#username")

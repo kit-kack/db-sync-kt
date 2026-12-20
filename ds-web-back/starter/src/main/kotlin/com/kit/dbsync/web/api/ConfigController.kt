@@ -5,6 +5,9 @@ package com.kit.dbsync.web.api
 import com.kit.dbsync.web.auth.SuperAdminVisit
 import com.kit.dbsync.web.config.PlatformAiModelService
 import com.kit.dbsync.web.model.Config
+import com.kit.dbsync.web.service.AiPromptTemplateItem
+import com.kit.dbsync.web.service.AiPromptTemplateService
+import com.kit.dbsync.web.service.AiPromptTemplateVo
 import com.kit.dbsync.web.service.ConfigService
 import org.springframework.web.bind.annotation.*
 
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.*
 class ConfigController(
     private val configService: ConfigService,
     private val platformAiModelService: PlatformAiModelService,
+    private val aiPromptTemplateService: AiPromptTemplateService,
 ) {
 
     /**
@@ -41,6 +45,28 @@ class ConfigController(
     @PostMapping("/ai/models")
     fun listAiModels(@RequestBody request: AiModelsRequest): Map<String, Any?> {
         return mapOf("models" to platformAiModelService.listModels(request.url, request.apiKey))
+    }
+
+    data class SaveAiPromptsRequest(
+        val templates: List<AiPromptTemplateItem> = emptyList(),
+    )
+
+    /**
+     * 获取全局 AI 提示词模板
+     */
+    @SuperAdminVisit
+    @GetMapping("/ai/prompts")
+    fun listAiPrompts(): List<AiPromptTemplateVo> {
+        return aiPromptTemplateService.listTemplates()
+    }
+
+    /**
+     * 保存全局 AI 提示词模板
+     */
+    @SuperAdminVisit
+    @PostMapping("/ai/prompts")
+    fun saveAiPrompts(@RequestBody request: SaveAiPromptsRequest): List<AiPromptTemplateVo> {
+        return aiPromptTemplateService.saveTemplates(request.templates)
     }
 
     data class AiModelsRequest(
