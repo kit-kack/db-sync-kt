@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react'
 import {
     ActionIcon,
     Alert,
+    Badge,
     Box,
     Group,
     Modal,
@@ -9,6 +10,7 @@ import {
     Progress,
     SimpleGrid,
     Stack,
+    Tabs,
     Text,
     ThemeIcon,
     Tooltip,
@@ -725,38 +727,55 @@ export function DiffViewerModal({ opened, onClose, filename, sceneId, domain }: 
                                                 <TableMetaChips table={currentTable} />
                                             </div>
                                             {detailTabs.length > 1 && (
-                                                <div className="dv-tabbar" role="tablist" aria-label="表详情">
-                                                    {currentTable.structure && (
-                                                        <button
-                                                            type="button"
-                                                            role="tab"
-                                                            aria-selected={activeDetailTab === 'structure'}
-                                                            className={`dv-tab ${
-                                                                activeDetailTab === 'structure' ? 'is-active' : ''
-                                                            }`}
-                                                            onClick={() => setDetailTab('structure')}
-                                                        >
-                                                            结构
-                                                            <span className="dv-tab-count">
-                                                                {structureChangeCount(currentTable)}
-                                                            </span>
-                                                        </button>
-                                                    )}
-                                                    {currentTable.data && (
-                                                        <button
-                                                            type="button"
-                                                            role="tab"
-                                                            aria-selected={activeDetailTab === 'data'}
-                                                            className={`dv-tab ${
-                                                                activeDetailTab === 'data' ? 'is-active' : ''
-                                                            }`}
-                                                            onClick={() => setDetailTab('data')}
-                                                        >
-                                                            数据
-                                                            <span className="dv-tab-count">{tableDataHint}</span>
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <Tabs
+                                                    value={activeDetailTab}
+                                                    onChange={(value) => {
+                                                        if (value === 'structure' || value === 'data') {
+                                                            setDetailTab(value)
+                                                        }
+                                                    }}
+                                                >
+                                                    <Tabs.List>
+                                                        {currentTable.structure && (
+                                                            <Tabs.Tab
+                                                                value="structure"
+                                                                rightSection={
+                                                                    <Badge
+                                                                        size="xs"
+                                                                        variant="light"
+                                                                        color="gray"
+                                                                        radius="sm"
+                                                                        tt="none"
+                                                                        fw={400}
+                                                                    >
+                                                                        {structureChangeCount(currentTable)}
+                                                                    </Badge>
+                                                                }
+                                                            >
+                                                                结构
+                                                            </Tabs.Tab>
+                                                        )}
+                                                        {currentTable.data && (
+                                                            <Tabs.Tab
+                                                                value="data"
+                                                                rightSection={
+                                                                    <Badge
+                                                                        size="xs"
+                                                                        variant="light"
+                                                                        color="gray"
+                                                                        radius="sm"
+                                                                        tt="none"
+                                                                        fw={400}
+                                                                    >
+                                                                        {tableDataHint}
+                                                                    </Badge>
+                                                                }
+                                                            >
+                                                                数据
+                                                            </Tabs.Tab>
+                                                        )}
+                                                    </Tabs.List>
+                                                </Tabs>
                                             )}
                                             <div className="dv-main-scroll dv-scroll">
                                                 {currentTable.customHandlers &&
