@@ -4,6 +4,15 @@ spring:
       - core
       - web
       - local
+  ai:
+    mcp:
+      server:
+        name: db-sync-mcp-server
+        version: 1.0.0
+        protocol: streamable
+        instructions: 数据库同步平台 MCP 服务。调用场景相关工具时需在请求头携带平台访问令牌 db-sync-token。
+        streamable-http:
+          mcp-endpoint: /mcp
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss.SSS
     time-zone: GMT+8

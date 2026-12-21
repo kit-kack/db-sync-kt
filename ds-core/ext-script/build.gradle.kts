@@ -8,6 +8,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:${kotlinVersion}")
+    implementation("com.h2database:h2")
 
 
     // Kotlin Coroutines

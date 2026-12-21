@@ -1,7 +1,7 @@
 package com.kit.dbsync.web.ai.interceptor
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.kit.dbsync.web.ai.tool.VitePressDocsTool
+import com.kit.dbsync.web.ai.mcp.VitePressDocsTool
 import com.kit.dbsync.web.model.AiReason
 import com.kit.dbsync.web.model.AiReasonMapper
 import com.kit.dbsync.web.service.AiPromptTemplateService

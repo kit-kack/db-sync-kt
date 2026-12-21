@@ -1,20 +1,15 @@
-package com.kit.dbsync.web.ai.tool
+package com.kit.dbsync.web.ai.mcp
 
 import org.slf4j.LoggerFactory
 import org.springframework.ai.tool.annotation.Tool
 import org.springframework.ai.tool.annotation.ToolParam
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Component
-import org.springframework.web.util.HtmlUtils
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
- * Spring AI 工具：读取 VitePress 用户文档（ds-web-app/docs）
+ * Spring AI 工具：读取构建产物 classpath 中的 VitePress 用户文档 Markdown 页面
  *
- * 优先读取仓库中的 Markdown 源文件；打包运行且源文件不存在时，回退读取
- * classpath 中已构建的 static/docs HTML 页面（转换为纯文本）。
+ * 文档来源为构建后复制到 classpath `static/docs` 下的 `.md` 文件。
  */
 @Component
 class VitePressDocsTool {
@@ -132,67 +127,13 @@ class VitePressDocsTool {
     }
 
     private fun loadDocs(): List<DocPage> {
-        val docsRoot = this.findDocsRoot()
-        if (docsRoot != null) {
-            return this.loadFileSystemDocs(docsRoot)
-        }
         return this.loadClasspathDocs()
-    }
-
-    private fun findDocsRoot(): Path? {
-        val configured = System.getProperty("db-sync.docs-dir")?.trim()
-        if (!configured.isNullOrEmpty()) {
-            val configuredPath = Paths.get(configured).toAbsolutePath().normalize()
-            if (this.isDocsDir(configuredPath)) {
-                return configuredPath
-            }
-        }
-        var current: Path? = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize()
-        while (current != null) {
-            val candidate = current.resolve("ds-web-app").resolve("docs")
-            if (this.isDocsDir(candidate)) {
-                return candidate
-            }
-            current = current.parent
-        }
-        return null
-    }
-
-    private fun isDocsDir(path: Path): Boolean {
-        return Files.isDirectory(path) && Files.isRegularFile(path.resolve("index.md"))
-    }
-
-    private fun loadFileSystemDocs(docsRoot: Path): List<DocPage> {
-        val files = mutableListOf<Path>()
-        try {
-            Files.walk(docsRoot).use { stream ->
-                stream.filter { path ->
-                    Files.isRegularFile(path) &&
-                        path.fileName.toString().endsWith(".md") &&
-                        path.none { it.toString() == ".vitepress" || it.toString() == "node_modules" }
-                }.forEach { files.add(it) }
-            }
-        } catch (e: Exception) {
-            log.warn("读取VitePress文档目录失败: dir={}, 原因={}", docsRoot, e.message)
-            return emptyList()
-        }
-        return files.map { file ->
-            val relativePath = docsRoot.relativize(file).toString()
-                .replace('\\', '/')
-                .removeSuffix(".md")
-            val content = runCatching { Files.readString(file) }.getOrDefault("")
-            DocPage(
-                path = relativePath,
-                title = this.extractTitle(content, relativePath),
-                content = content.trim(),
-            )
-        }.sortedBy { it.path }
     }
 
     private fun loadClasspathDocs(): List<DocPage> {
         val resolver = PathMatchingResourcePatternResolver(Thread.currentThread().contextClassLoader)
         val resources = runCatching {
-            resolver.getResources("classpath*:static/docs/**/*.html")
+            resolver.getResources("classpath*:static/docs/**/*.md")
         }.getOrDefault(emptyArray())
         val pages = resources.mapNotNull { resource ->
             val url = resource.url.toString()
@@ -204,39 +145,24 @@ class VitePressDocsTool {
             val relativePath = url.substring(markerIndex + marker.length)
                 .substringBefore('?')
                 .substringBefore('#')
-                .removeSuffix(".html")
+                .removeSuffix(".md")
             if (relativePath.startsWith("assets/") || relativePath == "404") {
                 return@mapNotNull null
             }
-            val html = resource.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            val text = this.htmlToText(html)
-            if (text.isBlank()) {
+            val content = runCatching {
+                resource.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrDefault("").trim()
+            if (content.isBlank()) {
                 return@mapNotNull null
             }
             DocPage(
                 path = relativePath,
-                title = this.extractTitle(text, relativePath),
-                content = text,
+                title = this.extractTitle(content, relativePath),
+                content = content,
             )
         }.sortedBy { it.path }
         log.info("从 classpath 读取VitePress文档: pageCount={}", pages.size)
         return pages
-    }
-
-    private fun htmlToText(html: String): String {
-        val cleaned = html
-            .replace(Regex("(?is)<script.*?</script>"), " ")
-            .replace(Regex("(?is)<style.*?</style>"), " ")
-            .replace(Regex("(?is)<nav.*?</nav>"), " ")
-            .replace(Regex("(?is)<footer.*?</footer>"), " ")
-            .replace(Regex("(?i)<br\\s*/?>"), "\n")
-            .replace(Regex("(?i)</(p|div|h[1-6]|li|tr|section|article)>"), "\n")
-            .replace(Regex("(?s)<[^>]+>"), " ")
-        return HtmlUtils.htmlUnescape(cleaned)
-            .lines()
-            .map { it.replace(Regex("[ \\t\\u00A0]+"), " ").trim() }
-            .filter { it.isNotEmpty() }
-            .joinToString("\n")
     }
 
     private fun extractTitle(content: String, fallbackPath: String): String {

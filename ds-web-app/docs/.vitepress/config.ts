@@ -1,8 +1,33 @@
 import { defineConfig } from 'vitepress'
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+/**
+ * 将文档源 Markdown 一并复制到 VitePress 构建产物目录，
+ * 供后端从 classpath 的 static/docs 读取 Markdown 页面。
+ */
+function copyMarkdownFiles(srcDir: string, outDir: string) {
+    for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
+        if (entry.name === '.vitepress' || entry.name === 'node_modules' || entry.name === 'dist') {
+            continue
+        }
+        const srcPath = join(srcDir, entry.name)
+        const outPath = join(outDir, entry.name)
+        if (entry.isDirectory()) {
+            copyMarkdownFiles(srcPath, outPath)
+        } else if (entry.isFile() && entry.name.endsWith('.md')) {
+            mkdirSync(dirname(outPath), { recursive: true })
+            copyFileSync(srcPath, outPath)
+        }
+    }
+}
 
 export default defineConfig({
     outDir: '../dist/docs',
     cacheDir: '../.vitepress-cache',
+    buildEnd(siteConfig) {
+        copyMarkdownFiles(siteConfig.srcDir, siteConfig.outDir)
+    },
     title: 'db-sync-kt',
     description: '数据库增量脚本生成工具',
     lang: 'zh-CN',

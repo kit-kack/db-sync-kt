@@ -1,5 +1,5 @@
 import { $isAdminMode, $isLocalUser, $user, changePassword } from '@/store/user'
-import { removeToken } from '@/utils/init-axios'
+import { APP_URL, getTokenSync, removeToken } from '@/utils/init-axios'
 import {
     Badge,
     Button,
@@ -29,6 +29,7 @@ import { useForm } from '@mantine/form'
 import { useRequest } from 'ahooks'
 import { notifications } from '@mantine/notifications'
 import { UserAvatar } from '@/components/UserAvatar'
+import { CodeViewModal } from '@/components/CodeViewModal'
 
 const BASE_THEME_LIST = [
     {
@@ -155,6 +156,21 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
     const [uiSetting, setUiSetting] = useAtom($uiSetting)
     const isLocalUser = useAtomValue($isLocalUser)
     // const navigate = useNavigate()
+    const mcpConfigJson = JSON.stringify(
+        {
+            mcpServers: {
+                'db-sync-mcp-server': {
+                    type: 'http',
+                    url: `${APP_URL}/mcp`,
+                    headers: {
+                        'db-sync-token': getTokenSync() ?? '',
+                    },
+                },
+            },
+        },
+        null,
+        2,
+    )
     return (
         <form className="flex justify-between align-center flex-wrap justify-items-end gap-y-2 text-[12px] p-4">
             <LabelFor label="主题">
@@ -194,6 +210,19 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
                         修改密码
                     </Button>
                 )}
+                <Button
+                    variant="light"
+                    fullWidth
+                    onClick={() =>
+                        showModal(() => ({
+                            title: 'MCP 配置',
+                            size: 'max(50vw, 600px)',
+                            children: <CodeViewModal code={mcpConfigJson} language="json" />,
+                        }))
+                    }
+                >
+                    获取 MCP 配置
+                </Button>
                 <Button
                     variant="light"
                     color="red"

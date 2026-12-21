@@ -27,8 +27,9 @@ dependencies {
     api(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
     api("org.springframework.ai:spring-ai-openai")
     api("org.springframework.ai:spring-ai-client-chat")
-    // Spring AI 2.1 的 Jackson 3 结构化输出使用 Jackson 2.21 注解，需覆盖 Spring Boot 3.5 默认管理的 2.19.4
-    api("com.fasterxml.jackson.core:jackson-annotations:2.21")
+    api("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
+    // Spring AI 2.1 的 Jackson 3 结构化输出与 MCP SDK 使用 Jackson 2 注解，需覆盖 Spring Boot 3.5 默认管理的 2.19.4
+    api("com.fasterxml.jackson.core:jackson-annotations:2.22")
 
 
     api(project(":ds-web-back:ds-sync-auth"))
