@@ -9,8 +9,11 @@ import com.kit.dbsync.core.result.StatementType
 typealias ScriptInterceptorSupport = (StatementType, GenerateMode) -> String?
 
 class ScriptInterceptor(
+    val scope: ScriptCacheScope = ScriptCacheScope.INSTANCE,
     private val support: ScriptInterceptorSupport
 ): Interceptor {
+    constructor(support: ScriptInterceptorSupport) : this(ScriptCacheScope.INSTANCE, support)
+
     /**
      * 是否拦截数据生成
      */
@@ -45,7 +48,7 @@ class ScriptInterceptor(
         attrs["tableName"] = context.tableName
         attrs["mode"] = mode.toString()
         attrs["statementType"] = statementType.toString()
-        val result = context.executeKotlinScript(script,attrs, uniqueId = null)
+        val result = context.executeKotlinScript(script, attrs, uniqueId = null, scope = scope)
         return result == true
     }
 }

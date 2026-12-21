@@ -4,6 +4,7 @@ package com.kit.dbsync.web.service
 
 import com.kit.dbsync.core.config.rule.impl.GenerateMode
 import com.kit.dbsync.core.result.StatementType
+import com.kit.dbsync.ext.script.ScriptCacheScope
 import com.kit.dbsync.ext.script.ScriptInterceptor
 import com.kit.dbsync.web.model.DbSyncInterceptor
 import com.kit.dbsync.web.model.DbSyncInterceptorMapper
@@ -94,7 +95,7 @@ class DbSyncInterceptorService(
         return list().mapNotNull { config ->
             val interceptorName = config.name ?: return@mapNotNull null
             val code = config.code ?: emptyMap()
-            interceptorName.lowercase() to ScriptInterceptor { statementType, mode ->
+            interceptorName.lowercase() to ScriptInterceptor(scope = ScriptCacheScope.GLOBAL) { statementType, mode ->
                 code[interceptorCodeKey(statementType, mode)]
             }
         }

@@ -70,7 +70,7 @@ class SceneApiController(
         val uniqueId = WebMisc.genUniqueScriptId(
             sceneId = finalScene.id!!,
         )
-        ScriptManager.deleteScriptCachePrefix(uniqueId)
+        ScriptManager.deleteGlobalScriptCachePrefix(uniqueId)
         // 再次查询，用于前端刷新显示
         return finalScene
     }
@@ -87,7 +87,7 @@ class SceneApiController(
         val uniqueId = WebMisc.genUniqueScriptId(
             sceneId = sceneId,
         )
-        ScriptManager.deleteScriptCachePrefix(uniqueId)
+        ScriptManager.deleteGlobalScriptCachePrefix(uniqueId)
     }
 
     /**

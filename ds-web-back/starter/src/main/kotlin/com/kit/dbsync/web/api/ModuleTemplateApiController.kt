@@ -38,7 +38,7 @@ class ModuleTemplateApiController(
             domain = moduleEntity.domain,
             lookup = moduleEntity.lookup
         )
-        ScriptManager.deleteScriptCachePrefix(uniqueId)
+        ScriptManager.deleteGlobalScriptCachePrefix(uniqueId)
     }
 
     /**
@@ -68,7 +68,7 @@ class ModuleTemplateApiController(
             sceneId = sceneId,
             domain = domain,
         )
-        ScriptManager.deleteScriptCachePrefix(uniqueId)
+        ScriptManager.deleteGlobalScriptCachePrefix(uniqueId)
     }
 
 

@@ -11,18 +11,24 @@ import kotlin.script.experimental.api.valueOrThrow
  * @param script 脚本内容
  * @param attrs 变量
  * @param uniqueId 唯一标识,用于查找kotlin脚本编译缓存，不传则以[script]内容为标识
+ * @param scope 脚本编译缓存级别
  */
+@JvmOverloads
 fun AdvancedAction.executeKotlinScript(
     script: String,
     attrs: Map<String, Any?>,
-    uniqueId: String?
+    uniqueId: String?,
+    scope: ScriptCacheScope = ScriptCacheScope.INSTANCE
 ): Any? {
     // 构建context
     val context = ScriptContext(this, attrs)
 
     try {
         return runBlocking {
-            val result = ScriptManager.evalScript(script, context, uniqueId).valueOrThrow().returnValue
+            val scriptManager = ScriptManager.getOrCreate(configFlyweight)
+            val result = scriptManager.evalScript(script, context, uniqueId, scope)
+                .valueOrThrow()
+                .returnValue
             if(result is ResultValue.Value){
                 result.value
             }else{
