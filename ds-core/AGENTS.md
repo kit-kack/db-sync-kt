@@ -46,9 +46,9 @@ The former single `kernel/` module was split into `kernel-api` + `kernel-starter
 - Gradle project paths carry a `ds-sync-` prefix (`:ds-core:ds-sync-kernel-api`), unlike the directory names.
 
 ### Testing Requirements
-- **There are no `src/test` sources under `ds-core/**` and no unit-test suite** — do not claim tests pass by running `:ds-core:*:test`.
-- Verify changes compile only: `./gradlew :ds-core:ds-sync-kernel-api:compileKotlin` and `./gradlew :ds-core:ds-sync-kernel-starter:compileKotlin`.
-- Integration verification happens against real databases through the `ds-joyin-conf` submodule (`src/test/kotlin/`), driven by `sync-*.yml` profiles.
+- `kernel-starter` has pure-logic unit tests under `src/test/kotlin` (run `./gradlew :ds-core:ds-sync-kernel-starter:test`), and `dialect/oracle` has a unit test; the rest of `ds-core/**` has no test sources.
+- Verify changes compile with `./gradlew :ds-core:ds-sync-kernel-api:compileKotlin` and `./gradlew :ds-core:ds-sync-kernel-starter:compileKotlin`.
+- Integration verification needs real databases and is done in `ds-test` with a `sync-*.yml` profile.
 
 ### Common Patterns
 - `Dialect` interface with database-specific SQL builders
@@ -80,5 +80,5 @@ The former single `kernel/` module was split into `kernel-api` + `kernel-starter
   ./gradlew :ds-core:ds-sync-kernel-api:compileKotlin
   ./gradlew :ds-core:ds-sync-kernel-starter:compileKotlin
   ```
-- `kernel-api` / `kernel-starter` 都没有测试目录；集成测试在 submodule `ds-joyin-conf` 里，需要真实数据库连接。
+- `kernel-api` 没有测试目录；`kernel-starter` 有纯逻辑单元测试（`ds-core/kernel-starter/src/test`）；集成测试在 `ds-test` 中运行，需要真实数据库连接。
 - 面向使用者的文档在 `ds-web-app/docs/`（VitePress）：`guide/` 是 YAML 配置手册，`code/` 是编程 API 手册。改动公开 API（`AdvancedAction`、`SqlChannel`、`DataLoader`、存储扩展函数、规则参数）时同步更新对应页面。

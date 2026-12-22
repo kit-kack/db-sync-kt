@@ -61,7 +61,7 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/`.
 ### Testing Requirements
 - No `src/test` source set in this module (only `kernel-starter` ships unit tests).
 - Verify compilation with `./gradlew :ds-core:ds-sync-kernel-api:compileKotlin`.
-- Behavioural verification requires a live database and is done through the `ds-joyin-conf` submodule.
+- Behavioural verification requires a live database (for example through `ds-test` with a `sync-*.yml` profile).
 
 ### Common Patterns
 - Interface + `internal` implementation pair (contract here, implementation in `kernel-starter`)

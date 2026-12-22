@@ -8,7 +8,7 @@ The **engine implementation** module. It wires the `kernel-api` contracts to the
 
 Gradle project path: `:ds-core:ds-sync-kernel-starter` (the leaf project name comes from the directory, see the module-name rule in the root `AGENTS.md`).
 
-This is the module consumers depend on (`ds-test`, `ds-joyin-conf`, `ds-web-back/starter`, `ds-core/ext-script`), and it is the only `ds-core` module that pulls in every dialect.
+This is the module consumers depend on (`ds-test`, `ds-web-back/starter`, `ds-core/ext-script`), and it is the only `ds-core` module that pulls in every dialect.
 
 ## Key Files
 
@@ -63,9 +63,9 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/`.
 - `Application`-style Spring wiring is **not** here; this module is usable from a plain JVM program via `DbKits`.
 
 ### Testing Requirements
-- `src/test/kotlin` holds JUnit 5 / kotlin-test unit tests for the pure structure-diff helpers (normalizeDefinition, topoSort / StructureExecutionOrder, index structural matching); run `./gradlew :ds-core:ds-sync-kernel-starter:test`. Everything else under `ds-core/**` has no tests.
+- `src/test/kotlin` holds JUnit 5 / kotlin-test unit tests for the pure structure-diff helpers (normalizeDefinition, topoSort / StructureExecutionOrder, index structural matching); run `./gradlew :ds-core:ds-sync-kernel-starter:test`. Apart from a unit test in `dialect/oracle`, the rest of `ds-core/**` has no tests.
 - Verify compilation with `./gradlew :ds-core:ds-sync-kernel-starter:compileKotlin`.
-- Real verification requires live dev/test databases; run it through the `ds-joyin-conf` submodule tests or a scratch `sync-*.yml` profile in `ds-test`.
+- Real verification requires live dev/test databases; run it through tests or a scratch `sync-*.yml` profile in `ds-test`.
 
 ### Common Patterns
 - `EnvHolder.of(Env.DEV to Env.TEST) { ... }` to build one resource per environment and execute against it with `executeWith(env) { ... }`

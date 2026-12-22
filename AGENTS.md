@@ -4,6 +4,11 @@ CRITICAL: 当你遇到文件引用时（例如 @rules/general.md），使用你�
 
 各后端模块有逐目录的 `AGENTS.md`（`ds-core/**`、`ds-web-back/**`），改哪个模块先看哪个模块的 AGENTS.md。
 
+# MEMORY.md（协作规则引用与约束分析）
+
+- 仓库根目录的 `MEMORY.md` 存放需要长期遵循的协作规则，执行任务前必须先读取，并按其最新内容执行。
+- 若本文件后续条款与 `MEMORY.md` 冲突，以 `MEMORY.md` 及用户当轮明确指示为准。
+
 # 项目概览
 
 db-sync-kt：数据库增量脚本生成工具。对比两个环境（dev/test）的表结构与数据，生成 DDL/DML SQL 脚本。支持 MySQL、PostgreSQL、Oracle、Kingbase。两种用法：程序化 `DbKits.execute()` 库调用；Spring Boot Web 应用（`ds-web-back`）。
@@ -29,9 +34,9 @@ pnpm docs:dev                                 # VitePress 文档本地预览（d
 
 陷阱：
 
-- **`./gradlew build` / `test` 会失败**，除非本地有可用数据库：测试全是按 `sync-*.yml` 连真实库的集成测试，没有 mock 套件。只验证编译用 `./gradlew compileKotlin` 或加 `-x test`。
+- **`./gradlew build` / `test` 可能失败**，除非本地有可用数据库：`ds-test` 等处的测试会按 `sync-*.yml` 连真实库；只验证编译用 `./gradlew compileKotlin` 或加 `-x test`。
 - **仓库里没有 `ds-core:kernel` 这个项目**（已拆成 `kernel-api` + `kernel-starter`），**也没有 `ds-web-back:core`**（`core/` 目录只剩 h2/sql 运行时产物，无源码）。旧文档、旧脚本里的这两个路径都会直接报 "project not found"。
-- **`ds-core/**` 下没有任何 `src/test`**，单元测试套件不存在；集成测试集中在 submodule 的 `ds-joyin-conf/src/test/kotlin/`。
+- **`ds-core/**` 下仅有少量纯逻辑单元测试**（`kernel-starter`、`dialect/oracle`），不需要数据库；依赖真实数据库的集成测试放在 `ds-test` 中。
 - 前端没有测试脚本（vitest 已装但无 test script、无测试文件）。
 - 一键打包前看下面"前后端内嵌"小节。
 
@@ -56,13 +61,12 @@ pnpm docs:dev                                 # VitePress 文档本地预览（d
 - `ds-web-back/`：`starter/` 是唯一可运行的 Spring Boot 模块（mainClass `com.kit.dbsync.web.ApplicationKt`，含全部 api/service/model）；`auth/` Sa-Token 认证；`core/` 只剩 `application-local.yml` 与 h2/sql 运行产物，**没有源码也没有 build 文件**。
 - `ds-web-app/`：React 19 + Vite 7 普通 SPA（`main.tsx` + `routes.tsx`，**不是** React Router framework mode，但依赖里带 `@react-router/dev`），Mantine 8 + Tailwind 4，Jotai 状态，Monaco 编辑 SQL。
 - `ds-test/`：无源码的测试/运行载体模块，依赖 kernel-starter + ext-script 并引入四种 JDBC 驱动。
-- `ds-joyin-conf/`：**git submodule**（内网 `192.168.60.25`，分支 main），存放各环境 sync 配置与生成的 SQL 产物（`sql/{develop,local,bohaipoc,晋商}/`）。clone 后需 `git submodule update --init`，否则目录为空（构建会跳过，不报错）。
 - 仓库根 `sql/`、`ds-core/sql/`、`ds-web-back/core/{h2,sql}/` 均为运行产物目录，勿手改。
 
 # 核心库使用（程序化入口）
 
 - `DbKits.execute("profile") { ... }` 从**类路径**读 `sync-{profile}.yml`（profile 为 `default` 时读 `sync.yml`）。也可传 `configuration` 字符串直接给 YAML，或传 `interceptorMap` 注册拦截器。
-- YAML 顶层节点只有三个由代码强定义：`dataSource`、`generate`、`meta`；表级配置用 `conf` / `structure` / `data` 三个列表。**`dynamic` 是 Web 端的内部存储格式**（上传 YAML 时由 `convertGeneralListToDynamicMap` 生成、供可视化编辑器使用，导出时再转回列表），属于内部实现，**不要写进用户文档或用户模板**。格式以 submodule 里的 `ds-joyin-conf/src/test/resources/sync-local.yml`、`sync-develop.yml` 为准。**README/CLAUDE.md 里的 `spring.datasource.test + tables.rules` 示例是旧格式，勿照抄。**
+- YAML 顶层节点只有三个由代码强定义：`dataSource`、`generate`、`meta`；表级配置用 `conf` / `structure` / `data` 三个列表。**`dynamic` 是 Web 端的内部存储格式**（上传 YAML 时由 `convertGeneralListToDynamicMap` 生成、供可视化编辑器使用，导出时再转回列表），属于内部实现，**不要写进用户文档或用户模板**。格式以 `ds-web-app/docs/guide/getting-started.md` 及 `ds-web-back/starter/src/main/resources/db/schema-*.sql` 中的示例为准。**README/CLAUDE.md 里的 `spring.datasource.test + tables.rules` 示例是旧格式，勿照抄。**
 - `useFileSqlStorage` 把 SQL 写到 `{user.dir}/sql/{profile}`（可用 `targetDirname` 改名），文件名 `{yyyy-MM-dd}-●latest●-{ddl|dml|common}.sql`；`sql-file-split=true` 才拆 ddl/dml。**旧批次的保留数量由 `meta.file-limit` 控制（格式 `每天数量 最大保留天数 总数`），不存在 `retain-old-file-count` 配置项**，旧示例里的 `retain-old-file-count`、`async-enabled`、`console-theme` 均已是无效键。
 - 文档见 `ds-web-app/docs/`（VitePress）。
 
