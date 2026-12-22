@@ -15,13 +15,15 @@ import java.sql.DriverManager
  * （如 `jdbc:h2:mem:dev;MODE=MySQL;DB_CLOSE_DELAY=-1`），依次执行 [devInitSql] 与 [testInitSql] 初始化两个数据库后，
  * 再用该配置创建 configFlyweight 并执行 [script]。
  *
+ * @param attrs 脚本上下文中可用的属性
  * @return 脚本返回值
  */
 fun debugExecuteKotlinScript(
     devInitSql: String,
     testInitSql: String,
     configuration: String,
-    script: String
+    script: String,
+    attrs: Map<String, Any?> = emptyMap()
 ): Any? {
     val configMap = parseYamlToMap(configuration)
     val devConfig = resolveDataSourceConfig(configMap, "dev")
@@ -39,7 +41,7 @@ fun debugExecuteKotlinScript(
         var result: Any? = null
         DbKits.execute(configuration = configuration) {
             it.useMemorySqlStorage {
-                result = executeKotlinScript(script, emptyMap(), uniqueId = null)
+                result = executeKotlinScript(script, attrs, uniqueId = null)
             }
         }
         return result
