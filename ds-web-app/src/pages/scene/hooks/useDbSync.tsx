@@ -32,6 +32,7 @@ import {
 import {formatDiffTime} from '@/utils/misc'
 import {showModal} from '@/utils/showModal'
 import {Editor} from '@monaco-editor/react'
+import {useMounted} from '@mantine/hooks'
 import {$nowDebouncedConfiguration, $nowRuntimeConf, $sceneId, $sceneMode, SceneMode} from '@/store/scene'
 import {store} from "@/store";
 
@@ -135,6 +136,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
     const [favicon, setFavicon] = useState<string>('db.svg')
     const changeFaviconTimer = useRef<ReturnType<typeof setInterval> | null>(null)
     const theme = useAtomValue($theme)
+    const mounted = useMounted()
 
     useFavicon(favicon)
 
@@ -160,7 +162,7 @@ export function useDbSync(options: { refreshFileList: () => void }) {
             ),
             size: 'max(400px, 50vw)',
             color: 'red',
-            children: (
+            children: !mounted ? <Text size="sm" c="dimmed">正在打开运行日志…</Text> : (
                 <Editor
                     options={{ readOnly: true }}
                     theme={theme === 'dark' ? 'vs-dark' : 'light'}

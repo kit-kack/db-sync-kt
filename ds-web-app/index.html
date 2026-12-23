@@ -5,6 +5,19 @@
         <link rel="icon" type="image/svg+xml" href="/db.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>数据库同步工具</title>
+        <style>
+            html[data-mantine-color-scheme='dark'] body { background: #09090b; }
+        </style>
+        <script>
+            try {
+                const setting = JSON.parse(localStorage.getItem('uiSetting') || '{}')
+                const dark = setting.theme === 'dark' || (setting.theme === 'auto'
+                    && matchMedia('(prefers-color-scheme: dark)').matches)
+                document.documentElement.dataset.mantineColorScheme = dark ? 'dark' : 'light'
+            } catch {
+                // 使用默认亮色，等待应用刷新主题。
+            }
+        </script>
     </head>
     <body>
         <div id="root"></div>

@@ -4,6 +4,7 @@ import { loadSceneForMode } from '@/utils/scene/scene-operate'
 import { showConfirmModal } from '@/utils/showModal'
 import { useAtom, useAtomValue } from 'jotai'
 import { useState } from 'react'
+import { notifications } from '@mantine/notifications'
 
 export function useSwitchMode() {
     const [mode, setMode] = useAtom($sceneMode)
@@ -16,11 +17,21 @@ export function useSwitchMode() {
         if (targetMode === currentMode) return
         const func = () => {
             setLoading(true)
+            const notice = notifications.show({
+                title: '正在切换界面模式',
+                message: `正在准备${targetMode === SceneMode.CODE ? ' YAML 配置' : '配置工作台'}…`,
+                autoClose: false,
+                withCloseButton: false,
+                loading: true,
+            })
             loadSceneForMode(store.get($sceneId), targetMode)
                 .then(() => {
                     setMode(targetMode)
                 })
-                .finally(() => setLoading(false))
+                .finally(() => {
+                    notifications.hide(notice)
+                    setLoading(false)
+                })
         }
         if (isChanged) {
             showConfirmModal(() => ({

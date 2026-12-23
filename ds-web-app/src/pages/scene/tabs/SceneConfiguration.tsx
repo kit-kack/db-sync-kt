@@ -1,5 +1,6 @@
 import { $nowDebouncedConfiguration } from '@/store/scene'
 import { $theme } from '@/store/ui'
+import { useMounted } from '@mantine/hooks'
 import { Editor } from '@monaco-editor/react'
 import { useAtom, useAtomValue } from 'jotai'
 import { useEffect, useRef } from 'react'
@@ -8,6 +9,7 @@ export function SceneConfigurationEditor() {
     const [configuration, setConfiguration] = useAtom($nowDebouncedConfiguration)
     const editorRef = useRef<any>(null)
     const theme = useAtomValue($theme)
+    const mounted = useMounted()
 
     function handleEditorDidMount(editor: any) {
         editorRef.current = editor
@@ -31,11 +33,13 @@ export function SceneConfigurationEditor() {
         }
     }, [theme])
 
+    if (!mounted) return <div role="status" className="size-full" />
+
     return (
         <Editor
             height="100%"
             width="100%"
-            className="rounded-lg"
+            className="rounded-lg!"
             defaultLanguage="yaml"
             value={configuration}
             onChange={(value) => {
