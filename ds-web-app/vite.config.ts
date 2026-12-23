@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite'
+﻿import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
@@ -39,6 +39,36 @@ export default defineConfig(({ mode }) => {
                 },
                 '/db-sync': {
                     target: env.VITE_APP_URL,
+                },
+            },
+        },
+        build: {
+            rolldownOptions: {
+                output: {
+                    codeSplitting: {
+                        groups: [
+                            {
+                                name: 'monaco',
+                                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:monaco-editor|@monaco-editor[\\/](?:react|loader)|state-local)[\\/]/,
+                                priority: 30,
+                            },
+                            {
+                                name: 'mantine',
+                                test: /node_modules[\\/](@mantine|mantine-datatable)[\\/]/,
+                                priority: 20,
+                            },
+                            {
+                                name: 'react',
+                                test: /node_modules[\\/](react|react-dom|react-router|scheduler|@remix-run)[\\/]/,
+                                priority: 10,
+                            },
+                            {
+                                name: 'vendor',
+                                test: /node_modules[\\/]/,
+                                priority: 1,
+                            },
+                        ],
+                    },
                 },
             },
         },
