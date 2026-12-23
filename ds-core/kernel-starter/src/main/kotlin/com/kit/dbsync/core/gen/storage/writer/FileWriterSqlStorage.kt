@@ -134,6 +134,8 @@ class FileWriterSqlStorage(
     override fun close() {
         super.close()
         publishDiffReportIfNeeded()
+        // 合并临时 SQL 与写入差异报告完成后，统一发布一次文件刷新事件
+        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
 
     private fun publishDiffReportIfNeeded() {
@@ -153,7 +155,6 @@ class FileWriterSqlStorage(
             StandardOpenOption.TRUNCATE_EXISTING,
             StandardOpenOption.WRITE,
         )
-        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
 
 
@@ -266,8 +267,6 @@ class FileWriterSqlStorage(
         }
         // 删除临时目录
         tempSqlDir.toFile().deleteRecursively()
-        // 发布文件生成事件
-        configFlyweight.triggerEvent(FileRefreshEvent.INSTANCE)
     }
 
 
