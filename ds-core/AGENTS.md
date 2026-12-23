@@ -6,8 +6,6 @@
 ## Purpose
 Core library module for database synchronization. Contains the database comparison engine, SQL generation logic, dialect implementations, and configuration handling. This is the heart of the db-sync tool, providing both programmatic API and rule-based configuration support.
 
-Built as a set of publishable artifacts under group `io.github.kit-kack` (artifact `db-sync-<directory>`): every `:ds-core:*` module gets `java-library` + `signing` + `com.vanniktech.maven.publish` applied from the root build script.
-
 ## Key Files
 
 | File | Description |

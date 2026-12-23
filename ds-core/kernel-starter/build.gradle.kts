@@ -18,5 +18,5 @@ dependencies {
     getAllDialectProjectList().forEach{ path ->
         implementation(project(path))
     }
-    implementation("org.mapdb:mapdb:3.1.0")
+    implementation(kit.mapdb)
 }

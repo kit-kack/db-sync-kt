@@ -10,7 +10,7 @@ apply(plugin = "io.spring.dependency-management")
 
 dependencies {
     api(project(":ds-core:ds-sync-kernel-starter"))
-    runtimeOnly("cn.com.kingbase:kingbase8:8.6.0")
+    runtimeOnly(kit.kingbase8)
     runtimeOnly("com.mysql:mysql-connector-j")
     runtimeOnly("com.oracle.database.jdbc:ojdbc11")
     runtimeOnly("org.postgresql:postgresql")
@@ -22,14 +22,14 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-cache")
 
-    implementation("com.mybatis-flex:mybatis-flex-spring-boot3-starter:1.11.4")
-    implementation("com.mybatis-flex:mybatis-flex-kotlin-extensions:1.1.3")
-    api(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
-    api("org.springframework.ai:spring-ai-openai")
-    api("org.springframework.ai:spring-ai-client-chat")
-    api("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
+    implementation(kit.mybatis.flex.spring.boot3.starter)
+    implementation(kit.mybatis.flex.kotlin.extensions)
+    api(platform(kit.spring.ai.bom))
+    api(kit.spring.ai.openai)
+    api(kit.spring.ai.client.chat)
+    api(kit.spring.ai.starter.mcp.server.webmvc)
     // Spring AI 2.1 的 Jackson 3 结构化输出与 MCP SDK 使用 Jackson 2 注解，需覆盖 Spring Boot 3.5 默认管理的 2.19.4
-    api("com.fasterxml.jackson.core:jackson-annotations:2.22")
+    api(kit.jackson.annotations)
 
 
     api(project(":ds-web-back:ds-sync-auth"))
