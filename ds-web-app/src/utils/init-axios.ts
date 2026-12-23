@@ -57,14 +57,6 @@ export const APP_URL: string = (() => {
             }
         }
     }
-    // utools环境场景
-    // if (import.meta.env.MODE === 'utools') {
-    // const appUrl = utools.dbStorage.getItem('appUrl')
-    // if (appUrl) {
-    // return appUrl
-    // }
-    // }
-
     // 前后端不分离模式：根据location取host
     const host = window.location.host
     return `http://${host}`
