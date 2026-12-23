@@ -59,6 +59,7 @@ package-lock.json
 
 
 # Agents
+/AGENTS.md
 .codex/
 .claude/
 .qoder/
