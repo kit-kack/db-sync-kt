@@ -63,6 +63,9 @@ export function ScenePage() {
     const setStatisticsUi = useSetAtom($statisticsUi);
     const configurationChanged = useAtomValue($configurationChanged);
     const isLargeScreen = useMediaQuery(`(width >= 1600px)`);
+    const isWideScreen = useMediaQuery(`(min-width: 2200px)`);
+    const isNarrowScreen = useMediaQuery(`(max-width: 1399px)`);
+    const asideWidth = isNarrowScreen ? 200 : isWideScreen ? 330 : 280;
     const fileListRef = useRef<FileListRef>(null);
     const refreshFileList = () => fileListRef.current?.refresh();
     const { status, startSync, stopSync } = useDbSync({ refreshFileList });
@@ -89,7 +92,7 @@ export function ScenePage() {
     return (
         <AppShell
             header={{ height: 60 }}
-            aside={{ width: 330, breakpoint: "md", collapsed: { desktop: false, mobile: true } }}
+            aside={{ width: asideWidth, breakpoint: "md", collapsed: { desktop: false, mobile: true } }}
         >
             <AppShell.Header>
                 <Center className="w-full! relative" h={60}>
@@ -268,7 +271,7 @@ export function ScenePage() {
                 </Group>
                 {/* <LightRays /> */}
 
-                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
+                <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-4! min-[2200px]:p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
                     <div className="size-full rounded-lg">
                         {mode === SceneMode.WORKBENCH && (
                             <WorkbenchEditor

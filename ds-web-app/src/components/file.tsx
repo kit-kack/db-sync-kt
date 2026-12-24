@@ -144,12 +144,12 @@ function FileItem({
     const isLatest = file.isLatest
     const isDiff = file.kind === 'diff'
     const containerClass = isDiff
-        ? `p-2 group transition-colors cursor-pointer ${
+        ? `relative p-2 group transition-colors cursor-pointer ${
               isLatest
                   ? 'rounded-lg border bg-violet-50 dark:bg-violet-950/35 border-violet-300 dark:border-violet-700 hover:bg-violet-100 dark:hover:bg-violet-900/35'
                   : 'rounded-md hover:bg-violet-50/50 dark:hover:bg-violet-950/15'
           }`
-        : `p-2 rounded-md group transition-colors cursor-pointer ${
+        : `relative p-2 rounded-md group transition-colors cursor-pointer ${
               isLatest
                   ? 'bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30'
                   : 'hover:bg-gray-50 dark:hover:bg-gray-800'
@@ -185,9 +185,9 @@ function FileItem({
                             <Text
                                 size="xs"
                                 fw={isLatest ? 600 : 500}
-                                truncate
                                 c={isLatest ? (isDiff ? 'violet' : 'blue') : undefined}
-                                className="flex-1"
+                                className="min-w-0 flex-1 break-words"
+                                title={file.filename}
                             >
                                 {file.filename}
                             </Text>
@@ -219,7 +219,7 @@ function FileItem({
             {isDiff ? (
                 <Group
                     gap="xs"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                     <Tooltip label="查看差异">
                         <ActionIcon
@@ -238,7 +238,7 @@ function FileItem({
             ) : (
                 <Group
                     gap="xs"
-                    className="file-action opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="file-action absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                     <Tooltip label="下载">
                         <FileDownAction

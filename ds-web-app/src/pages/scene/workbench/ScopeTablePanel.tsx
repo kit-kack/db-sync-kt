@@ -421,11 +421,11 @@ export function ScopeTablePanel({
             }}
         >
             <div style={{ padding: '12px 16px 8px' }}>
-                <Group justify="space-between" align="center" wrap="nowrap">
+                <Group justify="space-between" align="center" gap="xs">
                     <Text size="sm" fw={500}>
                         表范围
                     </Text>
-                    <Group gap={6} wrap="nowrap">
+                    <Group gap={6}>
                         {(
                             [
                                 {
@@ -673,13 +673,13 @@ export function ScopeTablePanel({
                         withRowBorders
                         highlightOnHover
                         verticalSpacing={4}
-                        horizontalSpacing="sm"
+                        horizontalSpacing="xs"
                         fz="xs"
-                        style={{ minWidth: 720 }}
+                        style={{ width: '100%', minWidth: 500, tableLayout: 'fixed' }}
                     >
                         <Table.Thead>
                             <Table.Tr>
-                                <Table.Th w={36}>
+                                <Table.Th w={32}>
                                     <Checkbox
                                         size="xs"
                                         aria-label="选择当前筛选的全部表"
@@ -690,15 +690,15 @@ export function ScopeTablePanel({
                                     />
                                 </Table.Th>
                                 <Table.Th>表名</Table.Th>
-                                <Table.Th w={96}>分组</Table.Th>
-                                <Table.Th w={56} ta="center">
+                                <Table.Th w={72}>分组</Table.Th>
+                                <Table.Th w={48} ta="center">
                                     结构
                                 </Table.Th>
-                                <Table.Th w={56} ta="center">
+                                <Table.Th w={48} ta="center">
                                     数据
                                 </Table.Th>
-                                <Table.Th w={92}>规则</Table.Th>
-                                <Table.Th w={56} ta="center">
+                                <Table.Th w={80}>规则</Table.Th>
+                                <Table.Th w={44} ta="center">
                                     忽略
                                 </Table.Th>
                             </Table.Tr>

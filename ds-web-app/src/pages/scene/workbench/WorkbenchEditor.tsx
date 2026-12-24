@@ -170,12 +170,12 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef, WorkbenchEditorPro
     }, [tableList, runtimeConf.dynamic, structureAutoCheck])
 
     return (
-        <div style={{ display: 'flex', gap: 12, height: '100%', minHeight: 0 }}>
+        <div className="flex h-full min-h-0 flex-col gap-3 min-[1100px]:flex-row">
             <aside
+                className="max-h-[42vh] w-full min-[1100px]:max-h-none min-[1100px]:w-[clamp(252px,17vw,320px)]"
                 style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    width: 320,
                     flexShrink: 0,
                     minHeight: 0,
                     border: '1px solid var(--mantine-color-default-border)',
@@ -184,8 +184,8 @@ export const WorkbenchEditor = forwardRef<WorkbenchEditorRef, WorkbenchEditorPro
                     overflow: 'hidden',
                 }}
             >
-                <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={6}>
-                    <Stack gap="md" p="md" pr={8}>
+                <ScrollArea h="100%" type="always" offsetScrollbars scrollbarSize={6}>
+                    <Stack gap="sm" p="sm" pr={8}>
                         <SyncStrategyCard
                             value={generate['table-data-sync'] === 'full' ? 'full' : 'diff'}
                             onChange={(value) => saveGenerateConf('table-data-sync', value)}

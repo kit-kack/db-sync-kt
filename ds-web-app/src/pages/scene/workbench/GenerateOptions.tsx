@@ -84,7 +84,7 @@ export function SyncStrategyCard({
             </Stack>
             <SegmentedControl
                 fullWidth
-                mt="sm"
+                mt={8}
                 data={PRESET_SYNC_WAY_LIST}
                 withItemsBorders={false}
                 classNames={{
@@ -133,7 +133,7 @@ export function GenerateOptionsCard({
             <Text size="sm" fw={500}>
                 生成选项
             </Text>
-            <Stack gap="xs" mt="sm">
+            <Stack gap={6} mt={8}>
                 <Select
                     size="xs"
                     label="SQL 输出样式"
@@ -184,7 +184,7 @@ export function GenerateOptionsCard({
                         )
                     }
                 />
-                <Divider my={4} />
+                <Divider my={2} />
                 <Switch
                     size="xs"
                     label="包含 schema"
@@ -221,7 +221,7 @@ export function GenerateOptionsCard({
                     checked={generate?.['structure-diff-drop'] || false}
                     onChange={(event) => onChange('structure-diff-drop', event.currentTarget.checked)}
                 />
-                <Divider my={4} />
+                <Divider my={2} />
                 <Button
                     size="xs"
                     variant="light"
