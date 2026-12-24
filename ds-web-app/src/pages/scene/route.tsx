@@ -269,16 +269,14 @@ export function ScenePage() {
                 {/* <LightRays /> */}
 
                 <div className="h-[calc(100vh-var(--app-shell-header-height))]! p-8! backdrop-blur-xs backdrop-brightness-95 dark:backdrop-brightness-180">
-                    <div
-                        className="scene-editor size-full rounded-lg bg-(--mantine-color-body)"
-                    >
+                    <div className="size-full rounded-lg">
                         {mode === SceneMode.WORKBENCH && (
                             <WorkbenchEditor
                                 key={`${scene.id}:${mode}`}
                             />
                         )}
                         {mode === SceneMode.CODE && (
-                            <SceneConfigurationEditor key={scene.id} />
+                            <SceneConfigurationEditor key={`${scene.id}:${mode}`} />
                         )}
                     </div>
                 </div>
