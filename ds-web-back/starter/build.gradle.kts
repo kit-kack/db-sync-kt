@@ -35,6 +35,16 @@ dependencies {
     api(project(":ds-web-back:ds-sync-auth"))
 }
 
+// Spring Boot BOM 默认将 coroutines 管理为 1.8.1，与项目在 versions.toml 中声明的版本保持一致
+configure<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension> {
+    dependencies {
+        val coroutinesVersion = kit.versions.kotlin.coroutines.get()
+        dependency("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
+        dependency("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:$coroutinesVersion")
+        dependency("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:$coroutinesVersion")
+    }
+}
+
 application {
     mainClass = "com.kit.dbsync.web.ApplicationKt"
 }

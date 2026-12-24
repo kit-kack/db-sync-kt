@@ -2,7 +2,7 @@
 db-sync = "1.0.1"
 jdk = "17"
 kotlin-core = "2.5.0"
-kotlin-coroutines = "1.11.0"
+kotlin-coroutines = "1.10.2"
 spring-framework = "6.2.19"
 spring-boot = "3.5.16"
 spring-ai = "2.1.0"
