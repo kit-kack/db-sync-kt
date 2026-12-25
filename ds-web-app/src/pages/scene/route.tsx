@@ -35,6 +35,7 @@ import {useAtomValue, useSetAtom} from "jotai";
 import {useRef} from "react";
 import {$canEditScene, $configurationChanged, $nowScene, SceneMode} from "@/store/scene";
 import {$statisticsUi} from "@/store/ui";
+import {getFullSceneName} from "@/utils/scene/scene-name";
 import {applySceneVersionToLocal, readSceneInClientLoader, resetRuntimeConf, saveRuntimeConf} from "@/utils/scene/scene-operate";
 import {ModuleCodeButton} from "../modules/_base/ModuleCodeButton";
 import {ALL_GROUPS} from "../modules/all-groups";
@@ -72,7 +73,7 @@ export function ScenePage() {
     const { mode, loading, switchMode } = useSwitchMode();
 
 
-    useTitle(`[${scene.name}]数据库同步工具`);
+    useTitle(`[${getFullSceneName(scene)}]数据库同步工具`);
 
     function openVersionModal() {
         showSceneVersionModal({
