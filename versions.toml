@@ -17,6 +17,7 @@ mapdb = "3.1.0"
 mybatis-flex = "1.11.4"
 mybatis-flex-kotlin-extensions = "1.1.3"
 kingbase8 = "8.6.0"
+oceanbase-client = "2.4.9"
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
@@ -44,6 +45,7 @@ spring-ai-openai = { module = "org.springframework.ai:spring-ai-openai" }
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
 spring-ai-starter-mcp-server-webmvc = { module = "org.springframework.ai:spring-ai-starter-mcp-server-webmvc" }
 kingbase8 = { module = "cn.com.kingbase:kingbase8", version.ref = "kingbase8" }
+oceanbase-client = { module = "com.oceanbase:oceanbase-client", version.ref = "oceanbase-client" }
 kotlin-scripting-jvm = { module = "org.jetbrains.kotlin:kotlin-scripting-jvm", version.ref = "kotlin-core" }
 kotlin-scripting-jvm-host = { module = "org.jetbrains.kotlin:kotlin-scripting-jvm-host", version.ref = "kotlin-core" }
 kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin-core" }

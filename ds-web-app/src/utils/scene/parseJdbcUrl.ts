@@ -11,6 +11,7 @@ const ORACLE_URL_PATTERN_2 = /^oracle:thin:@([^:]+):(\d+):([^?]+)/
 const ORACLE_URL_PATTERN_3 = /^oracle:thin:@\/\/([^:\/]+)(?::(\d+))?\/([^?]+)/
 const SQLSERVER_URL_PATTERN = /^sqlserver:\/\/([^:\/;]+)(?::(\d+))?(?:;databaseName=([^;]+))?/
 const H2_URL_PATTERN = /^h2:tcp:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
+const OCEANBASE_URL_PATTERN = /^oceanbase:(?:oracle:)?\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 const GENERIC_URL_PATTERN = /^[^:]+:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 
 export function parseJdbcUrl(database: Readonly<Database>): Result {
@@ -87,6 +88,13 @@ export function parseJdbcUrl(database: Readonly<Database>): Result {
                 host = h2Match[1]
                 port = h2Match[2] || '9092'
                 catalog = h2Match[3] ? h2Match[3].split('/').pop() || '' : ''
+            }
+        } else if (dialect === 'oceanbase' || dialect === 'oceanbase_oracle') {
+            const oceanbaseMatch = OCEANBASE_URL_PATTERN.exec(cleanUrl)
+            if (oceanbaseMatch) {
+                host = oceanbaseMatch[1]
+                port = oceanbaseMatch[2] || '2881'
+                catalog = oceanbaseMatch[3] || ''
             }
         } else {
             // Generic pattern for other databases

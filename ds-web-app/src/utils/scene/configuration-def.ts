@@ -33,7 +33,13 @@ export interface Generate {
     'structure-diff-drop'?: boolean
 }
 
-export type TypeMappingDialect = 'mysql' | 'oracle' | 'postgresql' | 'kingbase'
+export type TypeMappingDialect =
+    | 'mysql'
+    | 'oracle'
+    | 'postgresql'
+    | 'kingbase'
+    | 'oceanbase'
+    | 'oceanbase_oracle'
 
 /**
  * 顶层 type-mapping 配置：源方言 -> 目标方言 -> 源类型 -> 目标类型模板

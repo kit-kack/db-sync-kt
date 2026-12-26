@@ -23,6 +23,8 @@ const DRIVER_TO_DIALECT: Record<string, string> = {
     'oracle.jdbc.OracleDriver': 'oracle',
     'com.mysql.cj.jdbc.Driver': 'mysql',
     'com.kingbase8.Driver': 'kingbase',
+    'com.oceanbase.jdbc.Driver': 'oceanbase',
+    'com.alipay.oceanbase.jdbc.Driver': 'oceanbase',
 }
 
 const URL_PREFIX_TO_DIALECT: Record<string, string> = {
@@ -30,6 +32,8 @@ const URL_PREFIX_TO_DIALECT: Record<string, string> = {
     'jdbc:mysql:': 'mysql',
     'jdbc:oracle:': 'oracle',
     'jdbc:kingbase8:': 'kingbase',
+    'jdbc:oceanbase:oracle:': 'oceanbase_oracle',
+    'jdbc:oceanbase:': 'oceanbase',
 }
 
 function normalizeKey(key: string): DataSourceKey | undefined {
@@ -147,6 +151,10 @@ function pickDataSource(
 }
 
 function inferDialect(driverClassName?: string, jdbcUrl?: string): string | undefined {
+    // OceanBase 驱动同时支持 MySQL / Oracle 兼容模式，优先按 URL 区分模式
+    if (jdbcUrl && jdbcUrl.trim().toLowerCase().startsWith('jdbc:oceanbase:oracle:')) {
+        return 'oceanbase_oracle'
+    }
     if (driverClassName) {
         const normalized = driverClassName.trim()
         for (const [driver, dialect] of Object.entries(DRIVER_TO_DIALECT)) {

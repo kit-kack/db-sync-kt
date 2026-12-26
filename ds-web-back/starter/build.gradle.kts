@@ -11,6 +11,7 @@ apply(plugin = "io.spring.dependency-management")
 dependencies {
     api(project(":ds-core:ds-sync-kernel-starter"))
     runtimeOnly(kit.kingbase8)
+    runtimeOnly(kit.oceanbase.client)
     runtimeOnly("com.mysql:mysql-connector-j")
     runtimeOnly("com.oracle.database.jdbc:ojdbc11")
     runtimeOnly("org.postgresql:postgresql")

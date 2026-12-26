@@ -36,6 +36,6 @@ class TypeMappingApiController {
     }
 
     companion object {
-        private val DIALECTS = listOf("mysql", "oracle", "postgresql", "kingbase")
+        private val DIALECTS = listOf("mysql", "oracle", "postgresql", "kingbase", "oceanbase", "oceanbase_oracle")
     }
 }

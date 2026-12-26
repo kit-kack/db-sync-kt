@@ -1,0 +1,2 @@
+# OceanBase MySQL 兼容模式目标类型与 MySQL 一致
+'@extend@'                    : ['postgresql/mysql.yml']

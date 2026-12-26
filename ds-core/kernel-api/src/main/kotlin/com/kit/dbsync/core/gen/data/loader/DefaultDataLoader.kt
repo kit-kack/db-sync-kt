@@ -32,7 +32,7 @@ import javax.sql.DataSource
  * 特性：
  * 1. 数据量较大（`count >= [SMALL_DATA_THRESHOLD]`）时，[fetch] 为懒加载实现：调用时不产生任何数据库访问，
  *    迭代到第一行数据时才打开游标，之后按 [DEFAULT_FETCH_SIZE] 分批从游标读取，全量数据不会驻留在内存中
- *    （mysql 使用流式游标，pg/kingbase 使用游标逐批读取）
+ *    （mysql / oceanbase 使用流式游标，pg/kingbase 使用游标逐批读取）
  * 2. 数据量较小（`count < [SMALL_DATA_THRESHOLD]`）时，整体加载转为[CollectionDataLoader]，
  *    之后的 [withOrder] / [withFilter] / [fetch] 均在内存中完成，不再访问数据库
  * 3. [count] 的结果由懒加载字段缓存，同一加载器只会发起一次统计查询
@@ -68,6 +68,14 @@ class DefaultDataLoader(
     private val dbType = configFlyweight.datasourceHolder.executeWith(env){
         metadataQuery.currentDialectInstance.dbType
     }
+
+    /**
+     * Druid 语句解析与输出使用的数据库类型。
+     * Druid 1.2.28 没有为 DbType.oceanbase 注册 MySQL 输出访问器，直接使用会把反引号标识符输出为双引号，
+     * 而 OceanBase MySQL 兼容模式与 MySQL 语法一致，因此这里按 MySQL 处理。
+     */
+    private val sqlDbType: DbType
+        get() = if (dbType == DbType.oceanbase) DbType.mysql else dbType
 
     /**
      * 查询语句，去除首尾空白及末尾分号（部分数据库如oracle不允许语句以分号结尾）
@@ -207,7 +215,7 @@ class DefaultDataLoader(
      * 通过数据库统计当前语句的数据量
      */
     private fun countFromDatabase(): Long {
-        val countSql = PagerUtils.count(sql, dbType)
+        val countSql = PagerUtils.count(sql, sqlDbType)
         return configFlyweight.datasourceHolder.executeWith(env) {
             namedParameterJdbcTemplate.jdbcOperations
                 .queryForObject(countSql, params.toTypedArray()) ?: 0L
@@ -271,16 +279,16 @@ class DefaultDataLoader(
     private fun applyCondition(sql: String, condition: String): String {
         val select = resolveSelect(sql, CONDITION_OPERATION)
         val queryBlock = resolveQueryBlock(select, sql, CONDITION_OPERATION)
-        val conditionExpr = SQLUtils.toSQLExpr(condition, dbType)
+        val conditionExpr = SQLUtils.toSQLExpr(condition, sqlDbType)
         val whereExpr = queryBlock.where
         if (whereExpr == null) {
             queryBlock.where = conditionExpr
         } else {
             (whereExpr as? SQLExprImpl)?.setParenthesized(true)
             (conditionExpr as? SQLExprImpl)?.setParenthesized(true)
-            queryBlock.where = SQLBinaryOpExpr(whereExpr, SQLBinaryOperator.BooleanAnd, conditionExpr, dbType)
+            queryBlock.where = SQLBinaryOpExpr(whereExpr, SQLBinaryOperator.BooleanAnd, conditionExpr, sqlDbType)
         }
-        return SQLUtils.toSQLString(select, dbType)
+        return SQLUtils.toSQLString(select, sqlDbType)
     }
 
     /**
@@ -315,7 +323,7 @@ class DefaultDataLoader(
         // 追加的排序字段优先，原有的排序字段去重后作为次级排序保留
         val orderByItemMap = LinkedHashMap<String, SQLSelectOrderByItem>()
         orderColumns.forEach { column ->
-            orderByItemMap[orderKey(column)] = SQLUtils.toOrderByItem(column, dbType)
+            orderByItemMap[orderKey(column)] = SQLUtils.toOrderByItem(column, sqlDbType)
         }
         queryBlock.orderBy?.items?.forEach { item ->
             orderByItemMap.putIfAbsent(orderKey(item.toString()), item)
@@ -323,7 +331,7 @@ class DefaultDataLoader(
         queryBlock.orderBy = SQLOrderBy().apply {
             orderByItemMap.values.forEach { addItem(it) }
         }
-        return SQLUtils.toSQLString(select, dbType)
+        return SQLUtils.toSQLString(select, sqlDbType)
     }
 
     /**
@@ -340,7 +348,7 @@ class DefaultDataLoader(
      * 解析语句中的查询体
      */
     private fun resolveSelect(sql: String, operation: String): SQLSelect {
-        return when (val statement = SQLUtils.parseSingleStatement(sql, dbType)) {
+        return when (val statement = SQLUtils.parseSingleStatement(sql, sqlDbType)) {
             is SQLSelectStatement -> statement.select
             is SQLSelect -> statement
             else -> error("仅支持对查询语句$operation: $sql")
@@ -536,10 +544,10 @@ private class StreamRowIterator(
 
 
 /**
- * mysql 驱动只有将fetchSize设置为[Int.MIN_VALUE]才会真正流式读取，其余数据库使用正数批量大小
+ * mysql / oceanbase（MySQL 模式）驱动只有将 fetchSize 设置为[Int.MIN_VALUE]才会真正流式读取，其余数据库使用正数批量大小
  */
 private fun resolveFetchSize(dbType: DbType): Int {
-    return if (dbType == DbType.mysql) Int.MIN_VALUE else DEFAULT_FETCH_SIZE
+    return if (dbType == DbType.mysql || dbType == DbType.oceanbase) Int.MIN_VALUE else DEFAULT_FETCH_SIZE
 }
 
 

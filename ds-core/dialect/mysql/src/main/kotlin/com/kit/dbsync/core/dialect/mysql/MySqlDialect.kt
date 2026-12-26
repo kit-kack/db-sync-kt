@@ -43,7 +43,7 @@ private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
 
 @Suppress("UNUSED")
-class MySqlDialect : Dialect {
+open class MySqlDialect : Dialect {
     /**
      * SQL关键字转义符号
      */

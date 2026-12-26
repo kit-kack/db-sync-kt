@@ -29,13 +29,30 @@ private const val MYSQL_QUERY_INDEX_SQL = """
     ORDER BY table_name, index_name, seq_in_index
 """
 
+private const val MYSQL_QUERY_INDEX_WITHOUT_EXPRESSION_SQL = """
+    SELECT TABLE_NAME,
+           INDEX_NAME,
+           NON_UNIQUE,
+           SEQ_IN_INDEX,
+           COLUMN_NAME,
+           COLLATION,
+           SUB_PART,
+           INDEX_TYPE,
+           INDEX_COMMENT
+    FROM information_schema.statistics
+    WHERE TABLE_SCHEMA = database() AND TABLE_NAME IN (:${TABLE_LIST_PARAM})
+    ORDER BY table_name, index_name, seq_in_index
+"""
+
 class MysqlQueryIndexCmd(
     private val sqlQuery: SqlQuery,
     private val tableNameSpace: TableNameSpace,
-    private val dialect: Dialect
+    private val dialect: Dialect,
+    private val selectExpression: Boolean = true,
 ) : Cmd<List<TableIndex>> {
     override fun execute(): List<TableIndex> {
-        val list = sqlQuery.query(MYSQL_QUERY_INDEX_SQL, tableNameSpace.toMap())
+        val sql = if (selectExpression) MYSQL_QUERY_INDEX_SQL else MYSQL_QUERY_INDEX_WITHOUT_EXPRESSION_SQL
+        val list = sqlQuery.query(sql, tableNameSpace.toMap())
         // mysql返回结果
         // non_unique: 0-唯一索引，1-普通索引
         // index_name: 索引名称

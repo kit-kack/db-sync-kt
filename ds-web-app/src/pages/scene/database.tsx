@@ -18,6 +18,7 @@ import KingbaseIcon from '@assets/database/kingbase.svg?react'
 import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
+import OceanbaseIcon from '@assets/database/oceanbase.svg?react'
 import { DataBaseIcon, DatabaseSummary } from '@/components/DatabaseSummary'
 import {
     $devDatabase,
@@ -63,11 +64,16 @@ const PRESET_DIALECTS: Record<
         driverClassName: 'com.kingbase8.Driver',
         supportSchema: true,
     },
-    // oceanbase: {
-    //     icon: () => <OceanbaseIcon />,
-    //     driverClassName: 'com.alipay.oceanbase.jdbc.Driver',
-    //     supportSchema: true,
-    // },
+    oceanbase: {
+        icon: () => <OceanbaseIcon />,
+        driverClassName: 'com.oceanbase.jdbc.Driver',
+        supportSchema: false,
+    },
+    oceanbase_oracle: {
+        icon: () => <OceanbaseIcon />,
+        driverClassName: 'com.oceanbase.jdbc.Driver',
+        supportSchema: false,
+    },
 }
 
 export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {

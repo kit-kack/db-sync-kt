@@ -174,7 +174,7 @@ function convertDatasourceItemToDatabase(
         target.port = parse.port || ''
         target.catalog = parse.catalog || ''
     }
-    if (target.dialect === 'oracle') {
+    if (target.dialect === 'oracle' || target.dialect === 'oceanbase_oracle') {
         target.catalog = target.username
     }
 

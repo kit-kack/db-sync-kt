@@ -42,7 +42,7 @@ private const val TIMESTAMP_FORMAT_PATTERN_FOR_SQL = "YYYY-MM-DD HH24:MI:SS"
 private const val TIMESTAMP_FORMAT_PATTERN_FOR_JAVA = "yyyy-MM-dd HH:mm:ss"
 
 @Suppress("SqlDialectInspection")
-class OracleDialect : Dialect {
+open class OracleDialect : Dialect {
     /**
      * SQL关键字转义符号
      */

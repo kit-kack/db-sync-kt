@@ -1,0 +1,2 @@
+# OceanBase MySQL 兼容模式字段类型与 MySQL 一致
+'@extend@'                    : ['mysql/kingbase.yml']

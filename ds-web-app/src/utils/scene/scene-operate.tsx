@@ -65,7 +65,7 @@ export async function loadSceneForMode(sceneId: string, mode: SceneMode) {
  */
 function resolveDatabase(database: Database): Database {
     const resolved: Database = { ...database, ...parseJdbcUrl(database) }
-    if (resolved.dialect === 'oracle') {
+    if (resolved.dialect === 'oracle' || resolved.dialect === 'oceanbase_oracle') {
         resolved.catalog = resolved.username
     }
     return resolved
