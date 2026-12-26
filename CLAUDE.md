@@ -127,7 +127,6 @@ db-sync:
   superadmin:
     username: admin
     password: admin
-  jwt-secret-key: your-secret
 
 server:
   port: 8080

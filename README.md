@@ -48,7 +48,6 @@ db-sync:
   superadmin:
     username: admin
     password: change-me
-  jwt-secret-key: change-me-to-a-long-random-secret
 
 spring:
   datasource:

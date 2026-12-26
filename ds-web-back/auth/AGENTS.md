@@ -4,7 +4,7 @@
 # auth
 
 ## Purpose
-Authentication and role-authorization module for the db-sync web application. It provides a small role-based security abstraction plus the Sa-Token (stateless JWT) wiring, and a web exception handler that turns Sa-Token failures into JSON API responses.
+Authentication and role-authorization module for the db-sync web application. It provides a small role-based security abstraction plus the Sa-Token server-side session wiring, and a web exception handler that turns Sa-Token failures into JSON API responses.
 
 ## Key Files
 
@@ -12,12 +12,12 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/web/auth/`.
 
 | File | Description |
 |------|-------------|
-| `SecurityService.kt` | The contract consumed by the web layer: `hasRoleForCurrentUser(role)`, `isLogin()`, `getNowUsername()`, `getNowToken()`, `login(username)`, `encrypt(token, salt)` |
+| `SecurityService.kt` | The contract consumed by the web layer: `hasRoleForCurrentUser(role)`, `isLogin()`, `getNowUsername()`, `getNowOAuthPlatform()`, `getNowToken()`, `login(username, oauthPlatform)`, `encrypt(token, salt)` |
 | `UserRole.kt` | The role model (`SUPER_ADMIN`, `ADMIN`, `USER`) |
 | `UserRoleService.kt` | Role resolution used to build the security service |
 | `Visit.kt` | The role-check annotations: `@AdminVisit`, `@SuperAdminVisit`, `@UserVisit` |
 | `internal/SaTokenSecurityServiceImpl.kt` | `SecurityService` implementation backed by `StpUtil` |
-| `internal/SecurityConfiguration.kt` | `WebMvcConfigurer` + Sa-Token configuration: the `SaTokenConfig` bean, the `SaInterceptor` on `/api/**`, the stateless JWT `StpLogic` bean, and the three `SaAnnotationHandlerInterface` implementations behind the `@*Visit` annotations |
+| `internal/SecurityConfiguration.kt` | `WebMvcConfigurer` + Sa-Token configuration: the `SaTokenConfig` bean (`tokenStyle = "uuid"`), the `SaInterceptor` on `/api/**`, and the three `SaAnnotationHandlerInterface` implementations behind the `@*Visit` annotations |
 | `internal/WebExceptionHandler.kt` | `@RestControllerAdvice` mapping auth exceptions to API error responses |
 
 ## Subdirectories
@@ -31,8 +31,8 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/web/auth/`.
 ## For AI Agents
 
 ### Working In This Directory
-- Authentication is **stateless JWT**, not Spring Security: the filter chain is a Sa-Token `SaInterceptor` registered on `/api/**`, and `StpLogicJwtForStateless` is the `StpLogic` bean. There is no Spring Security dependency — do not add `SecurityFilterChain` advice.
-- `SecurityConfiguration` reads `${db-sync.jwt-secret-key}`, so **any application using this module must supply `db-sync.jwt-secret-key`** or the context fails to start.
+- Authentication uses **server-side Sa-Token sessions** with UUID tokens, not JWT and not Spring Security: the filter chain is a Sa-Token `SaInterceptor` registered on `/api/**`. There is no Spring Security dependency — do not add `SecurityFilterChain` advice.
+- This module does not read `${db-sync.jwt-secret-key}`; no extra signing-secret configuration is required. OAuth state signing uses an in-memory key generated randomly by `OAuthService` at startup, so service restarts invalidate in-flight OAuth callbacks.
 - Token name is `db-sync-token`; `isReadBody = true` and `isReadCookie = false` (token comes from the body/header, not a cookie).
 - Role checks go through the annotations in `Visit.kt` plus their `SaAnnotationHandlerInterface` beans; they call `SaCheckLoginHandler._checkMethod(null)` for the login assertion and throw `NotPermissionException("*")` on role mismatch. Add a new role by adding the role constant, an annotation, and a handler here.
 - The role model is separate from the app's user table: `UserRoleService` / `SaTokenSecurityServiceImpl` in this module resolve the role, while `UserService` in `starter` owns persistence.
@@ -56,7 +56,6 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/web/auth/`.
 ### External
 Declared in `ds-web-back/auth/build.gradle.kts`:
 - `cn.dev33:sa-token-spring-boot3-starter` (version from `kit.versions.sa-token`)
-- `cn.dev33:sa-token-jwt`
 - `org.springframework.boot:spring-boot-starter-web` (declared **`compileOnly`**)
 
 <!-- MANUAL: -->

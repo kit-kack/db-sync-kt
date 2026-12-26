@@ -4,7 +4,6 @@ import cn.hutool.core.map.MapUtil
 import com.kit.dbsync.web.support.oauth.OAuthConfig
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.net.URI
 import java.security.MessageDigest
@@ -71,8 +70,12 @@ internal fun resolveRequestAppUrlKey(request: HttpServletRequest): String {
 @Service
 class OAuthService(
     private val configService: ConfigService,
-    @param:Value($$"${db-sync.jwt-secret-key}") private val stateSecret: String,
 ) {
+    /**
+     * OAuth state 签名密钥仅在当前进程内有效；服务重启后未完成的 OAuth 回调需要重新发起。
+     */
+    private val stateSecret: String = Base64.getUrlEncoder().withoutPadding()
+        .encodeToString(ByteArray(32).also { secureRandom.nextBytes(it) })
 
     data class OAuthPlatformVo(
         val id: String,

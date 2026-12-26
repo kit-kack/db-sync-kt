@@ -53,7 +53,7 @@ Paths are relative to `src/main/kotlin/com/kit/dbsync/web/`.
 
 ### Working In This Directory
 - The application has **no `application-local.yml` of its own here**: the `local` profile is included by `application.yml`, and the file on disk lives in the non-module directory `ds-web-back/core/src/main/resources/`. Supply secrets through that file (it is excluded from the shadow JAR).
-- Required local properties: `db-sync.superadmin.username` / `.password`, `db-sync.jwt-secret-key` (mandatory — `ds-web-back/auth` reads it at bean creation), `db-sync.schema` (picks the `db/schema-*.sql`), and `spring.datasource.*`.
+- Required local properties: `db-sync.superadmin.username` / `.password`, `db-sync.schema` (picks the `db/schema-*.sql`), and `spring.datasource.*`.
 - `@SpringBootApplication` scans **both** `com.kit.dbsync.core` (engine) and `com.kit.dbsync.web`, and `@MapperScan` covers `com.kit.dbsync.web.model`. A new mapper interface must live in or under that package.
 - Entities are MyBatis-Flex `@Table("db_sync_*")` classes; when you add a column, update **both** `schema-mysql.sql` and `schema-postgres.sql` (they are kept in sync, and `schema-mysql.sql` shows the additive-`alter table ... add column if not exists` migration style used for existing installs).
 - The seeded YAML inside `db_sync_module_template` (`GENERAL_SYNC/SYNC-YML`, `GENERAL_SYNC/META_YML`, `DICT_GEN`) is user-visible documentation of the sync config format — when the YAML contract changes (see `ds-core/kernel-api/.../config/property/`), update those `insert` statements too.
