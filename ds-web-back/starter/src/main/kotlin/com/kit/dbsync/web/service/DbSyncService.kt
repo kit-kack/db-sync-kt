@@ -46,7 +46,8 @@ class DbSyncService(
     data class RunningSessionInfo(
         val execIpAddr: String,
         val sessionId: String,
-        @all:JsonIgnore val dbSyncThread: DbSyncThread
+        @all:JsonIgnore val dbSyncThread: DbSyncThread,
+        val startTime: Long = System.currentTimeMillis()
     )
 
     /**
@@ -76,7 +77,7 @@ class DbSyncService(
         val sceneIdDesc = scene.name
         val sessionId = securityService.getNowUsername()
         val isNew = !mainRunningSessionInfoMap.containsKey(sceneId)
-        mainRunningSessionInfoMap.computeIfAbsent(sceneId) { _ ->
+        val sessionInfo = mainRunningSessionInfoMap.computeIfAbsent(sceneId) { _ ->
             // 获取当前请求ip地址
             val execIpAddr = WebMisc.getCurrentIpAddr()
             RunningSessionInfo(
@@ -108,8 +109,8 @@ class DbSyncService(
             CopyOnWriteArrayList()
         }.add(sseEmitter)
 
-        log.info("sseEmitter send RunningEvent")
-        sseEmitter.send(SseEmitter.event().data(RunningEvent.INSTANCE).id(sceneId))
+        // 推送任务真实开始时间事件，中途加入会话的客户端也能拿到准确计时起点
+        sseEmitter.send(SseEmitter.event().data(StartTimeEvent(sessionInfo.startTime)).id(sceneId))
 
         // 加入会话
         this.noticeSessionJoinOrLeaveEvent(sceneId, true)
@@ -141,10 +142,18 @@ class DbSyncService(
         val consumers = sseEmitterConsumerMap[event.profile] ?: return
         log.info("sseEmitter send event: {}", event)
         val message = SseEmitter.event().data(event).id(event.profile)
+        val isTaskEnd = event is FinishEvent || event is ErrorEvent
+        // 任务结束前推送结束时间事件，前端据此得到最终耗时
+        val endTimeMessage = if (isTaskEnd) {
+            SseEmitter.event().data(EndTimeEvent(System.currentTimeMillis())).id(event.profile)
+        } else null
         try {
             consumers.values.forEach { emitters ->
                 emitters.forEach {
                     try {
+                        if (endTimeMessage != null) {
+                            it.send(endTimeMessage)
+                        }
                         it.send(message)
                     } catch (e: Exception) {
                         if (e.message?.contains("你的主机中的软件中止了一个已建立的连接。") == true) {
@@ -171,7 +180,7 @@ class DbSyncService(
             log.error("send event error: ${e.message}", e)
         }
 
-        if (event is FinishEvent || event is ErrorEvent) {
+        if (isTaskEnd) {
             terminate(event.profile)
         }
 
@@ -364,10 +373,16 @@ class DbSyncService(
 
 }
 
-class RunningEvent private constructor(): DbEvent("running") {
-    override fun log() = "正在运行..."
+/**
+ * 任务开始时间事件（毫秒时间戳）
+ */
+class StartTimeEvent(val startTime: Long) : DbEvent("start-time") {
+    override fun log() = "任务开始时间: ${Date(startTime)}"
+}
 
-    companion object{
-        val INSTANCE = RunningEvent()
-    }
+/**
+ * 任务结束时间事件（毫秒时间戳）
+ */
+class EndTimeEvent(val endTime: Long) : DbEvent("end-time") {
+    override fun log() = "任务结束时间: ${Date(endTime)}"
 }

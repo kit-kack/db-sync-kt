@@ -59,6 +59,14 @@ export type DbEvent = {
      * 事件时间戳
      */
     timestamp: number
+    /**
+     * 任务开始时间（毫秒时间戳），由后端下发
+     */
+    startTime?: number
+    /**
+     * 任务结束时间（毫秒时间戳），由后端下发
+     */
+    endTime?: number
 } & Record<string, any>
 
 
@@ -82,7 +90,13 @@ export interface DbSyncStatistics {
             now: number
         }
     }
+    /**
+     * 任务开始时间（毫秒时间戳），由后端下发
+     */
     start: number
+    /**
+     * 任务结束时间（毫秒时间戳），由后端下发
+     */
     end: number
 }
 
@@ -100,8 +114,6 @@ function convertToLogMessage(event: DbEvent): string {
         case 'log':
         case 'error':
             return event.content
-        case 'running':
-            return '正在运行...'
         case 'sql-gen':
             return `-- ${event.tableName} : ${event.result.sqlType.remark}\n${event.result.sql}`
         case 'file':
@@ -116,6 +128,10 @@ function convertToLogMessage(event: DbEvent): string {
             }]: ${event.kindName}`
         case 'finish':
             return `执行完成`
+        case 'start-time':
+            return `任务开始时间: ${new Date(event.startTime as number).toLocaleTimeString()}`
+        case 'end-time':
+            return `任务结束时间: ${new Date(event.endTime as number).toLocaleTimeString()}`
         default:
             return `未知事件: ${event}`
     }
@@ -355,14 +371,18 @@ export function useDbSync(options: { refreshFileList: () => void }) {
         }
         event.source = event.source.substring(7).trim()
         switch (event.source) {
-            case 'running':
+            case 'start-time':
                 if (status !== DbSyncStatus.RUNNING) {
                     setStatus(DbSyncStatus.RUNNING)
-                    updateStatistics((draft) => {
-                        draft.start = event.timestamp
-                    })
-                    // invokeNow()
                 }
+                updateStatistics((draft) => {
+                    draft.start = (event as any).startTime
+                })
+                break
+            case 'end-time':
+                updateStatistics((draft) => {
+                    draft.end = (event as any).endTime
+                })
                 break
             case 'sync':
                 updateStatistics((draft) => {
@@ -412,9 +432,18 @@ export function useDbSync(options: { refreshFileList: () => void }) {
                 })
                 break
         }
-        updateStatistics((draft) => {
-            draft.end = event.timestamp
-        })
+        // 最终耗时以任务结束事件下发的结束时间为准；
+        // file 是单例事件，timestamp 是类加载时间，不能用来更新实时结束时间
+        if (
+            event.source !== 'finish' &&
+            event.source !== 'error' &&
+            event.source !== 'end-time' &&
+            event.source !== 'file'
+        ) {
+            updateStatistics((draft) => {
+                draft.end = event.timestamp
+            })
+        }
         // 追加日志
         const prefix = `[${new Date(event.timestamp).toLocaleTimeString()}] `
         const message = convertToLogMessage(event)
