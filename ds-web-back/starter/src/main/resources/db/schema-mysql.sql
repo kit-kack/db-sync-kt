@@ -266,3 +266,11 @@ set @db_sync_invite_migrate_pk_sql = if(
 prepare db_sync_invite_migrate_pk_stmt from @db_sync_invite_migrate_pk_sql;
 execute db_sync_invite_migrate_pk_stmt;
 deallocate prepare db_sync_invite_migrate_pk_stmt;
+
+-- Sa-Token 会话持久化表：JVM 内存缓存未命中时从该表恢复
+create table if not exists `db_sync_session` (
+    `session_key` varchar(600) not null,
+    `session_value` longtext,
+    `expire_at` bigint default null,
+    primary key (`session_key`)
+);

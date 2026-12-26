@@ -157,6 +157,14 @@ begin
     end if;
 end $$;
 
+-- Sa-Token 会话持久化表：JVM 内存缓存未命中时从该表恢复
+create table if not exists "db_sync_session" (
+    "session_key" varchar(600) not null,
+    "session_value" text,
+    "expire_at" bigint default null,
+    primary key ("session_key")
+);
+
 create table if not exists "db_sync_invite" (
      username varchar(32),
      "oauth_platform" varchar(255) not null default 'local',

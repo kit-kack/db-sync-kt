@@ -24,7 +24,7 @@ class SecurityConfiguration : WebMvcConfigurer {
     fun saTokenConfig(): SaTokenConfig {
         return SaTokenConfig().apply {
             tokenName = "db-sync-token"
-            timeout = 2592000
+            timeout = 60 * 60 * 24 * 30
             activeTimeout = -1
             isConcurrent = true
             isShare = true
