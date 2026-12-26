@@ -16,6 +16,12 @@ class Invite : AbstractAttrs<Invite>() {
     var username: String? = null
 
     /**
+     * 登录方式（本地用户为 local）
+     */
+    @Id
+    var oauthPlatform: String? = null
+
+    /**
      * 场景id
      */
     @Id

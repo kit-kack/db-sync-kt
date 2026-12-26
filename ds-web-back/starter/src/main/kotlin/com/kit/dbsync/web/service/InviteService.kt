@@ -66,8 +66,10 @@ class InviteService(
             else -> null
         }
         val currentUsername = securityService.getNowUsername()
+        val currentOAuthPlatform = User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform())
         val authorized = inviteMapper.selectOneByCondition(
-            (Invite::sceneId eq scene.id!!) and (Invite::username eq currentUsername)
+            (Invite::sceneId eq scene.id!!) and (Invite::username eq currentUsername) and
+                    (Invite::oauthPlatform eq currentOAuthPlatform)
         ) != null
         val modules = moduleService.listAllOfScene(scene.id!!).map { module ->
             InviteModuleInfo(
@@ -101,10 +103,12 @@ class InviteService(
         }
 
         val currentUsername = securityService.getNowUsername()
+        val currentOAuthPlatform = User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform())
 
         val inviteEntity = inviteMapper.selectOneByCondition(
             (Invite::sceneId eq inviteCodeEntity.sceneId)
                     and (Invite::username eq currentUsername)
+                    and (Invite::oauthPlatform eq currentOAuthPlatform)
         )
         if (inviteEntity == null) {
             // 添加授权
@@ -112,6 +116,7 @@ class InviteService(
                 this.inviteCode = inviteCode
                 this.sceneId = inviteCodeEntity.sceneId
                 this.username = currentUsername
+                this.oauthPlatform = currentOAuthPlatform
                 this.inviteRole = inviteCodeEntity.inviteRole
                 // 编辑保存权限由授权码携带，落地到授权记录上，后续管理员可在已授权用户中单独切换
                 this.canEdit = inviteCodeEntity.canEdit ?: false
@@ -176,16 +181,16 @@ class InviteService(
         val inviteCodes = inviteCodeMapper.selectListByCondition(InviteCode::sceneId eq sceneId)
         val invites = inviteMapper.selectListByCondition(Invite::sceneId eq sceneId)
 
-        // 获取所有用户信息用于关联查询
+        // 获取所有用户信息用于关联查询（用户名 + 登录方式精确匹配）
         val userNameSet = invites.map { it.username!! }.toSet()
         val allUsers = if (userNameSet.isNotEmpty()) {
             userMapper.selectListByCondition(User::username `in` userNameSet)
-                .associateBy { it.username!! }
+                .associateBy { it.username!! to User.canonicalOAuthPlatform(it.oauthPlatform) }
         } else {
             emptyMap()
         }
         invites.forEach { invite ->
-            allUsers[invite.username]?.let {
+            allUsers[invite.username!! to User.canonicalOAuthPlatform(invite.oauthPlatform)]?.let {
                 invite.attrs[INVITE_ATTRS_USER] = it
             }
         }
@@ -205,13 +210,16 @@ class InviteService(
      * 批量移除用户授权码
      */
     @Transactional
-    fun deleteInviteCodes(sceneId: String, userList: List<String>) {
-        check(
-            inviteMapper.deleteByCondition(
+    fun deleteInviteCodes(sceneId: String, userList: List<Pair<String, String?>>) {
+        var deletedCount = 0
+        userList.forEach { (username, oauthPlatform) ->
+            deletedCount += inviteMapper.deleteByCondition(
                 (Invite::sceneId eq sceneId)
-                        and (Invite::username `in` userList)
-            ) > 0
-        ) { "删除失败" }
+                        and (Invite::username eq username)
+                        and (Invite::oauthPlatform eq User.canonicalOAuthPlatform(oauthPlatform))
+            )
+        }
+        check(deletedCount > 0) { "删除失败" }
     }
 
     /**
@@ -220,11 +228,17 @@ class InviteService(
      * 关闭后该用户仍可查看场景，但无法保存场景配置。
      */
     @Transactional
-    fun updateInviteEditPermission(sceneId: String, username: String, canEdit: Boolean) {
+    fun updateInviteEditPermission(
+        sceneId: String,
+        username: String,
+        oauthPlatform: String?,
+        canEdit: Boolean,
+    ) {
         checkNotNull(sceneMapper.selectOneById(sceneId)) { "场景不存在" }
         val invite = checkNotNull(
             inviteMapper.selectOneByCondition(
-                (Invite::sceneId eq sceneId) and (Invite::username eq username)
+                (Invite::sceneId eq sceneId) and (Invite::username eq username) and
+                        (Invite::oauthPlatform eq User.canonicalOAuthPlatform(oauthPlatform))
             )
         ) { "未找到该用户在当前场景的授权记录" }
         if (invite.canEdit == canEdit) {

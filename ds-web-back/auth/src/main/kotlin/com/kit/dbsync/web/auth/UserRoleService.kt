@@ -5,7 +5,7 @@ package com.kit.dbsync.web.auth
  */
 interface UserRoleService {
     /**
-     * 根据用户名获取角色
+     * 根据用户名和 OAuth 平台获取角色
      */
-    fun getRole(username: String): String?
+    fun getRole(username: String, oauthPlatform: String? = null): String?
 }

@@ -28,20 +28,23 @@ class UserService(
      */
     @Transactional(readOnly = true)
     fun list(): List<User> {
-        return userMapper.selectAll().sortedBy { it.username }
+        return userMapper.selectAll()
+            .sortedWith(compareBy({ it.username }, { it.oauthPlatform ?: "" }))
     }
 
 
     /**
-     * 创建用户
+     * 创建本地用户
      */
     @Transactional
     fun createUser(username: String, realname: String, password: String) {
         check(superadminUsername != username) {
             "用户名不能与超级管理员用户名相同"
         }
-        check(userMapper.selectCountByCondition(User::username eq username) == 0L) {
-            "用户已存在"
+        val localExists = userMapper.selectListByCondition(User::username eq username)
+            .any { User.isLocalOAuthPlatform(it.oauthPlatform) }
+        check(!localExists) {
+            "本地用户已存在"
         }
         val genSalt = WebMisc.nanoid()
         val userEntity = User().apply {
@@ -49,6 +52,7 @@ class UserService(
             this.realname = realname
             this.salt = genSalt
             this.password = securityService.encrypt(password, genSalt)
+            this.oauthPlatform = User.LOCAL_OAUTH_PLATFORM
         }
         check(userMapper.insert(userEntity) > 0) {
             "用户添加失败"
@@ -59,14 +63,15 @@ class UserService(
      * 获取当前登录用户信息
      */
     @Transactional(readOnly = true)
-    fun getCurrentUser(username: String): User {
-        if (superadminUsername == username) {
+    fun getCurrentUser(username: String, oauthPlatform: String? = null): User {
+        val platform = normalizePlatform(oauthPlatform)
+        if (superadminUsername == username && platform == null) {
             return User().apply {
                 this.username = username
                 this.role = UserRole.SUPER_ADMIN.value
             }
         }
-        return checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+        return checkNotNull(findUser(username, platform)) {
             "用户不存在"
         }
     }
@@ -83,20 +88,22 @@ class UserService(
         if (superadminUsername == loginName) {
             return "超级管理员"
         }
-        val user = userMapper.selectOneByCondition(User::username eq loginName)
+        val users = userMapper.selectListByCondition(User::username eq loginName)
+        val user = users.firstOrNull { User.isLocalOAuthPlatform(it.oauthPlatform) } ?: users.firstOrNull()
         return user?.realname?.takeIf { it.isNotBlank() }
     }
 
     /**
      * 获取用户角色
      */
-    @Cacheable(cacheNames = ["user.role"], key = "#username")
+    @Cacheable(cacheNames = ["user.role"], key = "#username + ':' + (#oauthPlatform ?: '')")
     @Transactional(readOnly = true)
-    override fun getRole(username: String): String? {
-        if (superadminUsername == username) {
+    override fun getRole(username: String, oauthPlatform: String?): String? {
+        val platform = normalizePlatform(oauthPlatform)
+        if (superadminUsername == username && platform == null) {
             return UserRole.SUPER_ADMIN.value
         }
-        val user = userMapper.selectOneByCondition(User::username eq username)
+        val user = findUser(username, platform)
         return if (user == null) {
             UserRole.DISABLED.value
         } else {
@@ -107,18 +114,17 @@ class UserService(
     /**
      * 修改用户角色
      */
-    @CacheEvict(cacheNames = ["user.role"], key = "#username")
+    @CacheEvict(cacheNames = ["user.role"], key = "#username + ':' + (#oauthPlatform ?: '')")
     @Transactional
-    fun changeRole(username: String, role: String?) {
+    fun changeRole(username: String, oauthPlatform: String?, role: String?) {
         check(superadminUsername != username) {
             "超级管理员不支持该操作"
         }
-        val user = userMapper.selectOneByCondition(User::username eq username)
-        check(user != null) {
+        val platform = normalizePlatform(oauthPlatform)
+        checkNotNull(findUser(username, platform)) {
             "用户不存在"
         }
-        user.role = role
-        check(userMapper.update(user) > 0) {
+        check(userMapper.updateUserRole(username, platform, role) > 0) {
             "用户角色修改失败"
         }
     }
@@ -127,15 +133,15 @@ class UserService(
      * 修改用户信息
      */
     @Transactional
-    fun updateUser(username: String, realname: String) {
+    fun updateUser(username: String, oauthPlatform: String?, realname: String) {
         check(superadminUsername != username) {
             "超级管理员不支持该操作"
         }
-        val user = checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+        val platform = normalizePlatform(oauthPlatform)
+        checkNotNull(findUser(username, platform)) {
             "用户不存在"
         }
-        user.realname = realname
-        check(userMapper.update(user) > 0) {
+        check(userMapper.updateUserRealname(username, platform, realname) > 0) {
             "用户信息修改失败"
         }
     }
@@ -143,13 +149,14 @@ class UserService(
     /**
      * 删除用户
      */
-    @CacheEvict(cacheNames = ["user.role"], key = "#username")
+    @CacheEvict(cacheNames = ["user.role"], key = "#username + ':' + (#oauthPlatform ?: '')")
     @Transactional
-    fun deleteUser(username: String) {
+    fun deleteUser(username: String, oauthPlatform: String? = null) {
         check(superadminUsername != username) {
             "超级管理员不支持该操作"
         }
-        check(userMapper.deleteByCondition(User::username eq username) > 0) {
+        val platform = normalizePlatform(oauthPlatform)
+        check(userMapper.deleteUserAccount(username, platform) > 0) {
             "用户删除失败"
         }
     }
@@ -158,26 +165,35 @@ class UserService(
      * 重置本地用户密码
      */
     @Transactional
-    fun resetPassword(username: String, password: String) {
+    fun resetPassword(username: String, oauthPlatform: String?, password: String) {
         check(superadminUsername != username) {
             "超级管理员不支持该操作"
+        }
+        check(User.isLocalOAuthPlatform(oauthPlatform)) {
+            "仅本地用户支持重置密码"
         }
         check(password.length >= 6) {
             "密码至少6位"
         }
-        val user = checkNotNull(userMapper.selectOneByCondition(User::username eq username)) {
+        checkNotNull(findUser(username, null)) {
             "用户不存在"
         }
-        check(user.oauthPlatform.isNullOrBlank()) {
-            "仅本地用户支持重置密码"
-        }
         val genSalt = WebMisc.nanoid()
-        user.salt = genSalt
-        user.password = securityService.encrypt(password, genSalt)
-        check(userMapper.update(user) > 0) {
+        check(userMapper.updateUserPassword(username, null, securityService.encrypt(password, genSalt), genSalt) > 0) {
             "密码重置失败"
         }
     }
 
+    private fun findUser(username: String, oauthPlatform: String?): User? {
+        val platform = normalizePlatform(oauthPlatform)
+        return userMapper.selectListByCondition(User::username eq username)
+            .firstOrNull { normalizePlatform(it.oauthPlatform) == platform }
+    }
 
+    private fun normalizePlatform(oauthPlatform: String?): String? {
+        if (User.isLocalOAuthPlatform(oauthPlatform)) {
+            return null
+        }
+        return oauthPlatform?.trim()?.takeIf { it.isNotEmpty() }
+    }
 }

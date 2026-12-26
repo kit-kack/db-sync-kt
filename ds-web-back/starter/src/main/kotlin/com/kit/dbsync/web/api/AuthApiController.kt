@@ -5,9 +5,10 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import com.kit.dbsync.web.auth.SecurityService
 import com.kit.dbsync.web.auth.UserVisit
 import com.kit.dbsync.web.service.DEFAULT_APP_URL
-import com.kit.dbsync.web.service.OAuthPlatformService
+import com.kit.dbsync.web.service.OAuthService
 import com.kit.dbsync.web.service.UserAuthService
 import com.kit.dbsync.web.service.normalizeAppUrlKey
+import com.kit.dbsync.web.support.oauth.OAuthClient
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.*
 class AuthApiController(
     private val userAuthService: UserAuthService,
     private val securityService: SecurityService,
-    private val oauthPlatformService: OAuthPlatformService
+    private val oauthService: OAuthService
 ) {
 
     data class LoginVo(
@@ -51,14 +52,21 @@ class AuthApiController(
 
 
     /**
-     * 获取OAuth平台名称
+     * 获取可用的 OAuth 平台列表
      */
-    @GetMapping("/oauth-platform")
+    @GetMapping("/oauth-platforms")
     @ResponseBody
-    fun getOAuthPlatform(appUrl: String?): String? {
-        return oauthPlatformService.getOAuthPlatform(normalizeAppUrlKey(appUrl ?: DEFAULT_APP_URL)).doSafeGet {
-            oAuthParam.platform
-        }
+    fun getOAuthPlatforms(appUrl: String?): List<OAuthService.OAuthPlatformVo> {
+        return oauthService.getOAuthPlatforms(appUrl ?: DEFAULT_APP_URL)
+    }
+
+    /**
+     * 获取全部已配置的 OAuth 平台目录（用于展示用户登录方式）
+     */
+    @GetMapping("/oauth-platform-catalog")
+    @ResponseBody
+    fun getOAuthPlatformCatalog(): List<OAuthService.OAuthPlatformVo> {
+        return oauthService.getOAuthPlatformCatalog()
     }
 
 
@@ -66,14 +74,26 @@ class AuthApiController(
      * OAuth跳转登录
      */
     @RequestMapping("/oauth")
-    fun oauth(appUrl: String?): String {
+    fun oauth(appUrl: String?, platformId: String?): String {
         val appUrlKey = normalizeAppUrlKey(appUrl ?: DEFAULT_APP_URL)
-        val redirectUrl = oauthPlatformService.getOAuthPlatform(appUrlKey).doSafeGet { redirectUrl }
+        val requestedPlatformId = platformId?.trim().orEmpty()
+        val oauthConfig = oauthService.getOAuthConfig(requestedPlatformId, appUrlKey)
+        val redirectUrl = oauthConfig?.let {
+            OAuthClient(it, oauthService.createState(it.id)).redirectUrl
+        }
         check(!redirectUrl.isNullOrBlank()) {
-            if (appUrlKey == DEFAULT_APP_URL) {
-                "OAuth 登录不可用：未配置 OAuth 认证"
-            } else {
-                "OAuth 登录不可用：当前访问地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请先在「OAuth 认证」配置里补充该回调地址"
+            val platforms = oauthService.getOAuthConfigs(appUrlKey)
+            when {
+                platforms.isEmpty() && appUrlKey != DEFAULT_APP_URL ->
+                    "OAuth 登录不可用：当前访问地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请先在「OAuth 认证」配置里补充该回调地址"
+                platforms.isEmpty() ->
+                    "OAuth 登录不可用：未配置 OAuth 认证"
+                requestedPlatformId.isEmpty() ->
+                    "OAuth 登录不可用：请指定 OAuth 平台"
+                platforms.none { it.id == requestedPlatformId } ->
+                    "OAuth 登录不可用：未找到指定的 OAuth 平台"
+                else ->
+                    "OAuth 登录不可用：请检查 OAuth 平台配置"
             }
         }
         return "redirect:$redirectUrl"

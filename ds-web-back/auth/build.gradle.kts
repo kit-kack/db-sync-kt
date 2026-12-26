@@ -3,5 +3,4 @@ dependencies {
     compileOnly("org.springframework.boot:spring-boot-starter-web")
 
     implementation(kit.sa.token.spring.boot3.starter)
-    implementation(kit.sa.token.jwt)
 }

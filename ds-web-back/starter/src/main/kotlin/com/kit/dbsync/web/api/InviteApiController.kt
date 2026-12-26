@@ -89,9 +89,14 @@ class InviteApiController(
     }
 
 
+    data class InviteUserRequest(
+        @field:NotBlank val username: String,
+        val oauthPlatform: String? = null,
+    )
+
     data class DeleteInviteUserRequest(
         @field:NotBlank val sceneId: String,
-        @field:NotEmpty val userList: List<String>
+        @field:NotEmpty val userList: List<InviteUserRequest>
     )
 
     /**
@@ -100,12 +105,16 @@ class InviteApiController(
     @PostMapping("/delete")
     @AdminVisit
     fun deleteInviteCodes(@RequestBody @Validated request: DeleteInviteUserRequest) {
-        inviteService.deleteInviteCodes(request.sceneId, request.userList)
+        inviteService.deleteInviteCodes(
+            request.sceneId,
+            request.userList.map { it.username to it.oauthPlatform }
+        )
     }
 
     data class UpdateInviteEditPermissionRequest(
         @field:NotBlank val sceneId: String,
         @field:NotBlank val username: String,
+        val oauthPlatform: String? = null,
         val canEdit: Boolean = false
     )
 
@@ -115,6 +124,11 @@ class InviteApiController(
     @PostMapping("/edit-permission")
     @AdminVisit
     fun updateInviteEditPermission(@RequestBody @Validated request: UpdateInviteEditPermissionRequest) {
-        inviteService.updateInviteEditPermission(request.sceneId, request.username, request.canEdit)
+        inviteService.updateInviteEditPermission(
+            request.sceneId,
+            request.username,
+            request.oauthPlatform,
+            request.canEdit,
+        )
     }
 }

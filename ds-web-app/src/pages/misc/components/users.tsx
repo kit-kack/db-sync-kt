@@ -1,6 +1,8 @@
-import {usersApis} from '@/api/users'
-import type {User} from '@/store/user'
-import {getOAuthPlatformConfig} from '@/utils/oauth'
+import { usersApis } from '@/api/users'
+import { loginApis } from '@/api/login'
+import type { User } from '@/store/user'
+import { isLocalOAuthPlatform, resolveOAuthPlatformDisplay } from '@/utils/oauth'
+import { APP_URL } from '@/utils/init-axios'
 import {
     ActionIcon,
     Badge,
@@ -18,13 +20,19 @@ import {
     TextInput,
     Title,
 } from '@mantine/core'
-import {modals} from '@mantine/modals'
-import {useForm} from '@mantine/form'
-import {notifications} from '@mantine/notifications'
-import {RiAddLine, RiMore2Line, RiShieldUserLine, RiUserForbidLine, RiUserLine,} from '@remixicon/react'
-import {useRequest} from 'ahooks'
-import {useEffect, useState} from 'react'
-import {UserAvatar} from '@/components/UserAvatar'
+import { modals } from '@mantine/modals'
+import { useForm } from '@mantine/form'
+import { notifications } from '@mantine/notifications'
+import {
+    RiAddLine,
+    RiMore2Line,
+    RiShieldUserLine,
+    RiUserForbidLine,
+    RiUserLine,
+} from '@remixicon/react'
+import { useRequest } from 'ahooks'
+import { useEffect, useState } from 'react'
+import { UserAvatar } from '@/components/UserAvatar'
 // 角色配置
 const ROLE_CONFIG = {
     admin: {
@@ -174,7 +182,7 @@ function EditUserModal({
 
     const { loading, run: editUser } = useRequest(
         async (values: typeof form.values) => {
-            await usersApis.updateUser(user.username, values.realname)
+            await usersApis.updateUser(user.username, values.realname, user.oauthPlatform)
         },
         {
             manual: true,
@@ -222,7 +230,7 @@ function EditUserModal({
 function UserRoleMenu({ user, onRoleChange }: { user: User; onRoleChange: () => void }) {
     const { loading, run: changeRole } = useRequest(
         async (newRole: string) => {
-            await usersApis.changeRole(user.username, newRole)
+            await usersApis.changeRole(user.username, newRole, user.oauthPlatform)
         },
         {
             manual: true,
@@ -281,9 +289,14 @@ function ResetPasswordModal({
             confirmPassword: '',
         },
         validate: {
-            password: (value) => (!value ? '请输入新密码' : value.length < 6 ? '新密码至少6位' : null),
+            password: (value) =>
+                !value ? '请输入新密码' : value.length < 6 ? '新密码至少6位' : null,
             confirmPassword: (value, values) =>
-                !value ? '请再次输入新密码' : value !== values.password ? '两次输入的密码不一致' : null,
+                !value
+                    ? '请再次输入新密码'
+                    : value !== values.password
+                      ? '两次输入的密码不一致'
+                      : null,
         },
     })
 
@@ -295,7 +308,7 @@ function ResetPasswordModal({
 
     const { loading, run: resetPassword } = useRequest(
         async (values: typeof form.values) => {
-            await usersApis.resetPassword(user.username, values.password)
+            await usersApis.resetPassword(user.username, values.password, user.oauthPlatform)
         },
         {
             manual: true,
@@ -363,6 +376,10 @@ export function UserPage() {
         return await usersApis.getList()
     })
 
+    const { data: oauthPlatformCatalog = [] } = useRequest(async () => {
+        return await loginApis.getOAuthPlatformCatalog()
+    })
+
     // const {
     //     data: users,
     //     loading,
@@ -395,14 +412,14 @@ export function UserPage() {
             ),
             labels: { confirm: '删除', cancel: '取消' },
             confirmProps: { color: 'red' },
-            onConfirm: () => deleteUser(user.username),
+            onConfirm: () => deleteUser(user),
         })
     }
 
     // 删除用户请求
     const { loading: deleteLoading, run: deleteUser } = useRequest(
-        async (username: string) => {
-            await usersApis.delete(username)
+        async (user: User) => {
+            await usersApis.delete(user.username, user.oauthPlatform)
         },
         {
             manual: true,
@@ -419,10 +436,17 @@ export function UserPage() {
     const rows = users?.map((user) => {
         const roleConfig = ROLE_CONFIG[user.role as keyof typeof ROLE_CONFIG] || ROLE_CONFIG.user
 
-        const config = getOAuthPlatformConfig(user.oauthPlatform || '本地')
+        const config = resolveOAuthPlatformDisplay(
+            user.oauthPlatform,
+            oauthPlatformCatalog,
+            20,
+            (iconId) => `${APP_URL}/api/resource/preview/${iconId}`,
+        )
 
         return (
-            <Table.Tr key={user.username}>
+            <Table.Tr
+                key={`${user.username}:${isLocalOAuthPlatform(user.oauthPlatform) ? 'local' : user.oauthPlatform}`}
+            >
                 <Table.Td>
                     <Group gap="sm">
                         <UserAvatar avatarUrl={user.avatarUrl} size="sm" radius="xl" />
@@ -456,7 +480,7 @@ export function UserPage() {
                 </Table.Td>
                 <Table.Td>
                     <Group gap={0}>
-                        {user.oauthPlatform ? (
+                        {!isLocalOAuthPlatform(user.oauthPlatform) ? (
                             <Text size="xs" c="dimmed" px="xs">
                                 只支持禁用
                             </Text>

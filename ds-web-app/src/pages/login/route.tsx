@@ -1,28 +1,46 @@
 import { loginApis } from '@/api/login'
 import { AuthShell } from '@/components/AuthShell'
+import { UserAvatar } from '@/components/UserAvatar'
 import { store } from '@/store'
 import {
+    ActionIcon,
     Button,
     Divider,
+    Group,
     PasswordInput,
+    Popover,
     Stack,
     Text,
     TextInput,
     Title,
+    Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { RiLoginBoxLine } from '@remixicon/react'
+import { RiArrowDownSLine, RiCloseLine, RiLoginBoxLine } from '@remixicon/react'
 import { type ActionFunctionArgs, Form, replace, useLoaderData, useNavigate } from 'react-router'
 import { APP_URL, setToken } from '@/utils/init-axios'
 import { useEventListener, useUnmount } from 'ahooks'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { $user } from '@/store/user'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
+import {
+    getOAuthPlatformConfig,
+    isLocalOAuthPlatform,
+    resolveOAuthPlatformDisplay,
+} from '@/utils/oauth'
 import { getPostLoginPath } from '@/utils/invite'
+import {
+    getRememberedAccounts,
+    rememberAccount,
+    removeRememberedAccount,
+    type RememberedAccount,
+} from '@/utils/rememberedAccounts'
 
 export async function loginLoader() {
-    const loginPlatform = await loginApis.getOAuthPlatform()
-    return { loginPlatform }
+    const [loginPlatforms, platformCatalog] = await Promise.all([
+        loginApis.getOAuthPlatforms(),
+        loginApis.getOAuthPlatformCatalog(),
+    ])
+    return { loginPlatforms, platformCatalog }
 }
 
 export async function loginAction({ request }: ActionFunctionArgs) {
@@ -35,6 +53,7 @@ export async function loginAction({ request }: ActionFunctionArgs) {
         if (result) {
             setToken(result.accessToken)
             store.set($user, result.user)
+            rememberAccount(result.accessToken, result.user)
             notifications.show({
                 title: '登录成功',
                 message: '欢迎使用数据库同步工具',
@@ -45,10 +64,15 @@ export async function loginAction({ request }: ActionFunctionArgs) {
 }
 
 export function LoginPage() {
-    const { loginPlatform } = useLoaderData<typeof loginLoader>()
+    const { loginPlatforms, platformCatalog } = useLoaderData<typeof loginLoader>()
     const navigate = useNavigate()
     const oauthWatcherRef = useRef<number | null>(null)
     const oauthSucceededRef = useRef(false)
+    const [rememberedAccounts, setRememberedAccounts] = useState<RememberedAccount[]>(() =>
+        getRememberedAccounts(),
+    )
+    const [rememberedLoadingUsername, setRememberedLoadingUsername] = useState<string | null>(null)
+    const [accountMenuOpened, setAccountMenuOpened] = useState(false)
 
     const stopOAuthWatcher = () => {
         if (oauthWatcherRef.current !== null) {
@@ -59,10 +83,63 @@ export function LoginPage() {
 
     useUnmount(stopOAuthWatcher)
 
-    const handleOAuthLogin = () => {
+    const handleRememberedLogin = async (account: RememberedAccount) => {
+        if (rememberedLoadingUsername) {
+            return
+        }
+        if (account.expiresAt <= Date.now()) {
+            setRememberedAccounts(removeRememberedAccount(account.username))
+            notifications.show({
+                color: 'red',
+                title: '一键登录失败',
+                message: '该登录记录已超过一周有效期，请重新登录',
+            })
+            return
+        }
+        setRememberedLoadingUsername(account.username)
+        try {
+            const user = await loginApis.getCurrentUserWithToken(account.token)
+            setToken(account.token)
+            store.set($user, user)
+            setRememberedAccounts(rememberAccount(account.token, user))
+            notifications.show({
+                title: '登录成功',
+                message: '欢迎使用数据库同步工具',
+            })
+            navigate(getPostLoginPath(), { replace: true })
+        } catch (error) {
+            const status = (error as Error & { status?: number })?.status
+            if (status && status < 500) {
+                setRememberedAccounts(removeRememberedAccount(account.username))
+            }
+            const message =
+                error instanceof TypeError
+                    ? '无法连接服务器，请稍后重试'
+                    : error instanceof Error && error.message
+                      ? error.message
+                      : '登录状态已失效，请重新登录'
+            notifications.show({
+                color: 'red',
+                title: '一键登录失败',
+                message,
+            })
+        } finally {
+            setRememberedLoadingUsername(null)
+        }
+    }
+
+    const handleRemoveRememberedAccount = (username: string) => {
+        const next = removeRememberedAccount(username)
+        setRememberedAccounts(next)
+        if (next.length === 0) {
+            setAccountMenuOpened(false)
+        }
+    }
+
+    const handleOAuthLogin = (platformId: string) => {
         stopOAuthWatcher()
         oauthSucceededRef.current = false
-        const targetUrl = `${APP_URL}/api/oauth?appUrl=${encodeURIComponent(APP_URL)}`
+        const targetUrl = `${APP_URL}/api/oauth?appUrl=${encodeURIComponent(APP_URL)}&platformId=${encodeURIComponent(platformId)}`
         const win = window.open(targetUrl, '_oauth', 'popup=true,width=800,height=600')
         if (!win) {
             notifications.show({
@@ -82,7 +159,8 @@ export function LoginPage() {
                 notifications.show({
                     color: 'red',
                     title: 'OAuth 登录未完成',
-                    message: '登录窗口已关闭但没有拿到登录结果，请确认浏览器能访问 OAuth 服务地址后重试',
+                    message:
+                        '登录窗口已关闭但没有拿到登录结果，请确认浏览器能访问 OAuth 服务地址后重试',
                 })
             }
         }, 1000)
@@ -96,6 +174,7 @@ export function LoginPage() {
             stopOAuthWatcher()
             setToken(data.token)
             store.set($user, data.user)
+            rememberAccount(data.token, data.user)
             notifications.show({
                 title: '认证登录成功',
                 message: '欢迎使用数据库同步工具',
@@ -127,21 +206,156 @@ export function LoginPage() {
 
             <div className="my-6 h-px w-full shrink-0 bg-(--mantine-color-default-border)" />
 
-            <Form method="post">
+            <Form method="post" autoComplete="off">
                 <Stack gap="md">
-                    <TextInput
-                        label="用户名"
-                        placeholder="请输入用户名"
-                        name="username"
-                        required
-                        size="md"
+                    <Popover
+                        opened={accountMenuOpened && rememberedAccounts.length > 0}
+                        onChange={(opened) =>
+                            setAccountMenuOpened(rememberedAccounts.length > 0 && opened)
+                        }
+                        width="target"
+                        position="bottom-start"
+                        shadow="md"
                         radius="md"
-                    />
+                        withinPortal
+                    >
+                        <Popover.Target>
+                            <TextInput
+                                label="用户名"
+                                placeholder="请输入用户名"
+                                name="username"
+                                autoComplete="off"
+                                required
+                                size="md"
+                                radius="md"
+                                onClick={() => {
+                                    if (rememberedAccounts.length > 0) {
+                                        setAccountMenuOpened(true)
+                                    }
+                                }}
+                                onFocus={() => {
+                                    if (rememberedAccounts.length > 0) {
+                                        setAccountMenuOpened(true)
+                                    }
+                                }}
+                                rightSectionPointerEvents="none"
+                                rightSection={
+                                    rememberedAccounts.length > 0 ? (
+                                        <Group gap={4} wrap="nowrap">
+                                            <Text size="xs" c="dimmed">
+                                                {rememberedAccounts.length}
+                                            </Text>
+                                            <RiArrowDownSLine
+                                                size={14}
+                                                style={{
+                                                    color: 'var(--mantine-color-dimmed)',
+                                                    transform: accountMenuOpened
+                                                        ? 'rotate(180deg)'
+                                                        : 'none',
+                                                    transition: 'transform 150ms ease',
+                                                }}
+                                            />
+                                        </Group>
+                                    ) : null
+                                }
+                            />
+                        </Popover.Target>
+                        <Popover.Dropdown p="xs">
+                            <Stack gap={4}>
+                                <Group justify="space-between" gap="xs" px={4}>
+                                    <Text size="xs" c="dimmed" fw={500}>
+                                        最近登录
+                                    </Text>
+                                    <Text size="xs" c="dimmed">
+                                        点击账号即可一键登录
+                                    </Text>
+                                </Group>
+                                <Stack gap={2} style={{ maxHeight: 210, overflowY: 'auto' }}>
+                                    {rememberedAccounts.map((account, index) => {
+                                        const isOAuth = !isLocalOAuthPlatform(
+                                            account.user.oauthPlatform,
+                                        )
+                                        const platformDisplay = isOAuth
+                                            ? resolveOAuthPlatformDisplay(
+                                                  account.user.oauthPlatform,
+                                                  platformCatalog,
+                                                  14,
+                                                  (iconId) =>
+                                                      `${APP_URL}/api/resource/preview/${iconId}`,
+                                              )
+                                            : null
+                                        const methodText = isOAuth
+                                            ? `${platformDisplay?.displayName || 'OAuth'}登录`
+                                            : '本地登录'
+                                        return (
+                                            <div key={account.username}>
+                                                {index > 0 && <Divider my={2} />}
+                                                <Group gap="xs" wrap="nowrap" px={4} py={6}>
+                                                    <UserAvatar
+                                                        avatarUrl={account.user.avatarUrl}
+                                                        size="sm"
+                                                        radius="xl"
+                                                    />
+                                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                                        <Text size="sm" fw={500} truncate>
+                                                            {account.user.realname ||
+                                                                account.username}
+                                                        </Text>
+                                                        <Group gap={4} wrap="nowrap">
+                                                            {platformDisplay?.icon}
+                                                            <Text size="xs" c="dimmed" truncate>
+                                                                @{account.username} · {methodText}
+                                                            </Text>
+                                                        </Group>
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        size="xs"
+                                                        variant="light"
+                                                        loading={
+                                                            rememberedLoadingUsername ===
+                                                            account.username
+                                                        }
+                                                        disabled={
+                                                            !!rememberedLoadingUsername &&
+                                                            rememberedLoadingUsername !==
+                                                                account.username
+                                                        }
+                                                        onClick={() =>
+                                                            handleRememberedLogin(account)
+                                                        }
+                                                    >
+                                                        一键登录
+                                                    </Button>
+                                                    <Tooltip label="移除记录">
+                                                        <ActionIcon
+                                                            type="button"
+                                                            variant="subtle"
+                                                            color="gray"
+                                                            aria-label={`移除 ${account.username}`}
+                                                            onClick={() =>
+                                                                handleRemoveRememberedAccount(
+                                                                    account.username,
+                                                                )
+                                                            }
+                                                        >
+                                                            <RiCloseLine size={14} />
+                                                        </ActionIcon>
+                                                    </Tooltip>
+                                                </Group>
+                                            </div>
+                                        )
+                                    })}
+                                </Stack>
+                            </Stack>
+                        </Popover.Dropdown>
+                    </Popover>
 
                     <PasswordInput
                         label="密码"
                         placeholder="请输入密码"
                         name="password"
+                        autoComplete="new-password"
                         required
                         size="md"
                         radius="md"
@@ -160,26 +374,36 @@ export function LoginPage() {
                 </Stack>
             </Form>
 
-            {loginPlatform && (
+            {loginPlatforms.length > 0 && (
                 <>
                     <Divider label="或者" labelPosition="center" my="md" />
 
-                    {(() => {
-                        const platformConfig = getOAuthPlatformConfig(loginPlatform)
-                        return (
-                            <Button
-                                variant="subtle"
-                                color="gray"
-                                fullWidth
-                                size="md"
-                                radius="md"
-                                onClick={handleOAuthLogin}
-                                leftSection={platformConfig.icon}
-                            >
-                                使用 {platformConfig.displayName} 登录
-                            </Button>
-                        )
-                    })()}
+                    <Stack gap="xs">
+                        {loginPlatforms.map((platform) => {
+                            const iconUrl = platform.iconId
+                                ? `${APP_URL}/api/resource/preview/${platform.iconId}`
+                                : undefined
+                            const platformConfig = getOAuthPlatformConfig(
+                                platform.platform,
+                                20,
+                                iconUrl,
+                            )
+                            return (
+                                <Button
+                                    key={platform.id}
+                                    variant="subtle"
+                                    color="gray"
+                                    fullWidth
+                                    size="md"
+                                    radius="md"
+                                    onClick={() => handleOAuthLogin(platform.id)}
+                                    leftSection={platformConfig.icon}
+                                >
+                                    使用 {platformConfig.displayName} 登录
+                                </Button>
+                            )
+                        })}
+                    </Stack>
                 </>
             )}
         </AuthShell>

@@ -6,10 +6,7 @@ import cn.dev33.satoken.annotation.handler.SaCheckLoginHandler
 import cn.dev33.satoken.config.SaTokenConfig
 import cn.dev33.satoken.exception.NotPermissionException
 import cn.dev33.satoken.interceptor.SaInterceptor
-import cn.dev33.satoken.jwt.StpLogicJwtForStateless
-import cn.dev33.satoken.stp.StpLogic
 import com.kit.dbsync.web.auth.*
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
@@ -20,8 +17,7 @@ import java.lang.reflect.AnnotatedElement
 
 
 @Configuration
-class SecurityConfiguration(@param:Value($$"${db-sync.jwt-secret-key}") private val jwtSecretKey: String) :
-    WebMvcConfigurer {
+class SecurityConfiguration : WebMvcConfigurer {
 
     @Bean
     @Primary
@@ -36,7 +32,6 @@ class SecurityConfiguration(@param:Value($$"${db-sync.jwt-secret-key}") private 
             isLog = true
             isReadCookie = false
             isReadBody = true
-            this.jwtSecretKey = this@SecurityConfiguration.jwtSecretKey
         }
     }
 
@@ -44,11 +39,6 @@ class SecurityConfiguration(@param:Value($$"${db-sync.jwt-secret-key}") private 
     override fun addInterceptors(registry: InterceptorRegistry) {
         registry.addInterceptor(SaInterceptor())
             .addPathPatterns("/api/**")
-    }
-
-    @Bean
-    fun getStpLogicJwt(): StpLogic {
-        return StpLogicJwtForStateless()
     }
 
     @Component

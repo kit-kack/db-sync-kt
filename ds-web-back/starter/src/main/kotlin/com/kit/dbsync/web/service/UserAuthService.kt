@@ -5,6 +5,7 @@ import com.kit.dbsync.web.auth.UserRole
 import com.kit.dbsync.web.model.User
 import com.kit.dbsync.web.model.UserMapper
 import com.kit.dbsync.web.support.WebMisc
+import com.kit.dbsync.web.support.oauth.OAuthClient
 import com.mybatisflex.kotlin.extensions.chain.QueryChain
 import com.mybatisflex.kotlin.extensions.kproperty.eq
 import com.mybatisflex.kotlin.extensions.wrapper.whereWith
@@ -19,7 +20,7 @@ import org.springframework.web.client.RestTemplate
 class UserAuthService(
     private val securityService: SecurityService,
     private val userMapper: UserMapper,
-    private val oauthPlatformService: OAuthPlatformService,
+    private val oauthService: OAuthService,
     @param:Value($$"${db-sync.superadmin.username}") private val superadminUsername: String,
     @param:Value($$"${db-sync.superadmin.password}") private val superadminPassword: String
 ) {
@@ -50,7 +51,8 @@ class UserAuthService(
                 QueryChain<User>()
                     .whereWith {
                         User::username eq username
-                    }.one()
+                    }.list()
+                    .firstOrNull { User.isLocalOAuthPlatform(it.oauthPlatform) }
             }
         ) {
             "用户名或密码错误"
@@ -65,7 +67,7 @@ class UserAuthService(
         check(!UserRole.DISABLED.isScoped(user.role)) {
             "该用户被禁用"
         }
-        return AuthResult(securityService.login(username), user)
+        return AuthResult(securityService.login(username, null), user)
     }
 
     /**
@@ -74,33 +76,41 @@ class UserAuthService(
     @Transactional
     fun oauthLogin(request: HttpServletRequest): AuthResult {
         val appUrlKey = resolveRequestAppUrlKey(request)
-        val oAuthPlatform = oauthPlatformService.getOAuthPlatform(appUrlKey)
-        check(oAuthPlatform.isValid()) {
-            "OAuth 登录不可用：当前回调地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请先在「OAuth 认证」配置里补充该回调地址"
+        val oauthConfig = checkNotNull(oauthService.getOAuthConfigByState(request.getParameter("state"), appUrlKey)) {
+            "OAuth 登录不可用：登录状态已失效，或当前回调地址 $appUrlKey 未登记在 OAuth 回调地址列表中，请重新发起登录"
         }
-        val codeKey = oAuthPlatform.codeKey
-        check(codeKey.isNotBlank()) {
-            "不支持OAuth登录"
-        }
-        val code = request.getParameter(codeKey)
         if (securityService.isLogin()) {
             val username = securityService.getNowUsername()
+            val currentOAuthPlatform = securityService.getNowOAuthPlatform()
             check(username != superadminUsername) {
                 "超级管理员不支持该操作"
             }
             // 查询用户
-            val user = userMapper.selectOneById(username)
-            return AuthResult(username, user)
+            val user = QueryChain<User>()
+                .whereWith {
+                    User::username eq username
+                }.list()
+                .firstOrNull { sameOAuthPlatform(it.oauthPlatform, currentOAuthPlatform) }
+            checkNotNull(user) {
+                "用户不存在"
+            }
+            return AuthResult(securityService.getNowToken(), user)
         }
 
+        val code = request.getParameter("code")
+        check(!code.isNullOrBlank()) {
+            "OAuth 授权码无效"
+        }
         val restTemplate = RestTemplate()
-        val oauthUser = oAuthPlatform.requestUserInfo(code, restTemplate)
+        val oauthUser = OAuthClient(oauthConfig).requestUserInfo(code, restTemplate)
         // 查询用户
-        val user = QueryChain<User>()
+        val platformUsers = QueryChain<User>()
             .whereWith {
-                (User::oauthUserId eq oauthUser.id)
-                    .or(User::username eq oauthUser.username)
-            }.one() ?: User()
+                User::oauthPlatform eq oauthConfig.id
+            }.list()
+        val user = platformUsers.firstOrNull { it.oauthUserId == oauthUser.id }
+            ?: platformUsers.firstOrNull { it.username == oauthUser.username }
+            ?: User()
         val isNew = user.username.isNullOrBlank()
         // 只保存头像地址：已有头像地址的用户不再被平台地址覆盖
         val hasAvatar = !user.avatarUrl.isNullOrBlank()
@@ -114,16 +124,27 @@ class UserAuthService(
             this.realname = oauthUser.realname
             this.oauthUserId = oauthUser.id
             this.oauthToken = oauthUser.accessToken
-            this.oauthPlatform = oAuthPlatform.oAuthParam.platform
+            this.oauthPlatform = oauthConfig.id
             if (!hasAvatar) {
                 this.avatarUrl = oauthUser.avatarUrl.trim().takeIf { it.isNotEmpty() && it != "null" }
             }
         }
 
-        check((if (isNew) userMapper.insert(user) else userMapper.update(user)) > 0) {
-            "用户保存失败"
+        if (isNew) {
+            check(userMapper.insert(user) > 0) {
+                "用户保存失败"
+            }
+        } else {
+            userMapper.updateOAuthUserProfile(
+                username = user.username!!,
+                oauthPlatform = oauthConfig.id,
+                realname = user.realname,
+                oauthUserId = user.oauthUserId,
+                oauthToken = user.oauthToken,
+                avatarUrl = user.avatarUrl,
+            )
         }
-        return AuthResult(securityService.login(user.username!!), user)
+        return AuthResult(securityService.login(user.username!!, oauthConfig.id), user)
     }
 
 
@@ -132,21 +153,43 @@ class UserAuthService(
      */
     @Transactional
     fun changePassword(username: String, password: String) {
+        check(User.isLocalOAuthPlatform(securityService.getNowOAuthPlatform())) {
+            "该用户不支持密码登录"
+        }
         val user = checkNotNull(
-            QueryChain<User>()
-                .whereWith {
-                    User::username eq username
-                }.one()
+                QueryChain<User>()
+                    .whereWith {
+                        User::username eq username
+                    }.list()
+                    .firstOrNull { User.isLocalOAuthPlatform(it.oauthPlatform) }
         ) {
             "用户不存在"
         }
         check(!user.password.isNullOrBlank()) {
             "该用户不支持密码登录"
         }
-        user.password = securityService.encrypt(password, user.salt)
-        check(userMapper.update(user) > 0) {
+        val salt = user.salt ?: WebMisc.nanoid()
+        val encryptedPassword = securityService.encrypt(password, salt)
+        check(
+            userMapper.updateUserPassword(
+                username = username,
+                oauthPlatform = null,
+                password = encryptedPassword,
+                salt = salt,
+            ) > 0
+        ) {
             "密码修改失败"
         }
+    }
+
+    private fun sameOAuthPlatform(left: String?, right: String?): Boolean {
+        fun normalize(value: String?): String? {
+            if (User.isLocalOAuthPlatform(value)) {
+                return null
+            }
+            return value?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        return normalize(left) == normalize(right)
     }
 
 

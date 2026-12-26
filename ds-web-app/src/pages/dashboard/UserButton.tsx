@@ -1,4 +1,5 @@
 import { $isAdminMode, $isLocalUser, $user, changePassword } from '@/store/user'
+import { loginApis } from '@/api/login'
 import { APP_URL, getTokenSync, removeToken } from '@/utils/init-axios'
 import {
     Badge,
@@ -12,17 +13,11 @@ import {
 } from '@mantine/core'
 import { useAtom, useAtomValue } from 'jotai'
 import { LabelFor } from '@/components/form/LabelFor'
-import {
-    RiAppsLine,
-    RiCodeLine,
-    RiDashboardLine,
-    RiMoonFill,
-    RiSunLine,
-} from '@remixicon/react'
+import { RiAppsLine, RiCodeLine, RiDashboardLine, RiMoonFill, RiSunLine } from '@remixicon/react'
 import { type ModalOptionsOrProps, showModal } from '@/utils/showModal'
 import { $uiSetting } from '@/store/ui'
 import { router } from '@/routes'
-import { getOAuthPlatformConfig } from '@/utils/oauth'
+import { resolveOAuthPlatformDisplay } from '@/utils/oauth'
 import { getRoleName } from '@/utils/user/role'
 import { SceneMode } from '@/store/scene'
 import { useForm } from '@mantine/form'
@@ -243,11 +238,19 @@ function UserSettingModal(props: Readonly<ModalOptionsOrProps>) {
 export function UserButton() {
     const user = useAtomValue($user)
     const isAdminMode = useAtomValue($isAdminMode)
+    const { data: oauthPlatformCatalog = [] } = useRequest(() =>
+        loginApis.getOAuthPlatformCatalog(),
+    )
 
     if (!user) {
         return <>Invalid User</>
     }
-    const config = getOAuthPlatformConfig(user?.oauthPlatform || '本地', 16)
+    const config = resolveOAuthPlatformDisplay(
+        user?.oauthPlatform,
+        oauthPlatformCatalog,
+        16,
+        (iconId) => `${APP_URL}/api/resource/preview/${iconId}`,
+    )
 
     const roleBlock = isAdminMode ? <Badge size="xs">{getRoleName(user.role)}</Badge> : null
     return (

@@ -17,7 +17,8 @@ create table if not exists  `db_sync_resources` (
         res longblob default null,
         `create_time` timestamp default null,
         remark varchar(255) default null,
-        flag boolean default false
+        flag boolean default false,
+        `file_type` varchar(128) default null
 );
 
 -- 模块模板
@@ -112,25 +113,58 @@ visual-diff-support: true
 visual-diff-data-count-limit: 10')
 
 create table if not exists `db_sync_user`(
-     username varchar(255) primary key,
+     username varchar(255) not null,
      realname varchar(255),
      password varchar(255),
      salt varchar(255),
      role varchar(255),
      oauth_user_id varchar(255),
-     oauth_platform varchar(255),
+     oauth_platform varchar(255) not null default '',
      oauth_token varchar(255),
-     avatar_url varchar(1024)
+     avatar_url varchar(1024),
+     primary key (`username`, `oauth_platform`)
 );
+
+-- 兼容已存在的库：本地用户 oauth_platform 统一为空字符串，主键改为联合主键 username + oauth_platform
+update `db_sync_user` set `oauth_platform` = '' where `oauth_platform` is null;
+alter table `db_sync_user` modify column `oauth_platform` varchar(255) not null default '';
+
+set @db_sync_user_pk_columns = (
+    select group_concat(column_name order by seq_in_index)
+    from information_schema.key_column_usage
+    where table_schema = database()
+      and table_name = 'db_sync_user'
+      and constraint_name = 'PRIMARY'
+);
+set @db_sync_user_pk_exists = (
+    select count(*)
+    from information_schema.table_constraints
+    where table_schema = database()
+      and table_name = 'db_sync_user'
+      and constraint_type = 'PRIMARY KEY'
+);
+set @db_sync_user_migrate_pk_sql = if(
+    @db_sync_user_pk_columns = 'username,oauth_platform',
+    'select 1',
+    if(
+        @db_sync_user_pk_exists > 0,
+        'alter table `db_sync_user` drop primary key, add primary key (`username`, `oauth_platform`)',
+        'alter table `db_sync_user` add primary key (`username`, `oauth_platform`)'
+    )
+);
+prepare db_sync_user_migrate_pk_stmt from @db_sync_user_migrate_pk_sql;
+execute db_sync_user_migrate_pk_stmt;
+deallocate prepare db_sync_user_migrate_pk_stmt;
 
 create table if not exists  `db_sync_invite` (
      username varchar(32),
+     oauth_platform varchar(255) not null default 'local',
      scene_id varchar(32),
      invite_code varchar(32),
      invite_role varchar(32),
      can_edit boolean default false,
      create_time datetime,
-     primary key(username,scene_id)
+     primary key(username,oauth_platform,scene_id)
 );
 
 create table if not exists  `db_sync_invite_code` (
@@ -193,3 +227,42 @@ alter table `db_sync_invite_code` add column if not exists `can_edit` boolean de
 
 -- 兼容已存在的库：用户头像改为只存地址
 alter table `db_sync_user` add column if not exists `avatar_url` varchar(1024);
+
+-- 兼容已存在的库：资源记录文件类型
+alter table `db_sync_resources` add column if not exists `file_type` varchar(128);
+
+-- 兼容已存在的库：授权记录按 username + oauth_platform 区分账号
+alter table `db_sync_invite` add column if not exists `oauth_platform` varchar(255) not null default 'local';
+update `db_sync_invite` i
+join `db_sync_user` u on u.`username` = i.`username`
+set i.`oauth_platform` = case
+    when u.`oauth_platform` is null or u.`oauth_platform` = '' or u.`oauth_platform` = 'local' then 'local'
+    else u.`oauth_platform`
+end;
+alter table `db_sync_invite` modify column `oauth_platform` varchar(255) not null default 'local';
+set @db_sync_invite_pk_columns = (
+    select group_concat(column_name order by seq_in_index)
+    from information_schema.key_column_usage
+    where table_schema = database()
+      and table_name = 'db_sync_invite'
+      and constraint_name = 'PRIMARY'
+);
+set @db_sync_invite_pk_exists = (
+    select count(*)
+    from information_schema.table_constraints
+    where table_schema = database()
+      and table_name = 'db_sync_invite'
+      and constraint_type = 'PRIMARY KEY'
+);
+set @db_sync_invite_migrate_pk_sql = if(
+    @db_sync_invite_pk_columns = 'username,oauth_platform,scene_id',
+    'select 1',
+    if(
+        @db_sync_invite_pk_exists > 0,
+        'alter table `db_sync_invite` drop primary key, add primary key (`username`, `oauth_platform`, `scene_id`)',
+        'alter table `db_sync_invite` add primary key (`username`, `oauth_platform`, `scene_id`)'
+    )
+);
+prepare db_sync_invite_migrate_pk_stmt from @db_sync_invite_migrate_pk_sql;
+execute db_sync_invite_migrate_pk_stmt;
+deallocate prepare db_sync_invite_migrate_pk_stmt;

@@ -20,7 +20,8 @@ internal class SaTokenSecurityServiceImpl(applicationContext: ApplicationContext
      * 检查当前用户是否有指定角色
      */
     override fun hasRoleForCurrentUser(role: UserRole): Boolean {
-        val nowRole = userRoleService.getRole(StpUtil.getLoginIdAsString())
+        val (username, oauthPlatform) = parseLoginId(StpUtil.getLoginIdAsString())
+        val nowRole = userRoleService.getRole(username, oauthPlatform)
         return role.isScoped(nowRole)
     }
 
@@ -28,7 +29,11 @@ internal class SaTokenSecurityServiceImpl(applicationContext: ApplicationContext
      * 获取当前登录用户名
      */
     override fun getNowUsername(): String {
-        return StpUtil.getLoginIdAsString()
+        return parseLoginId(StpUtil.getLoginIdAsString()).first
+    }
+
+    override fun getNowOAuthPlatform(): String? {
+        return parseLoginId(StpUtil.getLoginIdAsString()).second
     }
 
     /**
@@ -48,8 +53,8 @@ internal class SaTokenSecurityServiceImpl(applicationContext: ApplicationContext
     /**
      * 登录并返回token
      */
-    override fun login(username: String): String {
-        StpUtil.login(username)
+    override fun login(username: String, oauthPlatform: String?): String {
+        StpUtil.login(encodeLoginId(username, oauthPlatform))
         return StpUtil.getTokenValue()
     }
 
@@ -58,5 +63,20 @@ internal class SaTokenSecurityServiceImpl(applicationContext: ApplicationContext
      */
     override fun encrypt(token: String, salt: String?): String {
         return SaSecureUtil.sha256(SaSecureUtil.sha256(token) + salt)
+    }
+
+    private fun encodeLoginId(username: String, oauthPlatform: String?): String {
+        return username + LOGIN_ID_SEPARATOR + oauthPlatform.orEmpty()
+    }
+
+    private fun parseLoginId(loginId: String): Pair<String, String?> {
+        val parts = loginId.split(LOGIN_ID_SEPARATOR, limit = 2)
+        val username = parts.first()
+        val oauthPlatform = parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+        return username to oauthPlatform
+    }
+
+    private companion object {
+        const val LOGIN_ID_SEPARATOR = "\u0001"
     }
 }

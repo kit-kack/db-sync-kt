@@ -34,6 +34,11 @@ open class Resource {
      */
     var remark: String? = null
 
+    /**
+     * 文件类型
+     */
+    var fileType: String? = null
+
 
     /**
      * 是否生效
@@ -49,6 +54,8 @@ interface ResourceMapper : BaseMapper<Resource> {
         """
         delete from db_sync_resources r where not exists (
             select 1 from db_sync_scene s where s.logo_id = r.id or s.bg_id = r.id
+        ) and not exists (
+            select 1 from db_sync_conf c where c.item = 'oauth' and c.json like concat('%', r.id, '%')
         )
     """
     )

@@ -104,11 +104,15 @@ interface SceneMapper : BaseMapper<Scene> {
       where s.id = #{sceneId}
           and (
              s.policy = 'public' 
-                or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
+                or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username} and v.oauth_platform = #{oauthPlatform}) )
           )
     """
     )
-    fun countCurrentScene(@Param("username") username: String, @Param("sceneId") sceneId: String): Int
+    fun countCurrentScene(
+        @Param("username") username: String,
+        @Param("oauthPlatform") oauthPlatform: String,
+        @Param("sceneId") sceneId: String,
+    ): Int
 
 
     @Select(
@@ -116,11 +120,14 @@ interface SceneMapper : BaseMapper<Scene> {
        select s.*
        from db_sync_scene s
        where s.policy = 'public' 
-            or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username}) )
+            or ( s.policy = 'auth' and exists( select 1 from db_sync_invite v where v.scene_id = s.id and v.username = #{username} and v.oauth_platform = #{oauthPlatform}) )
        order by sort,id
     """
     )
-    fun listAllWithPolicy(@Param("username") username: String): List<Scene>
+    fun listAllWithPolicy(
+        @Param("username") username: String,
+        @Param("oauthPlatform") oauthPlatform: String,
+    ): List<Scene>
 
 
     @Select(

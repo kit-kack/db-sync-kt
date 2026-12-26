@@ -34,6 +34,7 @@ export const inviteApis = {
     async updateInviteEditPermission(params: {
         sceneId: string
         username: string
+        oauthPlatform?: string | null
         canEdit: boolean
     }) {
         await $axios.post(`/api/invite/edit-permission`, params)
@@ -48,7 +49,10 @@ export const inviteApis = {
     /**
      * 删除用户授权
      */
-    async deleteInvite(params: { sceneId: string; userList: string[] }) {
+    async deleteInvite(params: {
+        sceneId: string
+        userList: { username: string; oauthPlatform?: string | null }[]
+    }) {
         await $axios.post(`/api/invite/delete`, params)
     },
 
@@ -99,6 +103,10 @@ interface InviteUser {
      * 用户名
      */
     username: string
+    /**
+     * 登录方式（本地用户为 local）
+     */
+    oauthPlatform?: string | null
     /**
      * 是否允许该用户编辑保存场景配置
      */

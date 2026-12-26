@@ -1,5 +1,5 @@
-import type {User} from '@/store/user'
-import {$axios} from '@/utils/init-axios'
+import type { User } from '@/store/user'
+import { $axios } from '@/utils/init-axios'
 
 export const usersApis = {
     async getList() {
@@ -11,20 +11,22 @@ export const usersApis = {
         return $axios.post<User>('/api/user', user)
     },
 
-    changeRole(username: string, role: string) {
-        return $axios.post<User>(`/api/user/change-role`, { username, role })
+    changeRole(username: string, role: string, oauthPlatform?: string | null) {
+        return $axios.post<User>(`/api/user/change-role`, { username, role, oauthPlatform })
     },
 
-    delete(username: string) {
-        return $axios.delete(`/api/user/${username}`)
+    delete(username: string, oauthPlatform?: string | null) {
+        return $axios.delete(`/api/user/${username}`, {
+            params: oauthPlatform ? { oauthPlatform } : undefined,
+        })
     },
 
-    updateUser(username: string, realname: string) {
-        return $axios.put<void>(`/api/user/${username}`, { realname })
+    updateUser(username: string, realname: string, oauthPlatform?: string | null) {
+        return $axios.put<void>(`/api/user/${username}`, { realname, oauthPlatform })
     },
 
-    resetPassword(username: string, password: string) {
-        return $axios.post<void>(`/api/user/reset-password`, { username, password })
+    resetPassword(username: string, password: string, oauthPlatform?: string | null) {
+        return $axios.post<void>(`/api/user/reset-password`, { username, password, oauthPlatform })
     },
 
     changePassword(password: string) {

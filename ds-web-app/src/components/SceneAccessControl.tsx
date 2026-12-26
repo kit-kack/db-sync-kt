@@ -78,6 +78,10 @@ export function SceneAccessControl({
     // 正在切换编辑权限的用户，用于禁用对应开关
     const [permissionUpdatingUser, setPermissionUpdatingUser] = useState<string | null>(null)
 
+    function getInviteUserKey(user: InviteUser) {
+        return `${user.username}:${user.oauthPlatform || 'local'}`
+    }
+
     const effectivePolicy = (policy ?? 'draft') as ScenePolicy
     const meta = resolvePolicyMeta(effectivePolicy)
 
@@ -147,17 +151,22 @@ export function SceneAccessControl({
     }
 
     // 切换已授权用户的编辑保存权限
-    async function handleToggleUserEditPermission(username: string, canEdit: boolean) {
+    async function handleToggleUserEditPermission(user: InviteUser, canEdit: boolean) {
         if (!sceneId) return
-        setPermissionUpdatingUser(username)
+        setPermissionUpdatingUser(getInviteUserKey(user))
         try {
-            await inviteApis.updateInviteEditPermission({ sceneId, username, canEdit })
+            await inviteApis.updateInviteEditPermission({
+                sceneId,
+                username: user.username,
+                oauthPlatform: user.oauthPlatform,
+                canEdit,
+            })
             await loadInviteData()
             notifications.show({
                 title: '权限已更新',
                 message: canEdit
-                    ? `已允许 ${username} 编辑保存该场景`
-                    : `已禁止 ${username} 编辑保存该场景`,
+                    ? `已允许 ${user.username} 编辑保存该场景`
+                    : `已禁止 ${user.username} 编辑保存该场景`,
             })
         } catch (error) {
             notifications.show({
@@ -188,10 +197,13 @@ export function SceneAccessControl({
     }
 
     // 删除用户授权
-    async function handleDeleteUser(username: string) {
+    async function handleDeleteUser(user: InviteUser) {
         if (!sceneId) return
         try {
-            await inviteApis.deleteInvite({ sceneId, userList: [username] })
+            await inviteApis.deleteInvite({
+                sceneId,
+                userList: [{ username: user.username, oauthPlatform: user.oauthPlatform }],
+            })
             await loadInviteData()
             notifications.show({ title: '删除成功', message: '用户已移除' })
         } catch (error) {
@@ -434,7 +446,7 @@ export function SceneAccessControl({
                                         {inviteData.userList.map((user) => {
                                             const detail = user.user
                                             return (
-                                                <Table.Tr key={user.username}>
+                                                <Table.Tr key={getInviteUserKey(user)}>
                                                     <Table.Td>
                                                         <Group gap="sm" wrap="nowrap">
                                                             <UserAvatar
@@ -472,11 +484,11 @@ export function SceneAccessControl({
                                                                 disabled={
                                                                     !canManage ||
                                                                     permissionUpdatingUser ===
-                                                                        user.username
+                                                                        getInviteUserKey(user)
                                                                 }
                                                                 onChange={(event) =>
                                                                     handleToggleUserEditPermission(
-                                                                        user.username,
+                                                                        user,
                                                                         event.currentTarget.checked,
                                                                     )
                                                                 }
@@ -495,9 +507,7 @@ export function SceneAccessControl({
                                                             variant="subtle"
                                                             size="sm"
                                                             disabled={!canManage}
-                                                            onClick={() =>
-                                                                handleDeleteUser(user.username)
-                                                            }
+                                                            onClick={() => handleDeleteUser(user)}
                                                         >
                                                             <RiDeleteBinLine
                                                                 size={14}

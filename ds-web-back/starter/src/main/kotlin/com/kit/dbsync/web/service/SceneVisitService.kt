@@ -38,7 +38,7 @@ class SceneVisitService(
      */
     fun visit(sceneId: String, module: String, ip: String): VisitInfo {
         val username = securityService.getNowUsername()
-        val user = userService.getCurrentUser(username)
+        val user = userService.getCurrentUser(username, securityService.getNowOAuthPlatform())
         val now = System.currentTimeMillis()
         val compositeKey = "$sceneId:$module"
         val key = "${user.username}@$ip"

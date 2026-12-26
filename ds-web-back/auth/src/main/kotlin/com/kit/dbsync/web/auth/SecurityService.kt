@@ -28,7 +28,12 @@ interface SecurityService {
     /**
      * 登录并返回token
      */
-    fun login(username: String): String
+    fun login(username: String, oauthPlatform: String? = null): String
+
+    /**
+     * 获取当前登录账号的 OAuth 平台标识；本地登录返回 null
+     */
+    fun getNowOAuthPlatform(): String?
 
 
     /**

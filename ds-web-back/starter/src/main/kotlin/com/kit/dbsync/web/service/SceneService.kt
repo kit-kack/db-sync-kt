@@ -38,7 +38,10 @@ class SceneService(
         val sceneList = if (isAdmin) {
             sceneMapper.listAll()
         } else {
-            sceneMapper.listAllWithPolicy(securityService.getNowUsername())
+            sceneMapper.listAllWithPolicy(
+                securityService.getNowUsername(),
+                User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform()),
+            )
         }
         val editableSceneIdSet = if (isAdmin) emptySet() else this.loadEditableSceneIdSet()
         sceneList.forEach { scene ->
@@ -53,8 +56,10 @@ class SceneService(
      */
     private fun loadEditableSceneIdSet(): Set<String> {
         val username = securityService.getNowUsername()
+        val oauthPlatform = User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform())
         return inviteMapper.selectListByCondition(
-            (Invite::username eq username) and (Invite::canEdit eq true)
+            (Invite::username eq username) and (Invite::oauthPlatform eq oauthPlatform) and
+                    (Invite::canEdit eq true)
         ).mapNotNull { it.sceneId }.toSet()
     }
 
@@ -68,7 +73,8 @@ class SceneService(
             return true
         }
         val invite = inviteMapper.selectOneByCondition(
-            (Invite::sceneId eq sceneId) and (Invite::username eq securityService.getNowUsername())
+            (Invite::sceneId eq sceneId) and (Invite::username eq securityService.getNowUsername()) and
+                    (Invite::oauthPlatform eq User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform()))
         ) ?: return false
         return invite.canEdit == true
     }
@@ -89,7 +95,13 @@ class SceneService(
         if (securityService.hasRoleForCurrentUser(UserRole.ADMIN)) {
             return
         }
-        check(sceneMapper.countCurrentScene(securityService.getNowUsername(), sceneId) > 0) {
+        check(
+            sceneMapper.countCurrentScene(
+                securityService.getNowUsername(),
+                User.canonicalOAuthPlatform(securityService.getNowOAuthPlatform()),
+                sceneId,
+            ) > 0
+        ) {
             "无权限操作场景"
         }
     }

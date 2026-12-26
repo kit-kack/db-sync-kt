@@ -1,15 +1,15 @@
-import {createHashRouter, replace} from 'react-router'
-import {loginAction, loginLoader, LoginPage} from './pages/login/route'
-import {RootLayout} from './pages/root'
-import {dashboardClientLoader, DashboardLayout} from './pages/dashboard/layout'
-import {getTokenSync} from './utils/init-axios'
-import {miscClientLoader, MiscPage} from './pages/misc/route'
-import {InterceptorPage} from './pages/interceptor/route'
-import {InvitePage, inviteClientLoader} from './pages/invite/route'
-import {peekInviteFromSession, resolveInviteToSession} from './utils/invite'
-import {ErrorPage404} from './pages/defaults/404/index'
-import {HomePage} from './pages/defaults/index'
-import {ALL_GROUPS} from './pages/modules/all-groups'
+import { createHashRouter, replace } from 'react-router'
+import { loginAction, loginLoader, LoginPage } from './pages/login/route'
+import { RootLayout } from './pages/root'
+import { dashboardClientLoader, DashboardLayout } from './pages/dashboard/layout'
+import { getTokenSync } from './utils/init-axios'
+import { MiscPage } from './pages/misc/route'
+import { InterceptorPage } from './pages/interceptor/route'
+import { InvitePage, inviteClientLoader } from './pages/invite/route'
+import { peekInviteFromSession, resolveInviteToSession } from './utils/invite'
+import { ErrorPage404 } from './pages/defaults/404/index'
+import { HomePage } from './pages/defaults/index'
+import { ALL_GROUPS } from './pages/modules/all-groups'
 
 export const router = createHashRouter([
     {
@@ -45,7 +45,6 @@ export const router = createHashRouter([
                     {
                         path: '/misc',
                         Component: MiscPage,
-                        loader: miscClientLoader,
                     },
                     {
                         path: '/interceptor',

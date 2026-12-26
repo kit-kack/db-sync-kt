@@ -17,7 +17,8 @@ create table if not exists "db_sync_resources" (
         res bytea default null,
         "create_time" timestamp default null,
         remark varchar(255) default null,
-        flag boolean default false
+        flag boolean default false,
+        "file_type" varchar(128) default null
 );
 
 -- 模块模板
@@ -116,25 +117,55 @@ visual-diff-data-count-limit: 10')
 on conflict("domain","lookup","profile") do update set name = excluded.name,"desc" = excluded.desc,language = excluded.language,code = excluded.code;
 
 create table if not exists "db_sync_user"(
-     username varchar(255) primary key,
+     username varchar(255) not null,
      realname varchar(255),
      password varchar(255),
      salt varchar(255),
      role varchar(255),
      oauth_user_id varchar(255),
-     oauth_platform varchar(255),
+     oauth_platform varchar(255) not null default '',
      oauth_token varchar(255),
-     avatar_url varchar(1024)
+     avatar_url varchar(1024),
+     primary key ("username", "oauth_platform")
 );
+
+-- 兼容已存在的库：本地用户 oauth_platform 统一为空字符串，主键改为联合主键 username + oauth_platform
+update "db_sync_user" set "oauth_platform" = '' where "oauth_platform" is null;
+alter table "db_sync_user" alter column "oauth_platform" set default '';
+alter table "db_sync_user" alter column "oauth_platform" set not null;
+
+do $$
+declare
+    pk_name text;
+    pk_columns text;
+begin
+    select conname into pk_name
+    from pg_constraint
+    where conrelid = 'db_sync_user'::regclass
+      and contype = 'p';
+    select string_agg(a.attname, ',' order by k.ordinality) into pk_columns
+    from pg_constraint c
+    cross join lateral unnest(c.conkey) with ordinality as k(attnum, ordinality)
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+    where c.conrelid = 'db_sync_user'::regclass
+      and c.contype = 'p';
+    if pk_columns is distinct from 'username,oauth_platform' then
+        if pk_name is not null then
+            execute format('alter table "db_sync_user" drop constraint %I', pk_name);
+        end if;
+        alter table "db_sync_user" add primary key ("username", "oauth_platform");
+    end if;
+end $$;
 
 create table if not exists "db_sync_invite" (
      username varchar(32),
+     "oauth_platform" varchar(255) not null default 'local',
      scene_id varchar(32),
      invite_code varchar(32),
      invite_role varchar(32),
      can_edit boolean default false,
      create_time timestamp,
-     primary key(username,scene_id)
+     primary key(username,"oauth_platform",scene_id)
 );
 
 create table if not exists "db_sync_invite_code" (
@@ -198,3 +229,40 @@ alter table "db_sync_invite_code" add column if not exists can_edit boolean defa
 
 -- 兼容已存在的库：用户头像改为只存地址
 alter table "db_sync_user" add column if not exists "avatar_url" varchar(1024);
+
+-- 兼容已存在的库：资源记录文件类型
+alter table "db_sync_resources" add column if not exists "file_type" varchar(128);
+
+-- 兼容已存在的库：授权记录按 username + oauth_platform 区分账号
+alter table "db_sync_invite" add column if not exists "oauth_platform" varchar(255) not null default 'local';
+update "db_sync_invite" i
+set "oauth_platform" = case
+    when u."oauth_platform" is null or u."oauth_platform" = '' or u."oauth_platform" = 'local' then 'local'
+    else u."oauth_platform"
+end
+from "db_sync_user" u
+where u."username" = i."username";
+alter table "db_sync_invite" alter column "oauth_platform" set default 'local';
+alter table "db_sync_invite" alter column "oauth_platform" set not null;
+do $$
+declare
+    invite_pk_name text;
+    invite_pk_columns text;
+begin
+    select conname into invite_pk_name
+    from pg_constraint
+    where conrelid = 'db_sync_invite'::regclass
+      and contype = 'p';
+    select string_agg(a.attname, ',' order by k.ordinality) into invite_pk_columns
+    from pg_constraint c
+    cross join lateral unnest(c.conkey) with ordinality as k(attnum, ordinality)
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+    where c.conrelid = 'db_sync_invite'::regclass
+      and c.contype = 'p';
+    if invite_pk_columns is distinct from 'username,oauth_platform,scene_id' then
+        if invite_pk_name is not null then
+            execute format('alter table "db_sync_invite" drop constraint %I', invite_pk_name);
+        end if;
+        alter table "db_sync_invite" add primary key ("username", "oauth_platform", "scene_id");
+    end if;
+end $$;
