@@ -67,5 +67,6 @@ package-lock.json
 .omc
 .dsh
 .agents
+.mcp.json
 MERMORY.md
 openspec
