@@ -40,6 +40,12 @@ export interface SceneVersionAiDiffResult {
     summary: string
 }
 
+/** 场景树重排项：name 为 null 表示未分组 */
+export interface SceneGroupOrder {
+    name: string | null
+    sceneIds: string[]
+}
+
 export const sceneApis = {
     /** 获取所有场景列表 */
     async getAllGroupList() {
@@ -82,6 +88,11 @@ export const sceneApis = {
     async saveScene(scene: Partial<SceneInstance>): Promise<SceneInstance> {
         const res = await $axios.post('/api/scene', scene)
         return res.data
+    },
+
+    /** 重排场景与分组顺序（仅管理员） */
+    async reorderScenes(groups: SceneGroupOrder[]): Promise<void> {
+        await $axios.post('/api/scene/reorder', { groups })
     },
 
     async deleteScene(sceneId: string) {

@@ -28,6 +28,14 @@ class SceneService(
     private val sceneVersionService: SceneVersionService,
 ) {
 
+    /**
+     * 场景分组重排项：name 为 null 表示未分组
+     */
+    data class SceneGroupOrder(
+        val name: String?,
+        val sceneIds: List<String>,
+    )
+
 
     /**
      * 根据当前用户查询场景列表
@@ -173,6 +181,17 @@ class SceneService(
     }
 
     /**
+     * 计算场景切换到目标分组后的排序值：追加到目标分组末尾（目标分组不存在时追加到全部场景末尾）
+     */
+    private fun nextSortOfGroup(groupName: String): Int {
+        val groupScenes = sceneMapper.listAll().filter { it.groupName == groupName }
+        if (groupScenes.isEmpty()) {
+            return sceneMapper.selectMaxSort() + 1
+        }
+        return (groupScenes.maxOfOrNull { it.sort ?: 0 } ?: 0) + 1
+    }
+
+    /**
      * 复制场景
      *
      * 复制来源场景的同步配置（configuration 与 main/test/dev 三份配置项）、
@@ -286,6 +305,12 @@ class SceneService(
             }
         } else {
             val detail = detail(scene.id!!, false)
+            // 场景切换到其他分组时追加到目标分组末尾，避免沿用旧 sort 导致分组顺序意外变化
+            val newGroupName = scene.groupName?.trim()
+            if (!newGroupName.isNullOrEmpty() && newGroupName != detail.groupName) {
+                scene.groupName = newGroupName
+                scene.sort = nextSortOfGroup(newGroupName)
+            }
             sceneMapper.update(scene, true)
             if (!scene.configuration.isNullOrBlank() && detail.configuration != scene.configuration) {
                 sceneConfService.resolveConfiguration(scene.configuration!!, scene.id!!)
@@ -306,6 +331,53 @@ class SceneService(
         sceneVersionService.recordSnapshot(finalScene.id!!, remark)
         finalScene.canEdit = true
         return finalScene
+    }
+
+    /**
+     * 重排分组与场景顺序（仅管理员）
+     *
+     * 分组顺序与组内顺序统一通过场景 sort 的连续序号表达：按传入的分组顺序与组内场景顺序，
+     * 依次重写每个场景的 groupName 与 sort。空分组不落库（分组仅在存在场景时展示），会被忽略。
+     */
+    @Transactional
+    fun reorderScenes(groups: List<SceneGroupOrder>) {
+        val allScenes = sceneMapper.listAll()
+        val allSceneIds = allScenes.mapNotNull { it.id }.toSet()
+
+        val normalizedGroups = groups
+            .map { group ->
+                val name = group.name?.trim()?.takeIf { it.isNotEmpty() }
+                name to group.sceneIds.map { it.trim() }
+            }
+            .filter { (_, sceneIds) -> sceneIds.isNotEmpty() }
+
+        val seenSceneIds = mutableSetOf<String>()
+        normalizedGroups.forEach { (_, sceneIds) ->
+            sceneIds.forEach { sceneId ->
+                check(sceneId.isNotEmpty()) { "场景 ID 不能为空" }
+                check(seenSceneIds.add(sceneId)) { "场景排序数据存在重复的场景：$sceneId" }
+                check(sceneId in allSceneIds) { "场景不存在或已被删除：$sceneId" }
+            }
+        }
+        check(seenSceneIds.containsAll(allSceneIds)) {
+            "场景列表已发生变化，请刷新后重试"
+        }
+
+        val groupNames = normalizedGroups.mapNotNull { it.first }
+        check(groupNames.distinct().size == groupNames.size) {
+            "分组排序数据存在重复的分组"
+        }
+        val ungroupedIndex = normalizedGroups.indexOfFirst { it.first == null }
+        check(ungroupedIndex < 0 || ungroupedIndex == normalizedGroups.lastIndex) {
+            "未分组场景必须位于末尾"
+        }
+
+        var sort = 0
+        normalizedGroups.forEach { (groupName, sceneIds) ->
+            sceneIds.forEach { sceneId ->
+                sceneMapper.updateGroupAndSort(sceneId, groupName, sort++)
+            }
+        }
     }
 
     /**

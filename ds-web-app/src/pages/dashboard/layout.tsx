@@ -1,8 +1,15 @@
-import type { SceneVisitor } from '@/api/scene'
+import type { SceneGroupOrder, SceneVisitor } from '@/api/scene'
 import { sceneApis } from '@/api/scene'
-import type { SceneInstance } from '@/store/scene'
+import type { SceneGroup, SceneInstance } from '@/store/scene'
 import { $loadedSceneId, $nowScene } from '@/store/scene'
 import DbSyncIcon from '@assets/database/db.svg?react'
+import {
+    DragDropContext,
+    Draggable,
+    Droppable,
+    type DraggableProvidedDragHandleProps,
+    type DropResult,
+} from '@hello-pangea/dnd'
 import {
     ActionIcon,
     AppShell,
@@ -25,6 +32,7 @@ import {
     RiArrowDownSLine,
     RiDeleteBinLine,
     RiDownloadLine,
+    RiDraggable,
     RiEditLine,
     RiFileCopyLine,
     RiMore2Line,
@@ -33,7 +41,7 @@ import {
 } from '@remixicon/react'
 import { useRequest } from 'ahooks'
 import { useAtomValue } from 'jotai'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLoaderData, useRevalidator } from 'react-router'
 import { useGetSceneIdAndModule } from '@/hooks/useGetSceneIdAndModule'
 import { useModuleNavigation } from '@/hooks/useModuleNavigation'
@@ -64,6 +72,32 @@ function readNavbarWidth() {
     return DEFAULT_NAVBAR_WIDTH
 }
 
+/** 将未分组固定到分组列表末尾 */
+function normalizeSceneGroups(groups: SceneGroup[]) {
+    return [
+        ...groups.filter((group) => group.type !== 'unknown'),
+        ...groups.filter((group) => group.type === 'unknown'),
+    ]
+}
+
+/** 分组在拖拽上下文中的唯一标识（未分组使用固定占位符，避免与同名分组冲突） */
+function getSceneGroupKey(group: SceneGroup) {
+    return group.type === 'unknown' ? '__ungrouped__' : group.name
+}
+
+/** 分组内场景列表的 Droppable id */
+function getSceneDroppableId(group: SceneGroup) {
+    return `scenes:${getSceneGroupKey(group)}`
+}
+
+/** 转换为重排接口载荷：分组顺序、组内场景顺序，未分组固定末尾 */
+function toSceneGroupOrders(groups: SceneGroup[]): SceneGroupOrder[] {
+    return normalizeSceneGroups(groups).map((group) => ({
+        name: group.type === 'unknown' ? null : group.name,
+        sceneIds: (group.scenes ?? []).map((scene) => scene.id),
+    }))
+}
+
 export async function dashboardClientLoader() {
     const sceneGroupList = await sceneApis.getAllGroupList()
     return { sceneGroupList }
@@ -79,6 +113,7 @@ function NavLinkWithMenu({
     onDelete,
     onExport,
     onCopy,
+    dragHandleProps,
 }: Readonly<{
     scene: SceneInstance
     isActive: boolean
@@ -88,6 +123,8 @@ function NavLinkWithMenu({
     onDelete: () => void
     onExport: () => void
     onCopy: () => void
+    /** 管理员拖拽排序手柄的 DnD 属性 */
+    dragHandleProps?: DraggableProvidedDragHandleProps | null
 }>) {
     const [isHovered, setIsHovered] = useState(false)
     const handleEdit = (e: React.MouseEvent) => {
@@ -137,6 +174,16 @@ function NavLinkWithMenu({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
+            {dragHandleProps && (
+                <div
+                    {...dragHandleProps}
+                    aria-label="拖动排序场景"
+                    title="拖动排序"
+                    className="flex shrink-0 cursor-grab touch-none items-center pl-1 text-(--mantine-color-dimmed) hover:text-(--mantine-color-text)"
+                >
+                    <RiDraggable size={12} />
+                </div>
+            )}
             {/* NavLink 占据大部分空间 */}
             <div
                 // min-w-0：允许标题在 flex 容器内收缩，避免过长名称把右侧菜单按钮挤出侧边栏
@@ -247,6 +294,53 @@ export function DashboardLayout() {
     const [visitors, setVisitors] = useState<SceneVisitor[]>([])
     const [importing, setImporting] = useState(false)
     const importFileRef = useRef<HTMLInputElement>(null)
+
+    // 场景树本地顺序：拖拽时先乐观更新，保存成功后由 loader 数据同步
+    const [sceneGroups, setSceneGroups] = useState<SceneGroup[]>(() =>
+        normalizeSceneGroups(sceneGroupList),
+    )
+    const [openedGroupNames, setOpenedGroupNames] = useState<Set<string>>(
+        () =>
+            new Set(
+                normalizeSceneGroups(sceneGroupList)
+                    .filter(
+                        (group) =>
+                            group.type !== 'unknown' &&
+                            group.scenes?.some((scene) => scene.id === nowScene.id),
+                    )
+                    .map((group) => group.name),
+            ),
+    )
+    const [savingSceneOrder, setSavingSceneOrder] = useState(false)
+
+    useEffect(() => {
+        setSceneGroups(normalizeSceneGroups(sceneGroupList))
+    }, [sceneGroupList])
+
+    const activeGroupName = useMemo(
+        () =>
+            sceneGroups.find(
+                (group) =>
+                    group.type !== 'unknown' &&
+                    group.scenes?.some((scene) => scene.id === nowScene.id),
+            )?.name,
+        [sceneGroups, nowScene.id],
+    )
+
+    // 当前场景所在分组自动展开
+    useEffect(() => {
+        if (!activeGroupName) {
+            return
+        }
+        setOpenedGroupNames((prev) => {
+            if (prev.has(activeGroupName)) {
+                return prev
+            }
+            const next = new Set(prev)
+            next.add(activeGroupName)
+            return next
+        })
+    }, [activeGroupName])
 
     useRequest(
         async () => {
@@ -427,51 +521,208 @@ export function DashboardLayout() {
         }
     }
 
-    // 场景树形列表
-    const SceneTree = sceneGroupList.map((group) => {
-        if (group.type === 'unknown') {
-            return group.scenes?.map((scene) => (
-                <NavLinkWithMenu
-                    key={scene.id}
-                    scene={scene}
-                    isActive={nowScene.id === scene.id}
-                    isAdminMode={isAdminMode}
-                    onClick={() => handleSceneClick(scene)}
-                    onEdit={() => handleEditScene(scene)}
-                    onDelete={() => handleDeleteScene(scene)}
-                    onExport={() => handleExportScene(scene)}
-                    onCopy={() => handleCopyScene(scene)}
-                />
-            ))
+    // 切换分组展开状态
+    const handleGroupOpenedChange = (name: string, opened: boolean) => {
+        setOpenedGroupNames((prev) => {
+            const next = new Set(prev)
+            if (opened) {
+                next.add(name)
+            } else {
+                next.delete(name)
+            }
+            return next
+        })
+    }
+
+    // 保存拖拽后的场景树顺序，失败时回滚到拖拽前
+    async function persistSceneOrder(nextGroups: SceneGroup[], previousGroups: SceneGroup[]) {
+        setSceneGroups(nextGroups)
+        setSavingSceneOrder(true)
+        try {
+            await sceneApis.reorderScenes(toSceneGroupOrders(nextGroups))
+            revalidator.revalidate()
+        } catch (error) {
+            setSceneGroups(previousGroups)
+            notifications.show({
+                title: '排序保存失败',
+                message: error instanceof Error ? error.message : '请求异常',
+                color: 'red',
+            })
+            revalidator.revalidate()
+        } finally {
+            setSavingSceneOrder(false)
+        }
+    }
+
+    // 拖拽结束：更新本地顺序并持久化
+    function handleSceneDragEnd(result: DropResult) {
+        const { source, destination, type } = result
+        if (!destination) {
+            return
+        }
+        if (source.droppableId === destination.droppableId && source.index === destination.index) {
+            return
+        }
+        if (!isAdminMode || savingSceneOrder) {
+            return
         }
 
-        // 判断有没有 子级active，如果有则父级opened
-        const hasActiveChild = group.scenes?.some((scene) => nowScene.id === scene.id)
+        const previousGroups = sceneGroups
+        let nextGroups = sceneGroups
 
-        return (
-            <NavLink
-                key={group.name}
-                href="#"
-                label={group.name}
-                className="rounded-xs"
-                defaultOpened={hasActiveChild}
-            >
-                {group.scenes?.map((scene) => (
-                    <NavLinkWithMenu
-                        key={scene.id}
-                        scene={scene}
-                        isActive={nowScene.id === scene.id}
-                        isAdminMode={isAdminMode}
-                        onClick={() => handleSceneClick(scene)}
-                        onEdit={() => handleEditScene(scene)}
-                        onDelete={() => handleDeleteScene(scene)}
-                        onExport={() => handleExportScene(scene)}
-                        onCopy={() => handleCopyScene(scene)}
-                    />
-                ))}
-            </NavLink>
-        )
-    })
+        if (type === 'GROUP') {
+            nextGroups = [...sceneGroups]
+            const [movedGroup] = nextGroups.splice(source.index, 1)
+            if (!movedGroup) {
+                return
+            }
+            nextGroups.splice(destination.index, 0, movedGroup)
+        } else if (type === 'SCENE') {
+            const sourceGroupIndex = sceneGroups.findIndex(
+                (group) => getSceneDroppableId(group) === source.droppableId,
+            )
+            const destGroupIndex = sceneGroups.findIndex(
+                (group) => getSceneDroppableId(group) === destination.droppableId,
+            )
+            if (sourceGroupIndex < 0 || destGroupIndex < 0) {
+                return
+            }
+            nextGroups = sceneGroups.map((group) => ({
+                ...group,
+                scenes: [...(group.scenes ?? [])],
+            }))
+            const sourceScenes = nextGroups[sourceGroupIndex].scenes!
+            const [movedScene] = sourceScenes.splice(source.index, 1)
+            if (!movedScene) {
+                return
+            }
+            if (sourceGroupIndex === destGroupIndex) {
+                sourceScenes.splice(destination.index, 0, movedScene)
+            } else {
+                nextGroups[destGroupIndex].scenes!.splice(destination.index, 0, movedScene)
+                if (sourceScenes.length === 0) {
+                    nextGroups.splice(sourceGroupIndex, 1)
+                }
+            }
+            nextGroups = normalizeSceneGroups(nextGroups)
+        } else {
+            return
+        }
+
+        void persistSceneOrder(nextGroups, previousGroups)
+    }
+
+    const sceneDragDisabled = !isAdminMode || savingSceneOrder
+
+    // 渲染分组内的场景列表（支持组内与跨组拖拽）
+    const renderSceneItems = (group: SceneGroup) => (
+        <Droppable
+            droppableId={getSceneDroppableId(group)}
+            type="SCENE"
+            isDropDisabled={sceneDragDisabled}
+        >
+            {(provided) => (
+                <div ref={provided.innerRef} {...provided.droppableProps}>
+                    {(group.scenes ?? []).map((scene, index) => (
+                        <Draggable
+                            key={scene.id}
+                            draggableId={`scene:${scene.id}`}
+                            index={index}
+                            isDragDisabled={sceneDragDisabled}
+                        >
+                            {(sceneProvided, sceneSnapshot) => (
+                                <div
+                                    ref={sceneProvided.innerRef}
+                                    {...sceneProvided.draggableProps}
+                                    className={sceneSnapshot.isDragging ? 'opacity-60' : undefined}
+                                >
+                                    <NavLinkWithMenu
+                                        scene={scene}
+                                        isActive={nowScene.id === scene.id}
+                                        isAdminMode={isAdminMode}
+                                        dragHandleProps={
+                                            isAdminMode ? sceneProvided.dragHandleProps : null
+                                        }
+                                        onClick={() => handleSceneClick(scene)}
+                                        onEdit={() => handleEditScene(scene)}
+                                        onDelete={() => handleDeleteScene(scene)}
+                                        onExport={() => handleExportScene(scene)}
+                                        onCopy={() => handleCopyScene(scene)}
+                                    />
+                                </div>
+                            )}
+                        </Draggable>
+                    ))}
+                    {provided.placeholder}
+                </div>
+            )}
+        </Droppable>
+    )
+
+    const namedGroups = sceneGroups.filter((group) => group.type !== 'unknown')
+    const ungroupedGroup = sceneGroups.find((group) => group.type === 'unknown')
+
+    // 场景树形列表：分组可拖动排序，场景可在组内及跨组拖动
+    const SceneTree = (
+        <DragDropContext onDragEnd={handleSceneDragEnd}>
+            <Droppable droppableId="scene-groups" type="GROUP" isDropDisabled={sceneDragDisabled}>
+                {(provided) => (
+                    <div ref={provided.innerRef} {...provided.droppableProps}>
+                        {namedGroups.map((group, index) => (
+                            <Draggable
+                                key={group.name}
+                                draggableId={`group:${group.name}`}
+                                index={index}
+                                isDragDisabled={sceneDragDisabled}
+                            >
+                                {(groupProvided, groupSnapshot) => (
+                                    <div
+                                        ref={groupProvided.innerRef}
+                                        {...groupProvided.draggableProps}
+                                        className={
+                                            groupSnapshot.isDragging ? 'opacity-60' : undefined
+                                        }
+                                    >
+                                        <NavLink
+                                            href="#"
+                                            label={group.name}
+                                            className="rounded-xs"
+                                            opened={openedGroupNames.has(group.name)}
+                                            onChange={(opened) =>
+                                                handleGroupOpenedChange(group.name, opened)
+                                            }
+                                            leftSection={
+                                                isAdminMode ? (
+                                                    <span
+                                                        {...groupProvided.dragHandleProps}
+                                                        aria-label="拖动排序分组"
+                                                        title="拖动排序"
+                                                        className="inline-flex cursor-grab touch-none text-(--mantine-color-dimmed) hover:text-(--mantine-color-text)"
+                                                        onClick={(event) =>
+                                                            event.stopPropagation()
+                                                        }
+                                                    >
+                                                        <RiDraggable size={12} />
+                                                    </span>
+                                                ) : undefined
+                                            }
+                                        >
+                                            {renderSceneItems(group)}
+                                        </NavLink>
+                                    </div>
+                                )}
+                            </Draggable>
+                        ))}
+                        {provided.placeholder}
+                    </div>
+                )}
+            </Droppable>
+            {/* 未分组固定底部，不参与分组拖拽 */}
+            {ungroupedGroup && (
+                <div className="mt-1">{renderSceneItems(ungroupedGroup)}</div>
+            )}
+        </DragDropContext>
+    )
 
     return (
         <AppShell

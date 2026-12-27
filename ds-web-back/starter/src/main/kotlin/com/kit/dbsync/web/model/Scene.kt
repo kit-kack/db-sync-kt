@@ -11,6 +11,7 @@ import com.mybatisflex.core.BaseMapper
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Param
 import org.apache.ibatis.annotations.Select
+import org.apache.ibatis.annotations.Update
 
 
 @Table("db_sync_scene")
@@ -156,4 +157,20 @@ interface SceneMapper : BaseMapper<Scene> {
     """
     )
     fun selectMaxSort(): Int
+
+    /**
+     * 同时更新场景所属分组与排序值（groupName 允许为 null，表示移出分组）
+     */
+    @Update(
+        """
+        update db_sync_scene
+        set group_name = #{groupName}, sort = #{sort}
+        where id = #{id}
+    """
+    )
+    fun updateGroupAndSort(
+        @Param("id") id: String,
+        @Param("groupName") groupName: String?,
+        @Param("sort") sort: Int,
+    ): Int
 }

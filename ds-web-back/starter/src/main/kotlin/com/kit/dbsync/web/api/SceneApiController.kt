@@ -75,6 +75,37 @@ class SceneApiController(
         return finalScene
     }
 
+    /**
+     * 场景分组重排项：name 为 null 表示未分组
+     */
+    class SceneGroupOrderRequest {
+        var name: String? = null
+        var sceneIds: List<String>? = null
+    }
+
+    /**
+     * 场景树重排请求：按分组顺序及组内场景顺序排列
+     */
+    class SceneReorderRequest {
+        var groups: List<SceneGroupOrderRequest>? = null
+    }
+
+    /**
+     * 重排左侧场景与分组顺序（仅管理员）
+     */
+    @AdminVisit
+    @PostMapping("/reorder")
+    fun reorderScenes(@RequestBody request: SceneReorderRequest) {
+        sceneService.reorderScenes(
+            (request.groups ?: emptyList()).map { group ->
+                SceneService.SceneGroupOrder(
+                    name = group.name,
+                    sceneIds = group.sceneIds ?: emptyList(),
+                )
+            }
+        )
+    }
+
 
     /**
      * 删除场景
