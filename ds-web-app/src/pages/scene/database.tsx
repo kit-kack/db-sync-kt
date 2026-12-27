@@ -82,6 +82,11 @@ const PRESET_DIALECTS: Record<
     },
 }
 
+const OCEANBASE_MODES = [
+    { type: 'oceanbase', label: 'MySQL 模式', icon: () => <MysqlIcon /> },
+    { type: 'oceanbase_oracle', label: 'Oracle 模式', icon: () => <OracleIcon /> },
+]
+
 export function DatabaseCard({ source }: { source: 'test' | 'dev' }) {
     const [testDatabase, setTestDatabase] = useAtom($testDatabase)
     const [devDatabase, setDevDatabase] = useAtom($devDatabase)
@@ -179,6 +184,21 @@ export function DatabaseForm({
         form.setFieldValue('password', `${data || ''}`)
     }, [data])
 
+    const selectDialect = useCallback(
+        (type: string) => {
+            const preset = PRESET_DIALECTS[type]
+            if (!preset) {
+                return
+            }
+            form.setValues({
+                ...form.values,
+                dialect: type,
+                driverClassName: preset.driverClassName,
+            })
+        },
+        [form],
+    )
+
     const { run: runTestConnection, loading: testingConnection } = useRequest(
         async () => {
             const values = form.getValues()
@@ -266,22 +286,45 @@ export function DatabaseForm({
 
                                 <Menu.Dropdown>
                                     <Menu.Label>Dialect</Menu.Label>
-                                    {Object.entries(PRESET_DIALECTS).map(([type, { icon }]) => (
-                                        <Menu.Item
-                                            key={type}
-                                            leftSection={icon()}
-                                            onClick={() => {
-                                                form.setValues({
-                                                    ...form.values,
-                                                    dialect: type,
-                                                    driverClassName:
-                                                        PRESET_DIALECTS[type].driverClassName,
-                                                })
-                                            }}
-                                        >
-                                            {type}
-                                        </Menu.Item>
-                                    ))}
+                                    {Object.entries(PRESET_DIALECTS).map(([type, { icon }]) => {
+                                        if (type === 'oceanbase') {
+                                            return (
+                                                <Menu.Sub key={type}>
+                                                    <Menu.Sub.Target>
+                                                        <Menu.Sub.Item leftSection={icon()}>
+                                                            OceanBase
+                                                        </Menu.Sub.Item>
+                                                    </Menu.Sub.Target>
+                                                    <Menu.Sub.Dropdown>
+                                                        {OCEANBASE_MODES.map((mode) => (
+                                                            <Menu.Item
+                                                                key={mode.type}
+                                                                leftSection={mode.icon()}
+                                                                closeMenuOnClick
+                                                                onClick={() =>
+                                                                    selectDialect(mode.type)
+                                                                }
+                                                            >
+                                                                {mode.label}
+                                                            </Menu.Item>
+                                                        ))}
+                                                    </Menu.Sub.Dropdown>
+                                                </Menu.Sub>
+                                            )
+                                        }
+                                        if (type === 'oceanbase_oracle') {
+                                            return null
+                                        }
+                                        return (
+                                            <Menu.Item
+                                                key={type}
+                                                leftSection={icon()}
+                                                onClick={() => selectDialect(type)}
+                                            >
+                                                {type}
+                                            </Menu.Item>
+                                        )
+                                    })}
                                 </Menu.Dropdown>
                             </Menu>
                         }
