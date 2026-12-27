@@ -9,6 +9,7 @@ import {
     Group,
     PasswordInput,
     Popover,
+    ScrollArea,
     Stack,
     Text,
     TextInput,
@@ -270,83 +271,92 @@ export function LoginPage() {
                                         点击账号即可一键登录
                                     </Text>
                                 </Group>
-                                <Stack gap={2} style={{ maxHeight: 210, overflowY: 'auto' }}>
-                                    {rememberedAccounts.map((account, index) => {
-                                        const isOAuth = !isLocalOAuthPlatform(
-                                            account.user.oauthPlatform,
-                                        )
-                                        const platformDisplay = isOAuth
-                                            ? resolveOAuthPlatformDisplay(
-                                                  account.user.oauthPlatform,
-                                                  platformCatalog,
-                                                  14,
-                                                  (iconId) =>
-                                                      `${APP_URL}/api/resource/preview/${iconId}`,
-                                              )
-                                            : null
-                                        const methodText = isOAuth
-                                            ? `${platformDisplay?.displayName || 'OAuth'}登录`
-                                            : '本地登录'
-                                        return (
-                                            <div key={account.username}>
-                                                {index > 0 && <Divider my={2} />}
-                                                <Group gap="xs" wrap="nowrap" px={4} py={6}>
-                                                    <UserAvatar
-                                                        avatarUrl={account.user.avatarUrl}
-                                                        size="sm"
-                                                        radius="xl"
-                                                    />
-                                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                                        <Text size="sm" fw={500} truncate>
-                                                            {account.user.realname ||
-                                                                account.username}
-                                                        </Text>
-                                                        <Group gap={4} wrap="nowrap">
-                                                            {platformDisplay?.icon}
-                                                            <Text size="xs" c="dimmed" truncate>
-                                                                @{account.username} · {methodText}
+                                <ScrollArea.Autosize
+                                    mah={210}
+                                    type="auto"
+                                    scrollbars="y"
+                                    offsetScrollbars
+                                    scrollbarSize={6}
+                                    overscrollBehavior="contain"
+                                >
+                                    <Stack gap={2} pr={2}>
+                                        {rememberedAccounts.map((account, index) => {
+                                            const isOAuth = !isLocalOAuthPlatform(
+                                                account.user.oauthPlatform,
+                                            )
+                                            const platformDisplay = isOAuth
+                                                ? resolveOAuthPlatformDisplay(
+                                                      account.user.oauthPlatform,
+                                                      platformCatalog,
+                                                      14,
+                                                      (iconId) =>
+                                                          `${APP_URL}/api/resource/preview/${iconId}`,
+                                                  )
+                                                : null
+                                            const methodText = isOAuth
+                                                ? `${platformDisplay?.displayName || 'OAuth'}登录`
+                                                : '本地登录'
+                                            return (
+                                                <div key={account.username}>
+                                                    {index > 0 && <Divider my={2} />}
+                                                    <Group gap="xs" wrap="nowrap" px={4} py={6}>
+                                                        <UserAvatar
+                                                            avatarUrl={account.user.avatarUrl}
+                                                            size="sm"
+                                                            radius="xl"
+                                                        />
+                                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                                            <Text size="sm" fw={500} truncate>
+                                                                {account.user.realname ||
+                                                                    account.username}
                                                             </Text>
-                                                        </Group>
-                                                    </div>
-                                                    <Button
-                                                        type="button"
-                                                        size="xs"
-                                                        variant="light"
-                                                        loading={
-                                                            rememberedLoadingUsername ===
-                                                            account.username
-                                                        }
-                                                        disabled={
-                                                            !!rememberedLoadingUsername &&
-                                                            rememberedLoadingUsername !==
-                                                                account.username
-                                                        }
-                                                        onClick={() =>
-                                                            handleRememberedLogin(account)
-                                                        }
-                                                    >
-                                                        一键登录
-                                                    </Button>
-                                                    <Tooltip label="移除记录">
-                                                        <ActionIcon
+                                                            <Group gap={4} wrap="nowrap">
+                                                                {platformDisplay?.icon}
+                                                                <Text size="xs" c="dimmed" truncate>
+                                                                    @{account.username} · {methodText}
+                                                                </Text>
+                                                            </Group>
+                                                        </div>
+                                                        <Button
                                                             type="button"
-                                                            variant="subtle"
-                                                            color="gray"
-                                                            aria-label={`移除 ${account.username}`}
+                                                            size="xs"
+                                                            variant="light"
+                                                            loading={
+                                                                rememberedLoadingUsername ===
+                                                                account.username
+                                                            }
+                                                            disabled={
+                                                                !!rememberedLoadingUsername &&
+                                                                rememberedLoadingUsername !==
+                                                                    account.username
+                                                            }
                                                             onClick={() =>
-                                                                handleRemoveRememberedAccount(
-                                                                    account.username,
-                                                                )
+                                                                handleRememberedLogin(account)
                                                             }
                                                         >
-                                                            <RiCloseLine size={14} />
-                                                        </ActionIcon>
-                                                    </Tooltip>
-                                                </Group>
-                                            </div>
-                                        )
-                                    })}
-                                </Stack>
+                                                            一键登录
+                                                        </Button>
+                                                        <Tooltip label="移除记录">
+                                                            <ActionIcon
+                                                                type="button"
+                                                                variant="subtle"
+                                                                color="gray"
+                                                                aria-label={`移除 ${account.username}`}
+                                                                onClick={() =>
+                                                                    handleRemoveRememberedAccount(
+                                                                        account.username,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <RiCloseLine size={14} />
+                                                            </ActionIcon>
+                                                        </Tooltip>
+                                                    </Group>
+                                                </div>
+                                            )
+                                        })}
+                                    </Stack>
+                                </ScrollArea.Autosize>
                             </Stack>
                         </Popover.Dropdown>
                     </Popover>
