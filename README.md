@@ -3,11 +3,11 @@
 </p>
 
 <h1 align="center">db-sync-kt</h1>
-<h1 align="center">数据库增量脚本生成工具</h1>
+<h2 align="center">数据库增量脚本生成工具</h2>
 
 **db-sync-kt** 用于对比开发库（dev）与测试库（test）的表结构和数据差异，按配置生成可直接执行的 DDL / DML SQL 脚本，并通过可视化界面完成配置、同步、差异查看与结果下载。
 
-支持 MySQL、PostgreSQL、Oracle、Kingbase8，适用于环境迁移、发版前的数据库变更核对、测试环境数据同步等场景。
+支持 MySQL、PostgreSQL、Oracle、Kingbase8、OceanBase（MySQL / Oracle 模式）、SQL Server，适用于环境迁移、发版前的数据库变更核对、测试环境数据同步等场景。
 
 ## 核心功能
 
@@ -99,6 +99,8 @@ java -jar db-sync-ds-sync-starter-1.0.1-all.jar
 | PostgreSQL | 支持 |
 | Oracle | 支持 |
 | Kingbase8 | 支持 |
+| OceanBase（MySQL / Oracle 模式） | 支持 |
+| SQL Server | 支持 |
 
 ## 使用文档
 
