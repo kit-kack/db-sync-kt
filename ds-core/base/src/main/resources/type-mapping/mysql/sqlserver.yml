@@ -1,0 +1,54 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'tinyint'                     : smallint
+'smallint'                    : smallint
+'mediumint'                   : int
+'bigint'                      : bigint
+
+# 浮点数
+'float'                       : real
+'double'                      : float
+'real'                        : float
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
+
+# 日期
+'date'                        : date
+'time'                        : "time(${precision gt 0 ? precision : 0})"
+'year'                        : smallint
+'timestamp'                   : "datetime2(${precision gt 0 ? precision : 0})"
+'datetime'                    : "datetime2(${precision gt 0 ? precision : 0})"
+
+# 字节数据
+'bit'                         : "${precision gt 1 ? 'varbinary(' + precision + ')' : 'bit'}"
+'binary'                      : binary(${precision})
+'varbinary'                   : varbinary(${precision})
+'tinyblob'                    : varbinary(max)
+'blob'                        : varbinary(max)
+'mediumblob'                  : varbinary(max)
+'longblob'                    : varbinary(max)
+'geometry'                    : varbinary(max)
+
+# 文本数据
+'char'                        : nchar(${precision})
+'varchar'                     : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'tinytext'                    : nvarchar(max)
+'text'                        : nvarchar(max)
+'mediumtext'                  : nvarchar(max)
+'longtext'                    : nvarchar(max)
+'json'                        : nvarchar(max)
+'enum'                        : nvarchar(max)
+
+# 其他类型数据
+'bool'                        : bit
+'boolean'                     : bit
+'<any>'                       : <not_support>

@@ -1,0 +1,51 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                            : int
+'integer'                        : int
+'smallint'                       : smallint
+
+# 浮点数
+'float'                          : float
+'binary_float'                   : real
+'binary_double'                  : float
+'real'                           : float
+'double precision'               : float
+'number'                         : "${precision gt 0 ? 'decimal(' + precision + ', ' + (scale gt 0 ? scale : 0) + ')' : 'float'}"
+'decimal'                        : decimal(${precision}, ${scale})
+'numeric'                        : decimal(${precision}, ${scale})
+
+# 日期
+'date'                           : datetime2(0)
+'timestamp'                      : datetime2(${precision})
+'timestamp with local time zone' : datetimeoffset(${precision})
+'timestamp with time zone'       : datetimeoffset(${precision})
+
+# 字节数据
+'blob'                           : varbinary(max)
+'raw'                            : "varbinary(${precision gt 0 ? precision : 1})"
+'long raw'                       : varbinary(max)
+
+# 文本数据
+'char'                           : nchar(${precision})
+'nchar'                          : nchar(${precision})
+'nchar2'                         : nchar(${precision})
+'varchar'                        : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'varchar2'                       : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'nvarchar'                       : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'nvarchar2'                      : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'clob'                           : nvarchar(max)
+'nclob'                          : nvarchar(max)
+
+# 其他类型数据
+'bool'                           : bit
+'boolean'                        : bit
+'json'                           : nvarchar(max)
+'xmltype'                        : xml
+'<any>'                          : <not_support>

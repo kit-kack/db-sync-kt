@@ -7,4 +7,5 @@ object DialectConstants {
     const val POSTGRESQL = "postgresql"
     const val OCEANBASE = "oceanbase"
     const val OCEANBASE_ORACLE = "oceanbase_oracle"
+    const val SQLSERVER = "sqlserver"
 }

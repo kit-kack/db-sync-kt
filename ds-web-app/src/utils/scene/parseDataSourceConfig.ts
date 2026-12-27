@@ -25,6 +25,7 @@ const DRIVER_TO_DIALECT: Record<string, string> = {
     'com.kingbase8.Driver': 'kingbase',
     'com.oceanbase.jdbc.Driver': 'oceanbase',
     'com.alipay.oceanbase.jdbc.Driver': 'oceanbase',
+    'com.microsoft.sqlserver.jdbc.SQLServerDriver': 'sqlserver',
 }
 
 const URL_PREFIX_TO_DIALECT: Record<string, string> = {
@@ -34,6 +35,7 @@ const URL_PREFIX_TO_DIALECT: Record<string, string> = {
     'jdbc:kingbase8:': 'kingbase',
     'jdbc:oceanbase:oracle:': 'oceanbase_oracle',
     'jdbc:oceanbase:': 'oceanbase',
+    'jdbc:sqlserver:': 'sqlserver',
 }
 
 function normalizeKey(key: string): DataSourceKey | undefined {

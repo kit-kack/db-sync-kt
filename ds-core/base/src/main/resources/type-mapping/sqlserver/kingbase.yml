@@ -1,0 +1,2 @@
+# Kingbase 目标类型与 PostgreSQL 兼容
+'@extend@'                    : ['sqlserver/postgresql.yml']

@@ -3,6 +3,7 @@ package com.kit.dbsync.core.action
 
 import com.kit.dbsync.core.config.ConfigFlyweightImpl
 import com.kit.dbsync.core.model.TableRow
+import com.kit.dbsync.core.result.SqlGenerator
 import com.kit.dbsync.core.result.SqlResult
 import com.kit.dbsync.core.result.SqlType
 import com.kit.dbsync.core.result.paramCast
@@ -23,8 +24,16 @@ internal class DefaultSqlChannel(
 
     val callbackList = CopyOnWriteArraySet<SqlChannelCallback>()
 
+    private val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
+
     private val directSqlChannel = DirectSqlChannel(
-        lowercaseTableName, configFlyweight,customGenMap,outputGroupSupport)
+        lowercaseTableName, configFlyweight, customGenMap, outputGroupSupport, sqlGenerator)
+
+    /**
+     * 方言按当前表动态提供的 SqlChannel 回调（如 SQL Server 的 INSERT 段落开关）。
+     * 构建回调链时追加在引擎回调之后，确保能够观察到 GroupSqlChannelCallback 在下游生成的 INSERT 语句。
+     */
+    private val dialectCallbacks = sqlGenerator.dialectInstance.sqlChannelCallbacks(sqlGenerator)
 
     /**
      * 有参数的收集数据
@@ -33,17 +42,19 @@ internal class DefaultSqlChannel(
         sqlType: SqlType<LookupKey<P>>,
         params: P
     ) {
-
-        CallbackChainSqlChannel(callbackList.toList(),directSqlChannel,0)
-            .doCollect(sqlType, params)
+        buildCallbackChain().doCollect(sqlType, params)
     }
 
     /**
      * 无参数的sql生成
      */
     override fun collect(sqlType: SqlType<Unit>) {
-        CallbackChainSqlChannel(callbackList.toList(),directSqlChannel,0)
-            .doCollect(sqlType,null)
+        buildCallbackChain().doCollect(sqlType, null)
+    }
+
+    private fun buildCallbackChain(): CallbackChainSqlChannel {
+        val callbacks = callbackList.toList() + dialectCallbacks
+        return CallbackChainSqlChannel(callbacks, directSqlChannel, 0)
     }
 
 
@@ -84,9 +95,9 @@ internal class DefaultSqlChannel(
         private val lowercaseTableName: String,
         private val configFlyweight: ConfigFlyweightImpl,
         private val customGenMap: CustomGenMap?,
-        private val outputGroupSupport: Boolean
+        private val outputGroupSupport: Boolean,
+        private val sqlGenerator: SqlGenerator
     ): SqlChannel, SqlChannelCallbackChain, NonRepeatCloseSupport(){
-        private val sqlGenerator = configFlyweight.createSqlGenerator(lowercaseTableName)
         private val groupCollectMap = ConcurrentHashMap<SqlType<*>, ConcurrentHashMap<Collection<String>,MutableList<TableRow>>>()
 
         /**

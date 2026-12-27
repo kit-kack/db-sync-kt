@@ -1,0 +1,17 @@
+# Kingbase 同时兼容 PostgreSQL 与 Oracle 的字段类型，复用两者的映射
+'@extend@'                    : ['postgresql/sqlserver.yml', 'oracle/sqlserver.yml']
+
+# Kingbase 的 date 为纯日期类型（Oracle 兼容模式的 date 语义按 datetime2 处理）
+'date'                        : date
+
+# 文本数据
+'charbyte'                    : "nchar(${precision gt 0 ? precision : 1})"
+'ncharbyte'                   : "nchar(${precision gt 0 ? precision : 1})"
+'nchar2byte'                  : "nchar(${precision gt 0 ? precision : 1})"
+'varcharbyte'                 : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'varchar2byte'                : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'nvarcharbyte'                : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'nvarchar2byte'               : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'bpcharbyte'                  : "nchar(${precision gt 0 ? precision : 1})"
+'bpchar2'                     : "nchar(${precision gt 0 ? precision : 1})"
+'bpchar2byte'                 : "nchar(${precision gt 0 ? precision : 1})"

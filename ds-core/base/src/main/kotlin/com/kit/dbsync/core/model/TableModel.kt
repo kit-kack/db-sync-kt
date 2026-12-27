@@ -224,6 +224,21 @@ class TableIndex(
          * oracle尾部指定索引参数
          */
         val ORACLE_SUFFIX_PARAMS = Lookup<TableIndex, QuoteStr>("索引参数")
+
+        /**
+         * sqlserver:是否为聚集索引
+         */
+        val SQLSERVER_IS_CLUSTERED = Lookup<TableIndex, Boolean>("是否聚集索引")
+
+        /**
+         * sqlserver:是否为唯一约束（通过 ALTER TABLE ADD CONSTRAINT 创建/删除）
+         */
+        val SQLSERVER_IS_UNIQUE_CONSTRAINT = Lookup<TableIndex, Boolean>("是否唯一约束")
+
+        /**
+         * sqlserver:INCLUDE 列（非键列，逗号分隔）
+         */
+        val SQLSERVER_INCLUDED_COLUMNS = Lookup<TableIndex, QuoteStr>("包含列")
     }
 
 

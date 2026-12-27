@@ -5,7 +5,7 @@ import com.kit.dbsync.core.utils.EmbedSpElPayload
 
 internal const val TYPE_MAPPING_NOT_SUPPORT = "<not_support>"
 internal const val TYPE_MAPPING_ANY = "<any>"
-internal val TYPE_MAPPING_DIALECTS = setOf("mysql", "oracle", "postgresql", "kingbase", "oceanbase", "oceanbase_oracle")
+internal val TYPE_MAPPING_DIALECTS = setOf("mysql", "oracle", "postgresql", "kingbase", "oceanbase", "oceanbase_oracle", "sqlserver")
 
 /**
  * 顶层 type-mapping 覆盖配置的校验与规范化。

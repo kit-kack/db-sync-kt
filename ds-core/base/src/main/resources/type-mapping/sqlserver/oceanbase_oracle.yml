@@ -1,0 +1,2 @@
+# OceanBase Oracle 兼容模式目标类型与 Oracle 一致
+'@extend@'                    : ['sqlserver/oracle.yml']

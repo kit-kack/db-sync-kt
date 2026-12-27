@@ -1,0 +1,65 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'int4'                        : int
+'smallint'                    : smallint
+'int2'                        : smallint
+'bigint'                      : bigint
+'int8'                        : bigint
+
+# 浮点数
+'real'                        : real
+'float4'                      : real
+'double precision'            : float
+'float8'                      : float
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
+'money'                       : money
+
+# 日期
+'date'                        : date
+'time'                        : "time(${precision ge 0 ? precision : 6})"
+'time without time zone'      : "time(${precision ge 0 ? precision : 6})"
+'time with time zone'         : "time(${precision ge 0 ? precision : 6})"
+'timetz'                      : "time(${precision ge 0 ? precision : 6})"
+'timestamp'                   : "datetime2(${precision ge 0 ? precision : 6})"
+'timestamp without time zone' : "datetime2(${precision ge 0 ? precision : 6})"
+'timestamp with time zone'    : "datetimeoffset(${precision ge 0 ? precision : 6})"
+'timestamptz'                 : "datetimeoffset(${precision ge 0 ? precision : 6})"
+
+# 字节数据
+'bit'                         : "${precision gt 1 ? 'varbinary(' + precision + ')' : 'bit'}"
+'bit varying'                 : "${precision gt 1 ? 'varbinary(' + precision + ')' : 'bit'}"
+'varbit'                      : "${precision gt 1 ? 'varbinary(' + precision + ')' : 'bit'}"
+'bytea'                       : varbinary(max)
+
+# 文本数据
+'char'                        : "nchar(${precision gt 0 ? precision : 1})"
+'character'                   : "nchar(${precision gt 0 ? precision : 1})"
+'bpchar'                      : "nchar(${precision gt 0 ? precision : 1})"
+'character varying'           : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'varchar'                     : "${precision gt 4000 or precision lt 1 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'text'                        : nvarchar(max)
+
+# 其他类型数据
+'bool'                        : bit
+'boolean'                     : bit
+'json'                        : nvarchar(max)
+'jsonb'                       : nvarchar(max)
+'uuid'                        : uniqueidentifier
+'xml'                         : xml
+'serial'                      : int
+'serial4'                     : int
+'bigserial'                   : bigint
+'serial8'                     : bigint
+'smallserial'                 : smallint
+'serial2'                     : smallint
+'<any>'                       : <not_support>

@@ -251,7 +251,7 @@ class FileWriterSqlStorage(
                     for ((tableName, sqlFiles) in namespaceWithSqlFiles) {
                         this.doWriteNamespaceCommentInfo(writer, tableName)
                         writer.flush()
-                        // 临时文件名即 sqlKey（形如 010_delete / 022_update_diff / 030_insert），
+                        // 临时文件名即 sqlKey（形如 0100_delete / 0210_update_diff / 0310_insert），
                         // 而 Files.walk 的遍历顺序由文件系统决定、并不稳定；这里按前缀的 xxx_ 数字序号
                         // 显式排序，保证同一张表内的 SQL 严格按序号先后执行（先删、再改、最后插）。
                         for (path in sqlFiles.sortedWith(sqlFileComparator)) {
@@ -277,7 +277,7 @@ class FileWriterSqlStorage(
  * 合并临时 SQL 文件时的排序规则：按 sqlKey 前缀的 `xxx_` 数字序号升序。
  *
  * 数字序号即 [SqlType.sqlKey] 的书写顺序，也即 SQL 的执行顺序，例如
- * `010_delete` -> `022_update_diff` -> `030_insert`、`500_create_table` -> `530_drop_column`。
+ * `0100_delete` -> `0210_update_diff` -> `0310_insert`、`5000_create_table` -> `5300_drop_column`。
  * 数字按整数比较（不是字符串比较），避免位数不同时 `9_xxx` 排在 `10_xxx` 之后。
  *
  * 无法解析出数字前缀的文件（正常不会出现，[SqlType.lookupIfNotExists] 已过滤掉未知类型）
@@ -289,7 +289,7 @@ private val sqlFileComparator = compareBy<Path>(
 )
 
 /**
- * 解析 sqlKey 的文件名前缀数字，如 `010_delete` -> `10`；无数字前缀时返回 `null`。
+ * 解析 sqlKey 的文件名前缀数字，如 `0100_delete` -> `100`；无数字前缀时返回 `null`。
  */
 private fun resolveSqlKeyOrder(path: Path): Int? {
     val filename = path.fileName.toString()

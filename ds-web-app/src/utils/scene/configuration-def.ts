@@ -40,6 +40,7 @@ export type TypeMappingDialect =
     | 'kingbase'
     | 'oceanbase'
     | 'oceanbase_oracle'
+    | 'sqlserver'
 
 /**
  * 顶层 type-mapping 配置：源方言 -> 目标方言 -> 源类型 -> 目标类型模板

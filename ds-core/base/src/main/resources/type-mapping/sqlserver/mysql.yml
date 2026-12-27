@@ -1,0 +1,56 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'bigint'                      : bigint
+'smallint'                    : smallint
+'tinyint'                     : smallint
+
+# 浮点数
+'bit'                         : bit(1)
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
+'money'                       : decimal(19, 4)
+'smallmoney'                  : decimal(10, 4)
+'float'                       : double
+'real'                        : float
+
+# 日期
+'date'                        : date
+'time'                        : "time(${precision gt 6 ? 6 : precision})"
+'datetime'                    : "datetime(${precision gt 6 ? 6 : precision})"
+'smalldatetime'               : "datetime(${precision gt 6 ? 6 : precision})"
+'datetime2'                   : "datetime(${precision gt 6 ? 6 : precision})"
+'datetimeoffset'              : "timestamp(${precision gt 6 ? 6 : precision})"
+
+# 字节数据
+'binary'                      : "varbinary(${precision gt 0 ? precision : 1})"
+'varbinary'                   : "${precision lt 0 ? 'longblob' : (precision gt 0 ? 'varbinary(' + precision + ')' : 'varbinary(1)')}"
+'image'                       : longblob
+'timestamp'                   : varbinary(8)
+'rowversion'                  : varbinary(8)
+
+# 文本数据
+'char'                        : "${precision gt 255 ? 'varchar(' + precision + ')' : 'char(' + precision + ')'}"
+'nchar'                       : "${precision gt 255 ? 'varchar(' + precision + ')' : 'char(' + precision + ')'}"
+'varchar'                     : "${precision lt 0 ? 'longtext' : 'varchar(' + precision + ')'}"
+'nvarchar'                    : "${precision lt 0 ? 'longtext' : 'varchar(' + precision + ')'}"
+'text'                        : longtext
+'ntext'                       : longtext
+'uniqueidentifier'            : char(36)
+'xml'                         : longtext
+'sysname'                     : varchar(128)
+
+# 其他类型数据
+'sql_variant'                 : <not_support>
+'hierarchyid'                 : <not_support>
+'geometry'                    : <not_support>
+'geography'                   : <not_support>
+'<any>'                       : <not_support>

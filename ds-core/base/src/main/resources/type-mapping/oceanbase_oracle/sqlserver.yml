@@ -1,0 +1,2 @@
+# OceanBase Oracle 兼容模式字段类型与 Oracle 一致
+'@extend@'                    : ['oracle/sqlserver.yml']

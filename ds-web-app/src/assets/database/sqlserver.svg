@@ -1,0 +1,7 @@
+<svg class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+    <path d="M182 250c0-66 148-120 330-120s330 54 330 120v380c0 66-148 120-330 120S182 696 182 630V250z" fill="#CC292B"/>
+    <path d="M182 390c60 55 183 90 330 90s270-35 330-90v60c0 66-148 120-330 120S182 516 182 450v-60z" fill="#8E1619" opacity="0.55"/>
+    <path d="M182 540c60 55 183 90 330 90s270-35 330-90v60c0 66-148 120-330 120S182 666 182 600v-60z" fill="#8E1619" opacity="0.55"/>
+    <ellipse cx="512" cy="250" rx="330" ry="120" fill="#E95355"/>
+    <text x="512" y="640" text-anchor="middle" font-size="190" font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#FFFFFF">SQL</text>
+</svg>

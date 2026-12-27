@@ -29,6 +29,7 @@ const DIALECT_OPTIONS: Array<{ value: TypeMappingDialect; label: string }> = [
     { value: 'kingbase', label: 'Kingbase' },
     { value: 'oceanbase', label: 'OceanBase (MySQL)' },
     { value: 'oceanbase_oracle', label: 'OceanBase (Oracle)' },
+    { value: 'sqlserver', label: 'SQL Server' },
 ]
 
 const MAX_ENTRIES = 200

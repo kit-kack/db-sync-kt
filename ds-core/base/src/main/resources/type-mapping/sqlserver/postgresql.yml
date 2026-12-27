@@ -1,0 +1,56 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'bigint'                      : bigint
+'smallint'                    : smallint
+'tinyint'                     : smallint
+
+# 浮点数
+'bit'                         : boolean
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
+'money'                       : numeric(19, 4)
+'smallmoney'                  : numeric(10, 4)
+'float'                       : double precision
+'real'                        : real
+
+# 日期
+'date'                        : date
+'time'                        : "time(${precision gt 6 ? 6 : precision})"
+'datetime'                    : "timestamp(${precision gt 6 ? 6 : precision})"
+'smalldatetime'               : "timestamp(${precision gt 6 ? 6 : precision})"
+'datetime2'                   : "timestamp(${precision gt 6 ? 6 : precision})"
+'datetimeoffset'              : "timestamp(${precision gt 6 ? 6 : precision}) with time zone"
+
+# 字节数据
+'binary'                      : bytea
+'varbinary'                   : bytea
+'image'                       : bytea
+'timestamp'                   : bytea
+'rowversion'                  : bytea
+
+# 文本数据
+'char'                        : char(${precision})
+'nchar'                       : char(${precision})
+'varchar'                     : "${precision lt 0 ? 'text' : 'varchar(' + precision + ')'}"
+'nvarchar'                    : "${precision lt 0 ? 'text' : 'varchar(' + precision + ')'}"
+'text'                        : text
+'ntext'                       : text
+'uniqueidentifier'            : uuid
+'xml'                         : xml
+'sysname'                     : varchar(128)
+
+# 其他类型数据
+'sql_variant'                 : <not_support>
+'hierarchyid'                 : <not_support>
+'geometry'                    : <not_support>
+'geography'                   : <not_support>
+'<any>'                       : <not_support>

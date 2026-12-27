@@ -1,0 +1,56 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : number(10)
+'integer'                     : number(10)
+'bigint'                      : number(19)
+'smallint'                    : number(5)
+'tinyint'                     : number(3)
+
+# 浮点数
+'bit'                         : number(1)
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : decimal(${precision}, ${scale})
+'money'                       : number(19, 4)
+'smallmoney'                  : number(10, 4)
+'float'                       : binary_double
+'real'                        : binary_float
+
+# 日期
+'date'                        : date
+'time'                        : "timestamp(${precision ge 0 ? precision : 0})"
+'datetime'                    : "timestamp(${precision ge 0 ? precision : 0})"
+'smalldatetime'               : "timestamp(${precision ge 0 ? precision : 0})"
+'datetime2'                   : "timestamp(${precision ge 0 ? precision : 0})"
+'datetimeoffset'              : "timestamp(${precision ge 0 ? precision : 0}) with time zone"
+
+# 字节数据
+'binary'                      : "${precision gt 2000 or precision lt 1 ? 'blob' : 'raw(' + precision + ')'}"
+'varbinary'                   : "${precision gt 2000 or precision lt 1 ? 'blob' : 'raw(' + precision + ')'}"
+'image'                       : blob
+'timestamp'                   : raw(8)
+'rowversion'                  : raw(8)
+
+# 文本数据
+'char'                        : "${precision gt 2000 or precision lt 1 ? 'clob' : 'char(' + precision + ' char)'}"
+'nchar'                       : "${precision gt 2000 or precision lt 1 ? 'clob' : 'char(' + precision + ' char)'}"
+'varchar'                     : "${precision gt 4000 or precision lt 1 ? 'clob' : 'varchar2(' + precision + ' char)'}"
+'nvarchar'                    : "${precision gt 4000 or precision lt 1 ? 'clob' : 'varchar2(' + precision + ' char)'}"
+'text'                        : clob
+'ntext'                       : clob
+'uniqueidentifier'            : varchar2(36)
+'xml'                         : xmltype
+'sysname'                     : varchar2(128 char)
+
+# 其他类型数据
+'sql_variant'                 : <not_support>
+'hierarchyid'                 : <not_support>
+'geometry'                    : <not_support>
+'geography'                   : <not_support>
+'<any>'                       : <not_support>

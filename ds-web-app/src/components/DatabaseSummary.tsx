@@ -5,6 +5,7 @@ import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
 import OceanbaseIcon from '@assets/database/oceanbase.svg?react'
+import SqlserverIcon from '@assets/database/sqlserver.svg?react'
 import DbSyncIcon from '@assets/database/db.svg?react'
 import type { Database } from '@/store/scene'
 
@@ -15,6 +16,7 @@ const DIALECT_ICONS: Record<string, () => ReactNode> = {
     kingbase: () => <KingbaseIcon />,
     oceanbase: () => <OceanbaseIcon />,
     oceanbase_oracle: () => <OceanbaseIcon />,
+    sqlserver: () => <SqlserverIcon />,
 }
 
 export function DataBaseIcon({ type }: { type: string | undefined }) {

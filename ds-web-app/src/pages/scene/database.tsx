@@ -19,6 +19,7 @@ import MysqlIcon from '@assets/database/mysql.svg?react'
 import PostgresqlIcon from '@assets/database/postgresql.svg?react'
 import OracleIcon from '@assets/database/oracle.svg?react'
 import OceanbaseIcon from '@assets/database/oceanbase.svg?react'
+import SqlserverIcon from '@assets/database/sqlserver.svg?react'
 import { DataBaseIcon, DatabaseSummary } from '@/components/DatabaseSummary'
 import {
     $devDatabase,
@@ -73,6 +74,11 @@ const PRESET_DIALECTS: Record<
         icon: () => <OceanbaseIcon />,
         driverClassName: 'com.oceanbase.jdbc.Driver',
         supportSchema: false,
+    },
+    sqlserver: {
+        icon: () => <SqlserverIcon />,
+        driverClassName: 'com.microsoft.sqlserver.jdbc.SQLServerDriver',
+        supportSchema: true,
     },
 }
 

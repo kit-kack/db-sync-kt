@@ -1,0 +1,56 @@
+# value 内置变量
+# ${precision}: 字段长度或精度，适用于 char decimal
+# ${scale} 小数位数
+# 剩余类型保持相同
+# <any>:<any>
+# 剩余类型不支持
+# <any>:<not_support>
+
+# 整数
+'int'                         : int
+'integer'                     : int
+'bigint'                      : bigint
+'smallint'                    : smallint
+'tinyint'                     : tinyint
+
+# 浮点数
+'bit'                         : bit
+'decimal'                     : decimal(${precision}, ${scale})
+'numeric'                     : numeric(${precision}, ${scale})
+'money'                       : money
+'smallmoney'                  : smallmoney
+'float'                       : float
+'real'                        : real
+
+# 日期
+'date'                        : date
+'time'                        : "time(${precision ge 0 ? precision : 7})"
+'datetime'                    : datetime
+'smalldatetime'               : smalldatetime
+'datetime2'                   : "datetime2(${precision ge 0 ? precision : 7})"
+'datetimeoffset'              : "datetimeoffset(${precision ge 0 ? precision : 7})"
+
+# 字节数据
+'binary'                      : binary(${precision})
+'varbinary'                   : "${precision lt 0 ? 'varbinary(max)' : 'varbinary(' + precision + ')'}"
+'image'                       : image
+'timestamp'                   : timestamp
+'rowversion'                  : rowversion
+
+# 文本数据
+'char'                        : char(${precision})
+'nchar'                       : nchar(${precision})
+'varchar'                     : "${precision lt 0 ? 'varchar(max)' : 'varchar(' + precision + ')'}"
+'nvarchar'                    : "${precision lt 0 ? 'nvarchar(max)' : 'nvarchar(' + precision + ')'}"
+'text'                        : text
+'ntext'                       : ntext
+'uniqueidentifier'            : uniqueidentifier
+'xml'                         : xml
+'sysname'                     : nvarchar(128)
+
+# 其他类型数据
+'sql_variant'                 : sql_variant
+'hierarchyid'                 : hierarchyid
+'geometry'                    : geometry
+'geography'                   : geography
+'<any>'                       : <not_support>

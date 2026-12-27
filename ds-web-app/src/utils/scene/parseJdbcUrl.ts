@@ -9,7 +9,7 @@ const POSTGRESQL_URL_PATTERN = /^postgresql:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+)
 const ORACLE_URL_PATTERN_1 = /^oracle:thin:@([^:]+)(?::(\d+))?(?::([^?]+))?/
 const ORACLE_URL_PATTERN_2 = /^oracle:thin:@([^:]+):(\d+):([^?]+)/
 const ORACLE_URL_PATTERN_3 = /^oracle:thin:@\/\/([^:\/]+)(?::(\d+))?\/([^?]+)/
-const SQLSERVER_URL_PATTERN = /^sqlserver:\/\/([^:\/;]+)(?::(\d+))?(?:;databaseName=([^;]+))?/
+const SQLSERVER_URL_PATTERN = /^sqlserver:\/\/([^:\/;]+)(?::(\d+))?(?:;databaseName=([^;]+))?/i
 const H2_URL_PATTERN = /^h2:tcp:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 const OCEANBASE_URL_PATTERN = /^oceanbase:(?:oracle:)?\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/
 const GENERIC_URL_PATTERN = /^[^:]+:\/\/([^:\/]+)(?::(\d+))?(?:\/([^?]+))?/

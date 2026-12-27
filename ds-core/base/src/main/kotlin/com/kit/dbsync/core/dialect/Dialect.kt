@@ -3,6 +3,7 @@ package com.kit.dbsync.core.dialect
 
 
 import com.alibaba.druid.DbType
+import com.kit.dbsync.core.action.SqlChannelCallback
 import com.kit.dbsync.core.dialect.common.*
 import com.kit.dbsync.core.model.*
 import com.kit.dbsync.core.query.SqlQuery
@@ -62,6 +63,12 @@ interface Dialect {
     ): Option<SqlBuilder> {
         return defaultGenSql(sqlType, sqlGenerator, params)
     }
+
+    /**
+     * 为当前表的 SqlChannel 动态追加方言回调（如 SQL Server 的 INSERT 段落 IDENTITY_INSERT 开关）。
+     * 默认不追加；各方言可覆盖并按 [sqlGenerator] 对应的表结构等情况返回回调列表。
+     */
+    fun sqlChannelCallbacks(sqlGenerator: SqlGenerator): List<SqlChannelCallback> = emptyList()
 
     /**
      * 查询表及其注释
