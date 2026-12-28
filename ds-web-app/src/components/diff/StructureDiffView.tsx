@@ -252,7 +252,7 @@ function StructureTable({
                                 </Table.Td>
                                 <Table.Td>
                                     <Text size="xs" c="dimmed" ta="center">
-                                        →
+                                        ←
                                     </Text>
                                 </Table.Td>
                                 <Table.Td>
