@@ -72,12 +72,15 @@ class DeleteSqlBuilder(
                     ) + andLinkStr
                 }
 
-                // 最后一个不同字段值使用in (...)方法
-                val lastDifferentValueInSql = groupifyItem.tableRowList.joinToString(", ") {
+                // 最后一个不同字段值使用in (...)方法，超过单条 IN 上限时拆成多条语句
+                val lastDifferentValues = groupifyItem.tableRowList.map {
                     this.getColumnValue(it, originRemainKey!!.lowercase())
                 }
+                val originColumn = sqlGenerator.transformIfIsKeyword(originRemainKey!!)
 
-                "$prefix $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} ${style("in")} ( $lastDifferentValueInSql );"
+                this.chunkInClauseValues(lastDifferentValues).joinToString("\n") { values ->
+                    "$prefix $groupPrefix$originColumn ${style("in")} ( ${values.joinToString(", ")} );"
+                }
             }
 
         }

@@ -98,3 +98,9 @@ fun ByteArray.toHexStringFast(sqlOutputStyle: SqlOutputStyle): String {
 }
 
 val DEFAULT_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+/**
+ * 单条 SQL 的 IN 列表最大表达式数量。
+ * Oracle 限制 IN 列表最多 1000 个表达式（ORA-01795），其它数据库也按此上限切分以防超限。
+ */
+const val MAX_IN_CLAUSE_EXPRESSION_COUNT = 1000

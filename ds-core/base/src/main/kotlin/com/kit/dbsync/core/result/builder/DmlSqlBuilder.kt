@@ -157,6 +157,13 @@ abstract class DmlSqlBuilder(sqlGenerator: SqlGenerator) : SqlBuilder(sqlGenerat
 
 
     /**
+     * IN 子句的值列表分批：Oracle 限制单条 SQL 的 IN 列表最多 1000 个表达式（ORA-01795），
+     * 其它方言同样按此上限切分，保证生成的脚本可直接执行。
+     */
+    protected fun <T> chunkInClauseValues(values: List<T>): List<List<T>> =
+        values.chunked(MAX_IN_CLAUSE_EXPRESSION_COUNT)
+
+    /**
      * 生成多个column=value,...拼接的字符串
      */
     protected fun computeColumnJoin(

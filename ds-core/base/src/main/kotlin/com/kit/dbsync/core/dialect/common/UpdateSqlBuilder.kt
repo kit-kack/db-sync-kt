@@ -202,17 +202,20 @@ class UpdateSqlBuilder: DmlSqlBuilder {
                         Position.SET_ASSIGN,
                         isOnlyUpdateDiffColumn
                     )
-                // 最后一个不同字段值使用in (...)方法
-                val lastDifferentValueInSql = groupifyItem.tableRowList.joinToString(", ") {
+                // 最后一个不同字段值使用in (...)方法，超过单条 IN 上限时拆成多条语句
+                val lastDifferentValues = groupifyItem.tableRowList.map {
                     val outerRow = it.attrs[ROW_UPDATE_OUTER_ROW]!!
                     this.getColumnValue(outerRow.attrs[ROW_UPDATE_WHERE_ROW]!!, originRemainKey!!.lowercase())
                 }
+                val originColumn = sqlGenerator.transformIfIsKeyword(originRemainKey!!)
 
-                "$prefix$baseSetMiddle ${style("where")} $groupPrefix${sqlGenerator.transformIfIsKeyword(originRemainKey!!)} ${
-                    style(
-                        "in"
-                    )
-                } ( $lastDifferentValueInSql );"
+                this.chunkInClauseValues(lastDifferentValues).joinToString("\n") { values ->
+                    "$prefix$baseSetMiddle ${style("where")} $groupPrefix$originColumn ${
+                        style(
+                            "in"
+                        )
+                    } ( ${values.joinToString(", ")} );"
+                }
             }
         }
 

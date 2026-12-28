@@ -12,6 +12,7 @@ import com.kit.dbsync.core.model.Table
 import com.kit.dbsync.core.model.TableIndex
 import com.kit.dbsync.core.model.TableTrigger
 import com.kit.dbsync.core.model.type.TypeMappingResolver
+import com.kit.dbsync.core.utils.MAX_IN_CLAUSE_EXPRESSION_COUNT
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.CompletableFuture
@@ -43,6 +44,14 @@ class MetadataQuery(
      * 解析表
      */
     fun resolveTableList(tableNameSpace: TableNameSpace): List<Table> {
+        // 表名 IN 参数分批，避免超过 Oracle 的 IN 列表 1000 个表达式上限
+        if (tableNameSpace.tableNameList.size > MAX_IN_CLAUSE_EXPRESSION_COUNT) {
+            return tableNameSpace.tableNameList
+                .chunked(MAX_IN_CLAUSE_EXPRESSION_COUNT)
+                .flatMap { batch ->
+                    resolveTableList(tableNameSpace.copy(tableNameList = batch))
+                }
+        }
         try {
             val tableListFuture =
                 CompletableFuture.supplyAsync({ currentDialectInstance.queryTables(sqlQuery, tableNameSpace) },executor)
@@ -98,6 +107,14 @@ class MetadataQuery(
      * 解析触发器，tableNameList 为空时解析当前 schema 下全部触发器
      */
     fun resolveTriggers(tableNameSpace: TableNameSpace): List<TableTrigger> {
+        // 表名 IN 参数分批，避免超过 Oracle 的 IN 列表 1000 个表达式上限
+        if (tableNameSpace.tableNameList.size > MAX_IN_CLAUSE_EXPRESSION_COUNT) {
+            return tableNameSpace.tableNameList
+                .chunked(MAX_IN_CLAUSE_EXPRESSION_COUNT)
+                .flatMap { batch ->
+                    resolveTriggers(tableNameSpace.copy(tableNameList = batch))
+                }
+        }
         return currentDialectInstance.queryTriggers(sqlQuery, tableNameSpace)
     }
 
